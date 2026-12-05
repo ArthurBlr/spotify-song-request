@@ -7,10 +7,10 @@ import { beforeEach, test } from 'node:test';
 
 import { GET as callback } from '../api/callback.js';
 import { GET as login } from '../api/login.js';
-import { GET as queue, POST as vote } from '../api/queue.js';
-import { POST as request } from '../api/request.js';
+import { GET as queue, POST as post } from '../api/queue.js';
 import { GET as search } from '../api/search.js';
 import { rateLimit } from '../lib/guard.js';
+import { resetLineup } from '../lib/lineup.js';
 import { resetRoom } from '../lib/room.js';
 
 const ORIGIN = 'https://songs.example';
@@ -53,12 +53,18 @@ function fakeSpotify() {
     token: () => reply(200, { access_token: 'access-1', token_type: 'Bearer', expires_in: 3600 }),
     queue: () => reply(200, { currently_playing: track(1, 'En cours'), queue: [track(2, 'Suivant')] }),
     search: () => reply(200, { tracks: { items: [track(3, 'Trouvé'), track(4, 'Autre')] } }),
-    track: () => reply(200, track(5, 'Par lien')),
+    // A track looked up by its id: the ids of the tests are numbers.
+    track: ({ url }) => {
+      const id = url.pathname.split('/').pop();
+      return reply(200, /^\d+$/.test(id) ? track(Number(id), `Titre ${Number(id)}`) : track(5, 'Par lien'));
+    },
     add: () => reply(204),
     next: () => reply(204),
     player: () =>
       reply(200, { is_playing: true, progress_ms: 60_000, item: track(1, 'En cours'), device: device({ volume_percent: 40 }) }),
     volume: () => reply(204),
+    pause: () => reply(204),
+    play: () => reply(204),
   };
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(String(input));
@@ -72,6 +78,8 @@ function fakeSpotify() {
     if (route === 'POST api.spotify.com/v1/me/player/next') return state.next(call);
     if (route === 'GET api.spotify.com/v1/me/player') return state.player(call);
     if (route === 'PUT api.spotify.com/v1/me/player/volume') return state.volume(call);
+    if (route === 'PUT api.spotify.com/v1/me/player/pause') return state.pause(call);
+    if (route === 'PUT api.spotify.com/v1/me/player/play') return state.play(call);
     if (route === 'GET api.spotify.com/v1/search') return state.search(call);
     if (route.startsWith('GET api.spotify.com/v1/tracks/')) return state.track(call);
     throw new Error(`Unexpected call to Spotify: ${route}`);
@@ -112,6 +120,8 @@ function browser() {
 }
 
 const skip = (uri) => ({ method: 'POST', body: { skip: uri } });
+const add = (uri) => ({ method: 'POST', body: { add: uri } });
+const remove = (uri) => ({ method: 'POST', body: { remove: uri } });
 /** A poll that carries an avatar, the way the page sends it. */
 const wearing = (value) => ({
   headers: { 'x-avatar': typeof value === 'string' ? value : encodeURIComponent(JSON.stringify(value)) },
@@ -147,8 +157,36 @@ beforeEach(() => {
   delete process.env.VOLUME_MIN;
   delete process.env.VIP_CODE_HASHES;
   resetRoom();
+  resetLineup();
   spotify = fakeSpotify();
 });
+
+/**
+ * Makes the fake player play track `n`, `left` ms from its end, and starts
+ * the next poll with an empty cache. `queue` is Spotify's own queue.
+ */
+let reading = 0;
+function playing(n, { left = 120_000, paused = false, queue = [] } = {}) {
+  process.env.SPOTIFY_REFRESH_TOKEN = `refresh-${run}-${(reading += 1)}`;
+  spotify.queue = () => reply(200, { currently_playing: track(n, `Titre ${n}`), queue });
+  spotify.player = () =>
+    reply(200, {
+      is_playing: !paused,
+      progress_ms: 201_000 - left,
+      item: track(n, `Titre ${n}`),
+      device: device({ volume_percent: 40 }),
+    });
+}
+
+/** The uris Spotify was asked to queue, in order. */
+const handed = () =>
+  spotify.calls.filter((c) => c.method === 'POST' && c.url.pathname === '/v1/me/player/queue').map((c) => c.url.searchParams.get('uri'));
+
+/** What a poll shows: the requests' names, with a lock on the one Spotify has. */
+async function lineupSeen(open = queue) {
+  const res = open === queue ? await queue(call('/api/queue')) : await open(queue, '/api/queue');
+  return (await res.json()).next.map((t) => (t.locked ? `🔒${t.name}` : t.name));
+}
 
 test('reports an unfinished installation with the redirect URI to declare', async () => {
   delete process.env.SPOTIFY_REFRESH_TOKEN;
@@ -167,9 +205,9 @@ test('refuses a missing or wrong access code on every endpoint', async () => {
   for (const code of [null, 'nope']) {
     assert.equal((await queue(call('/api/queue', { code }))).status, 401);
     assert.equal((await search(call('/api/search?q=abc', { code }))).status, 401);
-    const post = await request(call('/api/request', { method: 'POST', code, body: { uri: track(9).uri } }));
-    assert.equal(post.status, 401);
-    assert.equal((await post.json()).error, 'bad_code');
+    const res = await post(call('/api/queue', { ...add(track(9).uri), code }));
+    assert.equal(res.status, 401);
+    assert.equal((await res.json()).error, 'bad_code');
   }
   assert.equal(spotify.calls.length, 0);
 });
@@ -224,9 +262,12 @@ test('queue shows what is playing and what comes next, with one token for all ca
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.playing.name, 'En cours');
-  assert.deepEqual(body.next.map((t) => t.name), ['Suivant']);
+  // Nothing asked for from the page: what comes next is Spotify's own queue.
+  assert.deepEqual(body.next, []);
+  assert.deepEqual(body.later.map((t) => t.name), ['Suivant']);
   assert.equal(body.cooldown, 0);
   assert.deepEqual(body.volume, { percent: 40, min: 10, max: 50, wait: 0 });
+  assert.deepEqual(body.pause, { paused: false });
 
   await queue(call('/api/queue'));
   await search(call('/api/search?q=abc'));
@@ -240,6 +281,19 @@ test('queue shows what is playing and what comes next, with one token for all ca
   assert.equal(token.body, `grant_type=refresh_token&refresh_token=refresh-${run}`);
 });
 
+test('the queue counts the tracks that start, for the page to change its scenery', async () => {
+  const seen = async () => (await (await queue(call('/api/queue'))).json()).turn;
+  playing(1);
+  assert.equal(await seen(), 0);
+  // The same track, looked at again, is not a new one.
+  playing(1);
+  assert.equal(await seen(), 0);
+  playing(2);
+  assert.equal(await seen(), 1);
+  playing(3);
+  assert.equal(await seen(), 2);
+});
+
 test('queue copes with nothing playing', async () => {
   spotify.queue = () => reply(200, { currently_playing: null, queue: [] });
   spotify.player = () => reply(204);
@@ -250,51 +304,164 @@ test('queue copes with nothing playing', async () => {
     progress: null,
     requester: null,
     next: [],
+    later: [],
+    stuck: null,
     cooldown: 0,
     present: 1,
     skip: null,
+    pause: null,
     volume: null,
+    journal: [],
+    jailed: 0,
     vip: false,
+    turn: 0,
   });
   assert.equal(people.length, 1);
-  assert.deepEqual(Object.keys(can), ['react', 'move', 'say', 'give']);
+  assert.deepEqual(Object.keys(can), ['react', 'move', 'say', 'give', 'sound']);
+  assert.deepEqual(can.sound, []);
 });
 
-test('a request adds the track, then the same browser has to wait', async () => {
+test('a request queues the track on the page, then the same browser has to wait', async () => {
   const uri = track(7).uri;
-  const res = await request(call('/api/request', { method: 'POST', body: { uri } }));
+  const res = await post(call('/api/queue', add(uri)));
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { ok: true, cooldown: 3 });
-
-  const added = spotify.calls.find((c) => c.method === 'POST' && c.url.pathname === '/v1/me/player/queue');
-  assert.equal(added.url.searchParams.get('uri'), uri);
+  assert.deepEqual(await res.json(), { ok: true, moved: false, cooldown: 3 });
+  // The track that is playing is far from its end: Spotify does not have it yet.
+  assert.deepEqual(handed(), []);
+  assert.deepEqual(await lineupSeen(), ['Titre 7']);
+  const shown = (await (await queue(call('/api/queue'))).json()).next[0];
+  assert.equal(shown.uri, uri);
+  assert.equal(shown.locked, false);
+  assert.equal(shown.image, 'https://img.example/300');
 
   const cookie = res.headers.getSetCookie().find((line) => line.startsWith('sr_last='));
   assert.match(cookie, /^sr_last=\d+\.[\w-]+; Path=\/; Max-Age=3; HttpOnly; SameSite=Lax; Secure$/);
   const pair = cookie.split(';')[0];
 
-  const again = await request(
-    call('/api/request', { method: 'POST', body: { uri: track(8).uri }, headers: { cookie: pair } }),
-  );
+  const again = await post(call('/api/queue', { ...add(track(8).uri), headers: { cookie: pair } }));
   assert.equal(again.status, 429);
   const refused = await again.json();
   assert.equal(refused.error, 'cooldown');
   assert.ok(refused.retryAfter > 0 && refused.retryAfter <= 3);
-  assert.equal(spotify.count('POST', '/v1/me/player/queue'), 1);
+  assert.deepEqual(await lineupSeen(), ['Titre 7']);
 
   // The page restores the countdown after a reload.
   const state = await (await queue(call('/api/queue', { headers: { cookie: pair } }))).json();
   assert.ok(state.cooldown > 0);
 
   // A cookie that was not signed by this server is ignored.
-  const forged = await request(
-    call('/api/request', {
-      method: 'POST',
-      body: { uri: track(8).uri },
-      headers: { cookie: `sr_last=${Date.now()}.forged` },
-    }),
-  );
+  const forged = await post(call('/api/queue', { ...add(track(8).uri), headers: { cookie: `sr_last=${Date.now()}.forged` } }));
   assert.equal(forged.status, 200);
+  assert.deepEqual(await lineupSeen(), ['Titre 7', 'Titre 8']);
+});
+
+test('Spotify gets the next request shortly before the track ends, one at a time', async () => {
+  process.env.COOLDOWN_SECONDS = '0';
+  for (const n of [7, 8, 9]) await post(call('/api/queue', add(track(n).uri)));
+  assert.deepEqual(handed(), []);
+
+  // 25 s left: Spotify gets the first request, and only that one.
+  playing(1, { left: 25_000 });
+  assert.deepEqual(await lineupSeen(), ['🔒Titre 7', 'Titre 8', 'Titre 9']);
+  playing(1, { left: 20_000, queue: [track(7, 'Titre 7')] });
+  assert.deepEqual(await lineupSeen(), ['🔒Titre 7', 'Titre 8', 'Titre 9']);
+  assert.deepEqual(handed(), [track(7).uri]);
+
+  // It plays: the next one waits for the end of it.
+  playing(7, { left: 180_000 });
+  assert.deepEqual(await lineupSeen(), ['Titre 8', 'Titre 9']);
+  playing(7, { left: 10_000 });
+  assert.deepEqual(await lineupSeen(), ['🔒Titre 8', 'Titre 9']);
+  assert.deepEqual(handed(), [track(7).uri, track(8).uri]);
+
+  // A request that comes while the track ends goes to Spotify at once, when none waits there.
+  playing(8, { left: 5_000 });
+  assert.deepEqual(await lineupSeen(), ['🔒Titre 9']);
+  await post(call('/api/queue', add(track(10).uri)));
+  assert.deepEqual(await lineupSeen(), ['🔒Titre 9', 'Titre 10']);
+});
+
+test('a page that is off screen moves the queue on without counting as present', async () => {
+  const alice = browser();
+  await alice(post, '/api/queue', add(track(7).uri));
+  playing(1, { left: 10_000 });
+  const away = await (await browser()(queue, '/api/queue', { headers: { 'x-away': '1' } })).json();
+  assert.equal(away.present, 1);
+  assert.ok(!away.people.some((person) => person.you));
+  assert.deepEqual(handed(), [track(7).uri]);
+});
+
+test('a request that waits can be taken out by anyone, until Spotify has it', async () => {
+  process.env.COOLDOWN_SECONDS = '0';
+  const alice = browser();
+  const bob = browser();
+  await alice(queue, '/api/queue', wearing({ name: 'Alice' }));
+  await bob(queue, '/api/queue', wearing({ name: 'Bob' }));
+  for (const n of [7, 8]) await alice(post, '/api/queue', add(track(n).uri));
+
+  const res = await bob(post, '/api/queue', remove(track(8).uri));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await lineupSeen(), ['Titre 7']);
+  const { journal } = await (await alice(queue, '/api/queue')).json();
+  assert.equal(journal[0].who.name, 'Bob');
+  assert.equal(journal[0].text, 'a retiré « Titre 8 », demandé par Alice');
+
+  const gone = await bob(post, '/api/queue', remove(track(8).uri));
+  assert.equal(gone.status, 409);
+  assert.equal((await gone.json()).error, 'not_queued');
+
+  // Spotify has it: it can only be skipped once it plays.
+  playing(1, { left: 10_000 });
+  await queue(call('/api/queue'));
+  const locked = await bob(post, '/api/queue', remove(track(7).uri));
+  assert.equal(locked.status, 409);
+  assert.equal((await locked.json()).error, 'locked');
+  assert.deepEqual(await lineupSeen(), ['🔒Titre 7']);
+
+  assert.equal((await post(call('/api/queue', remove('spotify:album:0000000000000000000001')))).status, 400);
+});
+
+test('asking again for a track that waits moves it to the head of the queue', async () => {
+  process.env.COOLDOWN_SECONDS = '0';
+  for (const n of [7, 8, 9]) await post(call('/api/queue', add(track(n).uri)));
+  const res = await post(call('/api/queue', add(track(9).uri)));
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).moved, true);
+  assert.deepEqual(await lineupSeen(), ['Titre 9', 'Titre 7', 'Titre 8']);
+  // Looked up once only.
+  assert.equal(spotify.calls.filter((c) => c.url.pathname.startsWith('/v1/tracks/')).length, 3);
+
+  // Already with Spotify, or playing: refused.
+  playing(1, { left: 10_000 });
+  await queue(call('/api/queue'));
+  for (const n of [9, 1]) {
+    const refused = await post(call('/api/queue', add(track(n).uri)));
+    assert.equal(refused.status, 409, `track ${n}`);
+    assert.equal((await refused.json()).error, 'already_queued');
+  }
+  assert.deepEqual(await lineupSeen(), ['🔒Titre 9', 'Titre 7', 'Titre 8']);
+});
+
+test('a skip plays the next request rather than what Spotify had queued', async () => {
+  const alice = browser();
+  await alice(post, '/api/queue', add(track(7).uri));
+  playing(1, { left: 120_000 });
+  const res = await alice(post, '/api/queue', skip(track(1).uri));
+  assert.equal((await res.json()).skipped, true);
+  // Queued first, then skipped to.
+  const order = spotify.calls
+    .filter((c) => c.method === 'POST' && c.url.pathname.startsWith('/v1/me/player/'))
+    .map((c) => c.url.pathname);
+  assert.deepEqual(order, ['/v1/me/player/queue', '/v1/me/player/next']);
+  assert.deepEqual(handed(), [track(7).uri]);
+});
+
+test('a track Spotify does not know is refused', async () => {
+  spotify.track = () => reply(404, { error: { status: 404, message: 'Not found' } });
+  const res = await post(call('/api/queue', add(track(7).uri)));
+  assert.equal(res.status, 404);
+  assert.equal((await res.json()).error, 'unknown_track');
+  assert.deepEqual(await lineupSeen(), []);
 });
 
 test('queue counts the browsers that have the page open', async () => {
@@ -329,7 +496,7 @@ test('everyone present is listed with the avatar their browser sent', async () =
   const first = await alice(queue, '/api/queue', wearing(look));
   const id = first.headers.get('set-cookie').match(/^sr_id=([\w-]+)\./)[1];
   const [me] = (await first.json()).people;
-  assert.deepEqual(me, { key: me.key, you: true, avatar: look, acts: [] });
+  assert.deepEqual(me, { key: me.key, you: true, avatar: look, vip: false, acts: [], jailed: 0, jail: null });
   // The key tells people apart without giving away the id their cookie holds.
   assert.match(me.key, /^[\w-]{10}$/);
   assert.ok(!id.includes(me.key));
@@ -337,8 +504,8 @@ test('everyone present is listed with the avatar their browser sent', async () =
   // Someone who has not chosen has no avatar: the page gives them a default one.
   const seen = (await (await bob(queue, '/api/queue')).json()).people;
   assert.deepEqual(seen, [
-    { key: me.key, you: false, avatar: look, acts: [] },
-    { key: seen[1].key, you: true, avatar: null, acts: [] },
+    { key: me.key, you: false, avatar: look, vip: false, acts: [], jailed: 0, jail: null },
+    { key: seen[1].key, you: true, avatar: null, vip: false, acts: [], jailed: 0, jail: null },
   ]);
 
   // Something that is not an avatar leaves the last one in place.
@@ -404,6 +571,22 @@ test('the reserved avatar choices are for whoever holds a code', async () => {
   const copied = await queue(call('/api/queue', { headers: { cookie, ...wearing(special).headers } }));
   assert.equal((await copied.json()).vip, false);
 
+  // They wear a crown, for everyone to see, and get the mixing desk.
+  assert.deepEqual(seen.people.map((person) => person.vip), [true, false]);
+  assert.ok(granted.can.sound.includes('airhorn'));
+  assert.deepEqual(seen.can.sound, []);
+  const played = await alice(post, '/api/queue', { method: 'POST', body: { sound: 'airhorn' } });
+  assert.equal(played.status, 200);
+  const heard = (await (await bob(queue, '/api/queue')).json()).people.find((person) => person.vip).acts;
+  assert.deepEqual(heard.map(({ kind, value }) => `${kind}:${value}`), ['sound:airhorn']);
+  assert.equal((await alice(post, '/api/queue', { method: 'POST', body: { sound: 'fart' } })).status, 400);
+  // Not for the others, even with the cookie copied.
+  const refused = await bob(post, '/api/queue', { method: 'POST', body: { sound: 'airhorn' } });
+  assert.equal(refused.status, 403);
+  assert.equal((await refused.json()).error, 'vip_only');
+  const borrowed = await post(call('/api/queue', { method: 'POST', body: { sound: 'airhorn' }, headers: { cookie } }));
+  assert.equal(borrowed.status, 403);
+
   // Taking the code off the list takes the cookie's worth with it.
   delete process.env.VIP_CODE_HASHES;
   const revoked = await (await alice(queue, '/api/queue', wearing(special))).json();
@@ -417,7 +600,7 @@ test('an avatar reacts, dances, speaks and gives, for the others to see', async 
   const bob = browser();
 
   // No need for Spotify, nor to have polled first.
-  const said = await alice(vote, '/api/queue', doing({ react: '🔥' }));
+  const said = await alice(post, '/api/queue', doing({ react: '🔥' }));
   assert.equal(said.status, 200);
   assert.match(said.headers.get('set-cookie'), /^sr_id=/);
   assert.equal(spotify.calls.length, 0);
@@ -436,7 +619,7 @@ test('an avatar reacts, dances, speaks and gives, for the others to see', async 
 
   // Everything else an avatar can do, in the order it was done.
   for (const body of [{ react: '🔥' }, { move: 'spin' }, { say: state.can.say[0] }, { gift: '👏', to: him.key }]) {
-    assert.equal((await alice(vote, '/api/queue', doing(body))).status, 200, JSON.stringify(body));
+    assert.equal((await alice(post, '/api/queue', doing(body))).status, 200, JSON.stringify(body));
   }
   const done = (await (await bob(queue, '/api/queue')).json()).people[0].acts;
   assert.deepEqual(
@@ -455,7 +638,7 @@ test('an avatar reacts, dances, speaks and gives, for the others to see', async 
   // Only what the lists hold, a gift only for someone else who is here, and only with the access code.
   const dave = browser();
   for (const body of [{ react: '💩' }, { react: 7 }, { react: null }, { move: 'moonwalk' }, { say: '<b>Bonjour</b>' }]) {
-    assert.equal((await dave(vote, '/api/queue', doing(body))).status, 400, JSON.stringify(body));
+    assert.equal((await dave(post, '/api/queue', doing(body))).status, 400, JSON.stringify(body));
   }
   const gifts = [
     { gift: '🔥', to: her.key },
@@ -464,20 +647,20 @@ test('an avatar reacts, dances, speaks and gives, for the others to see', async 
     { gift: '👏' },
   ];
   for (const body of gifts) {
-    assert.equal((await bob(vote, '/api/queue', doing(body))).status, 400, JSON.stringify(body));
+    assert.equal((await bob(post, '/api/queue', doing(body))).status, 400, JSON.stringify(body));
   }
-  assert.equal((await vote(call('/api/queue', { ...doing({ react: '🔥' }), code: null }))).status, 401);
+  assert.equal((await post(call('/api/queue', { ...doing({ react: '🔥' }), code: null }))).status, 401);
 
   // Eight in ten seconds for one browser, then it has to slow down.
   const carol = browser();
-  for (let i = 0; i < 8; i += 1) assert.equal((await carol(vote, '/api/queue', doing({ react: '👏' }))).status, 200);
-  const tooMany = await carol(vote, '/api/queue', doing({ move: 'jump' }));
+  for (let i = 0; i < 8; i += 1) assert.equal((await carol(post, '/api/queue', doing({ react: '👏' }))).status, 200);
+  const tooMany = await carol(post, '/api/queue', doing({ move: 'jump' }));
   assert.equal(tooMany.status, 429);
   assert.equal((await tooMany.json()).error, 'rate_limited');
 });
 
 test('an avatar shows what its owner just did: a vote, a track added, the volume', async () => {
-  speaker(40);
+  playing(1);
   const alice = browser();
   const bob = browser();
   await alice(queue, '/api/queue');
@@ -485,85 +668,152 @@ test('an avatar shows what its owner just did: a vote, a track added, the volume
   const deeds = async () =>
     (await (await bob(queue, '/api/queue')).json()).people[0].acts.map(({ kind, value }) => `${kind}:${value}`);
 
-  await alice(vote, '/api/queue', skip(track(1).uri));
+  await alice(post, '/api/queue', skip(track(1).uri));
   assert.deepEqual(await deeds(), ['did:skip']);
 
-  await alice(vote, '/api/queue', turn('down'));
+  await alice(post, '/api/queue', turn('down'));
   assert.deepEqual(await deeds(), ['did:skip', 'did:quieter']);
 
-  await alice(request, '/api/request', { method: 'POST', body: { uri: track(7).uri } });
+  await alice(post, '/api/queue', add(track(7).uri));
   assert.deepEqual(await deeds(), ['did:skip', 'did:quieter', 'did:add']);
-  // The browser keeps showing its list of requests with every poll: the track is added once.
-  await alice(queue, '/api/queue');
-  assert.deepEqual(await deeds(), ['did:skip', 'did:quieter', 'did:add']);
+
+  await alice(post, '/api/queue', remove(track(7).uri));
+  assert.deepEqual(await deeds(), ['did:skip', 'did:quieter', 'did:add', 'did:remove']);
 
   // A visitor cannot make these up.
-  assert.equal((await alice(vote, '/api/queue', { method: 'POST', body: { did: 'add' } })).status, 400);
+  assert.equal((await alice(post, '/api/queue', { method: 'POST', body: { did: 'add' } })).status, 400);
 });
 
-test('the page says who asked for the track that is playing, for that one play', async () => {
-  process.env.COOLDOWN_SECONDS = '0';
-  let turn = 0;
-  // A new token starts with an empty cache: the next poll sees the player as it is now.
-  const nowPlaying = (n) => {
-    process.env.SPOTIFY_REFRESH_TOKEN = `refresh-${run}-${(turn += 1)}`;
-    spotify.queue = () => reply(200, { currently_playing: track(n, `Titre ${n}`), queue: [] });
-  };
+test('the page says who asked for each track, and for the one that is playing, for that one play', async () => {
   const alice = browser();
   const bob = browser();
-  const look = wearing({ name: 'Alice', style: 0, color: 1, body: 2, extra: 3 });
-  const me = (await (await alice(queue, '/api/queue', look)).json()).people[0];
-
-  const added = await alice(request, '/api/request', { method: 'POST', body: { uri: track(7).uri } });
-  assert.equal(added.status, 200);
-  assert.match(
-    added.headers.getSetCookie().find((line) => line.startsWith('sr_req=')),
-    /^sr_req=[A-Za-z0-9]{22}-[a-z0-9]+\.[\w-]+; Path=\/; Max-Age=43200; HttpOnly; SameSite=Lax; Secure$/,
-  );
-
-  // Queued, not playing yet: the queue says whose it is, track by track.
   const avatar = { name: 'Alice', style: 0, color: 1, body: 2, extra: 3 };
-  process.env.SPOTIFY_REFRESH_TOKEN = `refresh-${run}-queued`;
-  spotify.queue = () =>
-    reply(200, { currently_playing: track(1, 'En cours'), queue: [track(2, 'Suivant'), track(7, 'Demandé')] });
+  const look = wearing(avatar);
+  const me = (await (await alice(queue, '/api/queue', look)).json()).people[0];
+  await alice(post, '/api/queue', add(track(7).uri));
+
+  // Queued, not playing yet: the queue says whose it is.
   const queued = await (await bob(queue, '/api/queue')).json();
   assert.equal(queued.requester, null);
-  assert.deepEqual(
-    queued.next.map((item) => item.requester),
-    [null, { key: me.key, name: 'Alice', you: false, avatar }],
-  );
-  assert.equal((await (await alice(queue, '/api/queue', look)).json()).next[1].requester.you, true);
+  assert.deepEqual(queued.next[0].requester, { key: me.key, name: 'Alice', you: false, avatar });
+  assert.equal((await (await alice(queue, '/api/queue', look)).json()).next[0].requester.you, true);
 
-  nowPlaying(7);
+  playing(1, { left: 10_000 });
+  await bob(queue, '/api/queue');
+  playing(7);
   assert.deepEqual((await (await alice(queue, '/api/queue', look)).json()).requester, {
     key: me.key,
     name: 'Alice',
     you: true,
     avatar,
   });
-  assert.deepEqual((await (await bob(queue, '/api/queue')).json()).requester, {
-    key: me.key,
-    name: 'Alice',
-    you: false,
-    avatar,
-  });
+  assert.equal((await (await bob(queue, '/api/queue')).json()).requester.you, false);
 
   // The track has gone by; if it comes back on its own, it is nobody's.
-  nowPlaying(1);
+  playing(1);
   assert.equal((await (await alice(queue, '/api/queue', look)).json()).requester, null);
-  nowPlaying(7);
+  playing(7);
   assert.equal((await (await alice(queue, '/api/queue', look)).json()).requester, null);
+});
 
-  // The list is signed for one browser: copied into another, it claims nothing.
-  const second = await alice(request, '/api/request', { method: 'POST', body: { uri: track(8).uri } });
-  const stolen = cookieOf(second, 'sr_req');
-  assert.match(stolen, /^sr_req=[A-Za-z0-9]{22}-[a-z0-9]+_[A-Za-z0-9]{22}-[a-z0-9]+\./);
-  const mallory = await queue(call('/api/queue'));
-  await queue(call('/api/queue', { headers: { cookie: `${cookieOf(mallory, 'sr_id')}; ${stolen}` } }));
-  await queue(call('/api/queue', { headers: { cookie: `${cookieOf(mallory, 'sr_id')}; sr_req=${track(8).uri.slice(14)}-zzzzzzzz.forged` } }));
-  nowPlaying(8);
-  const requester = (await (await alice(queue, '/api/queue', look)).json()).requester;
-  assert.deepEqual(requester, { key: me.key, name: 'Alice', you: true, avatar });
+test('the journal says who did what, the latest first', async () => {
+  speaker(40);
+  const alice = browser();
+  await alice(queue, '/api/queue', wearing({ name: 'Alice' }));
+  await alice(post, '/api/queue', turn('down'));
+  await post(call('/api/queue', add(track(7).uri)));
+
+  const { journal } = await (await alice(queue, '/api/queue')).json();
+  assert.deepEqual(
+    journal.map(({ who, text }) => [who?.name ?? null, who?.you ?? null, text]),
+    [
+      ['', false, 'a ajouté « Titre 7 »'],
+      ['Alice', true, 'a baissé le volume à 30 %'],
+    ],
+  );
+  assert.ok(journal.every(({ at }) => Math.abs(at - Date.now()) < 5000));
+});
+
+test('anyone can pause the music and start it again, at once', async () => {
+  const state = { paused: false };
+  spotify.player = () =>
+    reply(200, { is_playing: !state.paused, progress_ms: 60_000, item: track(1, 'En cours'), device: device({ volume_percent: 40 }) });
+  spotify.pause = () => {
+    state.paused = true;
+    return reply(204);
+  };
+  spotify.play = () => {
+    state.paused = false;
+    return reply(204);
+  };
+  const alice = browser();
+  const bob = browser();
+  await alice(queue, '/api/queue');
+
+  const res = await alice(post, '/api/queue', { method: 'POST', body: { pause: true } });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { paused: true, changed: true });
+  assert.equal(spotify.count('PUT', '/v1/me/player/pause'), 1);
+  // Shown at once, even before Spotify reports it.
+  const seen = await (await alice(queue, '/api/queue')).json();
+  assert.deepEqual(seen.pause, { paused: true });
+  assert.equal(seen.progress.paused, true);
+
+  // No wait: the same browser starts it again right away.
+  const again = await alice(post, '/api/queue', { method: 'POST', body: { pause: false } });
+  assert.deepEqual(await again.json(), { paused: false, changed: true });
+  assert.equal(spotify.count('PUT', '/v1/me/player/play'), 1);
+
+  // Already playing: nothing to do.
+  const twice = await bob(post, '/api/queue', { method: 'POST', body: { pause: false } });
+  assert.deepEqual(await twice.json(), { paused: false, changed: false });
+  assert.equal(spotify.count('PUT', '/v1/me/player/play'), 1);
+
+  assert.equal((await post(call('/api/queue', { method: 'POST', body: { pause: 'yes' } }))).status, 400);
+  spotify.player = () => reply(204);
+  const nothing = await browser()(post, '/api/queue', { method: 'POST', body: { pause: true } });
+  assert.equal(nothing.status, 409);
+});
+
+test('more than half of the people present send someone to jail, where they can do nothing', async () => {
+  const [alice, bob, chloe] = [browser(), browser(), browser()];
+  await alice(queue, '/api/queue', wearing({ name: 'Alice' }));
+  await bob(queue, '/api/queue', wearing({ name: 'Bob' }));
+  const people = (await (await chloe(queue, '/api/queue', wearing({ name: 'Chloé' }))).json()).people;
+  const bobKey = people.find((person) => person.avatar?.name === 'Bob').key;
+  const jail = (key) => ({ method: 'POST', body: { jail: key } });
+
+  const first = await alice(post, '/api/queue', jail(bobKey));
+  assert.deepEqual(await first.json(), { jailed: false, name: 'Bob', vote: { votes: 1, needed: 2, voted: true } });
+  const wanted = (await (await chloe(queue, '/api/queue')).json()).people.find((person) => person.key === bobKey);
+  assert.deepEqual(wanted.jail, { votes: 1, needed: 2, voted: false });
+  assert.equal(wanted.jailed, 0);
+
+  const second = await chloe(post, '/api/queue', jail(bobKey));
+  assert.equal((await second.json()).jailed, true);
+
+  // Bob sees the page, and touches nothing.
+  const seen = await (await bob(queue, '/api/queue')).json();
+  assert.ok(seen.jailed > 590 && seen.jailed <= 600);
+  const me = seen.people.find((person) => person.you);
+  assert.equal(me.jailed, seen.jailed);
+  // Everyone sees them taken away, and hears it.
+  assert.deepEqual(me.acts.map(({ kind, value }) => `${kind}:${value}`), ['did:jailed']);
+  for (const body of [{ add: track(7).uri }, { react: '🔥' }, { volume: 'down' }, { skip: track(1).uri }, { pause: true }]) {
+    const res = await bob(post, '/api/queue', { method: 'POST', body });
+    assert.equal(res.status, 403, JSON.stringify(body));
+    assert.equal((await res.json()).error, 'jailed');
+  }
+  const { journal } = seen;
+  assert.equal(journal[0].who.name, 'Bob');
+  assert.equal(journal[0].text, 'part en prison pour 10 min');
+  assert.equal(journal[1].text, 'a voté pour envoyer Bob en prison (2/2)');
+
+  // Not twice, not oneself, not someone who is not here.
+  assert.equal((await alice(post, '/api/queue', jail(bobKey))).status, 409);
+  const aliceKey = people.find((person) => person.avatar?.name === 'Alice').key;
+  assert.equal((await alice(post, '/api/queue', jail(aliceKey))).status, 400);
+  assert.equal((await alice(post, '/api/queue', jail('nobody'))).status, 404);
 });
 
 test('a new visitor gets their id even when Spotify fails', async () => {
@@ -578,7 +828,7 @@ test('the track is skipped once more than half of the people present have voted'
   for (const open of [alice, bob, chloe]) await open(queue, '/api/queue');
   const uri = track(1).uri;
 
-  const first = await alice(vote, '/api/queue', skip(uri));
+  const first = await alice(post, '/api/queue', skip(uri));
   assert.equal(first.status, 200);
   assert.deepEqual(await first.json(), {
     skipped: false,
@@ -587,7 +837,7 @@ test('the track is skipped once more than half of the people present have voted'
   });
 
   // Voting twice does not count twice.
-  const twice = await alice(vote, '/api/queue', skip(uri));
+  const twice = await alice(post, '/api/queue', skip(uri));
   assert.equal((await twice.json()).skip.votes, 1);
   assert.equal(spotify.count('POST', '/v1/me/player/next'), 0);
 
@@ -595,12 +845,12 @@ test('the track is skipped once more than half of the people present have voted'
   const seen = await (await bob(queue, '/api/queue')).json();
   assert.deepEqual(seen.skip, { votes: 1, needed: 2, voted: false });
 
-  const second = await bob(vote, '/api/queue', skip(uri));
+  const second = await bob(post, '/api/queue', skip(uri));
   assert.deepEqual(await second.json(), { skipped: true, present: 3, skip: null });
   assert.equal(spotify.count('POST', '/v1/me/player/next'), 1);
 
   // Spotify still reports the old track for a moment: no second skip, no new vote.
-  const late = await chloe(vote, '/api/queue', skip(uri));
+  const late = await chloe(post, '/api/queue', skip(uri));
   assert.equal((await late.json()).skipped, true);
   assert.equal((await (await chloe(queue, '/api/queue')).json()).skip, null);
   assert.equal(spotify.count('POST', '/v1/me/player/next'), 1);
@@ -608,14 +858,14 @@ test('the track is skipped once more than half of the people present have voted'
 
 test('a vote only counts for the track that is playing', async () => {
   const alice = browser();
-  const res = await alice(vote, '/api/queue', skip(track(2).uri));
+  const res = await alice(post, '/api/queue', skip(track(2).uri));
   assert.equal(res.status, 409);
   assert.equal((await res.json()).error, 'track_changed');
 
   // The page was a few seconds late: the voted track ended in the meantime.
   await alice(queue, '/api/queue');
   spotify.queue = () => reply(200, { currently_playing: track(2, 'Suivant'), queue: [] });
-  const ended = await alice(vote, '/api/queue', skip(track(1).uri));
+  const ended = await alice(post, '/api/queue', skip(track(1).uri));
   assert.equal(ended.status, 200);
   assert.equal(spotify.count('POST', '/v1/me/player/next'), 0);
 });
@@ -624,12 +874,12 @@ test('a skip refused by Spotify can be voted again', async () => {
   const alice = browser();
   spotify.next = () =>
     reply(403, { error: { status: 403, message: 'Player command failed: Restriction violated', reason: 'UNKNOWN' } });
-  const refused = await alice(vote, '/api/queue', skip(track(1).uri));
+  const refused = await alice(post, '/api/queue', skip(track(1).uri));
   assert.equal(refused.status, 403);
   assert.equal((await refused.json()).error, 'forbidden');
 
   spotify.next = () => reply(204);
-  const retried = await alice(vote, '/api/queue', skip(track(1).uri));
+  const retried = await alice(post, '/api/queue', skip(track(1).uri));
   assert.equal((await retried.json()).skipped, true);
   assert.equal(spotify.count('POST', '/v1/me/player/next'), 2);
 });
@@ -640,16 +890,16 @@ test('one address cannot collect visitor ids, and so votes, without end', async 
   assert.equal(res.headers.get('set-cookie'), null);
   assert.equal((await res.json()).present, 30);
 
-  const refused = await vote(call('/api/queue', skip(track(1).uri)));
+  const refused = await post(call('/api/queue', skip(track(1).uri)));
   assert.equal(refused.status, 429);
   assert.equal(spotify.count('POST', '/v1/me/player/next'), 0);
 });
 
 test('a vote needs the access code and a JSON body naming the track', async () => {
   const uri = track(1).uri;
-  assert.equal((await vote(call('/api/queue', { ...skip(uri), code: null }))).status, 401);
-  assert.equal((await vote(call('/api/queue', { ...skip(uri), headers: { 'content-type': 'text/plain' } }))).status, 415);
-  assert.equal((await vote(call('/api/queue', { method: 'POST', body: {} }))).status, 400);
+  assert.equal((await post(call('/api/queue', { ...skip(uri), code: null }))).status, 401);
+  assert.equal((await post(call('/api/queue', { ...skip(uri), headers: { 'content-type': 'text/plain' } }))).status, 415);
+  assert.equal((await post(call('/api/queue', { method: 'POST', body: {} }))).status, 400);
   assert.equal(spotify.calls.length, 0);
 });
 
@@ -715,7 +965,7 @@ test('no volume control when the device cannot be set from elsewhere', async () 
 test('a visitor turns the volume down one step, then has to wait', async () => {
   const box = speaker(40);
   const alice = browser();
-  const res = await alice(vote, '/api/queue', turn('down'));
+  const res = await alice(post, '/api/queue', turn('down'));
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { volume: { percent: 30, min: 10, max: 50, wait: 10 } });
   assert.equal(box.percent, 30);
@@ -724,7 +974,7 @@ test('a visitor turns the volume down one step, then has to wait', async () => {
     /^sr_vol=\d+\.[\w-]+; Path=\/; Max-Age=10; HttpOnly; SameSite=Lax; Secure$/,
   );
 
-  const again = await alice(vote, '/api/queue', turn('down'));
+  const again = await alice(post, '/api/queue', turn('down'));
   assert.equal(again.status, 429);
   const refused = await again.json();
   assert.equal(refused.error, 'volume_wait');
@@ -738,36 +988,36 @@ test('a visitor turns the volume down one step, then has to wait', async () => {
 
   // Someone else does not have to wait.
   const bob = browser();
-  assert.equal((await (await bob(vote, '/api/queue', turn('down'))).json()).volume.percent, 20);
+  assert.equal((await (await bob(post, '/api/queue', turn('down'))).json()).volume.percent, 20);
 });
 
 test('the page shows the volume that was just set, even while Spotify still reports the old one', async () => {
   speaker(40);
   await queue(call('/api/queue'));
   spotify.volume = () => reply(204); // accepted, but not reflected yet in what Spotify reports
-  await vote(call('/api/queue', turn('down')));
+  await post(call('/api/queue', turn('down')));
   assert.equal((await (await queue(call('/api/queue'))).json()).volume.percent, 30);
 });
 
 test('a wait cookie only counts for the action it was signed for', async () => {
   speaker(40);
-  const requested = await request(call('/api/request', { method: 'POST', body: { uri: track(7).uri } }));
+  const requested = await post(call('/api/queue', add(track(7).uri)));
   const signed = cookieOf(requested, 'sr_last').replace('sr_last=', '');
   for (const cookie of [`sr_vol=${signed}`, `sr_vol=${Date.now()}.forged`]) {
-    const res = await vote(call('/api/queue', { ...turn('down'), headers: { cookie } }));
+    const res = await post(call('/api/queue', { ...turn('down'), headers: { cookie } }));
     assert.equal(res.status, 200, cookie);
   }
 });
 
 test('the volume never goes above the ceiling from the page', async () => {
   const box = speaker(45);
-  const up = await vote(call('/api/queue', turn('up')));
+  const up = await post(call('/api/queue', turn('up')));
   assert.equal((await up.json()).volume.percent, 50);
   assert.equal(box.percent, 50);
 
-  const refused = await vote(call('/api/queue', turn('up')));
+  const refused = await post(call('/api/queue', turn('up')));
   assert.equal(refused.status, 409);
-  assert.equal(refused.headers.get('set-cookie'), null);
+  assert.equal(cookieOf(refused, 'sr_vol'), undefined);
   const body = await refused.json();
   assert.equal(body.error, 'volume_limit');
   assert.deepEqual(body.volume, { percent: 50, min: 10, max: 50, wait: 0 });
@@ -775,15 +1025,15 @@ test('the volume never goes above the ceiling from the page', async () => {
 
   // The owner went louder from Spotify itself: the page can only bring it down.
   box.percent = 80;
-  assert.equal((await vote(call('/api/queue', turn('up')))).status, 409);
+  assert.equal((await post(call('/api/queue', turn('up')))).status, 409);
   assert.equal(box.percent, 80);
-  assert.equal((await (await vote(call('/api/queue', turn('down')))).json()).volume.percent, 70);
+  assert.equal((await (await post(call('/api/queue', turn('down')))).json()).volume.percent, 70);
 });
 
 test('the volume does not go under the floor', async () => {
   const box = speaker(15);
-  assert.equal((await (await vote(call('/api/queue', turn('down')))).json()).volume.percent, 10);
-  const refused = await vote(call('/api/queue', turn('down')));
+  assert.equal((await (await post(call('/api/queue', turn('down')))).json()).volume.percent, 10);
+  const refused = await post(call('/api/queue', turn('down')));
   assert.equal(refused.status, 409);
   assert.equal((await refused.json()).error, 'volume_limit');
   assert.equal(box.percent, 10);
@@ -793,21 +1043,21 @@ test('VOLUME_MAX and VOLUME_MIN move the limits, and VOLUME_MAX=0 takes the cont
   process.env.VOLUME_MAX = '30';
   process.env.VOLUME_MIN = '20';
   const box = speaker(25);
-  assert.deepEqual((await (await vote(call('/api/queue', turn('up')))).json()).volume, {
+  assert.deepEqual((await (await post(call('/api/queue', turn('up')))).json()).volume, {
     percent: 30,
     min: 20,
     max: 30,
     wait: 10,
   });
-  assert.equal((await vote(call('/api/queue', turn('up')))).status, 409);
-  assert.equal((await (await vote(call('/api/queue', turn('down')))).json()).volume.percent, 20);
-  assert.equal((await vote(call('/api/queue', turn('down')))).status, 409);
+  assert.equal((await post(call('/api/queue', turn('up')))).status, 409);
+  assert.equal((await (await post(call('/api/queue', turn('down')))).json()).volume.percent, 20);
+  assert.equal((await post(call('/api/queue', turn('down')))).status, 409);
 
   process.env.VOLUME_MAX = '0';
   process.env.SPOTIFY_REFRESH_TOKEN = `refresh-${run}-off`;
   spotify.calls.length = 0;
   assert.equal((await (await queue(call('/api/queue'))).json()).volume, null);
-  const refused = await vote(call('/api/queue', turn('down')));
+  const refused = await post(call('/api/queue', turn('down')));
   assert.equal(refused.status, 403);
   assert.equal((await refused.json()).error, 'volume_off');
   assert.equal(box.percent, 20);
@@ -815,22 +1065,22 @@ test('VOLUME_MAX and VOLUME_MIN move the limits, and VOLUME_MAX=0 takes the cont
 
 test('a volume change needs a known direction and a device that accepts it', async () => {
   for (const volume of ['loud', 5, null, '']) {
-    assert.equal((await vote(call('/api/queue', { method: 'POST', body: { volume } }))).status, 400);
+    assert.equal((await post(call('/api/queue', { method: 'POST', body: { volume } }))).status, 400);
   }
-  assert.equal((await vote(call('/api/queue', { ...turn('down'), code: null }))).status, 401);
+  assert.equal((await post(call('/api/queue', { ...turn('down'), code: null }))).status, 401);
   assert.equal(spotify.calls.length, 0);
 
   spotify.volume = () =>
     reply(403, {
       error: { status: 403, message: 'Player command failed: Cannot control device volume', reason: 'VOLUME_CONTROL_DISALLOW' },
     });
-  const refused = await vote(call('/api/queue', turn('down')));
+  const refused = await post(call('/api/queue', turn('down')));
   assert.equal(refused.status, 409);
   assert.equal((await refused.json()).error, 'volume_unavailable');
-  assert.equal(refused.headers.get('set-cookie'), null);
+  assert.equal(cookieOf(refused, 'sr_vol'), undefined);
 
   spotify.player = () => reply(204);
-  const idle = await vote(call('/api/queue', turn('down')));
+  const idle = await post(call('/api/queue', turn('down')));
   assert.equal(idle.status, 409);
   assert.equal((await idle.json()).error, 'volume_unavailable');
 });
@@ -838,7 +1088,7 @@ test('a volume change needs a known direction and a device that accepts it', asy
 test('volume changes from one address are capped', async () => {
   const box = speaker(30);
   let last;
-  for (let i = 0; i < 61; i += 1) last = await vote(call('/api/queue', turn(i % 2 ? 'up' : 'down')));
+  for (let i = 0; i < 61; i += 1) last = await post(call('/api/queue', turn(i % 2 ? 'up' : 'down')));
   assert.equal(last.status, 429);
   assert.equal((await last.json()).error, 'rate_limited');
   assert.equal(spotify.count('PUT', '/v1/me/player/volume'), 60);
@@ -847,51 +1097,51 @@ test('volume changes from one address are capped', async () => {
 
 test('COOLDOWN_SECONDS=0 removes the wait', async () => {
   process.env.COOLDOWN_SECONDS = '0';
-  const res = await request(call('/api/request', { method: 'POST', body: { uri: track(7).uri } }));
+  const res = await post(call('/api/queue', add(track(7).uri)));
   assert.equal(res.status, 200);
   assert.equal(cookieOf(res, 'sr_last'), undefined);
 });
 
-test('a track already playing or queued is not added twice', async () => {
-  for (const n of [1, 2]) {
-    const res = await request(call('/api/request', { method: 'POST', body: { uri: track(n).uri } }));
-    assert.equal(res.status, 409);
-    assert.equal((await res.json()).error, 'already_queued');
-  }
-  assert.equal(spotify.count('POST', '/v1/me/player/queue'), 0);
-});
-
-test('nothing playing: clear message and no cooldown consumed', async () => {
-  spotify.queue = () => reply(200, { currently_playing: null, queue: [] });
-  spotify.add = () =>
-    reply(404, { error: { status: 404, message: 'Player command failed: No active device found', reason: 'NO_ACTIVE_DEVICE' } });
-  const res = await request(call('/api/request', { method: 'POST', body: { uri: track(7).uri } }));
+test('the track that is playing is not queued again', async () => {
+  const res = await post(call('/api/queue', add(track(1).uri)));
   assert.equal(res.status, 409);
-  assert.equal((await res.json()).error, 'no_active_device');
-  assert.equal(res.headers.get('set-cookie'), null);
+  assert.equal((await res.json()).error, 'already_queued');
+  assert.deepEqual(await lineupSeen(), []);
 });
 
-test('a non-Premium account is reported as such', async () => {
+test('nothing playing: the request waits for the music to start', async () => {
+  spotify.queue = () => reply(200, { currently_playing: null, queue: [] });
+  spotify.player = () => reply(204);
+  const res = await post(call('/api/queue', add(track(7).uri)));
+  assert.equal(res.status, 200);
+  assert.deepEqual(handed(), []);
+  assert.deepEqual(await lineupSeen(), ['Titre 7']);
+
+  playing(1, { left: 10_000 });
+  assert.deepEqual(await lineupSeen(), ['🔒Titre 7']);
+});
+
+test('when Spotify refuses the next request, the page says why and the request keeps its place', async () => {
   spotify.add = () =>
     reply(403, { error: { status: 403, message: 'Player command failed: Premium required', reason: 'PREMIUM_REQUIRED' } });
-  const res = await request(call('/api/request', { method: 'POST', body: { uri: track(7).uri } }));
-  assert.equal(res.status, 403);
-  assert.equal((await res.json()).error, 'premium_required');
+  await post(call('/api/queue', add(track(7).uri)));
+  playing(1, { left: 10_000 });
+  const body = await (await queue(call('/api/queue'))).json();
+  assert.equal(body.stuck, 'Le compte Spotify relié à cette page doit être Premium.');
+  assert.deepEqual(body.next.map((t) => [t.name, t.locked]), [['Titre 7', false]]);
+
+  // Not asked again at every poll.
+  await queue(call('/api/queue'));
+  assert.equal(handed().length, 1);
 });
 
 test('rejects anything that is not a JSON body with a track URI', async () => {
-  const bad = ['spotify:album:0000000000000000000001', 'spotify:track:short', '', 42, undefined];
+  const bad = ['spotify:album:0000000000000000000001', 'spotify:track:short', '', 42, null];
   for (const uri of bad) {
-    const res = await request(call('/api/request', { method: 'POST', body: { uri } }));
+    const res = await post(call('/api/queue', add(uri)));
     assert.equal(res.status, 400, `uri ${uri}`);
   }
-  const form = await request(
-    call('/api/request', {
-      method: 'POST',
-      body: { uri: track(7).uri },
-      headers: { 'content-type': 'text/plain' },
-    }),
-  );
+  const form = await post(call('/api/queue', { ...add(track(7).uri), headers: { 'content-type': 'text/plain' } }));
   assert.equal(form.status, 415);
   assert.equal(spotify.calls.length, 0);
 });
@@ -992,10 +1242,8 @@ test('rateLimit allows a burst, then blocks until the window slides', () => {
 test('requests from one address are capped', async () => {
   process.env.COOLDOWN_SECONDS = '0';
   let last;
-  for (let i = 0; i < 31; i += 1) {
-    last = await request(call('/api/request', { method: 'POST', body: { uri: track(100 + i).uri } }));
-  }
+  for (let i = 0; i < 31; i += 1) last = await post(call('/api/queue', add(track(100 + i).uri)));
   assert.equal(last.status, 429);
   assert.equal((await last.json()).error, 'rate_limited');
-  assert.equal(spotify.count('POST', '/v1/me/player/queue'), 30);
+  assert.equal((await lineupSeen()).length, 30);
 });

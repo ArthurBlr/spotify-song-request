@@ -8,8 +8,117 @@
 <title>Song request</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/scenery.css">
 </head>
 <body>
+<!-- The place behind the page: scenery.css draws it, scenery.js changes it with each track. -->
+<div id="scenery" class="scenery" aria-hidden="true">
+  <svg class="shapes"><defs><path id="palm" d="M165 180q-6-42 4-84M169 96q-20-16-40 2M169 96q-26-2-34 22M169 96q-8-24-30-22M169 96q20-16 40 2M169 96q26-2 34 22M169 96q8-24 30-22M169 96q0-14 2-30"/></defs></svg>
+  <div class="sky base"></div>
+  <div class="sky tint sea"></div>
+  <div class="sky tint street"></div>
+  <div class="sky tint roof"></div>
+  <div class="moon"></div>
+  <div class="sun"></div>
+  <div class="city"></div>
+
+  <div class="set on" data-set="grid">
+    <div class="ground">
+      <div class="rays"></div>
+      <div class="gleam"></div>
+      <div class="tilted sheet"></div>
+      <div class="tilted lane"></div>
+      <div class="haze"></div>
+    </div>
+    <div class="rim neon"></div>
+    <div class="ray r1"></div>
+    <div class="ray r2"></div>
+    <div class="roadside">
+      <div class="racer"><svg viewBox="0 0 150 80"><path class="wheel" d="M18 58h22v18H18zM110 58h22v18h-22z"/><path class="shell" d="M12 64l5-24 20-6 13-22h50l13 22 20 6 5 24z"/><path class="glass" d="M54 17h42l9 16H45z"/><path class="tail" d="M22 43h106v7H22z"/><path class="plate" d="M63 55h24v6H63z"/></svg></div>
+    </div>
+    <div class="amp west"></div>
+    <div class="amp east small"></div>
+    <div class="amp east"></div>
+  </div>
+
+  <div class="set" data-set="sea">
+    <div class="ground">
+      <div class="water"></div>
+      <div class="tilted glints"><i class="a"></i><i class="b"></i></div>
+      <div class="glade"></div>
+    </div>
+    <svg class="boat" viewBox="0 0 44 34"><path d="M4 26h36l-6 6H10zM22 4v20H8zM25 8v16h11z"/></svg>
+    <div class="rim dusk"></div>
+    <svg class="palm p1" viewBox="118 56 102 126"><use class="glow" href="#palm"/><use class="trunk" href="#palm"/></svg>
+    <svg class="palm p3" viewBox="118 56 102 126"><use class="glow" href="#palm"/><use class="trunk" href="#palm"/></svg>
+    <svg class="palm p2" viewBox="118 56 102 126"><use class="glow" href="#palm"/><use class="trunk" href="#palm"/></svg>
+    <div class="rail"></div>
+    <div class="quay"></div>
+    <div class="lamp l1"></div><div class="lamp l2"></div><div class="lamp l3"></div><div class="lamp l4"></div>
+    <svg class="bench" viewBox="0 0 96 46"><path d="M8 6h80M8 16h80M4 28h88M14 28v16M82 28v16M12 6v22M84 6v22"/></svg>
+  </div>
+
+  <div class="set" data-set="street">
+    <div class="viaduct">
+      <div class="piers"></div>
+      <div class="train"></div>
+      <div class="deck"></div>
+    </div>
+    <div class="ground">
+      <div class="tilted tarmac"></div>
+      <div class="wet"></div>
+    </div>
+    <svg class="cross" viewBox="-100 -290 200 290"></svg>
+    <div class="block west">
+      <div class="shop two" style="--w: 146px; --h: 96px; --c: #ffe066"><b>ARCADE</b></div>
+      <div class="shop" style="--w: 112px; --h: 126px; --c: #3df0e0"><b>BAR</b></div>
+      <div class="shop two" style="--w: 124px; --h: 90px; --c: #ff8a5c"><b>PIZZA</b></div>
+      <div class="shop blink" style="--w: 150px; --h: 122px; --c: #ff4fa3"><b>DISQUES</b></div>
+    </div>
+    <div class="block east">
+      <div class="shop" style="--w: 150px; --h: 122px; --c: #b388ff"><b>KARAOKÉ</b></div>
+      <div class="shop two" style="--w: 128px; --h: 92px; --c: #7dffb0"><b>CINÉ</b></div>
+      <div class="shop" style="--w: 118px; --h: 130px; --c: #ffe066"><b>HÔTEL</b></div>
+      <div class="shop two" style="--w: 140px; --h: 94px; --c: #3df0e0"><b>LAVERIE</b></div>
+    </div>
+    <div class="car far"><svg viewBox="0 0 120 40"><path class="shell" d="M4 28l4-8 26-3 14-10h34l14 10 16 3 4 8v3H4z"/><path class="glass" d="M40 17l11-7h13v7zM68 10h12l10 7H68z"/><circle class="wheel" cx="28" cy="31" r="7"/><circle class="wheel" cx="92" cy="31" r="7"/><rect class="tail" x="3" y="22" width="4" height="4"/><rect class="head" x="113" y="22" width="4" height="4"/></svg></div>
+    <div class="car near"><svg viewBox="0 0 120 40"><path class="shell" d="M4 28l4-8 26-3 14-10h34l14 10 16 3 4 8v3H4z"/><path class="glass" d="M40 17l11-7h13v7zM68 10h12l10 7H68z"/><circle class="wheel" cx="28" cy="31" r="7"/><circle class="wheel" cx="92" cy="31" r="7"/><rect class="tail" x="3" y="22" width="4" height="4"/><rect class="head" x="113" y="22" width="4" height="4"/></svg></div>
+    <div class="slamp s1"></div>
+    <div class="slamp s2"></div>
+    <div class="light a"></div>
+    <div class="light b"></div>
+    <div class="vend"></div>
+    <div class="busstop"><i></i><b>BUS 12</b></div>
+  </div>
+
+  <div class="set" data-set="roof">
+    <div class="ground roof">
+      <div class="puddle u1"></div>
+      <div class="puddle u2"></div>
+      <div class="puddle u3"></div>
+      <div class="skylight"></div>
+    </div>
+    <div class="garland"></div>
+    <div class="parapet"></div>
+    <svg class="tank" viewBox="0 0 78 116"><path class="legs" d="M16 78v38M62 78v38M16 84l46 26M62 84l-46 26"/><path class="drum" d="M6 32 39 8l33 24z"/><path class="drum" d="M10 32h58v46H10z"/><path class="legs" d="M10 48h58M10 62h58"/></svg>
+    <svg class="mast" viewBox="0 0 40 190"><path d="M20 12v178M8 42h24M11 64h18M14 86h12M20 120 6 190M20 120l14 70"/><circle cx="20" cy="8" r="4"/></svg>
+    <div class="onair"><b>ON AIR</b></div>
+    <svg class="cat" viewBox="0 0 40 34"><path class="tail" d="M24 30q11 3 13-9"/><path class="fur" d="M7 33c-3-8-1-16 4-20l-1-9 5 5h2l5-5-1 9c5 4 7 12 4 20z"/><circle class="eye" cx="12.5" cy="16" r="1.4"/><circle class="eye" cx="19.5" cy="16" r="1.4"/></svg>
+    <div class="hut"><b>SORTIE</b></div>
+    <div class="screen"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="ac"></div>
+    <div class="booth"><b>DJ</b></div>
+    <div class="pot t1"><svg viewBox="118 56 102 126"><use href="#palm"/></svg></div>
+    <div class="pot t2"><svg viewBox="118 56 102 126"><use href="#palm"/></svg></div>
+    <div class="pot t3"><svg viewBox="118 56 102 126"><use href="#palm"/></svg></div>
+    <svg class="chair c1" viewBox="0 0 76 46"><path class="frame" d="M62 4 16 44M8 26l52 18"/><path class="cloth" d="M61 6Q36 38 10 26"/></svg>
+    <svg class="chair c2" viewBox="0 0 76 46"><path class="frame" d="M62 4 16 44M8 26l52 18"/><path class="cloth" d="M61 6Q36 38 10 26"/></svg>
+  </div>
+
+  <div class="rain"><i></i><i></i></div>
+  <div class="beam"></div>
+</div>
+
 <main class="app">
   <header class="top">
     <div>
@@ -21,6 +130,7 @@
       <button id="avatar-button" class="chip" type="button" hidden>
         <span id="avatar-mini" class="mini"></span>Mon avatar
       </button>
+      <button id="sound-button" class="chip sound" type="button"></button>
     </div>
   </header>
 
@@ -43,6 +153,9 @@
   </section>
 
   <div id="view-main" hidden>
+    <!-- Shown to someone the others sent to jail: they see everything and touch nothing. -->
+    <p id="jail-banner" class="jail-banner" role="status" hidden></p>
+
     <section class="card now" aria-labelledby="now-title">
       <h2 id="now-title" class="eyebrow">En cours de lecture</h2>
       <div class="now-row">
@@ -52,7 +165,10 @@
           <span id="volume-level" class="level"></span>
           <button id="volume-up" class="step" type="button" aria-label="Monter le volume">+</button>
         </div>
-        <button id="skip" class="ghost" type="button" hidden></button>
+        <div class="actions">
+          <button id="pause" class="ghost" type="button" hidden></button>
+          <button id="skip" class="ghost" type="button" hidden></button>
+        </div>
       </div>
       <div id="progress" class="progress" hidden>
         <span id="progress-now" class="time"></span>
@@ -65,6 +181,8 @@
       <div id="reactions" class="reactions" role="group" aria-label="Réagir" hidden></div>
       <!-- Dance moves and a few words for one's avatar. On a phone the row scrolls sideways. -->
       <div id="sayings" class="sayings" role="group" aria-label="Faire danser ou parler mon avatar" hidden></div>
+      <!-- The mixing desk: for those who hold a code, a sound for everyone to hear. -->
+      <div id="soundboard" class="sayings soundboard" role="group" aria-label="Table de mixage" hidden></div>
     </section>
 
     <!-- Narrow screens show one pane at a time; wide screens show both and hide these. -->
@@ -89,8 +207,19 @@
 
       <section id="pane-queue" class="card pane" aria-labelledby="queue-title">
         <h2 id="queue-title" class="eyebrow">File d’attente</h2>
-        <ul id="next" class="tracks compact"></ul>
-        <p id="next-empty" class="empty">Aucun titre en attente.</p>
+        <ul id="next" class="tracks compact" aria-label="Titres demandés"></ul>
+        <p id="next-empty" class="empty">Aucun titre demandé.</p>
+        <p id="stuck" class="error" hidden></p>
+
+        <!-- What Spotify plays on its own once the requests are done. -->
+        <div id="later-box" hidden>
+          <h3 class="eyebrow sub">Ensuite sur Spotify</h3>
+          <ul id="later" class="tracks compact" aria-label="Ensuite sur Spotify"></ul>
+        </div>
+
+        <h3 class="eyebrow sub">Journal</h3>
+        <ol id="journal" class="journal" aria-label="Qui a fait quoi"></ol>
+        <p id="journal-empty" class="empty">Rien pour l’instant.</p>
       </section>
     </div>
   </div>
@@ -104,6 +233,7 @@
 <div id="gift-picker" class="gift-picker" role="group" aria-labelledby="gift-for" hidden>
   <span id="gift-for"></span>
   <div id="gift-choices" class="gift-choices"></div>
+  <button id="jail-vote" class="jail-vote" type="button"></button>
 </div>
 
 <dialog id="avatar-dialog" class="card dialog" aria-labelledby="avatar-title">

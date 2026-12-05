@@ -1,4 +1,6 @@
 import { actAsMe, applaud, avatarHeader, portrait, renderCrowd, setUpAvatars, syncClock } from './avatars.js';
+import { announce, setUpScenery, travel } from './scenery.js';
+import { BOARD, setUpSounds } from './sounds.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -7,6 +9,10 @@ const POLL_MS = 15_000;
 // While reactions fly, the page looks more often, so that they arrive in time.
 const LIVELY_POLL_MS = 3_000;
 const LIVELY_FOR_MS = 30_000;
+// Off screen, the page still asks now and then: the requests go to Spotify on these visits.
+const AWAY_POLL_MS = 60_000;
+// The server hands Spotify the next request in the last 30 seconds of a track: the page asks within that time.
+const LEAD_MS = 20_000;
 
 // localStorage can be unavailable (private mode, blocked site data).
 const storage = {
@@ -39,8 +45,11 @@ let playingRequested = false;
 // Where the track was when the server last said: { ms, paused, at, total, uri }.
 let progress = null;
 let endTimer = 0;
+let leadTimer = 0;
 let livelyUntil = 0;
 let pollTimer = 0;
+// Pause or play: { paused }, or null when nothing is loaded.
+let pause = null;
 let volume = null;
 let volumeBusy = false;
 let volumeUntil = 0;
@@ -156,9 +165,18 @@ function duration(ms) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
+/** The time of day of a moment, as 14:05. */
+function clock(at) {
+  return new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
 // --- Rendering ---------------------------------------------------------------
 
-function trackRow(track, { button = false, tag = 'li' } = {}) {
+/**
+ * A track: with `button`, a button to request it; with `removable`, one to
+ * take it out of the queue, or a lock when Spotify already has it.
+ */
+function trackRow(track, { button = false, removable = false, tag = 'li' } = {}) {
   const row = el(tag, 'track');
 
   const cover = track.image ? el('img', 'cover') : el('div', 'cover');
@@ -189,6 +207,19 @@ function trackRow(track, { button = false, tag = 'li' } = {}) {
     add.disabled = cooldownLeft() > 0;
     add.addEventListener('click', () => requestTrack(track, add));
     row.append(add);
+  }
+  if (removable && track.locked) {
+    const lock = el('span', 'lock', '🔒');
+    lock.title = 'Déjà envoyé à Spotify : il passe juste après le titre en cours.';
+    lock.setAttribute('aria-label', lock.title);
+    row.append(lock);
+  } else if (removable) {
+    const remove = el('button', 'remove', '✕');
+    remove.type = 'button';
+    remove.title = 'Retirer de la file';
+    remove.setAttribute('aria-label', `Retirer ${track.name} de la file d’attente`);
+    remove.addEventListener('click', () => removeTrack(track, remove));
+    row.append(remove);
   }
   return row;
 }
@@ -263,6 +294,17 @@ function renderProgress(state, track) {
   }
 }
 
+/**
+ * A request waits: the page asks shortly before the track ends, even off
+ * screen, so that Spotify gets the next one in time.
+ */
+function planLead(waiting) {
+  clearTimeout(leadTimer);
+  if (!waiting || !progress || progress.paused) return;
+  const left = progress.total - progress.ms - LEAD_MS;
+  if (left > 0) leadTimer = setTimeout(() => currentView === 'main' && refreshQueue(), left);
+}
+
 function tickProgress() {
   if (!progress) return;
   const ms = Math.min(progress.total, progress.ms + (progress.paused ? 0 : Date.now() - progress.at));
@@ -273,9 +315,58 @@ function tickProgress() {
   $('progress-bar').setAttribute('aria-valuetext', `${elapsed} sur ${duration(progress.total)}`);
 }
 
-function renderNext(tracks) {
-  $('next').replaceChildren(...tracks.map((track) => trackRow(track)));
+/** What the billboards along the road say about the requests that wait: [[label, words]]. */
+function roadSigns(tracks) {
+  const [first] = tracks;
+  if (!first) return [['File vide', 'Demande un titre']];
+  const lines = [['À suivre', first.name]];
+  if (first.requester?.name) lines.push(['Demandé par', first.requester.name]);
+  if (tracks.length > 1) lines.push(['Dans la file', `${tracks.length} titres`]);
+  return lines;
+}
+
+/** The requests, in the order they will play, and what Spotify plays after them on its own. */
+function renderNext(tracks, later = [], stuck = '') {
+  $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: true })));
   $('next-empty').hidden = tracks.length > 0;
+  $('stuck').hidden = !stuck;
+  $('stuck').textContent = stuck ? `Spotify refuse le prochain titre : ${stuck}` : '';
+  $('later').replaceChildren(...later.map((track) => trackRow(track)));
+  $('later-box').hidden = later.length === 0;
+}
+
+/** Who did what, the latest first: [{ at, who, text }], `who` being null for what nobody in particular did. */
+function renderJournal(lines = []) {
+  $('journal').replaceChildren(
+    ...lines.map(({ at, who, text }) => {
+      const line = el('li', 'line');
+      line.append(el('time', 'when', clock(at)));
+      const what = el('span', 'what');
+      if (who) {
+        const name = who.name ? (who.you ? `${who.name} (toi)` : who.name) : who.you ? 'Toi' : 'Anonyme';
+        const by = el('span', 'actor', name);
+        by.prepend(portrait(who));
+        by.style.color = by.firstChild.style.color;
+        what.append(by, ` ${text}`);
+      } else {
+        what.append(text);
+      }
+      line.append(what);
+      return line;
+    }),
+  );
+  $('journal-empty').hidden = lines.length > 0;
+}
+
+/** `seconds` is how long this browser still has to spend in jail: 0 when free. */
+function renderJail(seconds) {
+  const jailed = seconds > 0;
+  document.body.classList.toggle('in-jail', jailed);
+  $('jail-banner').hidden = !jailed;
+  if (jailed) {
+    const minutes = Math.ceil(seconds / 60);
+    $('jail-banner').textContent = `🚔 Les autres t’ont envoyé en prison : encore ${minutes} min. Tu vois tout, tu ne touches à rien.`;
+  }
 }
 
 function renderPresent(count) {
@@ -298,6 +389,15 @@ function renderSkip(skip) {
     'aria-label',
     skip.voted ? `Tu as voté pour passer ce titre : ${count}` : `Voter pour passer ce titre : ${count}`,
   );
+}
+
+/** `state` is { paused }, or null when nothing is loaded in the player. */
+function renderPause(state) {
+  pause = state ?? null;
+  $('pause').hidden = !pause;
+  if (!pause) return;
+  $('pause').textContent = pause.paused ? '▶ Reprendre' : '⏸ Pause';
+  $('pause').setAttribute('aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
 }
 
 /**
@@ -335,15 +435,19 @@ const MOVE_LABELS = { spin: '↻ Tourner', jump: '⤒ Sauter', wave: '👋 Salue
 
 /**
  * What this browser's avatar can be made to do, as the server lists it:
- * { react, move, say }. One row of emojis, and one of dance moves and sayings.
+ * { react, move, say, sound }. One row of emojis, one of dance moves and
+ * sayings, and the mixing desk for a browser that holds a code.
  */
-function renderExpressions({ react = [], move = [], say = [] } = {}) {
+function renderExpressions({ react = [], move = [], say = [], sound = [] } = {}) {
   const emojis = $('reactions');
   const words = $('sayings');
+  const desk = $('soundboard');
   const moves = move.filter((name) => MOVE_LABELS[name]);
+  const sounds = sound.filter((name) => BOARD[name]);
   emojis.hidden = react.length === 0;
   words.hidden = moves.length + say.length === 0;
-  const shown = JSON.stringify([react, moves, say]);
+  desk.hidden = sounds.length === 0;
+  const shown = JSON.stringify([react, moves, say, sounds]);
   if (emojis.dataset.shown === shown) return;
   emojis.dataset.shown = shown;
 
@@ -358,6 +462,13 @@ function renderExpressions({ react = [], move = [], say = [] } = {}) {
   words.replaceChildren(
     ...moves.map((name) => button('word move', MOVE_LABELS[name], `Mon avatar : ${MOVE_LABELS[name]}`, 'move', name)),
     ...say.map((text) => button('word', text, `Mon avatar dit : ${text}`, 'say', text)),
+  );
+  desk.replaceChildren(
+    el('span', 'desk-label', '🎛️ VIP'),
+    ...sounds.map((name) => {
+      const { emoji, label } = BOARD[name];
+      return button('pad', `${emoji} ${label}`, `Jouer pour tout le monde : ${label}`, 'sound', name);
+    }),
   );
 }
 
@@ -421,10 +532,16 @@ function updateCooldown() {
 
 async function refreshQueue() {
   const changes = volumeChanges;
+  // Off screen, the page asks without counting as someone present.
+  const away = document.visibilityState !== 'visible';
   try {
     const proving = Boolean(vipCode) && !vipKnown;
     const data = await api('/api/queue', {
-      headers: { ...avatarHeader(), ...(proving && { 'x-vip': encodeURIComponent(vipCode) }) },
+      headers: {
+        ...avatarHeader(),
+        ...(proving && { 'x-vip': encodeURIComponent(vipCode) }),
+        ...(away && { 'x-away': '1' }),
+      },
     });
     vipKnown = data.vip;
     if (proving && !data.vip) {
@@ -438,6 +555,9 @@ async function refreshQueue() {
     if (playingRequested && uri !== playingUri && nearItsEnd()) applaud();
     playingUri = uri;
     playingRequested = Boolean(data.requester);
+    // Each new track takes the room to another place.
+    travel(uri, data.turn);
+    announce(roadSigns(data.next));
     // They dance while the music plays and stop when it is paused. Whoever asked for the track is in the spotlight.
     const dancing = Boolean(data.playing) && !data.progress?.paused;
     const crowd = { dancing, star: data.requester?.key, gifts: data.can.give, holdsCode: data.vip };
@@ -445,10 +565,14 @@ async function refreshQueue() {
     if (renderCrowd(data.people, crowd)) stayLively();
     renderNow(data.playing, '', data.requester);
     renderProgress(data.progress, data.playing);
-    renderNext(data.next);
+    renderNext(data.next, data.later, data.stuck);
+    planLead(data.next.some((track) => !track.locked));
+    renderJournal(data.journal);
+    renderJail(data.jailed);
     renderPresent(data.present);
     renderExpressions(data.can);
     renderSkip(data.skip);
+    renderPause(data.pause);
     // An answer that was on its way while the volume was being changed is out of date.
     if (changes === volumeChanges) renderVolume(data.volume);
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
@@ -465,10 +589,13 @@ async function refreshQueue() {
     renderNow(null, err.message);
     renderProgress(null, null);
     renderNext([]);
+    renderJournal([]);
+    renderJail(0);
     renderPresent(0);
     renderCrowd([]);
     renderExpressions();
     renderSkip(null);
+    renderPause(null);
     renderVolume(null);
   }
 }
@@ -481,13 +608,13 @@ function nearItsEnd() {
 
 /**
  * Makes this browser's avatar do something: an emoji, a dance move, a few
- * words, or a gift `to` the key of someone else.
+ * words, a gift `to` the key of someone else, or a sound of the mixing desk.
  */
 async function express(kind, value, to) {
   // Shown at once on this screen; the others get it with their next poll.
   actAsMe(kind, value, to);
   stayLively();
-  const field = { emoji: 'react', move: 'move', say: 'say', gift: 'gift' }[kind];
+  const field = { emoji: 'react', move: 'move', say: 'say', gift: 'gift', sound: 'sound' }[kind];
   try {
     await api('/api/queue', {
       method: 'POST',
@@ -524,6 +651,68 @@ async function voteSkip() {
     if (handleGate(err)) return;
     toast(err.message, 'error');
     if (err.code === 'track_changed') refreshQueue();
+  }
+}
+
+async function togglePause() {
+  if (!pause) return;
+  const paused = !pause.paused;
+  $('pause').disabled = true;
+  try {
+    const data = await api('/api/queue', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pause: paused }),
+    });
+    renderPause(data);
+    if (data.changed) actAsMe('did', paused ? 'pause' : 'play');
+    toast(paused ? 'Musique en pause.' : 'C’est reparti.');
+    refreshQueue();
+  } catch (err) {
+    if (handleGate(err)) return;
+    toast(err.message, 'error');
+  } finally {
+    $('pause').disabled = false;
+  }
+}
+
+async function removeTrack(track, button) {
+  button.disabled = true;
+  try {
+    await api('/api/queue', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ remove: track.uri }),
+    });
+    actAsMe('did', 'remove');
+    toast(`« ${track.name} » est retiré de la file.`);
+  } catch (err) {
+    button.disabled = false;
+    if (handleGate(err)) return;
+    toast(err.message, 'error');
+  }
+  refreshQueue();
+}
+
+/** A vote to send the person whose key is `key` to jail. */
+async function voteJail(key) {
+  try {
+    const data = await api('/api/queue', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jail: key }),
+    });
+    actAsMe('did', 'jail');
+    stayLively();
+    toast(
+      data.jailed
+        ? `${data.name} part en prison pour 10 min.`
+        : `Vote enregistré : ${data.vote.votes} sur ${data.vote.needed}.`,
+    );
+    refreshQueue();
+  } catch (err) {
+    if (handleGate(err)) return;
+    toast(err.message, 'error');
   }
 }
 
@@ -587,19 +776,18 @@ async function requestTrack(track, button) {
   button.disabled = true;
   button.textContent = 'Envoi…';
   try {
-    const data = await api('/api/request', {
+    const data = await api('/api/queue', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ uri: track.uri }),
+      body: JSON.stringify({ add: track.uri }),
     });
     button.classList.replace('busy', 'done');
-    button.textContent = 'Ajouté ✓';
-    button.setAttribute('aria-label', `${track.name} ajouté à la file d’attente`);
-    toast(`« ${track.name} » est dans la file d’attente.`);
+    button.textContent = data.moved ? 'En tête ✓' : 'Ajouté ✓';
+    button.setAttribute('aria-label', `${track.name} ${data.moved ? 'remonté en tête de' : 'ajouté à'} la file d’attente`);
+    toast(data.moved ? `« ${track.name} » remonte en tête de la file.` : `« ${track.name} » est dans la file d’attente.`);
     startCooldown(data.cooldown);
-    actAsMe('did', 'add');
-    // Spotify takes a moment to reflect the new queue.
-    setTimeout(refreshQueue, 5000);
+    actAsMe('did', data.moved ? 'bump' : 'add');
+    refreshQueue();
   } catch (err) {
     button.classList.remove('busy');
     button.textContent = 'Ajouter';
@@ -627,10 +815,15 @@ setUpAvatars({
   // A new look is sent with the next poll: do not wait for it.
   changed: refreshQueue,
   give: (key, emoji) => express('gift', emoji, key),
+  jail: voteJail,
   gifted: (name, emoji) => toast(`${name || 'Quelqu’un'} t’envoie ${emoji}`),
 });
 
+setUpSounds($('sound-button'));
+setUpScenery();
+
 $('skip').addEventListener('click', voteSkip);
+$('pause').addEventListener('click', togglePause);
 $('volume-down').addEventListener('click', () => changeVolume('down'));
 $('volume-up').addEventListener('click', () => changeVolume('up'));
 
@@ -647,15 +840,17 @@ $('code-form').addEventListener('submit', (event) => {
 
 setInterval(tickProgress, 1000);
 
-// Keep "now playing" and the people fresh while the page is on screen.
+// Keep "now playing" and the people fresh while the page is on screen, and
+// the queue moving while it is not.
 function planPoll() {
   clearTimeout(pollTimer);
+  const away = document.visibilityState !== 'visible';
   pollTimer = setTimeout(
     async () => {
-      if (currentView === 'main' && document.visibilityState === 'visible') await refreshQueue();
+      if (currentView === 'main') await refreshQueue();
       planPoll();
     },
-    Date.now() < livelyUntil ? LIVELY_POLL_MS : POLL_MS,
+    away ? AWAY_POLL_MS : Date.now() < livelyUntil ? LIVELY_POLL_MS : POLL_MS,
   );
 }
 
@@ -669,6 +864,7 @@ planPoll();
 
 document.addEventListener('visibilitychange', () => {
   if (currentView === 'main' && document.visibilityState === 'visible') refreshQueue();
+  planPoll();
 });
 
 refreshQueue();

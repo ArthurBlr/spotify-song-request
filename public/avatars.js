@@ -10,6 +10,7 @@
 // Where they walk is the same on every screen: see paths.js.
 
 import { legAt, spotAt } from './paths.js';
+import { BOARD, play } from './sounds.js';
 
 /** Turns a drawing made of lines of characters into its rows. */
 const grid = (text) => text.trim().split(/\s+/);
@@ -423,8 +424,9 @@ let myKey = '';
 let vip = false;
 let lastCrowd = { people: [], dancing: false };
 // What the page does when a look is saved, when a gift is picked for
-// someone, and when one arrives for this browser.
-let on = { changed() {}, give() {}, gifted() {} };
+// someone, when one arrives for this browser, and when someone votes to send
+// someone else to jail.
+let on = { changed() {}, give() {}, gifted() {}, jail() {} };
 
 /** The header that carries this browser's look with a poll. */
 export function avatarHeader() {
@@ -441,7 +443,14 @@ function myLook() {
 
 const crowd = document.getElementById('crowd');
 const button = document.getElementById('avatar-button');
-const walkers = new Map(); // person key -> { key, node, tag, figure, look, shown, heard, x, y, timer }
+const walkers = new Map(); // person key -> { key, node, tag, figure, look, shown, heard, x, y, timer, jailed }
+// The jail, at the left end of the floor: those the others voted out stand in it, behind bars.
+const cell = document.createElement('div');
+cell.className = 'cell';
+cell.hidden = true;
+crowd.append(cell);
+// The width the jail takes from the floor, in pixels: the others walk beside it.
+let cellWidth = 0;
 // The server's clock minus this one, in ms: the crowd walks to the server's time, the same on every screen.
 let clockOffset = 0;
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -454,14 +463,34 @@ const SPEECH_MS = 4000; // how long a few words stay up: the length of their ani
 // The dance moves this page knows, and how long each one lasts.
 const MOVES = { spin: 900, jump: 800, wave: 1200 };
 // What floats up from an avatar when its owner votes to skip, adds a track or moves the volume.
-const DEEDS = { skip: ['👎'], add: ['🎵', '🎶', '🎵'], quieter: ['🤫'], louder: ['🔊'] };
+const DEEDS = {
+  skip: ['👎'],
+  add: ['🎵', '🎶', '🎵'],
+  bump: ['⏫', '🎵'],
+  remove: ['🗑️'],
+  quieter: ['🤫'],
+  louder: ['🔊'],
+  pause: ['⏸️'],
+  play: ['▶️'],
+  jail: ['🚔'],
+  jailed: ['🚨'],
+};
+// What is heard with some of them.
+const DEED_SOUNDS = { add: 'applause', bump: 'whoosh', skip: 'trombone', jailed: 'siren' };
+// Over the head of those who hold a code.
+const CROWN =
+  '<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14V4l5.5 4.5L12 1l4.5 7.5L22 4v10z"/><circle cx="12" cy="10" r="1.6"/></svg>';
+// Slots in the jail: from its left wall, one character after the other.
+const CELL_PAD = 8;
 // As many people sending a 🔥 within these few seconds make the whole crowd jump.
 const HYPE = { people: 3, withinMs: 8000, restMs: 12_000 };
 let hypedAt = 0;
 
 /**
- * Draws the people present: [{ key, you, avatar, acts }], `avatar` being a
- * look or null, `acts` what their avatar did lately: [{ at, kind, value, to }].
+ * Draws the people present: [{ key, you, avatar, acts, jailed, jail }],
+ * `avatar` being a look or null, `acts` what their avatar did lately:
+ * [{ at, kind, value, to }], `jailed` the seconds they still spend in jail
+ * and `jail` where the vote to send them there stands.
  * They dance on the spot while `dancing` is true, and the one whose key is
  * `star` is in the spotlight: the track that is playing is theirs. `gifts`
  * are the emojis that can be sent to someone with a click on their character.
@@ -476,6 +505,12 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
 
   let lively = false;
   const present = new Set();
+  const prisoners = people.filter((person) => person.jailed > 0);
+  const width = prisoners.length ? CELL_PAD * 2 + prisoners.length * ROOM : 0;
+  cell.hidden = !prisoners.length;
+  cell.style.width = `${width}px`;
+  const widthChanged = width !== cellWidth;
+  cellWidth = width;
   for (const person of people) {
     present.add(person.key);
     if (person.you) myKey = person.key;
@@ -483,12 +518,19 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
     const walker = known ?? arrive(person.key);
     dress(walker, lookOf(person), person.you);
     walker.node.classList.toggle('star', person.key === star);
+    walker.node.classList.toggle('vip', Boolean(person.vip));
+    wanted(walker, person.jailed > 0 ? null : person.jail);
+    jail(walker, prisoners.indexOf(person));
 
     const fresh = person.acts.filter((done) => done.at > walker.heard);
     if (!fresh.length) continue;
     walker.heard = fresh.at(-1).at;
-    // One's own are shown on the spot, without waiting for the server.
-    if (person.you) continue;
+    // One's own are shown on the spot, without waiting for the server; but
+    // being taken to jail is the others' doing.
+    if (person.you) {
+      if (known) fresh.filter((done) => done.value === 'jailed').forEach((done) => perform(walker, done));
+      continue;
+    }
     lively = true;
     // Someone new on this screen: what they did before we saw them is not played back.
     if (known) fresh.forEach((done, i) => setTimeout(() => perform(walker, done), i * 400));
@@ -496,6 +538,8 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
   for (const [key, walker] of walkers) {
     if (!present.has(key)) leave(key, walker);
   }
+  // The floor got wider or narrower: everyone free walks on from where they are on every screen.
+  if (widthChanged) for (const walker of walkers.values()) if (!walker.jailed) follow(walker);
   if (lively) cheerTogether(people);
 
   button.hidden = !people.some((person) => person.you);
@@ -513,6 +557,7 @@ export function actAsMe(kind, value, to) {
 
 /** The whole crowd claps: a track someone asked for has just ended. */
 export function applaud() {
+  play('applause');
   for (const walker of walkers.values()) {
     setTimeout(() => cheer(walker, ['👏']), Math.random() * 700);
   }
@@ -539,17 +584,48 @@ function arrive(key) {
   node.className = 'walker';
   // Keeps them from dancing all in step.
   node.style.setProperty('--offset', `${(-Math.random()).toFixed(2)}s`);
+  const crown = document.createElement('span');
+  crown.className = 'crown';
+  crown.innerHTML = CROWN;
+  const wanted = document.createElement('span');
+  wanted.className = 'wanted';
+  wanted.hidden = true;
   const tag = document.createElement('span');
   tag.className = 'tag';
   const figure = document.createElement('span');
   figure.className = 'figure';
-  node.append(tag, figure);
+  node.append(crown, wanted, tag, figure);
 
-  const walker = { key, node, tag, figure, look: null, shown: '', heard: 0, x: 0, y: 0, timer: 0 };
+  const walker = { key, node, tag, figure, wanted, look: null, shown: '', heard: 0, x: 0, y: 0, timer: 0, jailed: false };
   crowd.append(node);
   walkers.set(key, walker);
   follow(walker);
   return walker;
+}
+
+/** Puts a character behind bars, in slot `slot` of the jail; a slot of -1 lets it out. */
+function jail(walker, slot) {
+  const jailed = slot >= 0;
+  walker.node.classList.toggle('jailed', jailed);
+  if (!jailed) {
+    if (walker.jailed) {
+      walker.jailed = false;
+      follow(walker);
+    }
+    return;
+  }
+  walker.jailed = true;
+  clearTimeout(walker.timer);
+  walker.node.classList.remove('walking');
+  walker.node.style.transitionDuration = '0.6s';
+  walker.node.style.transform = `translate(${CELL_PAD + slot * ROOM}px, 0)`;
+  walker.node.style.zIndex = '1';
+}
+
+/** Over the head of someone the others vote to send to jail: how many votes, out of how many needed. */
+function wanted(walker, tally) {
+  walker.wanted.hidden = !tally;
+  if (tally) walker.wanted.textContent = `🚔 ${tally.votes}/${tally.needed}`;
 }
 
 function dress(walker, look, you) {
@@ -567,17 +643,26 @@ function dress(walker, look, you) {
 /**
  * Plays what an avatar did, { kind, value, to }:
  * - emoji: the emoji floats up, with two smaller ones in its wake;
- * - did: the same for what the server reports by itself (a vote, a track added, the volume);
+ * - did: the same for what the server reports by itself (a vote, a track added, the volume),
+ *   with a sound for some of them;
  * - move: a dance move;
  * - say: a few words in a bubble;
- * - gift: an emoji thrown to the avatar whose key is `to`.
+ * - gift: an emoji thrown to the avatar whose key is `to`;
+ * - sound: a sound of the mixing desk, for everyone to hear.
  */
 function perform(walker, { kind, value, to }) {
   if (!walker.node.isConnected) return;
   if (kind === 'emoji') cheer(walker, [value, value, value]);
-  else if (kind === 'did' && DEEDS[value]) cheer(walker, DEEDS[value]);
+  else if (kind === 'did' && DEEDS[value]) {
+    cheer(walker, DEEDS[value]);
+    play(DEED_SOUNDS[value]);
+  }
   else if (kind === 'move' && MOVES[value]) dance(walker, value);
   else if (kind === 'say') speak(walker, value);
+  else if (kind === 'sound' && BOARD[value]) {
+    cheer(walker, [BOARD[value].emoji]);
+    play(value);
+  }
   else if (kind === 'gift') give(walker, value, to);
 }
 
@@ -685,6 +770,7 @@ function cheerTogether(people) {
   const needed = Math.min(HYPE.people, Math.max(2, people.length));
   if (onFire.length < needed || Date.now() - hypedAt < HYPE.restMs) return;
   hypedAt = Date.now();
+  play('airhorn');
   for (const walker of walkers.values()) {
     setTimeout(() => dance(walker, 'jump'), 300 + Math.random() * 250);
   }
@@ -720,12 +806,16 @@ function leave(key, walker) {
   setTimeout(() => walker.node.remove(), 400);
 }
 
-/** Moves a character to its spot, `x` and `y` being fractions of the room it has. */
+/**
+ * Moves a character to its spot, `x` and `y` being fractions of the room it
+ * has: the floor, but for the jail when someone is in it.
+ */
 function place(walker, seconds) {
-  const span = Math.max(0, crowd.clientWidth - ROOM - 2 * EDGE);
+  const start = EDGE + cellWidth;
+  const span = Math.max(0, crowd.clientWidth - ROOM - start - EDGE);
   const up = Math.round(walker.y * DEPTH);
   walker.node.style.transitionDuration = `${seconds}s`;
-  walker.node.style.transform = `translate(${EDGE + Math.round(walker.x * span)}px, ${-up}px)`;
+  walker.node.style.transform = `translate(${start + Math.round(walker.x * span)}px, ${-up}px)`;
   // The ones lower on the screen are nearer: they pass in front.
   walker.node.style.zIndex = String(DEPTH - up);
 }
@@ -736,6 +826,7 @@ function place(walker, seconds) {
  */
 function follow(walker) {
   clearTimeout(walker.timer);
+  if (walker.jailed) return;
   const now = Date.now() + clockOffset;
   if (lessMotion.matches) {
     Object.assign(walker, spotAt(walker.key, now));
@@ -771,7 +862,7 @@ export function syncClock(serverNow) {
 
 // A narrower window must not leave anyone outside.
 addEventListener('resize', () => {
-  for (const walker of walkers.values()) follow(walker);
+  for (const walker of walkers.values()) if (!walker.jailed) follow(walker);
 });
 
 // --- A gift for someone: a click on their character, then on what to send -------------
@@ -784,9 +875,28 @@ function closePicker() {
   picker.hidden = true;
 }
 
-/** Opens the choice of gifts by the pointer. The character walks on: the gift will find it. */
+const jailButton = document.getElementById('jail-vote');
+
+/**
+ * Opens the choice of gifts by the pointer, with the vote to send them to
+ * jail. The character walks on: the gift will find it.
+ */
 function openPicker(walker, gifts, x, y) {
   const name = walker.look.name;
+  const person = lastCrowd.people.find((one) => one.key === walker.key);
+  const tally = person?.jail;
+  jailButton.disabled = Boolean(person?.jailed || tally?.voted);
+  jailButton.textContent = person?.jailed ? '🚔 En prison' : `🚔 Prison${tally ? ` ${tally.votes}/${tally.needed}` : ''}`;
+  jailButton.title = person?.jailed
+    ? 'Déjà en prison.'
+    : tally?.voted
+      ? 'Tu as déjà voté.'
+      : 'Voter pour l’envoyer 10 min en prison. Il faut plus de la moitié des personnes en ligne.';
+  jailButton.setAttribute('aria-label', `Voter pour envoyer ${name || 'cet avatar'} en prison`);
+  jailButton.onclick = () => {
+    closePicker();
+    on.jail(walker.key);
+  };
   document.getElementById('gift-for').textContent = name ? `Pour ${name}` : 'Pour cet avatar';
   document.getElementById('gift-choices').replaceChildren(
     ...gifts.map((emoji) => {
@@ -886,7 +996,8 @@ function openEditor() {
 /**
  * Wires the editor and the gifts. `handlers` is what the page does:
  * changed() once a new look has been saved, give(key, emoji) when a gift has
- * been picked for someone, gifted(name, emoji) when one arrives for this browser.
+ * been picked for someone, gifted(name, emoji) when one arrives for this
+ * browser, jail(key) when this browser votes to send someone to jail.
  */
 export function setUpAvatars(handlers) {
   on = { ...on, ...handlers };

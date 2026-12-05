@@ -1,0 +1,820 @@
+/* The places behind the page. There are four: the grid, a seafront, a street
+   at night and a rooftop, and a new one is drawn over the last each time a
+   track starts (scenery.js). They share the sky, the sun and the city on the
+   horizon; each has its own floor, the bottom 200px of the screen, and what
+   stands on it. All of it is drawn here and in index.html: no image to
+   download. The colours, --horizon, --sun-x and --ground come from style.css. */
+
+.scenery {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  --gold: #ffe066;
+  --steel: #8f84c4;
+  --ink: #0b0420;
+  /* How long the tube of light takes to draw a new place over the old one. */
+  --sweep: 1.5s;
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  /* How far the sun and the city sink, place by place. */
+  --sun-shift: 0px;
+  --city-drop: 0px;
+}
+:root[data-place="sea"] .scenery { --sun-shift: -64px; }
+:root[data-place="street"] .scenery { --sun-shift: 250px; }
+:root[data-place="roof"] .scenery { --sun-shift: 130px; --city-drop: 42px; }
+
+/* Drawings used more than once: they are only shown where a <use> points at them. */
+.scenery .shapes { width: 0; height: 0; }
+
+.scenery > *,
+.scenery .set > *,
+.scenery .ground > * { position: absolute; }
+
+.scenery .sky { inset: 0; }
+.scenery .sky.base {
+  background:
+    radial-gradient(1.5px 1.5px at 8% 14%, #fff, transparent),
+    radial-gradient(1px 1px at 22% 33%, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 37% 9%, #fff, transparent),
+    radial-gradient(1px 1px at 53% 26%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 68% 12%, #fff, transparent),
+    radial-gradient(1px 1px at 81% 31%, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 93% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 14% 47%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1px 1px at 88% 49%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(460px 320px at var(--sun-x) calc(100% - var(--horizon) - 70px), rgb(var(--pink-rgb) / 0.42), transparent 70%),
+    radial-gradient(720px 420px at 10% -100px, rgb(var(--pink-rgb) / 0.3), transparent 70%),
+    radial-gradient(720px 420px at 92% -80px, rgb(var(--cyan-rgb) / 0.18), transparent 70%),
+    linear-gradient(#0a0617 0%, #130836 62%, #2c0d52 100%);
+}
+
+/* The hour of each place: a tint laid over the sky, faded in and out. */
+.scenery .tint { opacity: 0; transition: opacity 2.2s ease; }
+.scenery .tint.sea { background: linear-gradient(#170a3a 0%, #4c1a6e 42%, #c2476f 72%, #ff9a5c 88%, #ffd27a 100%); }
+.scenery .tint.street {
+  background:
+    radial-gradient(1px 1px at 30% 20%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 46% 38%, #fff, transparent),
+    radial-gradient(1px 1px at 61% 17%, #fff, transparent),
+    radial-gradient(1px 1px at 75% 42%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 18% 28%, #fff, transparent),
+    linear-gradient(#020108 0%, #080520 60%, #1b0c40 100%);
+}
+.scenery .tint.roof { background: linear-gradient(#050d22 0%, #0f2f52 48%, #5a4a86 74%, #ff8a5c 92%, #ffe066 100%); }
+:root[data-place="sea"] .scenery .tint.sea { opacity: 0.86; }
+:root[data-place="street"] .scenery .tint.street { opacity: 0.9; }
+:root[data-place="roof"] .scenery .tint.roof { opacity: 0.8; }
+
+.scenery .moon {
+  left: 13%;
+  top: 17%;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  box-shadow: inset -17px 7px 0 0 #fff6d8;
+  filter: drop-shadow(0 0 14px rgb(255 243 176 / 0.8));
+  opacity: 0;
+  transform: translateY(50px) rotate(-18deg);
+  transition: opacity 2s ease, transform 2.4s var(--ease);
+}
+:root[data-place="street"] .scenery .moon { opacity: 1; transform: rotate(-18deg); }
+
+.scenery .sun {
+  left: var(--sun-x);
+  bottom: calc(var(--horizon) - 66px);
+  width: 300px;
+  height: 300px;
+  margin-left: -150px;
+  border-radius: 50%;
+  background: linear-gradient(#ffe066 0%, #ff8a5c 38%, #ff4fa3 68%, #a13bff 100%);
+  -webkit-mask-image: linear-gradient(#000 0 48%, transparent 48% 51%, #000 51% 59%, transparent 59% 63%, #000 63% 70%, transparent 70% 75%, #000 75% 81%, transparent 81% 87%, #000 87% 92%, transparent 92%);
+  mask-image: linear-gradient(#000 0 48%, transparent 48% 51%, #000 51% 59%, transparent 59% 63%, #000 63% 70%, transparent 70% 75%, #000 75% 81%, transparent 81% 87%, #000 87% 92%, transparent 92%);
+  transform: translateY(var(--sun-shift));
+  transition: transform 2.4s var(--ease);
+}
+
+.scenery .city {
+  left: 0;
+  right: 0;
+  bottom: var(--horizon);
+  height: 200px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='200' viewBox='0 -20 1200 200'%3E%3Cdefs%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop stop-color='%234a2283'/%3E%3Cstop offset='1' stop-color='%238a2a8a'/%3E%3C/linearGradient%3E%3ClinearGradient id='n' x2='0' y2='1'%3E%3Cstop stop-color='%23150a30'/%3E%3Cstop offset='1' stop-color='%232a0f4f'/%3E%3C/linearGradient%3E%3Cpattern id='w' width='10' height='12' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%232d1a5c' d='M3 3h4v6h-4z'/%3E%3C/pattern%3E%3Cpattern id='p' width='30' height='36' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ff4fa3' d='M3 3h4v6h-4zM23 27h4v6h-4z'/%3E%3C/pattern%3E%3Cpattern id='c' width='40' height='24' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%233df0e0' d='M13 15h4v6h-4z'/%3E%3C/pattern%3E%3Cpattern id='y' width='20' height='48' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ffe066' d='M3 27h4v6h-4zM13 3h4v6h-4z'/%3E%3C/pattern%3E%3C/defs%3E%3Cg fill='url(%23f)' opacity='.55'%3E%3Cpath d='M20 180v-108h100v108z'/%3E%3Cpath d='M140 180v-150h70v150z'/%3E%3Cpath d='M230 180v-84h110v84z'/%3E%3Cpath d='M360 180v-132h80v132z'/%3E%3Cpath d='M470 180v-66h100v66z'/%3E%3Cpath d='M590 180v-162h70v162z'/%3E%3Cpath d='M690 180v-96h120v96z'/%3E%3Cpath d='M830 180v-144h70v144z'/%3E%3Cpath d='M920 180v-78h100v78z'/%3E%3Cpath d='M1040 180v-126h90v126z'/%3E%3Cpath d='M1140 180v-96h60v96z'/%3E%3C/g%3E%3Cg fill='url(%23n)'%3E%3Cpath d='M0 180v-84h60v84z'/%3E%3Cpath d='M70 180v-132h40v132z'/%3E%3Cpath d='M120 180v-60h70v60z'/%3E%3Cpath d='M200 180v-108h50v108z'/%3E%3Cpath d='M260 180v-156h30v156z'/%3E%3Cpath d='M300 180v-72h80v72z'/%3E%3Cpath d='M390 180v-120h40v120z'/%3E%3Cpath d='M440 180v-48h60v48z'/%3E%3Cpath d='M510 180v-144h50v144z'/%3E%3Cpath d='M570 180v-96h70v96z'/%3E%3Cpath d='M650 180v-60h30v60z'/%3E%3Cpath d='M690 180v-132h60v132z'/%3E%3Cpath d='M760 180v-84h40v84z'/%3E%3Cpath d='M810 180v-108h80v108z'/%3E%3Cpath d='M900 180v-168h50v168z'/%3E%3Cpath d='M960 180v-72h60v72z'/%3E%3Cpath d='M1030 180v-120h40v120z'/%3E%3Cpath d='M1080 180v-60h70v60z'/%3E%3Cpath d='M1160 180v-96h40v96z'/%3E%3Cpath d='M520 36v-10h30v10zM910 12v-8h30v8zM700 48v-8h40v8z'/%3E%3C/g%3E%3Cpath fill='url(%23w)' d='M0 180v-72h60v72z'/%3E%3Cpath fill='url(%23w)' d='M70 180v-120h40v120z'/%3E%3Cpath fill='url(%23w)' d='M120 180v-48h70v48z'/%3E%3Cpath fill='url(%23w)' d='M200 180v-96h50v96z'/%3E%3Cpath fill='url(%23w)' d='M260 180v-144h30v144z'/%3E%3Cpath fill='url(%23w)' d='M300 180v-60h80v60z'/%3E%3Cpath fill='url(%23w)' d='M390 180v-108h40v108z'/%3E%3Cpath fill='url(%23w)' d='M440 180v-36h60v36z'/%3E%3Cpath fill='url(%23w)' d='M510 180v-132h50v132z'/%3E%3Cpath fill='url(%23w)' d='M570 180v-84h70v84z'/%3E%3Cpath fill='url(%23w)' d='M650 180v-48h30v48z'/%3E%3Cpath fill='url(%23w)' d='M690 180v-120h60v120z'/%3E%3Cpath fill='url(%23w)' d='M760 180v-72h40v72z'/%3E%3Cpath fill='url(%23w)' d='M810 180v-96h80v96z'/%3E%3Cpath fill='url(%23w)' d='M900 180v-156h50v156z'/%3E%3Cpath fill='url(%23w)' d='M960 180v-60h60v60z'/%3E%3Cpath fill='url(%23w)' d='M1030 180v-108h40v108z'/%3E%3Cpath fill='url(%23w)' d='M1080 180v-48h70v48z'/%3E%3Cpath fill='url(%23w)' d='M1160 180v-84h40v84z'/%3E%3Cpath fill='url(%23p)' d='M0 180v-72h60v72z'/%3E%3Cpath fill='url(%23p)' d='M200 180v-96h50v96z'/%3E%3Cpath fill='url(%23p)' d='M390 180v-108h40v108z'/%3E%3Cpath fill='url(%23p)' d='M570 180v-84h70v84z'/%3E%3Cpath fill='url(%23p)' d='M760 180v-72h40v72z'/%3E%3Cpath fill='url(%23p)' d='M960 180v-60h60v60z'/%3E%3Cpath fill='url(%23p)' d='M1160 180v-84h40v84z'/%3E%3Cpath fill='url(%23c)' d='M70 180v-120h40v120z'/%3E%3Cpath fill='url(%23c)' d='M260 180v-144h30v144z'/%3E%3Cpath fill='url(%23c)' d='M440 180v-36h60v36z'/%3E%3Cpath fill='url(%23c)' d='M650 180v-48h30v48z'/%3E%3Cpath fill='url(%23c)' d='M810 180v-96h80v96z'/%3E%3Cpath fill='url(%23c)' d='M1030 180v-108h40v108z'/%3E%3Cpath fill='url(%23y)' d='M120 180v-48h70v48z'/%3E%3Cpath fill='url(%23y)' d='M300 180v-60h80v60z'/%3E%3Cpath fill='url(%23y)' d='M510 180v-132h50v132z'/%3E%3Cpath fill='url(%23y)' d='M690 180v-120h60v120z'/%3E%3Cpath fill='url(%23y)' d='M900 180v-156h50v156z'/%3E%3Cpath fill='url(%23y)' d='M1080 180v-48h70v48z'/%3E%3Cg fill='none' stroke-width='2'%3E%3Cpath stroke='%23ff4fa3' d='M70 48h40'/%3E%3Cpath stroke='%233df0e0' d='M390 60h40'/%3E%3Cpath stroke='%23ff4fa3' d='M690 48h60'/%3E%3Cpath stroke='%233df0e0' d='M1030 60h40'/%3E%3Cpath stroke='%23ffe066' d='M570 84h70'/%3E%3Cpath stroke='%233df0e0' d='M275 24V6M925 12V-4'/%3E%3Ccircle cx='275' cy='5' r='2' fill='%23ff4fa3'/%3E%3Ccircle cx='925' cy='-3' r='2' fill='%23ff4fa3'/%3E%3C/g%3E%3Cg fill='none' stroke='%230b0420' stroke-width='4.5' stroke-linecap='round'%3E%3Cpath d='M165 180q-6 -42 4 -84M169 96q-20 -16 -40 2M169 96q-26 -2 -34 22M169 96q-8 -24 -30 -22M169 96q20 -16 40 2M169 96q26 -2 34 22M169 96q8 -24 30 -22M169 96q0 -14 2 -30'/%3E%3Cpath d='M625 180q-6 -51 4 -102M629 78q-20 -16 -40 2M629 78q-26 -2 -34 22M629 78q-8 -24 -30 -22M629 78q20 -16 40 2M629 78q26 -2 34 22M629 78q8 -24 30 -22M629 78q0 -14 2 -30'/%3E%3Cpath d='M1010 180q-6 -38 4 -76M1014 104q-20 -16 -40 2M1014 104q-26 -2 -34 22M1014 104q-8 -24 -30 -22M1014 104q20 -16 40 2M1014 104q26 -2 34 22M1014 104q8 -24 30 -22M1014 104q0 -14 2 -30'/%3E%3C/g%3E%3C/svg%3E") 50% 100% / 1200px 200px repeat-x;
+  transform: translateY(var(--city-drop));
+  transition: transform 2.4s var(--ease);
+}
+
+/* One set per place. Each holds its floor (the bottom 200px) and what stands on it. */
+.scenery .set { left: 0; right: 0; bottom: 0; height: 460px; visibility: hidden; }
+.scenery .set.on { visibility: visible; z-index: 1; }
+.scenery .set.enter { z-index: 2; animation: scene-wipe var(--sweep) var(--ease) both; }
+@keyframes scene-wipe  {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* The tube of light that draws the new place over the old one. */
+.scenery .beam {
+  z-index: 3;
+  left: 0;
+  bottom: 0;
+  width: 5px;
+  height: 460px;
+  background: linear-gradient(transparent, #fff 35%, #fff);
+  box-shadow: 0 0 18px 5px var(--cyan), 0 0 70px 24px rgb(var(--pink-rgb) / 0.55);
+  opacity: 0;
+}
+.scenery .beam.run { animation: scene-sweep var(--sweep) var(--ease); }
+/* It moves by `left`, not by a transform: a transform is drawn by another thread
+   than the clip of the place, and the tube would run ahead of the edge it draws. */
+@keyframes scene-sweep  {
+  from { left: -6px; opacity: 1; }
+  to { left: 100vw; opacity: 1; }
+}
+
+.scenery .ground { left: 0; right: 0; bottom: 0; height: var(--horizon); overflow: hidden; }
+.scenery .rim { left: 0; right: 0; bottom: var(--horizon); height: 2px; }
+.scenery .tilted {
+  left: -150%;
+  right: -150%;
+  bottom: 0;
+  height: 1040px;
+  transform-origin: 50% 100%;
+  transform: perspective(340px) rotateX(50deg);
+}
+
+/* --- 1. The grid: a road, and what lines it ------------------------------------------ */
+
+.scenery .rays { inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4800' height='200' viewBox='-2400 0 4800 200'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V290'/%3E%3Cg id='b'%3E%3Cuse href='%23a'/%3E%3Cuse href='%23a' transform='matrix(1 0 0.22433 1 0 0)'/%3E%3C/g%3E%3Cg id='c'%3E%3Cuse href='%23b'/%3E%3Cuse href='%23b' transform='matrix(1 0 0.44865 1 0 0)'/%3E%3C/g%3E%3Cg id='d'%3E%3Cuse href='%23c'/%3E%3Cuse href='%23c' transform='matrix(1 0 0.89730 1 0 0)'/%3E%3C/g%3E%3Cg id='e'%3E%3Cuse href='%23d'/%3E%3Cuse href='%23d' transform='matrix(1 0 1.79460 1 0 0)'/%3E%3C/g%3E%3Cg id='f'%3E%3Cuse href='%23e'/%3E%3Cuse href='%23e' transform='matrix(1 0 3.58920 1 0 0)'/%3E%3C/g%3E%3Cg id='g'%3E%3Cuse href='%23f'/%3E%3Cuse href='%23f' transform='matrix(1 0 7.17841 1 0 0)'/%3E%3C/g%3E%3Cg id='h'%3E%3Cuse href='%23g'/%3E%3Cuse href='%23g' transform='matrix(1 0 14.35682 1 0 0)'/%3E%3C/g%3E%3Cg id='i'%3E%3Cuse href='%23h'/%3E%3Cuse href='%23h' transform='matrix(1 0 28.71363 1 0 0)'/%3E%3C/g%3E%3C/defs%3E%3Cg transform='translate(0 -85.3) matrix(1 0 -28.48931 1 0 0)' fill='none' stroke='%23ff78c3'%3E%3Cuse href='%23i' stroke-width='7' stroke-opacity='.2'/%3E%3Cuse href='%23i' stroke-width='2' stroke-opacity='.9'/%3E%3C/g%3E%3C/svg%3E") 50% 0 / 4800px var(--horizon) no-repeat, var(--ground); }
+/* The sun on the floor. */
+.scenery .gleam { left: var(--sun-x); top: 0; width: 560px; height: 100%; margin-left: -280px; background: radial-gradient(ellipse 50% 95% at 50% 0, rgb(255 170 110 / 0.6), transparent 70%); }
+.scenery .sheet {
+  background: repeating-linear-gradient(0deg, rgb(255 120 195 / 0) 0, rgb(255 120 195 / 0.2) 3px, rgb(255 120 195 / 0.9) 4px, rgb(255 120 195 / 0.9) 6px, rgb(255 120 195 / 0.2) 7px, rgb(255 120 195 / 0) 10px, rgb(255 120 195 / 0) 64px);
+  animation: scene-neon-floor 1.6s linear infinite;
+}
+@keyframes scene-neon-floor  {
+  from { transform: perspective(340px) rotateX(50deg) translateY(0); }
+  to { transform: perspective(340px) rotateX(50deg) translateY(64px); }
+}
+/* The road to the vanishing point: a narrow sheet tilted like the grid. */
+.scenery .lane {
+  left: 50%;
+  right: auto;
+  width: 280px;
+  margin-left: -140px;
+  background:
+    linear-gradient(90deg, var(--gold) 0 5px, transparent 5px calc(100% - 5px), var(--gold) calc(100% - 5px)),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgb(255 224 102 / 0.95) 34px 64px) 50% 0 / 7px 100% no-repeat,
+    #0c0520;
+  box-shadow: 0 0 30px rgb(255 224 102 / 0.35);
+  animation: scene-neon-floor 1.6s linear infinite;
+}
+.scenery .haze {
+  inset: 0;
+  background: var(--ground);
+  -webkit-mask-image: linear-gradient(#000 3%, transparent 41%);
+  mask-image: linear-gradient(#000 3%, transparent 41%);
+}
+.scenery .rim.neon { background: #ffd6ec; box-shadow: 0 -2px 18px 2px rgb(var(--pink-rgb) / 0.9), 0 -12px 70px 10px rgb(var(--pink-rgb) / 0.35); }
+
+/* Two searchlights from the far end of the grid. */
+.scenery .ray {
+  bottom: var(--horizon);
+  width: 110px;
+  height: 250px;
+  margin-left: -55px;
+  background: linear-gradient(to top, rgb(var(--c) / 0.55), transparent 90%);
+  clip-path: polygon(50% 100%, 0 0, 100% 0);
+  transform-origin: 50% 100%;
+  mix-blend-mode: screen;
+  animation: scene-search 8s ease-in-out infinite alternate;
+  --c: var(--cyan-rgb);
+}
+.scenery .ray.r1 { left: 31%; }
+.scenery .ray.r2 { left: 67%; --c: var(--pink-rgb); animation-duration: 11s; animation-delay: -4s; }
+@keyframes scene-search  {
+  from { transform: rotate(-32deg); }
+  to { transform: rotate(32deg); }
+}
+
+/* What lines the road. The script moves each one towards you at the pace of the grid. */
+.scenery .roadside { left: 0; right: 0; bottom: 0; height: 0; isolation: isolate; }
+.scenery .roadside > * { position: absolute; left: 50%; bottom: 0; transform-origin: 50% 100%; opacity: 0; overflow: visible; }
+.scenery .rpalm { width: 170px; margin-left: -78px; transform-origin: 46% 100%; }
+.scenery .rpalm use { fill: none; stroke-linecap: round; }
+.scenery .rpalm .glow { stroke: rgb(var(--cyan-rgb) / 0.55); stroke-width: 6.5; }
+.scenery .rpalm .trunk { stroke: var(--ink); stroke-width: 4.5; }
+.scenery .spike { width: 34px; margin-left: -17px; filter: drop-shadow(0 0 6px var(--cyan)); }
+.scenery .spike path { fill: #12072e; stroke: var(--cyan); stroke-width: 2; stroke-linejoin: round; }
+.scenery .gate {
+  width: 380px;
+  height: 214px;
+  margin-left: -190px;
+  border: 4px solid var(--c);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  filter: drop-shadow(0 0 9px var(--c));
+}
+.scenery .racer { width: 124px; margin-left: -6px; bottom: 57px; z-index: 80; opacity: 1; animation: scene-cruise 5s ease-in-out infinite alternate; }
+.scenery .racer svg { display: block; width: 100%; overflow: visible; animation: scene-bob 0.28s ease-in-out infinite alternate; }
+.scenery .racer::before { content: ""; position: absolute; left: 6%; right: 6%; bottom: -8px; height: 14px; border-radius: 50%; background: #ff3b5c; filter: blur(8px); opacity: 0.75; }
+.scenery .racer .shell { fill: #150d2e; stroke: var(--pink); stroke-width: 2.5; stroke-linejoin: round; }
+.scenery .racer .glass { fill: rgb(var(--cyan-rgb) / 0.3); stroke: var(--cyan); stroke-width: 1.2; }
+.scenery .racer .tail { fill: #ff3b5c; filter: drop-shadow(0 0 6px #ff3b5c); }
+.scenery .racer .plate { fill: var(--gold); }
+.scenery .racer .wheel { fill: #05030c; }
+@keyframes scene-cruise  {
+  from { transform: translateX(-9px); }
+  to { transform: translateX(9px); }
+}
+
+.scenery .post { width: 7px; height: 200px; margin-left: -3.5px; border-radius: 3px; background: linear-gradient(#7a6bb8, #2b1f55); }
+.scenery .post::before { content: ""; position: absolute; top: 0; left: 0; width: 84px; height: 7px; border-radius: 4px; background: var(--cyan); box-shadow: 0 0 14px 3px var(--cyan); }
+.scenery .post.flip::before { left: auto; right: 0; background: var(--pink); box-shadow: 0 0 14px 3px var(--pink); }
+.scenery .pyramid { width: 150px; margin-left: -75px; filter: drop-shadow(0 0 6px var(--pink)); }
+.scenery .pyramid path { fill: #12072e; stroke: var(--pink); stroke-width: 2; stroke-linejoin: round; }
+.scenery .board { width: 216px; height: 180px; margin-left: -108px; }
+.scenery .board::before { content: ""; position: absolute; left: 44px; right: 44px; top: 70px; bottom: 0; border: solid #6d5aa8; border-width: 0 4px; }
+.scenery .board div {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 86px;
+  padding: 0 10px;
+  text-align: center;
+  background: rgb(10 6 23 / 0.92);
+  border: 3px solid var(--pink);
+  border-radius: 8px;
+  box-shadow: 0 0 16px var(--pink), inset 0 0 12px rgb(var(--pink-rgb) / 0.4);
+}
+.scenery .board small { margin-bottom: 5px; font: 700 10px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--cyan); }
+/* Two lines at most: a longer title is cut short. */
+.scenery .board b {
+  display: -webkit-box;
+  overflow: hidden;
+  font: italic 800 20px/1.1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: #fff;
+  text-shadow: 0 0 8px var(--pink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.scenery .amp {
+  bottom: 4px;
+  width: 58px;
+  height: 118px;
+  border: 2px solid var(--pink);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 50% 26%, #05030c 0 8px, var(--pink) 9px 10.5px, transparent 11.5px),
+    radial-gradient(circle at 50% 66%, #05030c 0 17px, var(--cyan) 18px 20px, transparent 21px),
+    #150d2e;
+  box-shadow: 0 0 16px rgb(var(--pink-rgb) / 0.6), inset 0 0 12px rgb(var(--pink-rgb) / 0.25);
+  transform-origin: 50% 100%;
+  animation: scene-thump 0.5s ease-in infinite alternate;
+}
+.scenery .amp.west { left: 122px; }
+.scenery .amp.east { right: 16px; height: 132px; width: 64px; animation-delay: -0.25s; }
+.scenery .amp.east.small { right: 88px; height: 92px; width: 50px; border-color: var(--cyan); box-shadow: 0 0 16px rgb(var(--cyan-rgb) / 0.6); }
+@keyframes scene-thump  {
+  from { transform: scale(1); }
+  to { transform: scale(1.035, 1.05); }
+}
+
+/* --- 2. The seafront --------------------------------------------------------------- */
+
+.scenery .water { inset: 0; background: linear-gradient(#ffb48a 0, #d6548c 5%, #6a2390 22%, #24104f 55%, #0d0624 100%); }
+.scenery .glints i { position: absolute; top: 0; bottom: 0; left: -400px; right: -400px; }
+.scenery .glints .a {
+  background: repeating-linear-gradient(90deg, transparent 0 90px, rgb(255 222 236 / 0.75) 90px 150px, transparent 150px 240px);
+  -webkit-mask-image: repeating-linear-gradient(0deg, #000 0 4px, transparent 4px 44px);
+  mask-image: repeating-linear-gradient(0deg, #000 0 4px, transparent 4px 44px);
+  animation: scene-drift-a 9s linear infinite;
+}
+.scenery .glints .b {
+  background: repeating-linear-gradient(90deg, transparent 0 40px, rgb(130 240 255 / 0.5) 40px 90px, transparent 90px 320px);
+  -webkit-mask-image: repeating-linear-gradient(0deg, transparent 0 22px, #000 22px 25px, transparent 25px 44px);
+  mask-image: repeating-linear-gradient(0deg, transparent 0 22px, #000 22px 25px, transparent 25px 44px);
+  animation: scene-drift-b 15s linear infinite;
+}
+@keyframes scene-drift-a  { to { transform: translateX(240px); } }
+@keyframes scene-drift-b  { to { transform: translateX(-320px); } }
+/* The sun on the water: its stripes again, wider as they come near. */
+.scenery .glade {
+  left: var(--sun-x);
+  top: 0;
+  bottom: 0;
+  width: 300px;
+  margin-left: -150px;
+  background: linear-gradient(#fff0a8, #ff9a5c 30%, #ff4fa3 70%, rgb(161 59 255 / 0.4));
+  clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%);
+  -webkit-mask-image: linear-gradient(#000 0 5%, transparent 5% 8%, #000 8% 15%, transparent 15% 20%, #000 20% 29%, transparent 29% 36%, #000 36% 46%, transparent 46% 55%, #000 55% 64%, transparent 64% 76%, #000 76% 84%, transparent 84%);
+  mask-image: linear-gradient(#000 0 5%, transparent 5% 8%, #000 8% 15%, transparent 15% 20%, #000 20% 29%, transparent 29% 36%, #000 36% 46%, transparent 46% 55%, #000 55% 64%, transparent 64% 76%, #000 76% 84%, transparent 84%);
+  opacity: 0.85;
+  animation: scene-shimmer 2.6s ease-in-out infinite alternate;
+}
+@keyframes scene-shimmer  {
+  from { transform: scaleX(0.94); opacity: 0.7; }
+  to { transform: scaleX(1.05); opacity: 0.9; }
+}
+.scenery .boat { bottom: calc(var(--horizon) - 8px); left: 0; width: 40px; fill: var(--ink); animation: scene-sail 80s linear infinite; animation-delay: -22s; }
+@keyframes scene-sail  {
+  from { transform: translateX(-60px); }
+  to { transform: translateX(calc(100vw + 60px)); }
+}
+.scenery .rim.dusk { background: #fff0c9; box-shadow: 0 -2px 18px 2px rgb(255 170 110 / 0.9), 0 -12px 70px 10px rgb(255 140 90 / 0.4); }
+
+.scenery .quay {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46px;
+  background:
+    linear-gradient(rgb(255 200 220 / 0.16), transparent 45%),
+    repeating-linear-gradient(90deg, #2e1750 0 62px, #160a2c 62px 65px);
+  border-top: 3px solid #ff9ed0;
+  box-shadow: 0 -2px 14px rgb(var(--pink-rgb) / 0.6);
+}
+.scenery .rail {
+  left: 0;
+  right: 0;
+  bottom: 46px;
+  height: 46px;
+  background:
+    linear-gradient(var(--cyan), var(--cyan)) 0 0 / 100% 3px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) 0 22px / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--cyan) 0 3px, transparent 3px 92px);
+  opacity: 0.85;
+  filter: drop-shadow(0 0 5px var(--cyan));
+}
+.scenery .palm { bottom: 40px; width: 190px; overflow: visible; transform-origin: 45% 100%; animation: scene-sway 5s ease-in-out infinite alternate; }
+.scenery .palm use { fill: none; stroke-linecap: round; }
+.scenery .palm .glow { stroke: rgb(var(--pink-rgb) / 0.45); stroke-width: 7; }
+.scenery .palm .trunk { stroke: var(--ink); stroke-width: 4.5; }
+.scenery .palm.p1 { left: 2%; }
+.scenery .palm.p2 { right: 3%; width: 230px; animation-delay: -2s; }
+.scenery .palm.p3 { left: 17%; width: 130px; animation-delay: -3.4s; }
+@keyframes scene-sway  {
+  from { transform: rotate(-1.6deg); }
+  to { transform: rotate(1.6deg); }
+}
+.scenery .lamp { bottom: 46px; width: 4px; height: 150px; background: linear-gradient(#7a6bb8, #2b1f55); border-radius: 2px; }
+.scenery .lamp::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: -18px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff6cf;
+  box-shadow: 0 0 16px 5px rgb(255 224 102 / 0.85), 0 0 60px 22px rgb(255 200 102 / 0.35);
+}
+.scenery .lamp.l1 { left: 11%; }
+.scenery .lamp.l2 { left: 37%; }
+.scenery .lamp.l3 { left: 63%; }
+.scenery .lamp.l4 { left: 89%; }
+.scenery .bench { bottom: 45px; right: 13%; width: 96px; overflow: visible; }
+.scenery .bench path { fill: none; stroke: #ffb3d9; stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--pink)); }
+
+/* --- 3. The street at night ---------------------------------------------------------- */
+
+/* A crossroads, drawn with one vanishing point: the one of the grid. The ground is the
+   same tilted sheet, with the two streets painted on it; the buildings stand 420px up
+   the sheet, where things show at half their size. */
+
+/* An overhead line behind the roofs, a train now and then. */
+.scenery .viaduct { left: 0; right: 0; bottom: var(--horizon); height: 190px; overflow: hidden; }
+.scenery .viaduct > * { position: absolute; }
+.scenery .piers { left: 0; right: 0; top: 52px; bottom: 0; background: repeating-linear-gradient(90deg, #3a2f66 0 3px, #171033 3px 16px, transparent 16px 230px) 50% 0 / 230px 100%; }
+.scenery .deck { left: 0; right: 0; top: 40px; height: 12px; background: linear-gradient(#4a3d80, #1c1438); }
+.scenery .deck::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -9px;
+  height: 9px;
+  background: linear-gradient(#6d5aa8, #6d5aa8) 0 0 / 100% 1.5px no-repeat, repeating-linear-gradient(90deg, #6d5aa8 0 1.5px, transparent 1.5px 14px);
+  opacity: 0.8;
+}
+.scenery .train {
+  left: 0;
+  top: 12px;
+  width: 614px;
+  height: 28px;
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--cyan), var(--cyan)) 0 19px / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 8px, #ffe9a8 8px 24px, transparent 24px 31px) 0 6px / 100% 9px no-repeat,
+    #241a4d;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 149px, transparent 149px 155px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 149px, transparent 149px 155px);
+  filter: drop-shadow(0 0 8px rgb(255 233 168 / 0.6));
+  animation: scene-pass 15s linear infinite;
+  animation-delay: -1.5s;
+}
+@keyframes scene-pass  {
+  0% { transform: translateX(-640px); }
+  42%, 100% { transform: translateX(100vw); }
+}
+.scenery .tarmac {
+  background:
+    repeating-linear-gradient(0deg, rgb(233 228 255 / 0.75) 0 16px, transparent 16px 34px) calc(50% - 245px) 690px / 90px 260px no-repeat,
+    repeating-linear-gradient(0deg, rgb(233 228 255 / 0.75) 0 16px, transparent 16px 34px) calc(50% + 245px) 690px / 90px 260px no-repeat,
+    repeating-linear-gradient(90deg, rgb(233 228 255 / 0.75) 0 14px, transparent 14px 30px) 50% 628px / 254px 44px no-repeat,
+    repeating-linear-gradient(90deg, var(--gold) 0 50px, transparent 50px 120px) 0 816px / 100% 6px no-repeat,
+    repeating-linear-gradient(0deg, var(--gold) 0 40px, transparent 40px 90px) 50% 0 / 6px 600px no-repeat,
+    linear-gradient(#0c0720, #0c0720) 50% 0 / 260px 690px no-repeat,
+    linear-gradient(#2c2254, #2c2254) 50% 0 / 360px 620px no-repeat,
+    linear-gradient(#5d4f92, #5d4f92) 0 675px / 100% 5px no-repeat,
+    linear-gradient(#0c0720, #0c0720) 0 680px / 100% 280px no-repeat,
+    linear-gradient(#2c2254, #2c2254) 0 620px / 100% 60px no-repeat,
+    linear-gradient(#5d4f92, #5d4f92) 0 955px / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 78px, rgb(255 255 255 / 0.08) 78px 80px) 0 960px / 100% 80px no-repeat,
+    linear-gradient(#2f2552, #1a1335) 0 960px / 100% 80px no-repeat,
+    #1d1540;
+}
+/* The signs, on the wet road. */
+.scenery .wet {
+  left: 0;
+  right: 0;
+  top: 62px;
+  height: 92px;
+  background: repeating-linear-gradient(90deg, rgb(var(--pink-rgb) / 0.5) 0 70px, transparent 70px 200px, rgb(var(--cyan-rgb) / 0.42) 200px 260px, transparent 260px 410px, rgb(255 224 102 / 0.36) 410px 460px, transparent 460px 600px);
+  filter: blur(16px);
+  -webkit-mask-image: linear-gradient(#000, transparent 90%);
+  mask-image: linear-gradient(#000, transparent 90%);
+}
+
+/* The street that runs away past the horizon, and the side of each corner building. */
+.scenery .cross { left: calc(50% - 100px); bottom: 0; width: 200px; overflow: visible; }
+.scenery .cross .road { fill: #0c0720; }
+.scenery .cross .walk { fill: #2c2254; }
+.scenery .cross .dashes { fill: none; stroke: var(--gold); stroke-width: 1.2; stroke-dasharray: 4 5; stroke-opacity: 0.8; }
+.scenery .cross .wall { fill: #150c30; stroke: #2a1c55; stroke-width: 1; }
+.scenery .cross .lit { fill: rgb(255 233 168 / 0.85); }
+.scenery .cross .dark { fill: #07041a; }
+.scenery .cross .pink { fill: rgb(var(--pink-rgb) / 0.55); stroke: var(--pink); }
+.scenery .cross .cyan { fill: rgb(var(--cyan-rgb) / 0.45); stroke: var(--cyan); }
+.scenery .cross .tube { fill: none; stroke-width: 2; }
+.scenery .cross .tube.pink { filter: drop-shadow(0 0 4px var(--pink)); }
+.scenery .cross .tube.cyan { filter: drop-shadow(0 0 4px var(--cyan)); }
+
+.scenery .block { bottom: 139px; display: flex; align-items: flex-end; }
+.scenery .block.west { right: calc(50% + 92px); }
+.scenery .block.east { left: calc(50% + 92px); }
+.scenery .shop {
+  --floor: repeating-linear-gradient(90deg, transparent 0 12px, rgb(255 233 168 / 0.8) 12px 24px, transparent 24px 31px, #07041a 31px 43px, transparent 43px 50px);
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--w);
+  height: var(--h);
+  border: 1px solid #2a1c55;
+  border-bottom: 0;
+  background: var(--floor) 3px calc(100% - 64px) / 100% 14px no-repeat, var(--floor) 22px calc(100% - 92px) / 100% var(--third, 14px) no-repeat, #0c0620;
+  box-shadow: inset 0 3px 0 #2a1c55;
+}
+.scenery .shop.two { --third: 0px; }
+.scenery .shop::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  right: 42px;
+  bottom: 0;
+  height: 34px;
+  border: 1.5px solid var(--c);
+  border-bottom: 0;
+  background: linear-gradient(color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 12%, transparent));
+}
+.scenery .shop::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  bottom: 0;
+  width: 24px;
+  height: 38px;
+  border: 1.5px solid var(--c);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--c) 18%, #05030c);
+}
+.scenery .shop b {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  padding: 0 7px;
+  font: 700 12px/1.45 var(--display);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: var(--c);
+  background: rgb(10 6 23 / 0.85);
+  border: 1.5px solid var(--c);
+  border-radius: 5px;
+  text-shadow: 0 0 8px var(--c);
+  box-shadow: 0 0 10px var(--c), inset 0 0 6px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.scenery .shop.blink b { animation: scene-flicker 4.5s linear infinite; }
+@keyframes scene-flicker  {
+  0%, 46%, 50%, 54%, 100% { opacity: 1; }
+  48%, 52% { opacity: 0.35; }
+}
+
+/* A car on each lane, at the size of its lane. */
+.scenery .car { left: 0; width: 120px; transform-origin: 0 100%; --c: var(--pink); }
+.scenery .car svg { display: block; width: 100%; overflow: visible; }
+.scenery .car .shell { fill: #150d2e; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; }
+.scenery .car .glass { fill: rgb(var(--cyan-rgb) / 0.35); }
+.scenery .car .wheel { fill: #05030c; stroke: var(--steel); stroke-width: 2; }
+.scenery .car .tail { fill: #ff3b5c; }
+.scenery .car .head { fill: #fff3b0; }
+.scenery .car::before { content: ""; position: absolute; left: 10px; right: 10px; bottom: -3px; height: 8px; border-radius: 50%; background: var(--c); filter: blur(6px); opacity: 0.8; }
+.scenery .car::after {
+  content: "";
+  position: absolute;
+  left: 97%;
+  top: 12px;
+  width: 120px;
+  height: 28px;
+  background: linear-gradient(90deg, rgb(255 243 176 / 0.6), transparent);
+  clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 64%);
+}
+.scenery .car.near { bottom: 66px; animation: scene-drive 13s linear infinite; }
+.scenery .car.far { bottom: 110px; --c: var(--cyan); animation: scene-drive-back 17s linear infinite; animation-delay: -6s; }
+@keyframes scene-drive  {
+  0% { transform: translateX(-260px) scale(0.76); }
+  42%, 100% { transform: translateX(calc(100vw + 40px)) scale(0.76); }
+}
+@keyframes scene-drive-back  {
+  0% { transform: translateX(calc(100vw + 260px)) scale(-0.6, 0.6); }
+  48%, 100% { transform: translateX(-160px) scale(-0.6, 0.6); }
+}
+
+/* At night the lights of the crossroads only blink amber. */
+.scenery .light { bottom: 42px; width: 4px; height: 104px; border-radius: 2px; background: linear-gradient(#7a6bb8, #2b1f55); }
+.scenery .light::before { content: ""; position: absolute; left: -6px; top: -6px; width: 16px; height: 40px; border: 1.5px solid var(--steel); border-radius: 4px; background: #0a0617; }
+.scenery .light::after { content: ""; position: absolute; left: -2px; top: 9px; width: 8px; height: 8px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 10px 3px rgb(255 179 71 / 0.9); animation: scene-beacon 1.2s steps(2, jump-none) infinite; }
+.scenery .light.a { left: calc(50% - 158px); }
+.scenery .light.b { left: calc(50% + 154px); }
+
+.scenery .slamp { bottom: 38px; width: 5px; height: 190px; background: linear-gradient(#7a6bb8, #2b1f55); border-radius: 2px; }
+.scenery .slamp::before { content: ""; position: absolute; top: 0; left: 0; width: 48px; height: 8px; border-radius: 4px; background: #7a6bb8; box-shadow: 40px 6px 14px 2px rgb(255 236 170 / 0.9); }
+.scenery .slamp::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: -44px;
+  width: 170px;
+  height: 182px;
+  background: linear-gradient(rgb(255 236 170 / 0.38), rgb(255 236 170 / 0.05) 80%, transparent);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+}
+.scenery .slamp.s1 { left: 12%; }
+.scenery .slamp.s2 { right: 6%; transform: scaleX(-1); }
+.scenery .vend {
+  bottom: 40px;
+  left: 21%;
+  width: 50px;
+  height: 84px;
+  border: 2px solid var(--cyan);
+  border-radius: 6px;
+  background: #0b1528;
+  box-shadow: 0 0 18px rgb(var(--cyan-rgb) / 0.6);
+}
+.scenery .vend::before {
+  content: "";
+  position: absolute;
+  inset: 6px 6px 30px;
+  background:
+    repeating-linear-gradient(0deg, #0b1528 0 3px, transparent 3px 12px),
+    repeating-linear-gradient(90deg, var(--pink) 0 6px, #0b1528 6px 8px, var(--gold) 8px 14px, #0b1528 14px 16px, var(--cyan) 16px 22px, #0b1528 22px 24px);
+}
+.scenery .vend::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 8px; height: 10px; border-radius: 2px; background: #05030c; box-shadow: inset 0 0 0 1px var(--cyan); }
+.scenery .busstop {
+  bottom: 40px;
+  right: 15%;
+  width: 132px;
+  height: 96px;
+  border: 2px solid rgb(var(--cyan-rgb) / 0.85);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(rgb(var(--cyan-rgb) / 0.12), rgb(var(--cyan-rgb) / 0.03));
+  box-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.35);
+}
+.scenery .busstop::before { content: ""; position: absolute; left: -12px; right: -12px; top: -9px; height: 6px; border-radius: 3px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+.scenery .busstop::after { content: ""; position: absolute; left: 10px; right: 56px; bottom: 20px; height: 4px; border-radius: 2px; background: #b9a8ff; box-shadow: 0 0 6px #b9a8ff; }
+.scenery .busstop i { position: absolute; right: 8px; top: 12px; bottom: 10px; width: 36px; border-radius: 3px; background: linear-gradient(var(--pink), #a13bff); box-shadow: 0 0 14px rgb(var(--pink-rgb) / 0.8); }
+.scenery .busstop b { position: absolute; left: 8px; top: 10px; padding: 0 6px; font: 700 11px/1.6 var(--mono); letter-spacing: 0.1em; color: var(--ink); background: var(--gold); border-radius: 3px; }
+
+/* Rain over the whole street: a leaning sheet of streaks that falls by its own height. */
+.scenery .rain { z-index: 3; left: -15%; right: -15%; top: 0; bottom: 0; overflow: hidden; transform: skewX(-7deg); opacity: 0; transition: opacity 2s ease; pointer-events: none; }
+.scenery .rain i { position: absolute; left: 0; right: 0; top: -240px; bottom: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='240' viewBox='0 0 170 240'%3E%3Cpath d='M20 10v30M74 92v26M128 30v32M46 170v28M150 150v24M98 206v30' stroke='%23bcd8ff' stroke-opacity='.55' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 170px 240px; animation: scene-fall 0.6s linear infinite; }
+.scenery .rain i + i { background-size: 110px 240px; opacity: 0.6; animation-duration: 0.85s; }
+:root[data-place="street"] .scenery .rain { opacity: 0.75; }
+@keyframes scene-fall  { to { transform: translateY(240px); } }
+
+/* --- 4. The rooftop ------------------------------------------------------------------ */
+
+.scenery .roof {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07)) 0 16px / 100% 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07)) 0 46px / 100% 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07)) 0 104px / 100% 1px no-repeat,
+    linear-gradient(#2a2052, #150d30 55%, #0a0617);
+}
+.scenery .puddle {
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, rgb(var(--rgb) / 0.85), rgb(120 60 255 / 0.4) 55%, transparent 72%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+  animation: scene-ripple 3.4s ease-in-out infinite alternate;
+  --rgb: var(--pink-rgb);
+}
+.scenery .puddle.u1 { left: 6%; top: 52px; width: 230px; height: 24px; --rgb: 255 93 122; }
+.scenery .puddle.u2 { right: 5%; top: 96px; width: 300px; height: 34px; --rgb: var(--cyan-rgb); animation-delay: -1.2s; }
+.scenery .puddle.u3 { left: 44%; top: 30px; width: 150px; height: 14px; animation-delay: -2s; }
+@keyframes scene-ripple  {
+  from { opacity: 0.65; transform: scaleX(0.97); }
+  to { opacity: 1; transform: scaleX(1.02); }
+}
+.scenery .parapet {
+  left: 0;
+  right: 0;
+  bottom: calc(var(--horizon) - 6px);
+  height: 30px;
+  background: linear-gradient(#4a3d80 0 5px, #231a48 5px);
+  border-top: 2px solid var(--cyan);
+  box-shadow: 0 -2px 14px rgb(var(--cyan-rgb) / 0.7), 0 -8px 40px rgb(var(--cyan-rgb) / 0.25);
+}
+.scenery .garland { left: 0; right: 0; bottom: calc(var(--horizon) + 22px); height: 150px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='150' viewBox='0 0 360 150'%3E%3Cpath d='M0 8Q180 84 360 8' fill='none' stroke='%236d5aa8' stroke-width='1.5'/%3E%3Cpath d='M0 4V150M360 4V150' stroke='%234a3d80' stroke-width='5'/%3E%3Ccircle cx='40' cy='28.0' r='9' fill='%23ff4fa3' opacity='.28'/%3E%3Ccircle cx='40' cy='28.0' r='4' fill='%23ff4fa3'/%3E%3Ccircle cx='80' cy='39.3' r='9' fill='%233df0e0' opacity='.28'/%3E%3Ccircle cx='80' cy='39.3' r='4' fill='%233df0e0'/%3E%3Ccircle cx='120' cy='46.8' r='9' fill='%23ffe066' opacity='.28'/%3E%3Ccircle cx='120' cy='46.8' r='4' fill='%23ffe066'/%3E%3Ccircle cx='160' cy='50.5' r='9' fill='%23b388ff' opacity='.28'/%3E%3Ccircle cx='160' cy='50.5' r='4' fill='%23b388ff'/%3E%3Ccircle cx='200' cy='50.5' r='9' fill='%23ff4fa3' opacity='.28'/%3E%3Ccircle cx='200' cy='50.5' r='4' fill='%23ff4fa3'/%3E%3Ccircle cx='240' cy='46.8' r='9' fill='%233df0e0' opacity='.28'/%3E%3Ccircle cx='240' cy='46.8' r='4' fill='%233df0e0'/%3E%3Ccircle cx='280' cy='39.3' r='9' fill='%23ffe066' opacity='.28'/%3E%3Ccircle cx='280' cy='39.3' r='4' fill='%23ffe066'/%3E%3Ccircle cx='320' cy='28.0' r='9' fill='%23b388ff' opacity='.28'/%3E%3Ccircle cx='320' cy='28.0' r='4' fill='%23b388ff'/%3E%3C/svg%3E") 50% 0 / 360px 150px repeat-x; animation: scene-twinkle 1.8s ease-in-out infinite alternate; }
+@keyframes scene-twinkle  {
+  from { filter: brightness(0.8); }
+  to { filter: brightness(1.25); }
+}
+.scenery .onair { bottom: calc(var(--horizon) - 24px); left: clamp(128px, 9%, 240px); width: 176px; height: 172px; }
+.scenery .onair::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 50px;
+  bottom: 0;
+  background:
+    linear-gradient(90deg, #6d5aa8 0 3px, transparent 3px calc(100% - 3px), #6d5aa8 calc(100% - 3px)),
+    linear-gradient(to top right, transparent calc(50% - 1px), #6d5aa8 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(to top left, transparent calc(50% - 1px), #6d5aa8 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+}
+.scenery .onair b {
+  position: relative;
+  display: block;
+  padding: 3px 0;
+  font: italic 800 36px/1.25 var(--display);
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: #ff6d86;
+  background: rgb(10 6 23 / 0.75);
+  border: 2.5px solid #ff6d86;
+  border-radius: 9px;
+  text-shadow: 0 0 10px #ff3b5c, 0 0 26px #ff3b5c;
+  box-shadow: 0 0 18px rgb(255 59 92 / 0.75), inset 0 0 12px rgb(255 59 92 / 0.4);
+  animation: scene-flicker 6s linear infinite;
+}
+.scenery .mast { bottom: calc(var(--horizon) - 30px); right: 7%; width: 40px; overflow: visible; }
+.scenery .mast path { fill: none; stroke: var(--steel); stroke-width: 2; stroke-linecap: round; }
+.scenery .mast circle { fill: #ff3b5c; filter: drop-shadow(0 0 6px #ff3b5c); animation: scene-beacon 1.4s steps(2, jump-none) infinite; }
+@keyframes scene-beacon  { to { opacity: 0.15; } }
+.scenery .tank { bottom: calc(var(--horizon) - 34px); right: 15%; width: 78px; overflow: visible; }
+.scenery .tank .drum { fill: #1a1236; stroke: var(--steel); stroke-width: 2; stroke-linejoin: round; }
+.scenery .tank .legs { fill: none; stroke: var(--steel); stroke-width: 2; }
+.scenery .ac { bottom: 78px; left: 27%; width: 78px; height: 46px; border: 2px solid #6d5aa8; border-radius: 4px; background: #1d1640; }
+.scenery .ac::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--steel);
+  border-radius: 50%;
+  background: conic-gradient(var(--steel) 0 10%, transparent 10% 25%, var(--steel) 25% 35%, transparent 35% 50%, var(--steel) 50% 60%, transparent 60% 75%, var(--steel) 75% 85%, transparent 85%);
+  animation: scene-spin 1.1s linear infinite;
+}
+.scenery .ac::after { content: ""; position: absolute; right: 8px; top: 10px; width: 22px; height: 24px; background: repeating-linear-gradient(0deg, var(--steel) 0 2px, transparent 2px 6px); }
+@keyframes scene-spin  { to { transform: rotate(1turn); } }
+/* A skylight, with the light of the floor below. */
+.scenery .skylight {
+  left: max(150px, 13%);
+  top: 100px;
+  width: 150px;
+  height: 42px;
+  border: 3px solid #6d5aa8;
+  background: repeating-linear-gradient(90deg, rgb(255 233 168 / 0.8) 0 33px, #4a3d80 33px 36px);
+  box-shadow: 0 0 28px rgb(255 233 168 / 0.6);
+  transform: skewX(-26deg);
+}
+.scenery .skylight::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 110px; background: linear-gradient(to top, rgb(255 233 168 / 0.3), transparent); }
+
+.scenery .cat { left: 47%; bottom: calc(var(--horizon) + 24px); width: 38px; overflow: visible; }
+.scenery .cat .fur { fill: var(--ink); stroke: #4a3d80; stroke-width: 1; }
+.scenery .cat .tail { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; transform-origin: 24px 30px; animation: scene-wag 1.8s ease-in-out infinite alternate; }
+.scenery .cat .eye { fill: var(--gold); }
+@keyframes scene-wag  {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(16deg); }
+}
+
+/* The way down: a hut with a lit door, a dish on its roof. */
+.scenery .hut { left: 64%; bottom: calc(var(--horizon) - 64px); width: 118px; height: 130px; border: 2px solid #4a3d80; background: linear-gradient(#241a52, #171033); }
+.scenery .hut::before { content: ""; position: absolute; left: 16px; bottom: 0; width: 36px; height: 68px; border-radius: 2px 2px 0 0; background: linear-gradient(#ffe9a8, #ffb37a); box-shadow: 0 0 24px rgb(255 214 150 / 0.75); }
+.scenery .hut::after { content: ""; position: absolute; right: 12px; top: -25px; width: 40px; height: 24px; border: 2px solid var(--steel); border-top: 0; border-radius: 0 0 40px 40px; transform: rotate(-24deg); }
+.scenery .hut b { position: absolute; left: 12px; bottom: 76px; padding: 0 5px; font: 700 9px/1.6 var(--mono); letter-spacing: 0.1em; color: #06131a; background: #7dffb0; border-radius: 2px; box-shadow: 0 0 10px #7dffb0; }
+
+/* A screen for film nights. Tonight it shows the music. */
+.scenery .screen { left: 35%; bottom: calc(var(--horizon) - 46px); width: 176px; height: 138px; }
+.scenery .screen::before { content: ""; position: absolute; left: 28px; right: 28px; top: 96px; bottom: 0; border: solid #6d5aa8; border-width: 0 3px; }
+.scenery .screen div { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 98px; padding: 12px 14px; border: 2.5px solid var(--steel); border-radius: 5px; background: #07041a; box-shadow: 0 0 22px rgb(var(--cyan-rgb) / 0.35); }
+.scenery .screen i { flex: 1; height: 100%; border-radius: 2px 2px 0 0; background: linear-gradient(var(--pink), var(--cyan)); transform-origin: 50% 100%; animation: scene-level 0.7s ease-in-out infinite alternate; }
+.scenery .screen i:nth-child(2n) { animation-duration: 0.5s; animation-delay: -0.3s; }
+.scenery .screen i:nth-child(3n) { animation-duration: 0.9s; animation-delay: -0.6s; }
+.scenery .screen i:nth-child(5n) { animation-duration: 0.6s; animation-delay: -0.1s; }
+@keyframes scene-level  {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(1); }
+}
+
+.scenery .booth {
+  left: 52%;
+  bottom: 88px;
+  width: 158px;
+  height: 66px;
+  border: 2px solid var(--pink);
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(#1f1146, #120a2a);
+  box-shadow: 0 0 16px rgb(var(--pink-rgb) / 0.55), inset 0 0 12px rgb(var(--pink-rgb) / 0.2);
+}
+.scenery .booth::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -13px;
+  height: 12px;
+  background:
+    radial-gradient(ellipse 22px 6px at 24px 6px, #05030c 0 55%, var(--cyan) 58% 80%, transparent 84%),
+    radial-gradient(ellipse 22px 6px at calc(100% - 24px) 6px, #05030c 0 55%, var(--cyan) 58% 80%, transparent 84%),
+    linear-gradient(var(--steel), var(--steel)) 50% 3px / 28px 9px no-repeat;
+}
+.scenery .booth::after { content: ""; position: absolute; left: 12px; bottom: 10px; width: calc(100% - 24px); height: 6px; background: repeating-linear-gradient(90deg, var(--cyan) 0 6px, transparent 6px 9px); transform-origin: 0 50%; animation: scene-gauge 0.45s steps(5) infinite alternate; }
+.scenery .booth b { position: absolute; left: 0; right: 0; top: 7px; font: italic 800 24px/1 var(--display); letter-spacing: 0.1em; text-align: center; color: #ff8cc4; text-shadow: 0 0 10px var(--pink); }
+@keyframes scene-gauge  {
+  from { clip-path: inset(0 70% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+.scenery .pot { bottom: 8px; width: 46px; height: 30px; border: 2px solid var(--c); border-radius: 4px 4px 9px 9px; background: #150d2e; box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent); --c: var(--cyan); }
+.scenery .pot svg { position: absolute; left: -22px; bottom: 100%; width: 88px; overflow: visible; transform-origin: 46% 100%; animation: scene-sway 4s ease-in-out infinite alternate; }
+.scenery .pot use { fill: none; stroke: #7dffb0; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px #7dffb0); }
+.scenery .pot.t1 { left: 33%; }
+.scenery .pot.t2 { left: 46%; --c: var(--pink); }
+.scenery .pot.t2 svg { animation-delay: -1.5s; }
+.scenery .pot.t3 { right: 2.5%; --c: var(--gold); }
+.scenery .pot.t3 svg { animation-delay: -2.6s; }
+
+.scenery .chair { bottom: 12px; width: 76px; overflow: visible; }
+.scenery .chair path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.scenery .chair .frame { stroke: #b9a8ff; stroke-width: 2.5; }
+.scenery .chair .cloth { stroke: var(--gold); stroke-width: 5; filter: drop-shadow(0 0 4px var(--gold)); }
+.scenery .chair.c1 { right: 20%; }
+.scenery .chair.c2 { right: calc(20% - 92px); }
+.scenery .chair.c2 .cloth { stroke: var(--pink); filter: drop-shadow(0 0 4px var(--pink)); }
+
+@keyframes scene-bob { to { transform: translateY(-2px); } }
+
+/* --- Around the places ------------------------------------------------------------------ */
+
+/* By the street, the jail of the crowd is a police station. */
+:root[data-place="street"] .cell::before { content: "POLICE"; color: #fff; background: #2f7dff; box-shadow: 0 0 14px 3px rgb(47 125 255 / 0.9); }
+
+/* Only the place on screen moves. */
+.scenery .set:not(.on) *,
+.scenery .set:not(.on) *::before,
+.scenery .set:not(.on) *::after {
+  animation-play-state: paused !important;
+}
+
+/* A phone has room for less. */
+@media (max-width: 620px) {
+  .scenery :is(.amp.west, .amp.small, .palm.p3, .lamp.l2, .lamp.l3, .light.b, .skylight, .screen, .hut, .pot.t1, .ac, .chair.c2, .tank) { display: none; }
+  .scenery .amp.east { right: 6px; width: 46px; height: 94px; }
+  .scenery .onair { transform: scale(0.8); transform-origin: 0 100%; }
+  .scenery .palm.p2 { width: 170px; }
+  .scenery .booth { left: 44%; }
+  .scenery .cat { left: 70%; }
+}

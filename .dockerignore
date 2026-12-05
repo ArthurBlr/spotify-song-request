@@ -1,0 +1,10 @@
+# The image takes only what the Dockerfile copies; this keeps secrets and the
+# git history out of what is sent to Docker.
+.env
+.env.*
+.git
+.vercel
+node_modules
+docs
+test
+**/.DS_Store

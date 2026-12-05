@@ -4,6 +4,10 @@
 // and stores everything in .env. Later runs start straight away.
 // It serves public/ and maps /api/<name> to the handlers in api/, which use
 // the same Web-standard Request/Response signature as on Vercel.
+//
+// The same script runs in a container at a host (see the Dockerfile), where
+// PUBLIC_URL holds the address of the page. There the settings are the
+// environment variables of the host and nothing is written to disk.
 
 import { spawn } from 'node:child_process';
 import { randomInt } from 'node:crypto';
@@ -14,11 +18,12 @@ import { extname, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
+import * as hostedCallback from './api/callback.js';
 import * as login from './api/login.js';
 import * as queue from './api/queue.js';
-import * as request from './api/request.js';
 import * as search from './api/search.js';
 import { getConfig } from './lib/config.js';
+import { onNote } from './lib/room.js';
 import { saveEnv, UNSAFE_VALUE } from './lib/envfile.js';
 import { page } from './lib/http.js';
 import { completeLogin, TOKEN_LIFETIME_MONTHS, tokenExpiryText } from './lib/login.js';
@@ -37,6 +42,18 @@ const HOST = process.env.HOST || '0.0.0.0';
 // Spotify only accepts a plain-http Redirect URI on this exact loopback address.
 const LOCAL_HOST = `127.0.0.1:${PORT}`;
 const LOCAL_ORIGIN = `http://${LOCAL_HOST}`;
+// At a host, the address visitors use: https://song-request-a1b2c3d.arkya.app
+// The host's proxy takes their requests in HTTPS and passes them on to this server.
+const SITE = publicSite(process.env.PUBLIC_URL);
+
+function publicSite(value) {
+  if (!value?.trim()) return null;
+  if (!URL.canParse(value.trim())) {
+    console.error(`PUBLIC_URL doit être une adresse complète, comme https://ma-page.arkya.app (reçu : ${value}).`);
+    process.exit(1);
+  }
+  return new URL(value.trim());
+}
 
 const publicDir = fileURLToPath(new URL('public', import.meta.url));
 const TYPES = {
@@ -112,8 +129,22 @@ function lanAddress() {
   return null;
 }
 
+function printHostedStatus(cfg) {
+  if (!cfg.clientId || !cfg.clientSecret) {
+    console.log("Il manque SPOTIFY_CLIENT_ID et SPOTIFY_CLIENT_SECRET dans les variables d'environnement.");
+  } else if (!cfg.refreshToken) {
+    console.log(`Il reste à relier ton compte Spotify : ouvre ${SITE.origin}/api/login`);
+  } else {
+    console.log(`Song request est prêt : ${SITE.origin}`);
+  }
+}
+
 function printStatus() {
   const cfg = getConfig();
+  if (SITE) {
+    printHostedStatus(cfg);
+    return;
+  }
   if (!cfg.clientId || !cfg.clientSecret) {
     console.log(`\nIl manque SPOTIFY_CLIENT_ID et SPOTIFY_CLIENT_SECRET dans ${envFile}.`);
     return;
@@ -137,7 +168,7 @@ function printStatus() {
 
 // Here the refresh token goes straight into .env, instead of being displayed
 // for a copy-paste as on a hosted deployment.
-const callback = {
+const localCallback = {
   async GET(req) {
     const result = await completeLogin(req);
     if (result.failure) return result.failure;
@@ -157,12 +188,24 @@ const callback = {
   },
 };
 
-const routes = new Map(Object.entries({ callback, login, queue, request, search }));
-// Linking the Spotify account replaces the stored token: owner's computer only.
-const OWNER_ONLY = new Set(['login', 'callback']);
+const callback = SITE ? hostedCallback : localCallback;
+const routes = new Map(Object.entries({ callback, login, queue, search }));
+// On your computer, linking the Spotify account replaces the stored token:
+// owner's computer only. At a host it only displays a token, as on Vercel.
+const OWNER_ONLY = new Set(SITE ? [] : ['login', 'callback']);
 
 function isLoopback(address) {
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+}
+
+/**
+ * Address the per-IP limits count for. At a host every connection comes from
+ * its proxy, which writes the visitor's address at the end of x-forwarded-for;
+ * what stands before it was sent by the visitor and proves nothing.
+ */
+function visitorAddress(req) {
+  const forwarded = SITE ? String(req.headers['x-forwarded-for'] ?? '') : '';
+  return forwarded.split(',').at(-1).trim() || req.socket.remoteAddress || 'unknown';
 }
 
 async function readBody(req, limit = 10_000) {
@@ -214,11 +257,16 @@ async function handleApi(req, res, url, name) {
 
   const headers = new Headers();
   for (const [key, value] of Object.entries(req.headers)) {
-    // No proxy sits in front of this server, so forwarded headers can only be forged.
+    // The handlers trust forwarded headers, and a visitor can send any: only
+    // the ones set below reach them.
     if (value === undefined || key.startsWith('x-forwarded-') || key === 'x-real-ip') continue;
     headers.set(key, Array.isArray(value) ? value.join(', ') : value);
   }
-  headers.set('x-forwarded-for', req.socket.remoteAddress ?? 'unknown');
+  headers.set('x-forwarded-for', visitorAddress(req));
+  if (SITE) {
+    headers.set('x-forwarded-host', SITE.host);
+    headers.set('x-forwarded-proto', SITE.protocol.slice(0, -1));
+  }
 
   const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
   await send(
@@ -267,7 +315,7 @@ const server = createServer(async (req, res) => {
 // --- Start -------------------------------------------------------------------
 
 const { clientId, clientSecret } = getConfig();
-if ((!clientId || !clientSecret) && process.stdin.isTTY) await askForSpotifyKeys();
+if ((!clientId || !clientSecret) && process.stdin.isTTY && !SITE) await askForSpotifyKeys();
 
 server.on('error', (err) => {
   if (err.code !== 'EADDRINUSE') throw err;
@@ -278,3 +326,18 @@ server.on('error', (err) => {
   process.exit(1);
 });
 server.listen(PORT, HOST, printStatus);
+
+// The requests go to Spotify one at a time, shortly before the track that is
+// playing ends: this keeps them going while nobody has the page on screen.
+setInterval(queue.tick, 10_000).unref();
+
+// A host stops the page with SIGTERM, and Node ignores it when it is the only
+// process of a container. Nothing to save: the queue lives in memory.
+for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0));
+
+// Who did what, as the journal of the page shows it.
+onNote(({ at, key, name, text }) => {
+  const time = new Date(at).toLocaleTimeString('fr-FR');
+  const who = key ? `${name || `Anonyme ${key.slice(0, 4)}`} ` : '';
+  console.log(`[${time}] ${who}${text}`);
+});

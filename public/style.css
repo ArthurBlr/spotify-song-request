@@ -1,5 +1,5 @@
 /* The look: a club at 2 am. Glowing tubes, and a sun setting over a grid.
-   All of it is drawn here: no image and no font to download. */
+   All of it is drawn here and in scenery.css: no image and no font to download. */
 
 /* Registered so that it can be animated: the angle of the light that runs
    around the "now playing" card. */
@@ -76,136 +76,15 @@ body {
   white-space: nowrap;
 }
 
-/* --- The scene behind the page -----------------------------------------------
-   Fixed layers, from the back: sky, sun, skyline, floor, grid, haze. A film of
-   scanlines lies over the whole page. They are pseudo-elements of the three
-   wrappers and of the header, so the HTML carries none of it. */
-
-.app::before,
-.app::after,
-.top::before,
-body::before,
-body::after,
-:root::before,
-:root::after {
-  content: "";
-  position: fixed;
-  pointer-events: none;
-}
-
-/* Night sky: stars, the halo of the sun, the light of the two tubes. */
-.app::before {
-  z-index: -6;
-  inset: 0;
-  background:
-    radial-gradient(1.5px 1.5px at 8% 14%, #fff, transparent),
-    radial-gradient(1px 1px at 22% 33%, rgb(255 255 255 / 0.8), transparent),
-    radial-gradient(1.5px 1.5px at 37% 9%, #fff, transparent),
-    radial-gradient(1px 1px at 53% 26%, rgb(255 255 255 / 0.7), transparent),
-    radial-gradient(1.5px 1.5px at 68% 12%, #fff, transparent),
-    radial-gradient(1px 1px at 81% 31%, rgb(255 255 255 / 0.8), transparent),
-    radial-gradient(1.5px 1.5px at 93% 18%, #fff, transparent),
-    radial-gradient(1px 1px at 14% 47%, rgb(255 255 255 / 0.6), transparent),
-    radial-gradient(1px 1px at 88% 49%, rgb(255 255 255 / 0.6), transparent),
-    radial-gradient(460px 320px at var(--sun-x) calc(100% - var(--horizon) - 70px), rgb(var(--pink-rgb) / 0.42), transparent 70%),
-    radial-gradient(720px 420px at 10% -100px, rgb(var(--pink-rgb) / 0.3), transparent 70%),
-    radial-gradient(720px 420px at 92% -80px, rgb(var(--cyan-rgb) / 0.18), transparent 70%),
-    linear-gradient(#0a0617 0%, #130836 62%, #2c0d52 100%);
-}
-
-/* The sun, striped, half sunk behind the floor. */
-body::after {
-  z-index: -5;
-  left: var(--sun-x);
-  bottom: calc(var(--horizon) - 66px);
-  width: 300px;
-  height: 300px;
-  margin-left: -150px;
-  border-radius: 50%;
-  background: linear-gradient(#ffe066 0%, #ff8a5c 38%, #ff4fa3 68%, #a13bff 100%);
-  -webkit-mask-image: linear-gradient(#000 0 48%, transparent 48% 51%, #000 51% 59%, transparent 59% 63%, #000 63% 70%, transparent 70% 75%, #000 75% 81%, transparent 81% 87%, #000 87% 92%, transparent 92%);
-  mask-image: linear-gradient(#000 0 48%, transparent 48% 51%, #000 51% 59%, transparent 59% 63%, #000 63% 70%, transparent 70% 75%, #000 75% 81%, transparent 81% 87%, #000 87% 92%, transparent 92%);
-}
-
-/* The city on the horizon, in front of the sun: towers with a few windows
-   lit, tubes of light on some roofs, and palm trees. One strip of 1200px,
-   drawn as vectors, that repeats sideways. */
-.top::before {
-  z-index: -4;
-  left: 0;
-  right: 0;
-  bottom: var(--horizon);
-  height: 200px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='200' viewBox='0 -20 1200 200'%3E%3Cdefs%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop stop-color='%234a2283'/%3E%3Cstop offset='1' stop-color='%238a2a8a'/%3E%3C/linearGradient%3E%3ClinearGradient id='n' x2='0' y2='1'%3E%3Cstop stop-color='%23150a30'/%3E%3Cstop offset='1' stop-color='%232a0f4f'/%3E%3C/linearGradient%3E%3Cpattern id='w' width='10' height='12' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%232d1a5c' d='M3 3h4v6h-4z'/%3E%3C/pattern%3E%3Cpattern id='p' width='30' height='36' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ff4fa3' d='M3 3h4v6h-4zM23 27h4v6h-4z'/%3E%3C/pattern%3E%3Cpattern id='c' width='40' height='24' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%233df0e0' d='M13 15h4v6h-4z'/%3E%3C/pattern%3E%3Cpattern id='y' width='20' height='48' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ffe066' d='M3 27h4v6h-4zM13 3h4v6h-4z'/%3E%3C/pattern%3E%3C/defs%3E%3Cg fill='url(%23f)' opacity='.55'%3E%3Cpath d='M20 180v-108h100v108z'/%3E%3Cpath d='M140 180v-150h70v150z'/%3E%3Cpath d='M230 180v-84h110v84z'/%3E%3Cpath d='M360 180v-132h80v132z'/%3E%3Cpath d='M470 180v-66h100v66z'/%3E%3Cpath d='M590 180v-162h70v162z'/%3E%3Cpath d='M690 180v-96h120v96z'/%3E%3Cpath d='M830 180v-144h70v144z'/%3E%3Cpath d='M920 180v-78h100v78z'/%3E%3Cpath d='M1040 180v-126h90v126z'/%3E%3Cpath d='M1140 180v-96h60v96z'/%3E%3C/g%3E%3Cg fill='url(%23n)'%3E%3Cpath d='M0 180v-84h60v84z'/%3E%3Cpath d='M70 180v-132h40v132z'/%3E%3Cpath d='M120 180v-60h70v60z'/%3E%3Cpath d='M200 180v-108h50v108z'/%3E%3Cpath d='M260 180v-156h30v156z'/%3E%3Cpath d='M300 180v-72h80v72z'/%3E%3Cpath d='M390 180v-120h40v120z'/%3E%3Cpath d='M440 180v-48h60v48z'/%3E%3Cpath d='M510 180v-144h50v144z'/%3E%3Cpath d='M570 180v-96h70v96z'/%3E%3Cpath d='M650 180v-60h30v60z'/%3E%3Cpath d='M690 180v-132h60v132z'/%3E%3Cpath d='M760 180v-84h40v84z'/%3E%3Cpath d='M810 180v-108h80v108z'/%3E%3Cpath d='M900 180v-168h50v168z'/%3E%3Cpath d='M960 180v-72h60v72z'/%3E%3Cpath d='M1030 180v-120h40v120z'/%3E%3Cpath d='M1080 180v-60h70v60z'/%3E%3Cpath d='M1160 180v-96h40v96z'/%3E%3Cpath d='M520 36v-10h30v10zM910 12v-8h30v8zM700 48v-8h40v8z'/%3E%3C/g%3E%3Cpath fill='url(%23w)' d='M0 180v-72h60v72z'/%3E%3Cpath fill='url(%23w)' d='M70 180v-120h40v120z'/%3E%3Cpath fill='url(%23w)' d='M120 180v-48h70v48z'/%3E%3Cpath fill='url(%23w)' d='M200 180v-96h50v96z'/%3E%3Cpath fill='url(%23w)' d='M260 180v-144h30v144z'/%3E%3Cpath fill='url(%23w)' d='M300 180v-60h80v60z'/%3E%3Cpath fill='url(%23w)' d='M390 180v-108h40v108z'/%3E%3Cpath fill='url(%23w)' d='M440 180v-36h60v36z'/%3E%3Cpath fill='url(%23w)' d='M510 180v-132h50v132z'/%3E%3Cpath fill='url(%23w)' d='M570 180v-84h70v84z'/%3E%3Cpath fill='url(%23w)' d='M650 180v-48h30v48z'/%3E%3Cpath fill='url(%23w)' d='M690 180v-120h60v120z'/%3E%3Cpath fill='url(%23w)' d='M760 180v-72h40v72z'/%3E%3Cpath fill='url(%23w)' d='M810 180v-96h80v96z'/%3E%3Cpath fill='url(%23w)' d='M900 180v-156h50v156z'/%3E%3Cpath fill='url(%23w)' d='M960 180v-60h60v60z'/%3E%3Cpath fill='url(%23w)' d='M1030 180v-108h40v108z'/%3E%3Cpath fill='url(%23w)' d='M1080 180v-48h70v48z'/%3E%3Cpath fill='url(%23w)' d='M1160 180v-84h40v84z'/%3E%3Cpath fill='url(%23p)' d='M0 180v-72h60v72z'/%3E%3Cpath fill='url(%23p)' d='M200 180v-96h50v96z'/%3E%3Cpath fill='url(%23p)' d='M390 180v-108h40v108z'/%3E%3Cpath fill='url(%23p)' d='M570 180v-84h70v84z'/%3E%3Cpath fill='url(%23p)' d='M760 180v-72h40v72z'/%3E%3Cpath fill='url(%23p)' d='M960 180v-60h60v60z'/%3E%3Cpath fill='url(%23p)' d='M1160 180v-84h40v84z'/%3E%3Cpath fill='url(%23c)' d='M70 180v-120h40v120z'/%3E%3Cpath fill='url(%23c)' d='M260 180v-144h30v144z'/%3E%3Cpath fill='url(%23c)' d='M440 180v-36h60v36z'/%3E%3Cpath fill='url(%23c)' d='M650 180v-48h30v48z'/%3E%3Cpath fill='url(%23c)' d='M810 180v-96h80v96z'/%3E%3Cpath fill='url(%23c)' d='M1030 180v-108h40v108z'/%3E%3Cpath fill='url(%23y)' d='M120 180v-48h70v48z'/%3E%3Cpath fill='url(%23y)' d='M300 180v-60h80v60z'/%3E%3Cpath fill='url(%23y)' d='M510 180v-132h50v132z'/%3E%3Cpath fill='url(%23y)' d='M690 180v-120h60v120z'/%3E%3Cpath fill='url(%23y)' d='M900 180v-156h50v156z'/%3E%3Cpath fill='url(%23y)' d='M1080 180v-48h70v48z'/%3E%3Cg fill='none' stroke-width='2'%3E%3Cpath stroke='%23ff4fa3' d='M70 48h40'/%3E%3Cpath stroke='%233df0e0' d='M390 60h40'/%3E%3Cpath stroke='%23ff4fa3' d='M690 48h60'/%3E%3Cpath stroke='%233df0e0' d='M1030 60h40'/%3E%3Cpath stroke='%23ffe066' d='M570 84h70'/%3E%3Cpath stroke='%233df0e0' d='M275 24V6M925 12V-4'/%3E%3Ccircle cx='275' cy='5' r='2' fill='%23ff4fa3'/%3E%3Ccircle cx='925' cy='-3' r='2' fill='%23ff4fa3'/%3E%3C/g%3E%3Cg fill='none' stroke='%230b0420' stroke-width='4.5' stroke-linecap='round'%3E%3Cpath d='M165 180q-6 -42 4 -84M169 96q-20 -16 -40 2M169 96q-26 -2 -34 22M169 96q-8 -24 -30 -22M169 96q20 -16 40 2M169 96q26 -2 34 22M169 96q8 -24 30 -22M169 96q0 -14 2 -30'/%3E%3Cpath d='M625 180q-6 -51 4 -102M629 78q-20 -16 -40 2M629 78q-26 -2 -34 22M629 78q-8 -24 -30 -22M629 78q20 -16 40 2M629 78q26 -2 34 22M629 78q8 -24 30 -22M629 78q0 -14 2 -30'/%3E%3Cpath d='M1010 180q-6 -38 4 -76M1014 104q-20 -16 -40 2M1014 104q-26 -2 -34 22M1014 104q-8 -24 -30 -22M1014 104q20 -16 40 2M1014 104q26 -2 34 22M1014 104q8 -24 30 -22M1014 104q0 -14 2 -30'/%3E%3C/g%3E%3C/svg%3E") 50% 100% / 1200px 200px repeat-x;
-}
-
-/* The floor, with the lit line of the horizon and the lines of the grid that
-   run away from you. Those are a vector drawing, laid straight on the screen
-   so that they stay smooth: 256 lines, 64px apart at the bottom, all aimed at
-   the point 85px above the horizon where the tilted grid below vanishes. The
-   drawing doubles them eight times over: each group is the one before, plus
-   a slanted copy of it. */
-:root::before {
-  z-index: -3;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--horizon);
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4800' height='200' viewBox='-2400 0 4800 200'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V290'/%3E%3Cg id='b'%3E%3Cuse href='%23a'/%3E%3Cuse href='%23a' transform='matrix(1 0 0.22433 1 0 0)'/%3E%3C/g%3E%3Cg id='c'%3E%3Cuse href='%23b'/%3E%3Cuse href='%23b' transform='matrix(1 0 0.44865 1 0 0)'/%3E%3C/g%3E%3Cg id='d'%3E%3Cuse href='%23c'/%3E%3Cuse href='%23c' transform='matrix(1 0 0.89730 1 0 0)'/%3E%3C/g%3E%3Cg id='e'%3E%3Cuse href='%23d'/%3E%3Cuse href='%23d' transform='matrix(1 0 1.79460 1 0 0)'/%3E%3C/g%3E%3Cg id='f'%3E%3Cuse href='%23e'/%3E%3Cuse href='%23e' transform='matrix(1 0 3.58920 1 0 0)'/%3E%3C/g%3E%3Cg id='g'%3E%3Cuse href='%23f'/%3E%3Cuse href='%23f' transform='matrix(1 0 7.17841 1 0 0)'/%3E%3C/g%3E%3Cg id='h'%3E%3Cuse href='%23g'/%3E%3Cuse href='%23g' transform='matrix(1 0 14.35682 1 0 0)'/%3E%3C/g%3E%3Cg id='i'%3E%3Cuse href='%23h'/%3E%3Cuse href='%23h' transform='matrix(1 0 28.71363 1 0 0)'/%3E%3C/g%3E%3C/defs%3E%3Cg transform='translate(0 -85.3) matrix(1 0 -28.48931 1 0 0)' fill='none' stroke='%23ff78c3'%3E%3Cuse href='%23i' stroke-width='7' stroke-opacity='.2'/%3E%3Cuse href='%23i' stroke-width='2' stroke-opacity='.9'/%3E%3C/g%3E%3C/svg%3E") 50% 0 / 4800px var(--horizon) no-repeat,
-    var(--ground);
-  border-top: 2px solid #ffd6ec;
-  box-shadow:
-    0 -2px 18px 2px rgb(var(--pink-rgb) / 0.9),
-    0 -12px 70px 10px rgb(var(--pink-rgb) / 0.35);
-}
-
-/* The lines across the floor, coming towards you: stripes on a tilted sheet.
-   Only its transform moves, which the browser animates without repainting.
-   Each line has soft edges and a faint halo: squeezed near the horizon, a
-   hard thin line would flicker. */
-body::before {
-  z-index: -2;
-  left: -150%;
-  right: -150%;
-  bottom: 0;
-  height: 1040px;
-  background: repeating-linear-gradient(
-    0deg,
-    rgb(255 120 195 / 0) 0,
-    rgb(255 120 195 / 0.2) 3px,
-    rgb(255 120 195 / 0.9) 4px,
-    rgb(255 120 195 / 0.9) 6px,
-    rgb(255 120 195 / 0.2) 7px,
-    rgb(255 120 195 / 0) 10px,
-    rgb(255 120 195 / 0) 64px
-  );
-  transform-origin: 50% 100%;
-  transform: perspective(340px) rotateX(50deg);
-  animation: neon-floor 1.6s linear infinite;
-}
-
-@keyframes neon-floor {
-  from { transform: perspective(340px) rotateX(50deg) translateY(0); }
-  to { transform: perspective(340px) rotateX(50deg) translateY(64px); }
-}
-
-/* Haze: the far end of the grid fades into the floor. It is a still copy of
-   the floor laid over the grid, so that the fade does not travel with the lines. */
-.app::after {
-  z-index: -1;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--horizon);
-  background: var(--ground);
-  -webkit-mask-image: linear-gradient(#000 3%, transparent 41%);
-  mask-image: linear-gradient(#000 3%, transparent 41%);
-}
+/* --- Over the scene ------------------------------------------------------------
+   The scene behind the page is in scenery.css. */
 
 /* An old screen: faint scanlines over the page. They fade out before the
    floor: the lines that move there would flicker as they cross them. */
 :root::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
   z-index: 50;
   inset: 0;
   background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.13) 0 1px, transparent 1px 3px);
@@ -358,6 +237,12 @@ body::before {
   background: rgb(var(--pink-rgb) / 0.2);
 }
 
+/* Sounds on or off, for this browser: an icon only. */
+.chip.sound {
+  padding: 4px 9px;
+  font-size: 0.9rem;
+}
+
 .mini {
   display: block;
   width: 20px;
@@ -422,6 +307,24 @@ body::before {
   margin: 10px 0 0;
   font-size: 0.9rem;
   color: var(--danger);
+}
+
+/* Someone the others sent to jail: a sign over the page, and every control out of reach. */
+.jail-banner {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  font: 700 0.85rem var(--mono);
+  color: #ffe066;
+  background: repeating-linear-gradient(-45deg, rgb(255 224 102 / 0.1) 0 12px, transparent 12px 24px), var(--panel);
+  border: 1.5px solid #ffe066;
+  border-radius: var(--radius);
+  box-shadow: 0 0 22px rgb(255 224 102 / 0.35);
+}
+
+body.in-jail :is(.add, .remove, .step, .react, .word, .pad, .actions .ghost, .jail-vote),
+body.in-jail .walker .figure {
+  pointer-events: none;
+  opacity: 0.4;
 }
 
 /* --- Fields -------------------------------------------------------------------- */
@@ -567,6 +470,18 @@ a:focus-visible {
   box-shadow: 0 0 14px rgb(var(--pink-rgb) / 0.4);
   text-shadow: none;
   cursor: default;
+}
+
+/* Pause and the vote to skip, side by side at the end of the row. */
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.actions .ghost {
+  margin-left: 0;
 }
 
 /* The volume: one step down or up, within the limits the owner set. */
@@ -722,6 +637,41 @@ a:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Takes a request out of the queue: anyone may, the journal says who did. */
+.remove {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font: 700 0.8rem/1 var(--mono);
+  color: var(--pink-text);
+  background: transparent;
+  border: 1px solid rgb(var(--pink-rgb) / 0.45);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.remove:hover:not(:disabled) {
+  color: var(--on-pink);
+  background: var(--pink);
+  box-shadow: 0 0 14px rgb(var(--pink-rgb) / 0.7);
+}
+
+.remove:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Spotify already has it: it can no longer be taken out. */
+.lock {
+  flex: none;
+  width: 30px;
+  font-size: 0.85rem;
+  text-align: center;
+  opacity: 0.8;
 }
 
 /* The queue is numbered. */
@@ -1081,6 +1031,55 @@ a:focus-visible {
   color: var(--muted);
 }
 
+/* The headings inside the queue pane, under the requests. */
+.eyebrow.sub {
+  margin: 22px 0 8px;
+  padding-top: 14px;
+  color: var(--muted);
+  text-shadow: none;
+  border-top: 1px solid rgb(var(--cyan-rgb) / 0.2);
+}
+
+/* Who did what, the latest first. */
+.journal {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font: 0.78rem/1.5 var(--mono);
+  scrollbar-width: thin;
+}
+
+.journal .line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.journal .when {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.journal .what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.journal .actor {
+  font-weight: 700;
+}
+
+.journal .actor .mini {
+  display: inline-block;
+  width: 15px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
 @media (max-width: 859.98px) {
   .panes[data-tab="search"] #pane-queue,
   .panes[data-tab="queue"] #pane-search,
@@ -1403,6 +1402,144 @@ code {
 .gift-choices .react {
   flex: none;
   width: 40px;
+}
+
+/* The vote to send them to jail, after the gifts. */
+.jail-vote {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  font: 700 0.74rem var(--mono);
+  color: #ffe066;
+  background: var(--field);
+  border: 1px solid rgb(255 224 102 / 0.55);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.jail-vote:hover:not(:disabled) {
+  background: rgb(255 224 102 / 0.14);
+  box-shadow: 0 0 12px rgb(255 224 102 / 0.4);
+}
+
+.jail-vote:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Over the head of someone the others vote to send to jail. */
+.wanted {
+  margin-bottom: 2px;
+  padding: 0 5px;
+  font: 700 0.6rem/1.5 var(--mono);
+  color: #ffe066;
+  background: rgb(10 6 23 / 0.85);
+  border: 1px solid rgb(255 224 102 / 0.6);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* The crown of those who hold a code: gold, over their head, gently rocking. */
+.walker .crown {
+  display: none;
+  width: 22px;
+  margin-bottom: 1px;
+  filter: drop-shadow(0 0 4px #ffd34d) drop-shadow(0 0 10px rgb(255 211 77 / 0.6));
+  animation: crown-rock 2.4s ease-in-out infinite;
+}
+
+.walker.vip .crown {
+  display: block;
+}
+
+.crown svg {
+  display: block;
+  width: 100%;
+}
+
+.crown path {
+  fill: #ffd34d;
+  stroke: #fff3b0;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.crown circle {
+  fill: #ff4fa3;
+}
+
+@keyframes crown-rock {
+  0%, 100% { transform: rotate(-6deg) translateY(0); }
+  50% { transform: rotate(6deg) translateY(-2px); }
+}
+
+/* The mixing desk: gold, like everything that is reserved. */
+.soundboard {
+  align-items: center;
+}
+
+.desk-label {
+  flex: none;
+  font: 700 0.68rem var(--mono);
+  letter-spacing: 0.08em;
+  color: #ffd34d;
+}
+
+.pad {
+  flex: none;
+  padding: 6px 12px;
+  font: 700 0.74rem var(--mono);
+  color: #ffe9a6;
+  background: var(--field);
+  border: 1px solid rgb(255 211 77 / 0.55);
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s, box-shadow 0.12s, transform 0.12s;
+}
+
+.pad:hover {
+  background: rgb(255 211 77 / 0.14);
+  box-shadow: 0 0 12px rgb(255 211 77 / 0.45);
+}
+
+.pad:active {
+  transform: scale(0.94);
+}
+
+/* The jail: bars over the left end of the floor. Those inside neither walk nor dance. */
+.cell {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  bottom: 0;
+  height: 86px;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 10px, rgb(180 190 210 / 0.85) 10px 13px);
+  border: 2px solid rgb(180 190 210 / 0.9);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 0 14px rgb(180 190 210 / 0.3);
+  transition: width 0.4s ease;
+}
+
+.cell::before {
+  content: "PRISON";
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  font: 700 0.58rem/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  color: #0a0617;
+  background: rgb(180 190 210);
+  border-radius: 3px;
+}
+
+.walker.jailed .sprite {
+  animation: none !important;
+  filter: grayscale(0.6) drop-shadow(0 0 3px currentColor);
 }
 
 /* The small jump that goes with it. */

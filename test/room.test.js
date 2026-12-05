@@ -5,16 +5,19 @@ import {
   act,
   cleanAvatar,
   closeVote,
+  jailedFor,
+  journalOf,
   markPresent,
-  noteRequests,
+  note,
+  onNote,
+  personOf,
   presentCount,
   presentPeople,
-  requesterOf,
   resetRoom,
   skipTally,
+  voteToJail,
   voteToSkip,
   wear,
-  whoAsked,
 } from '../lib/room.js';
 
 beforeEach(resetRoom);
@@ -172,44 +175,86 @@ test('a gift goes to someone else who is here', () => {
   assert.equal(act('a', 'gift', '🔥', { to: b.key, now: 1_000 }), false);
 });
 
-test('whoever asked for a track is named while it plays, even after leaving', () => {
-  const HOUR = 60 * 60_000;
+test('someone is named with the avatar they wear, or the one they had once they have left', () => {
   markPresent('a', 0);
   wear('a', cleanAvatar({ name: 'Ada' }));
   markPresent('b', 0);
-  noteRequests('a', [{ uri: 'x', at: 1_000 }], 2_000);
+  const ada = personOf('a', 'b');
+  assert.deepEqual(ada, { key: ada.key, name: 'Ada', you: false, avatar: cleanAvatar({ name: 'Ada' }) });
+  assert.equal(personOf('a', 'a').you, true);
 
-  assert.equal(requesterOf('other', 'b', 3_000), null);
-  // While it waits in the queue, and then while it plays.
-  assert.equal(whoAsked('x', 'b', 3_000).name, 'Ada');
-  const asked = requesterOf('x', 'b', 4_000);
-  assert.deepEqual(asked, { key: asked.key, name: 'Ada', you: false, avatar: cleanAvatar({ name: 'Ada' }) });
-  assert.equal(asked.key, presentPeople('b', 4_000)[0].key);
-  assert.equal(requesterOf('x', 'a', 4_000).you, true);
-
-  // "a" is gone from the page: the name was kept with the request.
+  // "a" is gone from the page: the avatar given along stands for them.
   markPresent('b', 50_000);
-  assert.equal(presentPeople('b', 50_000).length, 1);
-  assert.equal(requesterOf('x', 'b', 50_000).name, 'Ada');
+  presentCount(50_000);
+  assert.equal(personOf('a', 'b').name, '');
+  assert.equal(personOf('a', 'b', cleanAvatar({ name: 'Ada' })).name, 'Ada');
+});
 
-  // One play only, even though the browser of "a" still lists the request.
-  assert.equal(requesterOf('y', 'b', 60_000), null);
-  markPresent('a', 61_000);
-  noteRequests('a', [{ uri: 'x', at: 1_000 }], 61_000);
-  assert.equal(whoAsked('x', 'b', 62_000), null);
-  assert.equal(requesterOf('x', 'b', 62_000), null);
+test('it takes more than half of those who may vote, and two votes at least, to send someone to jail', () => {
+  const key = (id) => personOf(id, null).key;
+  for (const id of ['a', 'b']) markPresent(id, 0);
+  // Two people: one cannot send the other away alone.
+  assert.deepEqual(voteToJail('a', key('b'), 0).tally, { votes: 1, needed: 2, voted: true });
+  assert.equal(jailedFor('b', 0), 0);
 
-  // A later request for the same track counts again, and the latest one wins.
-  requesterOf('y', 'b', 63_000);
-  noteRequests('a', [{ uri: 'x', at: 70_000 }], 71_000);
-  noteRequests('b', [{ uri: 'x', at: 80_000 }], 81_000);
-  noteRequests('a', [{ uri: 'x', at: 70_000 }], 82_000);
-  assert.equal(requesterOf('x', 'b', 83_000).you, true);
+  for (const id of ['c', 'd']) markPresent(id, 0);
+  assert.deepEqual(voteToJail('c', key('b'), 1_000).tally, { votes: 2, needed: 3, voted: true });
+  const sent = voteToJail('d', key('b'), 2_000);
+  assert.equal(sent.outcome, 'sent');
+  assert.equal(jailedFor('b', 2_000), 600);
+  assert.equal(voteToJail('a', key('b'), 3_000).outcome, 'jailed');
+  assert.equal(voteToJail('a', key('a'), 3_000).outcome, 'self');
+  assert.equal(voteToJail('a', 'nobody', 3_000).outcome, 'unknown');
 
-  // Too old, or dated in the future: ignored.
-  requesterOf('y', 'b', 84_000);
-  noteRequests('a', [{ uri: 'z', at: 90_000 }], 90_000 + 13 * HOUR);
-  noteRequests('a', [{ uri: 'w', at: 200_000 }], 100_000);
-  assert.equal(requesterOf('z', 'b', 90_000 + 13 * HOUR), null);
-  assert.equal(requesterOf('w', 'b', 100_000), null);
+  // In jail, their vote no longer counts, nor do they count among those who vote.
+  assert.deepEqual(skipTally('track', 'a', 3_000), { votes: 0, needed: 2, voted: false });
+  voteToSkip('track', 'b', 3_000);
+  assert.equal(skipTally('track', 'a', 3_000).votes, 0);
+  const seen = presentPeople('a', 3_000).find((person) => person.key === key('b'));
+  assert.equal(seen.jailed, 599);
+  assert.equal(seen.jail, null);
+
+  // Ten minutes later, they are free.
+  for (const id of ['a', 'b', 'c', 'd']) markPresent(id, 602_000);
+  assert.equal(jailedFor('b', 602_000), 0);
+});
+
+test('a vote to send someone to jail lasts five minutes', () => {
+  const key = (id) => personOf(id, null).key;
+  for (const id of ['a', 'b', 'c']) markPresent(id, 0);
+  voteToJail('a', key('c'), 0);
+  for (const id of ['a', 'b', 'c']) markPresent(id, 299_000);
+  assert.equal(presentPeople('b', 299_000).find((person) => person.key === key('c')).jail.votes, 1);
+  for (const id of ['a', 'b', 'c']) markPresent(id, 301_000);
+  assert.equal(presentPeople('b', 301_000).find((person) => person.key === key('c')).jail, null);
+  assert.equal(voteToJail('b', key('c'), 301_000).outcome, 'counted');
+});
+
+test('the journal keeps the last thirty lines, the latest first, with who did each', () => {
+  markPresent('a', 0);
+  wear('a', cleanAvatar({ name: 'Ada' }));
+  const heard = [];
+  onNote((line) => heard.push(line));
+  note('a', 'a monté le volume à 40 %', 1_000);
+  note(null, '« Titre » a été passé', 2_000);
+  assert.deepEqual(
+    journalOf('a').map(({ at, who, text }) => [at, who?.name ?? null, who?.you ?? null, text]),
+    [
+      [2_000, null, null, '« Titre » a été passé'],
+      [1_000, 'Ada', true, 'a monté le volume à 40 %'],
+    ],
+  );
+  assert.deepEqual(heard.map(({ name, text }) => [name, text]), [
+    ['Ada', 'a monté le volume à 40 %'],
+    ['', '« Titre » a été passé'],
+  ]);
+
+  // The name is the one they had at the time.
+  wear('a', cleanAvatar({ name: 'Bea' }));
+  assert.equal(journalOf('a')[1].who.name, 'Ada');
+
+  for (let i = 0; i < 40; i += 1) note('a', `ligne ${i}`, 3_000 + i);
+  const lines = journalOf('a');
+  assert.equal(lines.length, 30);
+  assert.equal(lines[0].text, 'ligne 39');
 });
