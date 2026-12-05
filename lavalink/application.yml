@@ -1,0 +1,49 @@
+# Lavalink finds the tracks on YouTube and fetches their sound: the page asks
+# it for both, over HTTP. Nothing here talks to Discord.
+#
+# The values come from the environment of the container:
+#   LAVALINK_PASSWORD  what the page must send to be answered
+#   CIPHER_URL         where the cipher server is (see ../cipher)
+#   CIPHER_PASSWORD    its password, when it has one
+#   PORT               the port to listen on (2333 when the host sets none)
+
+server:
+  port: ${PORT:2333}
+  address: 0.0.0.0
+
+lavalink:
+  server:
+    password: ${LAVALINK_PASSWORD}
+    # The plugin in plugins/ replaces the YouTube source that comes with
+    # Lavalink, and the page asks for nothing else.
+    sources:
+      youtube: false
+      bandcamp: false
+      soundcloud: false
+      twitch: false
+      vimeo: false
+      nico: false
+      http: false
+      local: false
+
+plugins:
+  youtube:
+    enabled: true
+    allowSearch: true
+    allowDirectVideoIds: true
+    allowDirectPlaylistIds: false
+    # YouTube scrambles the address of the sound, and changes how every few
+    # weeks: the cipher server works it out.
+    remoteCipher:
+      url: ${CIPHER_URL}
+      password: ${CIPHER_PASSWORD:}
+      userAgent: song-request
+    # MUSIC is for the search (artist and title, as on YouTube Music). The
+    # others fetch the sound, tried in this order.
+    clients:
+      - MUSIC
+      - MWEB
+      - WEB
+      - WEBEMBEDDED
+      - TVHTML5_SIMPLY
+      - ANDROID_VR

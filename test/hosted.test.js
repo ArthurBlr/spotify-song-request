@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer as createWebServer } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,8 +28,8 @@ async function start(settings = {}) {
       PATH: process.env.PATH,
       PORT: String(port),
       ENV_FILE: join(tmpdir(), 'song-request-no-such.env'),
-      SPOTIFY_CLIENT_ID: 'client-id',
-      SPOTIFY_CLIENT_SECRET: 'client-secret',
+      LAVALINK_URL: 'http://127.0.0.1:9',
+      LAVALINK_PASSWORD: 'lava-pass',
       ...settings,
     },
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -44,31 +45,69 @@ async function stop(page) {
   await once(page, 'exit');
 }
 
-test('at a host, linking the Spotify account goes through the public address', async (t) => {
-  const { page, said, origin } = await start({ PUBLIC_URL: SITE });
-  t.after(() => stop(page));
-  assert.match(said, new RegExp(`${SITE}/api/login`));
+/** Reads what the page prints until it has said `expected`. */
+async function hears(page, expected, said = '') {
+  let all = said;
+  while (!expected.test(all)) {
+    const [chunk] = await once(page.stdout, 'data');
+    all += chunk;
+  }
+  return all;
+}
 
-  // Asked under another name, and with forwarded headers of the visitor's own:
-  // neither decides where Spotify sends the owner back.
-  const response = await fetch(`${origin.replace('127.0.0.1', 'localhost')}/api/login`, {
-    redirect: 'manual',
-    headers: { 'x-forwarded-host': 'elsewhere.example', 'x-forwarded-proto': 'http' },
-  });
-  assert.equal(response.status, 302);
-  const consent = new URL(response.headers.get('location'));
-  assert.equal(consent.host, 'accounts.spotify.com');
-  assert.equal(consent.searchParams.get('redirect_uri'), `${SITE}/api/callback`);
-  assert.match(response.headers.get('set-cookie'), /; Secure/);
+test('at a host, the page says its public address and counts each visitor apart', async (t) => {
+  const { page, said, origin } = await start({ PUBLIC_URL: SITE, ACCESS_CODE: 'sésame' });
+  t.after(() => stop(page));
+  assert.match(said, new RegExp(`Song request est prêt : ${SITE}`));
+  // The access code is not printed where the host keeps its logs.
+  assert.doesNotMatch(said, /sésame/);
+
+  const poll = (visitor) =>
+    fetch(`${origin}/api/queue`, { headers: { 'x-access-code': encodeURIComponent('sésame'), 'x-forwarded-for': visitor } });
+  const first = await poll('203.0.113.7');
+  assert.equal(first.status, 200);
+  // Behind the host's proxy the cookies are for HTTPS only.
+  assert.match(first.headers.get('set-cookie'), /; Secure/);
+  assert.equal((await first.json()).present, 1);
+
+  // What the proxy wrote last is the visitor; what stands before was sent by them.
+  for (let i = 0; i < 31; i += 1) await poll(`198.51.100.${i}, 203.0.113.9`);
+  const capped = await poll('198.51.100.99, 203.0.113.9');
+  assert.equal(capped.headers.get('set-cookie'), null);
+  assert.equal((await poll('203.0.113.8')).headers.get('set-cookie') !== null, true);
 });
 
-test('on your computer, the Spotify login is redirected to the loopback address', async (t) => {
-  const { page, origin } = await start({ HOST: '127.0.0.1' });
-  t.after(() => stop(page));
+test('on your computer, the page says where to open it, and that Lavalink is there', async (t) => {
+  const lavalink = createWebServer((req, res) => {
+    if (req.url !== '/version' || req.headers.authorization !== 'lava-pass') res.writeHead(401).end();
+    else res.end('4.2.2');
+  }).listen(0, '127.0.0.1');
+  await once(lavalink, 'listening');
+  t.after(() => lavalink.close());
 
-  const response = await fetch(`${origin.replace('127.0.0.1', 'localhost')}/api/login`, { redirect: 'manual' });
-  assert.equal(response.status, 302);
-  assert.equal(response.headers.get('location'), `${origin}/api/login`);
+  const { page, said, origin } = await start({
+    HOST: '127.0.0.1',
+    ACCESS_CODE: 'sésame',
+    LAVALINK_URL: `http://127.0.0.1:${lavalink.address().port}`,
+  });
+  t.after(() => stop(page));
+  const all = await hears(page, /Lavalink 4\.2\.2/, said);
+  assert.match(all, new RegExp(`${origin.replace('127.0.0.1', 'localhost')}/\\?code=s%C3%A9same`));
+
+  assert.equal((await fetch(`${origin}/`)).headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.equal((await fetch(`${origin}/api/queue`)).status, 401);
+  assert.equal((await fetch(`${origin}/api/login`)).status, 404);
+  assert.equal((await fetch(`${origin}/api/stream`, { method: 'POST' })).status, 405);
+  assert.equal((await fetch(`${origin}/..%2Fpackage.json`)).status, 404);
+});
+
+test('without its settings the page starts and says what is missing', async (t) => {
+  const { page, said, origin } = await start({ LAVALINK_URL: '', LAVALINK_PASSWORD: '' });
+  t.after(() => stop(page));
+  assert.match(said, /Il manque LAVALINK_URL et LAVALINK_PASSWORD/);
+  const response = await fetch(`${origin}/api/queue`);
+  assert.equal(response.status, 503);
+  assert.deepEqual((await response.json()).missing, ['LAVALINK_URL', 'LAVALINK_PASSWORD']);
 });
 
 test('the page stops as soon as the host asks', async (t) => {

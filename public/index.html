@@ -160,10 +160,14 @@
       <h2 id="now-title" class="eyebrow">En cours de lecture</h2>
       <div class="now-row">
         <div id="now"></div>
-        <div id="volume" class="volume" role="group" aria-label="Volume" hidden>
-          <button id="volume-down" class="step" type="button" aria-label="Baisser le volume">−</button>
-          <span id="volume-level" class="level"></span>
-          <button id="volume-up" class="step" type="button" aria-label="Monter le volume">+</button>
+        <!-- The music plays in each browser that asks for it, at its own volume. -->
+        <div class="music">
+          <button id="listen" class="ghost" type="button"></button>
+          <div id="volume" class="volume" role="group" aria-label="Volume" hidden>
+            <button id="volume-down" class="step" type="button" aria-label="Baisser le volume">−</button>
+            <span id="volume-level" class="level"></span>
+            <button id="volume-up" class="step" type="button" aria-label="Monter le volume">+</button>
+          </div>
         </div>
         <div class="actions">
           <button id="pause" class="ghost" type="button" hidden></button>
@@ -196,7 +200,7 @@
         <h2 id="search-title" class="eyebrow">Ajouter un titre</h2>
         <form id="search-form" role="search">
           <label class="sr-only" for="q">Rechercher un titre</label>
-          <input id="q" type="search" placeholder="Titre, artiste ou lien Spotify" autocomplete="off" enterkeyhint="search">
+          <input id="q" type="search" placeholder="Titre, artiste ou lien YouTube" autocomplete="off" enterkeyhint="search">
         </form>
         <div class="hints">
           <p id="status" class="hint" role="status"></p>
@@ -210,12 +214,6 @@
         <ul id="next" class="tracks compact" aria-label="Titres demandés"></ul>
         <p id="next-empty" class="empty">Aucun titre demandé.</p>
         <p id="stuck" class="error" hidden></p>
-
-        <!-- What Spotify plays on its own once the requests are done. -->
-        <div id="later-box" hidden>
-          <h3 class="eyebrow sub">Ensuite sur Spotify</h3>
-          <ul id="later" class="tracks compact" aria-label="Ensuite sur Spotify"></ul>
-        </div>
 
         <h3 class="eyebrow sub">Journal</h3>
         <ol id="journal" class="journal" aria-label="Qui a fait quoi"></ol>

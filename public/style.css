@@ -484,12 +484,31 @@ a:focus-visible {
   margin-left: 0;
 }
 
-/* The volume: one step down or up, within the limits the owner set. */
+/* The music in this browser: the button that turns it on, then its volume, one step down or up. */
+.music,
 .volume {
   display: flex;
   flex: none;
   align-items: center;
   gap: 6px;
+}
+
+.music .ghost {
+  margin-left: 0;
+}
+
+/* Not listening yet: the button calls for a press. */
+.ghost.call {
+  color: var(--pink-text);
+  background: rgb(var(--pink-rgb) / 0.12);
+  border-color: var(--pink);
+  box-shadow: 0 0 14px rgb(var(--pink-rgb) / 0.5), inset 0 0 10px rgb(var(--pink-rgb) / 0.25);
+  text-shadow: 0 0 8px rgb(var(--pink-rgb) / 0.8);
+}
+
+.ghost.call:hover:not(:disabled) {
+  color: #2a0420;
+  background: var(--pink);
 }
 
 /* The level, after a small loudspeaker. */
@@ -523,7 +542,7 @@ a:focus-visible {
   background: var(--cyan);
 }
 
-/* At a limit, or during the wait between two changes. */
+/* At the bottom or the top. */
 .step:disabled {
   color: var(--muted);
   background: transparent;
@@ -598,80 +617,6 @@ a:focus-visible {
 .artist {
   font-size: 0.875rem;
   color: var(--muted);
-}
-
-.explicit {
-  display: inline-block;
-  margin-right: 2px;
-  padding: 0 4px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--pink-text);
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--pink);
-  vertical-align: 1px;
-}
-
-.compact .cover {
-  width: 40px;
-  height: 40px;
-}
-
-/* In the queue, who asked for a track: their avatar, and their name when there is room. */
-.asker {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  max-width: 38%;
-  font: 700 0.72rem var(--mono);
-}
-
-.asker .mini {
-  flex: none;
-  width: 24px;
-}
-
-.asker-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Takes a request out of the queue: anyone may, the journal says who did. */
-.remove {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  font: 700 0.8rem/1 var(--mono);
-  color: var(--pink-text);
-  background: transparent;
-  border: 1px solid rgb(var(--pink-rgb) / 0.45);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
-}
-
-.remove:hover:not(:disabled) {
-  color: var(--on-pink);
-  background: var(--pink);
-  box-shadow: 0 0 14px rgb(var(--pink-rgb) / 0.7);
-}
-
-.remove:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-/* Spotify already has it: it can no longer be taken out. */
-.lock {
-  flex: none;
-  width: 30px;
-  font-size: 0.85rem;
-  text-align: center;
-  opacity: 0.8;
 }
 
 /* The queue is numbered. */
@@ -823,7 +768,7 @@ a:focus-visible {
   100% { background-size: 5px 85%, 5px 50%, 5px 100%, 5px 30%, 5px 70%; }
 }
 
-/* Shown instead of a track: nothing is playing, or Spotify cannot be reached. */
+/* Shown instead of a track: nothing is playing, or the page is not set up. */
 .now p {
   margin: 0;
   font-family: var(--mono);

@@ -1,11 +1,11 @@
 {
-  "name": "spotify-song-request",
-  "version": "1.0.0",
+  "name": "song-request",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Page web de song request : chacun ajoute un titre à ta file d'attente Spotify, sans compte.",
+  "description": "Page web de song request : chacun demande un titre, et tout le monde l'écoute en même temps dans son navigateur.",
   "scripts": {
-    "start": "node update.js && node local-server.js",
+    "start": "node update.js && docker compose up --build --attach app",
     "test": "node --test"
   }
 }

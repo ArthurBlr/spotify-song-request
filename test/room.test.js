@@ -59,13 +59,15 @@ test('votes do not carry over to the next track', () => {
   assert.deepEqual(skipTally('second', 'a', 1_000), { votes: 0, needed: 2, voted: false });
 });
 
-test('a track that was just skipped cannot be voted on for a moment', () => {
+test('a skipped track takes its votes with it', () => {
   markPresent('a', 0);
-  closeVote('track', 0);
-  assert.equal(skipTally('track', 'a', 5_000), null);
-  assert.equal(voteToSkip('track', 'a', 5_000), null);
-  assert.deepEqual(voteToSkip('track', 'a', 11_000), { votes: 1, needed: 1, voted: true });
-  assert.equal(skipTally(null, 'a', 11_000), null);
+  markPresent('b', 0);
+  voteToSkip('track', 'a', 0);
+  closeVote();
+  assert.deepEqual(skipTally('track', 'b', 1_000), { votes: 0, needed: 2, voted: false });
+  // Nothing plays: nothing to vote on.
+  assert.equal(skipTally(null, 'a', 1_000), null);
+  assert.equal(voteToSkip(null, 'a', 1_000), null);
 });
 
 test('an avatar is a short name and three choices, whatever was sent', () => {
