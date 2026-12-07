@@ -1,5 +1,5 @@
-// GET  /api/queue                     -> { playing, progress, requester, next, loading, stuck, cooldown, present,
-//                                         people, can, skip, pause, journal, jailed, vip, turn, now }
+// GET  /api/queue                     -> { playing, progress, requester, next, playlists, loading, stuck, cooldown,
+//                                         present, people, can, skip, pause, journal, jailed, vip, turn, now }
 //   `playing` is the track that is on, with the address of its sound in `stream`, and `progress`
 //   how far into it the music is: every browser plays that, at that point. `next` is the queue,
 //   in the order it will play: each track carries who asked for it, and the first one its
@@ -10,10 +10,18 @@
 //   is who did what, the latest first. `jailed` is the seconds this browser still has to spend
 //   in jail. `turn` counts the tracks that have started: the page changes its scenery each time
 //   it goes up. The `image` of a track is the address of its cover on this server (/api/cover).
+//   `playlists` are the playlists people brought, the latest first: { id, name, source, count,
+//   image, by, on }, `on` for the one that plays in the background. The tracks it lined up, six
+//   at most, wait behind the requests: they have no requester, and the name of the playlist in
+//   `playlist`.
 // POST /api/queue { add: <uri> }      -> queues a track, or moves it to the head when it already waits
 // POST /api/queue { remove: <uri> }   -> takes a waiting track out of the queue
 // POST /api/queue { skip: <uri> }     -> this browser's vote to skip the track that is playing
 // POST /api/queue { pause: true }     -> pauses the music for everyone; false starts it again
+// POST /api/queue { playlist: <link> } -> reads a playlist or an album from its link, and keeps it
+// POST /api/queue { launch: <id> }    -> makes a playlist the music in the background: its tracks play
+//                                        whenever no request waits. null stops it
+// POST /api/queue { drop: <id> }      -> takes a playlist away: code holders only
 // POST /api/queue { jail: <key> }     -> this browser's vote to send someone present to jail
 // POST /api/queue { sound: "airhorn" } -> a sound of the mixing desk, for everyone to hear: code holders only
 // POST /api/queue { react: "🔥" }     -> this browser's avatar does it, for everyone to see. Also
@@ -22,11 +30,24 @@
 
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
 import { getConfig, missingSettings } from '../lib/config.js';
-import { coverUrl } from '../lib/covers.js';
+import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
 import { checkAccess, cooldownCookie, cooldownRemaining, identify, rateLimit, soundUrl, vipOf } from '../lib/guard.js';
 import { clientIp, fail, json } from '../lib/http.js';
 import { describeFailure, getTrack, playerFailure, TRACK_URI } from '../lib/lavalink.js';
-import { endIfOver, enqueue, onAir, putOn, queued, setPaused, takeOff, turns, upNext, withdraw } from '../lib/lineup.js';
+import {
+  endIfOver,
+  enqueue,
+  onAir,
+  putOn,
+  queued,
+  setPaused,
+  takeOff,
+  turns,
+  upNext,
+  withdraw,
+  withdrawBackground,
+} from '../lib/lineup.js';
+import { drawNext, forget, inBackground, isDrawing, keep, launch, missed, played, playlists, stop } from '../lib/playlists.js';
 import {
   act,
   cleanAvatar,
@@ -49,17 +70,21 @@ import {
   voteToSkip,
   wear,
 } from '../lib/room.js';
+import { PlaylistError, readPlaylist } from '../lib/sources.js';
 
 const JOURNAL_SHOWN = 20;
 // A sound that did not come is asked for again after this long.
 const RETRY_MS = 10_000;
 // A track YouTube refuses this many times in a row leaves the queue.
 const TRIES = 2;
+// The playlist in the background shows this many of its tracks to come in the queue.
+const AHEAD = 6;
 
 /**
  * Moves the music on: takes off the track that has ended, puts the next one
- * on once its sound is here, and fetches the sound of the one after. The
- * page calls it at every visit, and `npm start` every second.
+ * on once its sound is here, and fetches the sound of the one after. When no
+ * request waits, the playlist in the background gives the next one. The page
+ * calls it at every visit, and `npm start` every second.
  */
 function step(now = Date.now()) {
   endIfOver(now);
@@ -70,13 +95,17 @@ function step(now = Date.now()) {
     if (failure?.error.code !== 'unplayable' || failure.count < TRIES) break;
     withdraw(next.uri);
     console.error(`Dropped ${next.uri}: ${failure.error.message}`);
-    note(null, `« ${next.track.name} » n’a pas pu être lu : YouTube le refuse`);
+    // What a playlist lined up goes without a word: another of its tracks follows.
+    if (next.playlist) missed();
+    else note(null, `« ${next.track.name} » n’a pas pu être lu : YouTube le refuse`);
   }
 
   if (!onAir(now) && upNext()) {
     const sound = soundOf(upNext().uri);
-    if (sound) putOn(sound.durationMs, now);
+    const on = sound ? putOn(sound.durationMs, now) : null;
+    if (on?.playlist) played();
   }
+  feed(now);
 
   const next = upNext();
   keepOnly([onAir(now)?.uri, next?.uri].filter(Boolean));
@@ -87,6 +116,24 @@ function step(now = Date.now()) {
     const failed = here ? null : failureOf(next.uri);
     if (failed?.count === 1) console.error(`No sound for ${next.uri} (${failed.error.code}): ${failed.error.message}`);
     step();
+  });
+}
+
+/**
+ * Lines up the tracks to come of the playlist that plays in the background,
+ * one at a time until a few wait: they show in the queue, behind the
+ * requests, and the sound of the first is fetched while the track before it
+ * plays.
+ */
+function feed(now) {
+  const playlist = inBackground();
+  if (!playlist) return;
+  // A short playlist cannot line up more tracks than it has besides the one that plays.
+  const wanted = Math.max(1, Math.min(AHEAD, playlist.tracks.length - 1));
+  if (queued().filter((one) => one.playlist).length >= wanted) return;
+  drawNext(now)?.then((request) => {
+    // Refused when the track plays or waits already: the next visit draws another.
+    if (request && enqueue({ ...request, by: null, avatar: null }) === 'added') step();
   });
 }
 
@@ -155,19 +202,33 @@ export function GET(request) {
   const playing = onAir();
   const requesterOf = (request) => (request?.by ? personOf(request.by, visitor.id, request.avatar) : null);
   // A browser reads the cover of a track from this server, not from YouTube (lib/covers.js).
-  const shown = (track) => (track.image ? { ...track, image: coverUrl(track.uri) } : track);
+  const shown = ({ uri, track, playlist }) => ({
+    ...track,
+    ...(track.image && { image: coverUrl(uri) }),
+    ...(playlist && { playlist: playlist.name }),
+  });
+  const background = inBackground();
   return withCookie(
     json({
-      playing: playing ? { ...shown(playing.track), stream: soundUrl(playing.uri, cfg) } : null,
+      playing: playing ? { ...shown(playing), stream: soundUrl(playing.uri, cfg) } : null,
       progress: playing ? { ms: playing.ms, paused: playing.paused } : null,
       requester: requesterOf(playing),
       next: queued().map((request, index) => ({
-        ...shown(request.track),
+        ...shown(request),
         requester: requesterOf(request),
         // The browsers fetch the sound of the next track while this one plays.
         ...(index === 0 && soundOf(request.uri) && { stream: soundUrl(request.uri, cfg) }),
       })),
-      loading: !playing && Boolean(upNext()) && !stuckMessage(),
+      playlists: playlists().map((list) => ({
+        id: list.id,
+        name: list.name,
+        source: list.source,
+        count: list.tracks.length,
+        image: list.image ? playlistCoverUrl(list.id) : null,
+        by: list.by ? personOf(list.by, visitor.id, list.avatar) : null,
+        on: list === background,
+      })),
+      loading: !playing && (Boolean(upNext()) || isDrawing()) && !stuckMessage(),
       stuck: stuckMessage(),
       cooldown: cooldownRemaining(request, cfg),
       present: presentCount(),
@@ -209,6 +270,9 @@ export async function POST(request) {
   if (body?.add !== undefined) return send(await addTrack(request, cfg, visitor, body.add));
   if (body?.remove !== undefined) return send(removeTrack(request, visitor, body.remove));
   if (body?.pause !== undefined) return send(pauseOrPlay(request, visitor, body.pause));
+  if (body?.playlist !== undefined) return send(await addPlaylist(request, visitor, body.playlist));
+  if (body?.launch !== undefined) return send(launchOrStop(request, visitor, body.launch));
+  if (body?.drop !== undefined) return send(dropPlaylist(request, cfg, visitor, body.drop));
   if (body?.jail !== undefined) return send(jailVote(visitor, body.jail));
   if (body?.sound !== undefined) return send(soundOff(request, cfg, visitor, body.sound));
   for (const [field, kind] of [['react', 'emoji'], ['move', 'move'], ['say', 'say'], ['gift', 'gift']]) {
@@ -293,6 +357,75 @@ function pauseOrPlay(request, visitor, paused) {
   act(visitor.id, 'did', paused ? 'pause' : 'play');
   log(visitor, paused ? 'a mis la musique en pause' : 'a relancé la musique');
   return json({ paused, changed: true });
+}
+
+/** Reads a playlist or an album from its link, and keeps it for everyone to launch. */
+async function addPlaylist(request, visitor, link) {
+  if (typeof link !== 'string' || !link.trim() || link.length > 500) return fail(400, 'bad_request', 'Lien invalide.');
+  if (rateLimit(`playlist:${clientIp(request)}`, 20, 10 * 60_000)) {
+    return fail(429, 'rate_limited', 'Beaucoup de playlists ajoutées en ce moment, réessaie dans quelques minutes.');
+  }
+  markPresent(visitor.id);
+
+  let read;
+  try {
+    read = await readPlaylist(link.trim());
+  } catch (err) {
+    return err instanceof PlaylistError ? fail(err.status, err.code, err.message) : playerFailure(err);
+  }
+  const avatar = visitor.id ? personOf(visitor.id, visitor.id).avatar : null;
+  const { outcome, playlist } = keep(read, visitor.id, avatar);
+  if (outcome === 'full') {
+    return fail(409, 'library_full', 'Il y a déjà beaucoup de playlists ici : il faut en supprimer une avant.');
+  }
+  const updated = outcome === 'updated';
+  const count = playlist.tracks.length;
+  act(visitor.id, 'did', 'add');
+  log(visitor, `a ${updated ? 'mis à jour' : 'ajouté'} la playlist « ${playlist.name} » (${count} titres)`);
+  return json({ ok: true, id: playlist.id, name: playlist.name, count, updated });
+}
+
+/**
+ * Makes a playlist the music in the background, or stops the one that is
+ * when `id` is null. Anyone may: the journal says who did.
+ */
+function launchOrStop(request, visitor, id) {
+  if (id !== null && typeof id !== 'string') return fail(400, 'bad_request', 'Requête invalide.');
+  if (rateLimit(`launch:${clientIp(request)}`, 20, 10 * 60_000)) {
+    return fail(429, 'rate_limited', 'Beaucoup de playlists lancées en ce moment, réessaie dans quelques minutes.');
+  }
+  markPresent(visitor.id);
+
+  if (id !== null && inBackground()?.id === id) return fail(409, 'already_on', 'Cette playlist joue déjà en fond.');
+  const playlist = id === null ? stop() : launch(id);
+  if (!playlist) {
+    return id === null
+      ? fail(409, 'no_playlist', 'Aucune playlist ne joue en fond.')
+      : fail(404, 'unknown_playlist', "Cette playlist n'est plus là.");
+  }
+  // The track that plays goes on to its end; what the playlist before had lined up does not.
+  withdrawBackground();
+  act(visitor.id, 'did', id === null ? 'pause' : 'play');
+  log(visitor, id === null ? `a arrêté la playlist « ${playlist.name} »` : `a lancé la playlist « ${playlist.name} » en fond`);
+  step();
+  return json({ ok: true, name: playlist.name });
+}
+
+/** Takes a playlist away: for those who hold a code only. */
+function dropPlaylist(request, cfg, visitor, id) {
+  if (!vipOf(request, cfg, visitor.id).vip) {
+    return fail(403, 'vip_only', 'Supprimer une playlist est réservé à ceux qui ont un code.');
+  }
+  if (typeof id !== 'string') return fail(400, 'bad_request', 'Requête invalide.');
+  markPresent(visitor.id);
+
+  const wasOn = inBackground()?.id === id;
+  const playlist = forget(id);
+  if (!playlist) return fail(404, 'unknown_playlist', "Cette playlist n'est plus là.");
+  if (wasOn) withdrawBackground();
+  act(visitor.id, 'did', 'remove');
+  log(visitor, `a supprimé la playlist « ${playlist.name} »`);
+  return json({ ok: true, name: playlist.name });
 }
 
 /** A vote to send someone present to jail. */

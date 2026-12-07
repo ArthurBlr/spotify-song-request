@@ -189,9 +189,10 @@
       <div id="soundboard" class="sayings soundboard" role="group" aria-label="Table de mixage" hidden></div>
     </section>
 
-    <!-- Narrow screens show one pane at a time; wide screens show both and hide these. -->
+    <!-- Narrow screens show one pane at a time; wide screens show the three and hide these. -->
     <div class="tabs" role="group" aria-label="Affichage">
       <button type="button" data-tab="search" aria-pressed="true">Ajouter un titre</button>
+      <button type="button" data-tab="playlists" aria-pressed="false">Playlists</button>
       <button type="button" data-tab="queue" aria-pressed="false">File d’attente</button>
     </div>
 
@@ -207,6 +208,20 @@
           <p id="cooldown" class="hint" hidden></p>
         </div>
         <ul id="results" class="tracks" aria-label="Résultats"></ul>
+      </section>
+
+      <!-- The playlists people brought. One of them at a time plays in the background:
+           its tracks follow each other whenever no request waits. -->
+      <section id="pane-playlists" class="card pane" aria-labelledby="playlists-title">
+        <h2 id="playlists-title" class="eyebrow">Playlists</h2>
+        <p class="empty">Colle le lien d’une playlist ou d’un album YouTube, Spotify, Deezer ou Apple Music. Lancée, elle joue en fond : les titres demandés passent toujours devant.</p>
+        <form id="playlist-form" class="link-form">
+          <label class="sr-only" for="playlist-link">Lien d’une playlist ou d’un album</label>
+          <input id="playlist-link" type="text" inputmode="url" placeholder="Lien d’une playlist ou d’un album" autocomplete="off" enterkeyhint="send">
+          <button id="playlist-add" class="button" type="submit">Ajouter</button>
+        </form>
+        <p id="playlist-status" class="error" role="status" hidden></p>
+        <ul id="playlists" class="tracks compact" aria-labelledby="playlists-title"></ul>
       </section>
 
       <section id="pane-queue" class="card pane" aria-labelledby="queue-title">

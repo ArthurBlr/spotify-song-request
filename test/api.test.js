@@ -14,6 +14,7 @@ import { resetCovers } from '../lib/covers.js';
 import { rateLimit } from '../lib/guard.js';
 import { resetSeen } from '../lib/lavalink.js';
 import { LEAD_IN_MS, resetLineup } from '../lib/lineup.js';
+import { resetPlaylists } from '../lib/playlists.js';
 import { resetRoom } from '../lib/room.js';
 
 const ORIGIN = 'https://songs.example';
@@ -75,19 +76,29 @@ function fakeLavalink() {
     // A track looked up by its link.
     track: (id) => reply(200, { loadType: 'track', data: found(Number(id), `Titre ${Number(id)}`, { author: 'Alpha - Topic' }) }),
     sound: () => new Response(mp4(), { headers: { 'content-type': 'video/mp4' } }),
+    // What all of YouTube has, asked when YouTube Music lacks a track.
+    videos: () => reply(200, { loadType: 'empty', data: {} }),
+    // A playlist of YouTube, looked up by its id.
+    playlist: () => reply(200, { loadType: 'empty', data: {} }),
     // A picture, asked of YouTube's image server.
     picture: (url) => {
       throw new Error(`Unexpected call to ${url.origin}`);
     },
+    // The other music services, by host: each one answers the address it is asked.
+    sites: {},
   };
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(String(input));
     state.calls.push({ url, headers: init.headers ?? {} });
+    if (state.sites[url.hostname]) return state.sites[url.hostname](url);
     if (url.origin !== LAVALINK) return state.picture(url);
     if (url.pathname === '/v4/loadtracks') {
       const identifier = url.searchParams.get('identifier');
       if (identifier.startsWith('ytmsearch:')) return state.search(identifier.slice('ytmsearch:'.length));
-      return state.track(new URL(identifier).searchParams.get('v'));
+      if (identifier.startsWith('ytsearch:')) return state.videos(identifier.slice('ytsearch:'.length));
+      const link = new URL(identifier);
+      if (link.pathname === '/playlist') return state.playlist(link.searchParams.get('list'));
+      return state.track(link.searchParams.get('v'));
     }
     if (url.pathname.startsWith('/youtube/stream/')) return state.sound(url.pathname.split('/').pop());
     throw new Error(`Unexpected call to Lavalink: ${url.pathname}`);
@@ -152,6 +163,7 @@ beforeEach(() => {
   resetAudio();
   resetCovers();
   resetSeen();
+  resetPlaylists();
   lavalink = fakeLavalink();
 });
 
@@ -287,6 +299,7 @@ test('queue copes with nothing playing', async () => {
     progress: null,
     requester: null,
     next: [],
+    playlists: [],
     loading: false,
     stuck: null,
     cooldown: 0,
@@ -1110,4 +1123,398 @@ test('requests from one address are capped', async () => {
   await arrived();
   const state = await seen();
   assert.equal(state.next.length + (state.playing ? 1 : 0), 30);
+});
+
+// --- Playlists -----------------------------------------------------------------
+
+const YT_LIST = 'https://music.youtube.com/playlist?list=PL0123456789abcdef';
+const bring = (link) => ({ method: 'POST', body: { playlist: link } });
+const launch = (id) => ({ method: 'POST', body: { launch: id } });
+const drop = (id) => ({ method: 'POST', body: { drop: id } });
+
+/** A playlist of YouTube as Lavalink gives it, made of the tracks `numbers`. */
+function youtubeList(name, numbers, info = {}) {
+  return () =>
+    reply(200, {
+      loadType: 'playlist',
+      data: { info: { name, selectedTrack: -1 }, pluginInfo: {}, tracks: numbers.map((n) => found(n, `Titre ${n}`, info)) },
+    });
+}
+
+/** Brings the playlist at `link` and returns its id. */
+async function brought(link, open = browser()) {
+  const res = await open(post, '/api/queue', bring(link));
+  assert.equal(res.status, 200);
+  return (await res.json()).id;
+}
+
+test('a playlist of YouTube is read from its link, and kept for everyone to see', async () => {
+  const PICTURES = 'https://i.ytimg.com';
+  lavalink.playlist = youtubeList('Soirée', [21, 22, 23], { artworkUrl: `${PICTURES}/vi/first/mqdefault.jpg` });
+  lavalink.picture = () => new Response(Buffer.from('jpeg'), { headers: { 'content-type': 'image/jpeg' } });
+  const alice = browser();
+  await alice(queue, '/api/queue', wearing({ name: 'Alice' }));
+
+  const res = await alice(post, '/api/queue', bring(` ${YT_LIST}&si=xyz `));
+  const { id, ...answer } = await res.json();
+  assert.deepEqual(answer, { ok: true, name: 'Soirée', count: 3, updated: false });
+  const [asked] = lavalink.calls.filter((one) => one.url.pathname === '/v4/loadtracks');
+  assert.equal(asked.url.searchParams.get('identifier'), 'https://www.youtube.com/playlist?list=PL0123456789abcdef');
+
+  const state = await seen();
+  const [{ by, ...playlist }] = state.playlists;
+  assert.deepEqual(playlist, { id, name: 'Soirée', source: 'youtube', count: 3, image: `/api/cover?list=${id}`, on: false });
+  assert.equal(by.avatar.name, 'Alice');
+  assert.equal(state.journal[0].text, 'a ajouté la playlist « Soirée » (3 titres)');
+  // Nothing plays for that: a playlist waits to be launched.
+  assert.equal(state.playing, null);
+  assert.deepEqual(state.next, []);
+
+  // Its cover is the one of its first track, and comes through the page.
+  const picture = await cover(call(playlist.image, { code: null }));
+  assert.equal(picture.status, 200);
+  assert.equal((await cover(call('/api/cover?list=nope', { code: null }))).status, 404);
+
+  // Brought again, it is read again and stays one playlist.
+  lavalink.playlist = youtubeList('Soirée', [21, 22, 23, 24]);
+  const again = await (await post(call('/api/queue', bring(YT_LIST)))).json();
+  assert.deepEqual(again, { ok: true, id, name: 'Soirée', count: 4, updated: true });
+  assert.deepEqual((await seen()).playlists.map((one) => one.count), [4]);
+});
+
+test('a playlist of Deezer, Spotify or Apple Music is read from what each one shows of it', async () => {
+  const page = (html) => new Response(html, { headers: { 'content-type': 'text/html' } });
+  const asked = [];
+  lavalink.sites['api.deezer.com'] = (url) => {
+    asked.push(url.href);
+    return reply(200, {
+      title: 'Années 60',
+      picture_medium: 'https://cdn-images.dzcdn.net/images/playlist/abc/250x250.jpg',
+      tracks: { data: [{ title: 'Hey Jude (Remastered)', title_short: 'Hey Jude', duration: 201, artist: { name: 'Alpha' } }, { title: '' }] },
+    });
+  };
+  lavalink.sites['open.spotify.com'] = (url) => {
+    asked.push(url.href);
+    const entity = {
+      name: 'All Out 80s',
+      coverArt: { sources: [{ url: 'https://i.scdn.co/image/abc' }] },
+      trackList: [
+        { title: 'Rio - 2009 Remaster', subtitle: 'Duran Duran', duration: 337_000 },
+        { title: 'Take on Me', subtitle: 'a-ha', duration: 225_000 },
+      ],
+    };
+    return page(`<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { state: { data: { entity } } } } })}</script></html>`);
+  };
+  lavalink.sites['music.apple.com'] = (url) => {
+    asked.push(url.href);
+    const header = { id: 'playlist-detail-header - pl.f4d106fed2bd41149aaacabb233eb5eb', title: 'Tubes du moment', trackCount: 3 };
+    const rows = [1, 2, 3].map((n) => ({ id: `track-lockup - ${n}`, title: `Tube ${n}`, artistName: 'Gamma & Delta', duration: 180_000 + n }));
+    const data = { data: [{ data: { sections: [{ items: [header] }, { items: rows }, { header: { item: { title: 'Artistes en vedette' } } }] } }] };
+    return page(
+      '<meta property="og:image" content="https://is1-ssl.mzstatic.com/image/thumb/abc/1200x630SC.jpg?l=fr-FR">' +
+        `<script type="application/json" id="serialized-server-data">${JSON.stringify(data)}</script>`,
+    );
+  };
+
+  const links = [
+    'https://www.deezer.com/fr/playlist/908622995',
+    'https://open.spotify.com/intl-fr/playlist/37i9dQZF1DX4UtSsGT1Sbe?si=abc',
+    'https://music.apple.com/fr/playlist/tubes-du-moment/pl.f4d106fed2bd41149aaacabb233eb5eb',
+  ];
+  for (const link of links) await brought(link);
+  assert.deepEqual(asked, [
+    'https://api.deezer.com/playlist/908622995?limit=500',
+    'https://open.spotify.com/embed/playlist/37i9dQZF1DX4UtSsGT1Sbe',
+    'https://music.apple.com/fr/playlist/pl.f4d106fed2bd41149aaacabb233eb5eb',
+  ]);
+  // The latest first. A track without a name is left out.
+  assert.deepEqual(
+    (await seen()).playlists.map(({ name, source, count }) => [name, source, count]),
+    [['Tubes du moment', 'apple', 3], ['All Out 80s', 'spotify', 2], ['Années 60', 'deezer', 1]],
+  );
+  // Nothing was asked of YouTube yet: a track is looked for when its turn comes.
+  assert.equal(lavalink.count('/v4/loadtracks'), 0);
+});
+
+test('a track of a playlist from elsewhere is found on YouTube Music when its turn comes', async () => {
+  lavalink.sites['api.deezer.com'] = () =>
+    reply(200, { title: 'Années 60', tracks: { data: [{ title_short: 'Hey Jude', duration: 201, artist: { name: 'Alpha' } }] } });
+  const searched = [];
+  lavalink.search = (query) => {
+    searched.push(query);
+    return reply(200, {
+      loadType: 'search',
+      data: [
+        found(31, 'Autre chose', { author: 'Alpha' }),
+        found(32, 'Hey Jude (Live)', { author: 'Alpha', length: 420_000 }),
+        found(33, 'Hey Jude', { author: 'Beta' }),
+        found(34, 'Hey Jude (Remastered)', { author: 'Alpha' }),
+      ],
+    });
+  };
+  const id = await brought('deezer.com/album/302127');
+  assert.equal((await post(call('/api/queue', launch(id)))).status, 200);
+  await arrived();
+
+  // The same title by the same artist, in the take that lasts as long.
+  const state = await seen();
+  assert.equal(state.playing.uri, uri(34));
+  assert.equal(state.playing.playlist, 'Années 60');
+  assert.deepEqual(searched, ['Alpha Hey Jude']);
+});
+
+test('a track YouTube Music lacks is looked for on all of YouTube', async () => {
+  lavalink.sites['api.deezer.com'] = () =>
+    reply(200, { title: 'Clips', tracks: { data: [{ title_short: 'Au DD', duration: 201, artist: { name: '-Alpha-' } }] } });
+  const asked = [];
+  lavalink.search = (query) => {
+    asked.push(`music: ${query}`);
+    return reply(200, { loadType: 'search', data: [found(41, 'Simba', { author: 'Alpha' })] });
+  };
+  lavalink.videos = (query) => {
+    asked.push(`videos: ${query}`);
+    return reply(200, { loadType: 'search', data: [found(42, 'Alpha - Au DD [Clip Officiel]', { author: 'Alpha' })] });
+  };
+  const id = await brought('https://www.deezer.com/playlist/7');
+  await post(call('/api/queue', launch(id)));
+  await arrived();
+  assert.equal((await seen()).playing.uri, uri(42));
+  // The dashes around a name would tell the search to leave it out.
+  assert.deepEqual(asked, ['music: Alpha Au DD', 'videos: Alpha Au DD']);
+});
+
+test('a launched playlist plays in the background, and every request goes first', async (t) => {
+  process.env.COOLDOWN_SECONDS = '0';
+  const clock = stopClock(t);
+  lavalink.playlist = youtubeList('Soirée', [21, 22, 23]);
+  const alice = browser();
+  await alice(queue, '/api/queue', wearing({ name: 'Alice' }));
+  const id = await brought(YT_LIST, alice);
+
+  const res = await alice(post, '/api/queue', launch(id));
+  assert.deepEqual(await res.json(), { ok: true, name: 'Soirée' });
+  assert.equal((await alice(post, '/api/queue', launch(id))).status, 409);
+  await arrived();
+
+  // One of its tracks plays, which nobody asked for, and the others wait, the next one with its sound.
+  const first = await seen(alice);
+  const listed = [uri(21), uri(22), uri(23)];
+  assert.ok(listed.includes(first.playing.uri));
+  assert.equal(first.playing.playlist, 'Soirée');
+  assert.equal(first.requester, null);
+  assert.deepEqual(first.playlists.map((one) => one.on), [true]);
+  assert.equal(first.journal[0].text, 'a lancé la playlist « Soirée » en fond');
+  assert.deepEqual(first.next.map((track) => [track.playlist, track.requester, Boolean(track.stream)]), [['Soirée', null, true], ['Soirée', null, false]]);
+  assert.deepEqual([first.playing.uri, ...first.next.map((track) => track.uri)].sort(), listed);
+
+  // Two requests: they play before what the playlist had lined up.
+  for (const n of [8, 9]) assert.equal((await alice(post, '/api/queue', add(uri(n)))).status, 200);
+  const asked = await seen(alice);
+  assert.deepEqual(asked.next.map((track) => [track.uri, track.playlist]), [
+    [uri(8), undefined],
+    [uri(9), undefined],
+    [first.next[0].uri, 'Soirée'],
+    [first.next[1].uri, 'Soirée'],
+  ]);
+
+  // Asked for by someone, the track the playlist had lined up is their request.
+  await alice(post, '/api/queue', add(first.next[0].uri));
+  const taken = await seen(alice);
+  assert.deepEqual(taken.next.map((track) => track.uri), [uri(8), uri(9), first.next[0].uri, first.next[1].uri]);
+  assert.equal(taken.next[2].playlist, undefined);
+  assert.equal(taken.next[2].requester.avatar.name, 'Alice');
+
+  // Then the playlist goes on by itself: every track of it plays before one plays again.
+  const heard = [first.playing.uri];
+  for (let i = 0; i < 6; i += 1) {
+    await arrived();
+    clock.tick(LEAD_IN_MS + LENGTH_MS);
+    await seen(alice);
+    await arrived();
+    heard.push((await seen(alice)).playing.uri);
+  }
+  assert.deepEqual(heard.slice(1, 4), [uri(8), uri(9), first.next[0].uri]);
+  assert.deepEqual([heard[0], heard[3], heard[4]].sort(), listed);
+  // Dealt again, the pile does not start with the track that just played.
+  assert.ok(listed.includes(heard[5]) && heard[5] !== heard[4]);
+  assert.ok(listed.includes(heard[6]));
+});
+
+test('the queue shows the six tracks to come of the playlist, behind the requests', async () => {
+  process.env.COOLDOWN_SECONDS = '0';
+  const numbers = Array.from({ length: 12 }, (_, i) => 60 + i);
+  lavalink.playlist = youtubeList('Longue', numbers);
+  const id = await brought(YT_LIST);
+  await post(call('/api/queue', launch(id)));
+  await arrived();
+
+  const first = await seen();
+  assert.equal(first.next.length, 6);
+  assert.ok(first.next.every((track) => track.playlist === 'Longue'));
+  // Twelve tracks, each one once: none comes back before the others have played.
+  assert.equal(new Set([first.playing.uri, ...first.next.map((track) => track.uri)]).size, 7);
+  // Only the sound of the next one is fetched ahead.
+  assert.deepEqual(first.next.map((track) => Boolean(track.stream)), [true, false, false, false, false, false]);
+  assert.equal(lavalink.count('/youtube/stream/'), 2);
+
+  // A request goes in front of the six; one of them taken out, another follows at the end.
+  await post(call('/api/queue', add(uri(8))));
+  await post(call('/api/queue', remove(first.next[2].uri)));
+  await arrived();
+  const after = await seen();
+  assert.deepEqual(after.next.map((track) => track.playlist), [undefined, ...Array(6).fill('Longue')]);
+  assert.deepEqual(
+    after.next.slice(1, 6).map((track) => track.uri),
+    first.next.filter((_, index) => index !== 2).map((track) => track.uri),
+  );
+});
+
+test('anyone stops the playlist: the track that plays goes on, and silence follows', async (t) => {
+  const clock = stopClock(t);
+  lavalink.playlist = youtubeList('Soirée', [21, 22, 23]);
+  const id = await brought(YT_LIST);
+  await post(call('/api/queue', launch(id)));
+  await arrived();
+  const before = await seen();
+  assert.equal(before.next.length, 2);
+
+  const bob = browser();
+  await bob(queue, '/api/queue', wearing({ name: 'Bob' }));
+  assert.equal((await bob(post, '/api/queue', launch(null))).status, 200);
+  const after = await seen(bob);
+  assert.equal(after.playing.uri, before.playing.uri);
+  assert.deepEqual(after.next, []);
+  assert.deepEqual(after.playlists.map((one) => one.on), [false]);
+  assert.equal(after.journal[0].who.name, 'Bob');
+  assert.equal(after.journal[0].text, 'a arrêté la playlist « Soirée »');
+  assert.equal((await bob(post, '/api/queue', launch(null))).status, 409);
+  assert.equal((await bob(post, '/api/queue', launch('nope'))).status, 404);
+
+  clock.tick(LEAD_IN_MS + LENGTH_MS);
+  await seen(bob);
+  await arrived();
+  assert.equal((await seen(bob)).playing, null);
+});
+
+test('taking a playlist away is for whoever holds a code', async () => {
+  const code = 'un code que seul son propriétaire connaît';
+  process.env.VIP_CODE_HASHES = createHash('sha256').update(code).digest('hex');
+  lavalink.playlist = youtubeList('Soirée', [21, 22, 23]);
+  const bob = browser();
+  const id = await brought(YT_LIST, bob);
+  await bob(post, '/api/queue', launch(id));
+  await arrived();
+
+  // Not even whoever brought it.
+  const refused = await bob(post, '/api/queue', drop(id));
+  assert.equal(refused.status, 403);
+  assert.equal((await refused.json()).error, 'vip_only');
+  assert.equal((await seen(bob)).playlists.length, 1);
+
+  const alice = browser();
+  await alice(queue, '/api/queue', { headers: { 'x-vip': encodeURIComponent(code), ...wearing({ name: 'Alice' }).headers } });
+  assert.equal((await alice(post, '/api/queue', drop('nope'))).status, 404);
+  assert.deepEqual(await (await alice(post, '/api/queue', drop(id))).json(), { ok: true, name: 'Soirée' });
+
+  // It played in the background: it stops, and what it had lined up leaves.
+  const state = await seen(alice);
+  assert.deepEqual(state.playlists, []);
+  assert.deepEqual(state.next, []);
+  assert.ok(state.playing);
+  assert.equal(state.journal[0].text, 'a supprimé la playlist « Soirée »');
+  delete process.env.VIP_CODE_HASHES;
+});
+
+test('a link that is not the one of a playlist is refused', async () => {
+  const errorOf = async (link) => {
+    const res = await post(call('/api/queue', bring(link)));
+    return [res.status, (await res.json()).error];
+  };
+  for (const link of ['', 42, 'Daft Punk', 'https://example.com/playlist/1', 'https://www.youtube.com/watch?v=00000000007', 'https://open.spotify.com/track/37i9dQZF1DX4UtSsGT1Sbe']) {
+    const [status, error] = await errorOf(link);
+    assert.equal(status, 400, `link ${link}`);
+    assert.ok(['bad_request', 'unknown_link'].includes(error));
+  }
+  assert.equal(lavalink.calls.length, 0);
+});
+
+test('a playlist that is private, empty or not readable any more is refused, and the page says why', async () => {
+  const errorOf = async (link) => {
+    const res = await post(call('/api/queue', bring(link)));
+    return [res.status, (await res.json()).error];
+  };
+  // Private, or not there: YouTube finds nothing, Deezer says so in its answer, Spotify has no playlist in its page.
+  lavalink.sites['api.deezer.com'] = () => reply(200, { error: { type: 'DataException', message: 'no data', code: 800 } });
+  lavalink.sites['open.spotify.com'] = () =>
+    new Response('<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"status":404}}}</script>');
+  lavalink.sites['music.apple.com'] = () => new Response('Not found', { status: 404 });
+  const gone = [YT_LIST, 'https://www.deezer.com/playlist/1', 'https://open.spotify.com/playlist/0000000000000000000000', 'https://music.apple.com/fr/album/x/1'];
+  for (const link of gone) assert.deepEqual(await errorOf(link), [404, 'not_found'], link);
+
+  // Only tracks the page cannot play.
+  lavalink.playlist = youtubeList('Podcasts', [1, 2], { length: 3_600_000 });
+  assert.deepEqual(await errorOf(YT_LIST), [404, 'empty']);
+
+  // A page that is no longer made the way it was.
+  lavalink.sites['open.spotify.com'] = () => new Response('<html>Nouveau site</html>');
+  assert.deepEqual(await errorOf(gone[2]), [502, 'source_changed']);
+  lavalink.sites['music.apple.com'] = () => {
+    throw new TypeError('fetch failed');
+  };
+  assert.deepEqual(await errorOf(gone[3]), [503, 'source_unreachable']);
+  assert.deepEqual((await seen()).playlists, []);
+});
+
+test('a playlist whose tracks are not found stops by itself', async (t) => {
+  const clock = stopClock(t);
+  lavalink.sites['api.deezer.com'] = () =>
+    reply(200, { title: 'Introuvables', tracks: { data: [1, 2, 3].map((n) => ({ title: `Rare ${n}`, duration: 200, artist: { name: 'Inconnu' } })) } });
+  lavalink.search = () => reply(200, { loadType: 'empty', data: {} });
+  const id = await brought('https://www.deezer.com/playlist/7');
+  await post(call('/api/queue', launch(id)));
+  for (let i = 0; i < 4; i += 1) {
+    await arrived();
+    assert.deepEqual((await seen()).playlists.map((one) => one.on), [true], `poll ${i}`);
+  }
+  await arrived();
+  const state = await seen();
+  assert.deepEqual(state.playlists.map((one) => one.on), [false]);
+  assert.equal(state.playing, null);
+  assert.equal(state.loading, false);
+  assert.equal(state.journal[0].who, null);
+  assert.equal(state.journal[0].text, 'La playlist « Introuvables » s’arrête : ses titres ne peuvent pas être lus pour l’instant');
+  assert.equal(lavalink.count('/v4/loadtracks'), 10);
+
+  // While Lavalink does not answer, the playlist waits instead of giving up.
+  lavalink.search = () => {
+    throw new TypeError('fetch failed');
+  };
+  await post(call('/api/queue', launch(id)));
+  for (let i = 0; i < 8; i += 1) {
+    await arrived();
+    await seen();
+  }
+  assert.equal(lavalink.count('/v4/loadtracks'), 11);
+  clock.tick(10_000);
+  await seen();
+  await arrived();
+  assert.equal(lavalink.count('/v4/loadtracks'), 12);
+  assert.deepEqual((await seen()).playlists.map((one) => one.on), [true]);
+});
+
+test('someone in jail neither brings nor launches a playlist', async () => {
+  lavalink.playlist = youtubeList('Soirée', [21, 22, 23]);
+  const [alice, bob, chloe] = [browser(), browser(), browser()];
+  await alice(queue, '/api/queue');
+  await chloe(queue, '/api/queue');
+  const people = (await seen(bob, wearing({ name: 'Bob' }))).people;
+  const bobKey = people.find((person) => person.avatar?.name === 'Bob').key;
+  const id = await brought(YT_LIST, alice);
+  for (const voter of [alice, chloe]) await voter(post, '/api/queue', { method: 'POST', body: { jail: bobKey } });
+
+  for (const body of [{ playlist: YT_LIST }, { launch: id }, { launch: null }, { drop: id }]) {
+    const res = await bob(post, '/api/queue', { method: 'POST', body });
+    assert.equal(res.status, 403, JSON.stringify(body));
+    assert.equal((await res.json()).error, 'jailed');
+  }
 });

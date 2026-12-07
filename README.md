@@ -86,7 +86,7 @@ Le lien à partager est `https://TON-ADRESSE/?code=TON_CODE`.
 
 ## Utilisation
 
-- Demande un titre : la musique démarre. Quand la file est vide, c'est le silence jusqu'à la prochaine demande.
+- Demande un titre : la musique démarre. Quand la file est vide, c'est le silence jusqu'à la prochaine demande, sauf si une playlist joue en fond (voir plus bas).
 - Le bouton **▶ Écouter** fait sortir la musique dans ton navigateur, au même endroit du titre que chez les autres. Il faut appuyer une fois : les navigateurs ne laissent pas une page faire du bruit toute seule. Le choix est retenu pour la prochaine visite. **🔇 Couper** l'arrête chez toi seulement.
 - Les boutons **−** et **+** règlent le volume de ton navigateur, pas celui des autres.
 - Partage le lien avec le code. Le navigateur de chacun le retient après la première visite. Tu peux aussi donner l'adresse et le code séparément.
@@ -95,6 +95,10 @@ Le lien à partager est `https://TON-ADRESSE/?code=TON_CODE`.
 - La file d'attente a son propre volet : à côté de la recherche sur un écran large, dans un onglet sur téléphone. Elle liste les titres demandés, dans l'ordre où ils passeront.
 - Une croix ✕ retire un titre de la file. Tout le monde peut retirer n'importe quel titre. Celui qui passe, il faut voter pour le passer.
 - Demander un titre déjà dans la file le fait remonter en tête.
+- Les **playlists** ont leur propre volet, sous la recherche sur un écran large, dans un onglet sur téléphone. Colle le lien d'une playlist ou d'un album YouTube, YouTube Music, Spotify, Deezer ou Apple Music, puis **Ajouter** : elle rejoint la liste, que tout le monde voit. Elle doit être publique. Coller le même lien une seconde fois la met à jour.
+- **Lancer** fait d'une playlist la musique de fond : ses titres passent dans le désordre dès que la file est vide, et tous une fois avant qu'un seul repasse. Un titre demandé passe toujours avant eux. Une seule playlist joue à la fois ; **Arrêter** la coupe à la fin du titre en cours. Tout le monde peut lancer et arrêter.
+- La file montre les six prochains titres de la playlist, derrière les titres demandés : ils portent son nom à la place d'un avatar. La croix ✕ en retire un, et la playlist en ajoute un autre à la suite.
+- Supprimer une playlist est réservé à qui détient un code VIP : une croix ✕ apparaît alors à côté de chacune.
 - Le bouton **Passer** sert à voter pour passer le titre en cours. Il est passé dès que plus de la moitié des personnes en ligne ont voté : 2 votes pour 3 personnes, 3 pour 4. Quand on est seul sur la page, un vote suffit. Le prochain titre demandé passe alors tout de suite.
 - Le bouton **Pause** met la musique en pause, **Reprendre** la relance. Tout le monde peut s'en servir, sans vote ni attente.
 - Dans la file d'attente, chaque titre demandé depuis la page porte l'avatar et le pseudo de la personne qui l'a ajouté. Quand il passe, son pseudo s'affiche sous le titre, et son personnage grossit un peu et passe sous le projecteur, un disque au-dessus de la tête, le temps du morceau. La foule applaudit à la fin.
@@ -114,7 +118,8 @@ Quelques règles évitent les abus :
 
 - Un titre en cours de lecture est refusé.
 - Chaque navigateur attend 3 secondes entre deux demandes.
-- La file compte 50 titres au plus.
+- La file compte 50 titres demandés au plus.
+- La page garde 30 playlists au plus, et les 500 premiers titres de chacune. Spotify n'en donne que 100, Apple Music 300.
 
 ## Quand la musique ne démarre plus
 
@@ -169,8 +174,8 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | Élément | Contenu |
 | --- | --- |
 | `public/` | La page : HTML, CSS et JavaScript sans framework. `player.js` joue le son et le garde calé sur le serveur |
-| `api/` | Une fonction par route : `search`, `queue`, `stream`, `cover`. `queue` prend aussi les demandes, les retraits, les votes et la pause ; `stream` sert le son, `cover` les pochettes |
-| `lib/` | Appels à Lavalink, file d'attente et titre en cours, contrôle du code d'accès et des limites |
+| `api/` | Une fonction par route : `search`, `queue`, `stream`, `cover`. `queue` prend aussi les demandes, les retraits, les votes, la pause et les playlists ; `stream` sert le son, `cover` les pochettes |
+| `lib/` | Appels à Lavalink, file d'attente et titre en cours, playlists et lecture de leurs liens, contrôle du code d'accès et des limites |
 | `local-server.js` | Le serveur de la page |
 | `update.js` | Lancé par `npm start` juste avant : récupère la dernière version |
 | `Dockerfile`, `lavalink/`, `cipher/` | Les trois images |
@@ -183,10 +188,13 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 - L'adresse du son est signée et ne vaut que quelques heures : le serveur ne sert que le titre en cours et le suivant, et ne va rien chercher sur demande d'un visiteur.
 - Un titre que YouTube refuse deux fois de suite est retiré de la file, avec une ligne dans le journal. Si c'est Lavalink qui ne répond pas, la file attend.
 - Les pochettes passent par le serveur, qui les récupère une fois et les garde en mémoire : le serveur d'images de YouTube refuse un navigateur qui lui en demande trop. Les résultats de la recherche n'en affichent pas.
+- Une playlist est lue une seule fois, à partir de son lien, sans compte chez personne. Celles de YouTube passent par Lavalink. Pour Deezer c'est son API publique, pour Spotify la page qu'il fournit pour intégrer une playlist ailleurs, pour Apple Music la page publique de la playlist. Ces deux pages ne sont pas faites pour être lues par un programme : si elles changent, l'ajout échoue avec un message qui le dit, et il faut corriger `lib/sources.js`.
+- Hors YouTube, une playlist ne donne que le nom, l'artiste et la durée de chaque titre. Le titre est cherché avec l'artiste et le nom, sur YouTube Music puis sur tout YouTube quand il n'y est pas, au moment d'entrer dans la file : même titre d'abord, puis même artiste, puis même durée. Sur des playlists réelles, environ neuf titres sur dix sortent dans la même version ; les autres dans une autre version du même morceau.
+- Une playlist dont cinq titres de suite sont introuvables ou illisibles s'arrête toute seule, avec une ligne dans le journal.
 - `PUBLIC_URL` dit au serveur qu'il est derrière le proxy de l'hébergeur : l'adresse IP d'un visiteur est alors celle que le proxy ajoute, et les cookies sont réservés à HTTPS.
-- Les limites sont volontairement simples : le délai entre deux demandes tient dans un cookie signé, et un plafond par adresse IP s'applique par 10 minutes : 30 demandes, 30 retraits, 30 pauses. Un autre cookie signé distingue les navigateurs, pour compter les personnes en ligne, donner un vote à chacune et savoir qui est en prison. Effacer ses cookies suffit à sortir de prison : ces limites découragent les abus entre collègues, pas une attaque déterminée. Garde un `ACCESS_CODE`.
+- Les limites sont volontairement simples : le délai entre deux demandes tient dans un cookie signé, et un plafond par adresse IP s'applique par 10 minutes : 30 demandes, 30 retraits, 30 pauses, 20 playlists ajoutées, 20 lancées ou arrêtées. Un autre cookie signé distingue les navigateurs, pour compter les personnes en ligne, donner un vote à chacune et savoir qui est en prison. Effacer ses cookies suffit à sortir de prison : ces limites découragent les abus entre collègues, pas une attaque déterminée. Garde un `ACCESS_CODE`.
 - Quelques choix d'avatar sont réservés à qui détient un code : deux couleurs animées, une forme et deux accessoires. Ce code donne aussi la couronne et la table de mixage. Le serveur ne connaît que l'empreinte SHA-256 du code, jamais le code. Son détenteur ouvre une fois la page avec `&vip=LE_CODE` au bout du lien ; le serveur lui répond par un cookie signé, et refuse ces choix à tous les autres. Une empreinte est fournie dans `lib/config.js`, celle de l'auteur ; pour ajouter la tienne, calcule-la avec `node -e "console.log(require('crypto').createHash('sha256').update('MON_CODE').digest('hex'))"` et mets-la dans `VIP_CODE_HASHES`.
 - Le serveur compte les titres qui démarrent, et ce compte choisit le décor : tout le monde est au même endroit.
 - Chaque avatar est gardé dans le navigateur de son propriétaire, qui le renvoie à chaque rafraîchissement : le serveur ne fait que le transmettre aux autres, et rien n'est perdu quand le serveur redémarre.
 - Ce que font les personnages passe par le rafraîchissement de la page, toutes les 15 secondes. Dès que l'un d'eux fait quelque chose, la page se rafraîchit toutes les 3 secondes pendant 30 secondes, pour que la suite s'affiche vite.
-- La file d'attente, le titre en cours, les votes, la prison, le journal, ce que font les personnages et le nombre de personnes en ligne sont gardés dans la mémoire du serveur : ils repartent de zéro quand il redémarre.
+- La file d'attente, le titre en cours, les playlists, les votes, la prison, le journal, ce que font les personnages et le nombre de personnes en ligne sont gardés dans la mémoire du serveur : ils repartent de zéro quand il redémarre.
