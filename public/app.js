@@ -172,11 +172,15 @@ function clock(at) {
 function trackRow(track, { button = false, removable = false, tag = 'li' } = {}) {
   const row = el(tag, 'track');
 
-  const cover = track.image ? el('img', 'cover') : el('div', 'cover');
-  if (track.image) {
+  // The results of a search show no cover: they change at each letter typed,
+  // and YouTube's image server turns away a browser that asks for that many.
+  const cover = button ? null : el(track.image ? 'img' : 'div', 'cover');
+  if (cover && track.image) {
     cover.src = track.image;
     cover.alt = '';
     cover.loading = 'lazy';
+    // A cover that does not come leaves its plain square, not a broken picture.
+    cover.addEventListener('error', () => cover.replaceWith(el('div', 'cover')), { once: true });
   }
 
   const meta = el('div', 'meta');
@@ -186,7 +190,8 @@ function trackRow(track, { button = false, removable = false, tag = 'li' } = {})
   artist.append(details.filter(Boolean).join(' · '));
   meta.append(artist);
 
-  row.append(cover, meta);
+  if (cover) row.append(cover);
+  row.append(meta);
   if (track.requester) row.append(asker(track.requester));
   if (button) {
     const add = el('button', 'add', 'Ajouter');
