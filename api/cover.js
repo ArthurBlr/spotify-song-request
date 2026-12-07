@@ -1,19 +1,25 @@
-// GET /api/cover?uri=... -> the cover of a track in the room
+// GET /api/cover?uri=...  -> the cover of a track in the room
+// GET /api/cover?list=... -> the cover of a playlist, by its id
 //
-// The browsers on the page show it from here (see lib/covers.js for why).
-// The address is handed out by /api/queue. It needs no access code, which an
-// <img> could not send: only the covers of the track that is playing and of
-// those in the queue are here, so this cannot be used to fetch any picture.
+// The browsers on the page show them from here (see lib/covers.js for why).
+// The addresses are handed out by /api/queue. They need no access code, which
+// an <img> could not send: only the covers of the track that is playing, of
+// those in the queue and of the playlists are here, so this cannot be used to
+// fetch any picture.
 
 import { coverOf } from '../lib/covers.js';
 import { fail, requestUrl } from '../lib/http.js';
 import { onAir, queued } from '../lib/lineup.js';
+import { playlistOf } from '../lib/playlists.js';
 
 export async function GET(request) {
-  const uri = requestUrl(request).searchParams.get('uri') ?? '';
-  const track = [onAir(), ...queued()].find((one) => one?.uri === uri)?.track;
-  const cover = track?.image ? await coverOf(track.image) : null;
-  if (!cover) return fail(404, 'no_cover', 'Pas de pochette pour ce titre.');
+  const { searchParams } = requestUrl(request);
+  const uri = searchParams.get('uri') ?? '';
+  const image = searchParams.has('list')
+    ? playlistOf(searchParams.get('list'))?.image
+    : [onAir(), ...queued()].find((one) => one?.uri === uri)?.track.image;
+  const cover = image ? await coverOf(image) : null;
+  if (!cover) return fail(404, 'no_cover', 'Pas de pochette ici.');
   return new Response(cover.bytes, {
     headers: {
       'content-type': cover.type,

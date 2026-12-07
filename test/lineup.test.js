@@ -14,6 +14,7 @@ import {
   turns,
   upNext,
   withdraw,
+  withdrawBackground,
 } from '../lib/lineup.js';
 
 beforeEach(resetLineup);
@@ -105,4 +106,39 @@ test('each track that starts is counted, the first one is not', () => {
 test('the queue holds fifty requests at most', () => {
   for (let i = 0; i < 50; i += 1) assert.equal(enqueue(ask(`t${i}`), 0), 'added');
   assert.equal(enqueue(ask('one more'), 0), 'full');
+});
+
+test('what a playlist lines up waits behind every request, whenever it was made', () => {
+  const fromList = (uri) => ({ ...ask(uri, null), playlist: { id: 'p', name: 'Soirée' } });
+  assert.equal(enqueue(fromList('p1'), 0), 'added');
+  for (const uri of ['x', 'y']) assert.equal(enqueue(ask(uri), 0), 'added');
+  assert.deepEqual(order(), ['x', 'y', 'p1']);
+  // Asked again, a request goes to the head, in front of the playlist still.
+  assert.equal(enqueue(ask('y'), 0), 'moved');
+  assert.deepEqual(order(), ['y', 'x', 'p1']);
+
+  // The playlist does not line up a track that waits or plays.
+  assert.equal(enqueue(fromList('p1'), 0), 'waiting');
+  assert.equal(enqueue(fromList('x'), 0), 'waiting');
+  putOn(null, 0);
+  assert.equal(enqueue(fromList('y'), 0), 'playing');
+  assert.deepEqual(order(), ['x', 'p1']);
+
+  // Asked for by someone, its track becomes their request, in its turn.
+  assert.equal(enqueue(fromList('p2'), 0), 'added');
+  assert.equal(enqueue(ask('p1', 'b'), 0), 'added');
+  assert.deepEqual(order(), ['x', 'p1', 'p2']);
+  assert.equal(queued()[1].by, 'b');
+  assert.equal(queued()[1].playlist, undefined);
+  assert.equal(onAir(0).playlist, undefined);
+
+  withdrawBackground();
+  assert.deepEqual(order(), ['x', 'p1']);
+});
+
+test('what a playlist lines up never keeps a request out of a full queue', () => {
+  for (let i = 0; i < 6; i += 1) enqueue({ ...ask(`p${i}`, null), playlist: { id: 'p', name: 'Soirée' } }, 0);
+  for (let i = 0; i < 50; i += 1) assert.equal(enqueue(ask(`r${i}`), 0), 'added');
+  assert.equal(enqueue(ask('r50'), 0), 'full');
+  assert.equal(queued().length, 56);
 });
