@@ -579,10 +579,6 @@ a:focus-visible {
     background: linear-gradient(90deg, rgb(var(--pink-rgb) / 0.18), transparent 85%);
   }
 
-  #results .track:hover .cover {
-    box-shadow: 0 0 16px rgb(var(--pink-rgb) / 0.7);
-  }
-
   #next .track:hover {
     background: linear-gradient(90deg, rgb(var(--cyan-rgb) / 0.14), transparent 85%);
   }
@@ -617,6 +613,58 @@ a:focus-visible {
 .artist {
   font-size: 0.875rem;
   color: var(--muted);
+}
+
+.compact .cover {
+  width: 40px;
+  height: 40px;
+}
+
+/* In the queue, who asked for a track: their avatar, and their name when there is room. */
+.asker {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 38%;
+  font: 700 0.72rem var(--mono);
+}
+
+.asker .mini {
+  flex: none;
+  width: 24px;
+}
+
+.asker-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Takes a request out of the queue: anyone may, the journal says who did. */
+.remove {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font: 700 0.8rem/1 var(--mono);
+  color: var(--pink-text);
+  background: transparent;
+  border: 1px solid rgb(var(--pink-rgb) / 0.45);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.remove:hover:not(:disabled) {
+  color: var(--on-pink);
+  background: var(--pink);
+  box-shadow: 0 0 14px rgb(var(--pink-rgb) / 0.7);
+}
+
+.remove:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* The queue is numbered. */

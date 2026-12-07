@@ -13,6 +13,7 @@ import { networkInterfaces } from 'node:os';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import * as cover from './api/cover.js';
 import * as queue from './api/queue.js';
 import * as search from './api/search.js';
 import * as stream from './api/stream.js';
@@ -111,7 +112,7 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
-const routes = new Map(Object.entries({ queue, search, stream }));
+const routes = new Map(Object.entries({ cover, queue, search, stream }));
 
 /**
  * Address the per-IP limits count for. At a host every connection comes from

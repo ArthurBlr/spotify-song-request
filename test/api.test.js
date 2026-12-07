@@ -5,10 +5,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { beforeEach, test } from 'node:test';
 
+import { GET as cover } from '../api/cover.js';
 import { GET as queue, POST as post } from '../api/queue.js';
 import { GET as search } from '../api/search.js';
 import { GET as stream } from '../api/stream.js';
 import { resetAudio } from '../lib/audio.js';
+import { resetCovers } from '../lib/covers.js';
 import { rateLimit } from '../lib/guard.js';
 import { resetSeen } from '../lib/lavalink.js';
 import { LEAD_IN_MS, resetLineup } from '../lib/lineup.js';
@@ -73,11 +75,15 @@ function fakeLavalink() {
     // A track looked up by its link.
     track: (id) => reply(200, { loadType: 'track', data: found(Number(id), `Titre ${Number(id)}`, { author: 'Alpha - Topic' }) }),
     sound: () => new Response(mp4(), { headers: { 'content-type': 'video/mp4' } }),
+    // A picture, asked of YouTube's image server.
+    picture: (url) => {
+      throw new Error(`Unexpected call to ${url.origin}`);
+    },
   };
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(String(input));
     state.calls.push({ url, headers: init.headers ?? {} });
-    assert.equal(url.origin, LAVALINK);
+    if (url.origin !== LAVALINK) return state.picture(url);
     if (url.pathname === '/v4/loadtracks') {
       const identifier = url.searchParams.get('identifier');
       if (identifier.startsWith('ytmsearch:')) return state.search(identifier.slice('ytmsearch:'.length));
@@ -144,6 +150,7 @@ beforeEach(() => {
   resetRoom();
   resetLineup();
   resetAudio();
+  resetCovers();
   resetSeen();
   lavalink = fakeLavalink();
 });
@@ -317,7 +324,7 @@ test('a request starts the music when nothing plays, once its sound is here', as
   assert.equal(started.loading, false);
   assert.deepEqual(started.next, []);
   const { stream: address, ...track } = started.playing;
-  assert.deepEqual(track, { uri: uri(7), name: 'Titre 7', artists: 'Alpha', image: 'https://img.example/7=w160-h160', durationMs: LENGTH_MS });
+  assert.deepEqual(track, { uri: uri(7), name: 'Titre 7', artists: 'Alpha', image: '/api/cover?uri=youtube%3A00000000007', durationMs: LENGTH_MS });
   assert.match(address, /^\/api\/stream\?uri=youtube%3A00000000007&until=\d+&sig=[\w-]+$/);
   // It starts in a moment, for every browser to hear its first note.
   assert.deepEqual(started.progress, { ms: -LEAD_IN_MS, paused: false });
@@ -337,6 +344,57 @@ test('the sound lasts what its file says, not what the search said', async (t) =
   assert.equal((await seen()).playing, null);
 });
 
+test('serves the covers of the tracks in the room itself, fetched once from YouTube', async () => {
+  const PICTURES = 'https://yt3.googleusercontent.com';
+  lavalink.track = (id) =>
+    reply(200, { loadType: 'track', data: found(Number(id), `Titre ${Number(id)}`, { artworkUrl: `${PICTURES}/${Number(id)}=w1000-h1000` }) });
+  const asked = [];
+  lavalink.picture = (url) => {
+    asked.push(url.href);
+    return new Response(Buffer.from('jpeg'), { headers: { 'content-type': 'image/jpeg' } });
+  };
+  await playing(1);
+  const { image } = (await seen()).playing;
+  assert.equal(image, '/api/cover?uri=youtube%3A00000000001');
+
+  // An <img> sends no access code.
+  for (let i = 0; i < 2; i += 1) {
+    const res = await cover(call(image, { code: null }));
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'image/jpeg');
+    assert.equal(Buffer.from(await res.arrayBuffer()).toString(), 'jpeg');
+  }
+  assert.deepEqual(asked, [`${PICTURES}/1=w160-h160`]);
+
+  // Only the tracks in the room have a cover here.
+  assert.equal((await cover(call(`/api/cover?uri=${encodeURIComponent(uri(2))}`, { code: null }))).status, 404);
+  assert.deepEqual(asked, [`${PICTURES}/1=w160-h160`]);
+});
+
+test('fetches a cover from YouTube only, and does not insist when it does not come', async (t) => {
+  let pictures = 0;
+  lavalink.picture = () => {
+    pictures += 1;
+    return new Response('Too many requests', { status: 429 });
+  };
+  // The fake Lavalink puts its covers at img.example, which is not YouTube.
+  await playing(1);
+  assert.equal((await cover(call((await seen()).playing.image, { code: null }))).status, 404);
+  assert.equal(pictures, 0);
+
+  lavalink.track = (id) =>
+    reply(200, { loadType: 'track', data: found(Number(id), 'Refusé', { artworkUrl: 'https://yt3.googleusercontent.com/no=w1000-h1000' }) });
+  const clock = stopClock(t);
+  assert.equal((await post(call('/api/queue', add(uri(2))))).status, 200);
+  const { image } = (await seen()).next[0];
+  assert.equal((await cover(call(image, { code: null }))).status, 404);
+  assert.equal((await cover(call(image, { code: null }))).status, 404);
+  assert.equal(pictures, 1);
+  clock.tick(61_000);
+  assert.equal((await cover(call(image, { code: null }))).status, 404);
+  assert.equal(pictures, 2);
+});
+
 test('a request queues the track on the page, then the same browser has to wait', async () => {
   await playing(1);
   const res = await post(call('/api/queue', add(uri(7))));
@@ -345,7 +403,7 @@ test('a request queues the track on the page, then the same browser has to wait'
   assert.deepEqual(await lineupSeen(), ['Titre 7']);
   const shown = (await seen()).next[0];
   assert.equal(shown.uri, uri(7));
-  assert.equal(shown.image, 'https://img.example/7=w160-h160');
+  assert.equal(shown.image, '/api/cover?uri=youtube%3A00000000007');
 
   const cookie = res.headers.getSetCookie().find((line) => line.startsWith('sr_last='));
   assert.match(cookie, /^sr_last=\d+\.[\w-]+; Path=\/; Max-Age=3; HttpOnly; SameSite=Lax; Secure$/);

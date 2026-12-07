@@ -9,7 +9,7 @@
 //   be made to do, and the sounds of the mixing desk for a browser that holds a code. `journal`
 //   is who did what, the latest first. `jailed` is the seconds this browser still has to spend
 //   in jail. `turn` counts the tracks that have started: the page changes its scenery each time
-//   it goes up.
+//   it goes up. The `image` of a track is the address of its cover on this server (/api/cover).
 // POST /api/queue { add: <uri> }      -> queues a track, or moves it to the head when it already waits
 // POST /api/queue { remove: <uri> }   -> takes a waiting track out of the queue
 // POST /api/queue { skip: <uri> }     -> this browser's vote to skip the track that is playing
@@ -22,6 +22,7 @@
 
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
 import { getConfig, missingSettings } from '../lib/config.js';
+import { coverUrl } from '../lib/covers.js';
 import { checkAccess, cooldownCookie, cooldownRemaining, identify, rateLimit, soundUrl, vipOf } from '../lib/guard.js';
 import { clientIp, fail, json } from '../lib/http.js';
 import { describeFailure, getTrack, playerFailure, TRACK_URI } from '../lib/lavalink.js';
@@ -153,13 +154,15 @@ export function GET(request) {
   step();
   const playing = onAir();
   const requesterOf = (request) => (request?.by ? personOf(request.by, visitor.id, request.avatar) : null);
+  // A browser reads the cover of a track from this server, not from YouTube (lib/covers.js).
+  const shown = (track) => (track.image ? { ...track, image: coverUrl(track.uri) } : track);
   return withCookie(
     json({
-      playing: playing ? { ...playing.track, stream: soundUrl(playing.uri, cfg) } : null,
+      playing: playing ? { ...shown(playing.track), stream: soundUrl(playing.uri, cfg) } : null,
       progress: playing ? { ms: playing.ms, paused: playing.paused } : null,
       requester: requesterOf(playing),
       next: queued().map((request, index) => ({
-        ...request.track,
+        ...shown(request.track),
         requester: requesterOf(request),
         // The browsers fetch the sound of the next track while this one plays.
         ...(index === 0 && soundOf(request.uri) && { stream: soundUrl(request.uri, cfg) }),

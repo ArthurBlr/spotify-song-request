@@ -169,7 +169,7 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | Élément | Contenu |
 | --- | --- |
 | `public/` | La page : HTML, CSS et JavaScript sans framework. `player.js` joue le son et le garde calé sur le serveur |
-| `api/` | Une fonction par route : `search`, `queue`, `stream`. `queue` prend aussi les demandes, les retraits, les votes et la pause ; `stream` sert le son |
+| `api/` | Une fonction par route : `search`, `queue`, `stream`, `cover`. `queue` prend aussi les demandes, les retraits, les votes et la pause ; `stream` sert le son, `cover` les pochettes |
 | `lib/` | Appels à Lavalink, file d'attente et titre en cours, contrôle du code d'accès et des limites |
 | `local-server.js` | Le serveur de la page |
 | `update.js` | Lancé par `npm start` juste avant : récupère la dernière version |
@@ -182,6 +182,7 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 - Le son d'un titre est récupéré en entier chez YouTube avant qu'il passe, celui du titre suivant pendant que le premier joue : le serveur ne garde que ces deux-là, en mémoire. C'est un fichier MP4 d'un à douze mégaoctets, dont le serveur lit la vraie durée.
 - L'adresse du son est signée et ne vaut que quelques heures : le serveur ne sert que le titre en cours et le suivant, et ne va rien chercher sur demande d'un visiteur.
 - Un titre que YouTube refuse deux fois de suite est retiré de la file, avec une ligne dans le journal. Si c'est Lavalink qui ne répond pas, la file attend.
+- Les pochettes passent par le serveur, qui les récupère une fois et les garde en mémoire : le serveur d'images de YouTube refuse un navigateur qui lui en demande trop. Les résultats de la recherche n'en affichent pas.
 - `PUBLIC_URL` dit au serveur qu'il est derrière le proxy de l'hébergeur : l'adresse IP d'un visiteur est alors celle que le proxy ajoute, et les cookies sont réservés à HTTPS.
 - Les limites sont volontairement simples : le délai entre deux demandes tient dans un cookie signé, et un plafond par adresse IP s'applique par 10 minutes : 30 demandes, 30 retraits, 30 pauses. Un autre cookie signé distingue les navigateurs, pour compter les personnes en ligne, donner un vote à chacune et savoir qui est en prison. Effacer ses cookies suffit à sortir de prison : ces limites découragent les abus entre collègues, pas une attaque déterminée. Garde un `ACCESS_CODE`.
 - Quelques choix d'avatar sont réservés à qui détient un code : deux couleurs animées, une forme et deux accessoires. Ce code donne aussi la couronne et la table de mixage. Le serveur ne connaît que l'empreinte SHA-256 du code, jamais le code. Son détenteur ouvre une fois la page avec `&vip=LE_CODE` au bout du lien ; le serveur lui répond par un cookie signé, et refuse ces choix à tous les autres. Une empreinte est fournie dans `lib/config.js`, celle de l'auteur ; pour ajouter la tienne, calcule-la avec `node -e "console.log(require('crypto').createHash('sha256').update('MON_CODE').digest('hex'))"` et mets-la dans `VIP_CODE_HASHES`.
