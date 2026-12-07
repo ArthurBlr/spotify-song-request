@@ -9,6 +9,7 @@
 // twice, once per style: as glowing outlines, and as pixels.
 // Where they walk is the same on every screen: see paths.js.
 
+import { answer } from './effects.js';
 import { legAt, spotAt } from './paths.js';
 import { BOARD, play } from './sounds.js';
 
@@ -656,6 +657,7 @@ function perform(walker, { kind, value, to }) {
   else if (kind === 'did' && DEEDS[value]) {
     cheer(walker, DEEDS[value]);
     play(DEED_SOUNDS[value]);
+    answer(value, walker.node.style.color);
   }
   else if (kind === 'move' && MOVES[value]) dance(walker, value);
   else if (kind === 'say') speak(walker, value);
@@ -771,6 +773,7 @@ function cheerTogether(people) {
   if (onFire.length < needed || Date.now() - hypedAt < HYPE.restMs) return;
   hypedAt = Date.now();
   play('airhorn');
+  answer('hype');
   for (const walker of walkers.values()) {
     setTimeout(() => dance(walker, 'jump'), 300 + Math.random() * 250);
   }
