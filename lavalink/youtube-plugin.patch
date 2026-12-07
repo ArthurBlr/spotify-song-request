@@ -1,0 +1,76 @@
+diff --git a/plugin/src/main/java/dev/lavalink/youtube/plugin/YoutubeRestHandler.java b/plugin/src/main/java/dev/lavalink/youtube/plugin/YoutubeRestHandler.java
+index c6f614f..60c54c0 100644
+--- a/plugin/src/main/java/dev/lavalink/youtube/plugin/YoutubeRestHandler.java
++++ b/plugin/src/main/java/dev/lavalink/youtube/plugin/YoutubeRestHandler.java
+@@ -3,7 +3,11 @@ package dev.lavalink.youtube.plugin;
+ import com.grack.nanojson.JsonObject;
+ import com.sedmelluq.discord.lavaplayer.player.AudioPlayerManager;
+ import com.sedmelluq.discord.lavaplayer.tools.JsonBrowser;
++import com.sedmelluq.discord.lavaplayer.tools.Units;
+ import com.sedmelluq.discord.lavaplayer.tools.io.HttpInterface;
++import org.apache.http.Header;
++import org.apache.http.client.methods.CloseableHttpResponse;
++import org.apache.http.client.methods.HttpGet;
+ import dev.lavalink.youtube.CannotBeLoaded;
+ import dev.lavalink.youtube.ClientInformation;
+ import dev.lavalink.youtube.YoutubeAudioSourceManager;
+@@ -125,7 +129,14 @@ public class YoutubeRestHandler {
+                 transformed = client.transformPlaybackUri(selectedFormat.getUrl(), resolved);
+             }
+ 
+-            YoutubePersistentHttpStream httpStream = new YoutubePersistentHttpStream(httpInterface, transformed, selectedFormat.getContentLength());
++            // itag 18 carries no contentLength. The stream then adopts the Content-Length of its
++            // first ranged response, which is one buffer long, and stops there: ask for the total.
++            long contentLength = selectedFormat.getContentLength();
++            if (contentLength == Units.CONTENT_LENGTH_UNKNOWN) {
++                contentLength = probeContentLength(httpInterface, transformed);
++            }
++
++            YoutubePersistentHttpStream httpStream = new YoutubePersistentHttpStream(httpInterface, transformed, contentLength);
+ 
+             boolean streamValidated = false;
+ 
+@@ -161,8 +172,12 @@ public class YoutubeRestHandler {
+               }
+             };
+ 
+-            return ResponseEntity.ok()
+-                .contentLength(selectedFormat.getContentLength())
++            ResponseEntity.BodyBuilder response = ResponseEntity.ok();
++            if (contentLength != Units.CONTENT_LENGTH_UNKNOWN && contentLength >= 0) {
++                response.contentLength(contentLength);
++            }
++
++            return response
+                 .contentType(MediaType.parseMediaType(selectedFormat.getType().getMimeType()))
+                 .body(buffer);
+         }
+@@ -183,6 +198,28 @@ public class YoutubeRestHandler {
+             "Could not find formats for the requested videoId.", null);
+     }
+ 
++    private long probeContentLength(HttpInterface httpInterface, URI url) {
++        HttpGet request = new HttpGet(url);
++        request.setHeader("Range", "bytes=0-0");
++
++        try (CloseableHttpResponse response = httpInterface.execute(request)) {
++            Header contentRange = response.getFirstHeader("Content-Range");
++            int totalIndex = contentRange != null ? contentRange.getValue().lastIndexOf('/') : -1;
++
++            if (totalIndex != -1) {
++                String total = contentRange.getValue().substring(totalIndex + 1).trim();
++
++                if (!total.isEmpty() && !"*".equals(total)) {
++                    return Long.parseLong(total);
++                }
++            }
++        } catch (Exception e) {
++            log.debug("Failed to probe content length for {}", url, e);
++        }
++
++        return Units.CONTENT_LENGTH_UNKNOWN;
++    }
++
+     @GetMapping("/youtube")
+     public MinimalConfigResponse getYoutubeConfig() {
+         return MinimalConfigResponse.from(getYoutubeSource());

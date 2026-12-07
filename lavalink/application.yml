@@ -5,6 +5,7 @@
 #   LAVALINK_PASSWORD  what the page must send to be answered
 #   CIPHER_URL         where the cipher server is (see ../cipher)
 #   CIPHER_PASSWORD    its password, when it has one
+#   YOUTUBE_OAUTH, YOUTUBE_REFRESH_TOKEN  a Google account, at a host (below)
 #   PORT               the port to listen on (2333 when the host sets none)
 
 server:
@@ -39,7 +40,8 @@ plugins:
       password: ${CIPHER_PASSWORD:}
       userAgent: song-request
     # MUSIC is for the search (artist and title, as on YouTube Music). The
-    # others fetch the sound, tried in this order.
+    # others fetch the sound, tried in this order. TV only plays with a
+    # signed-in account (see oauth below): it is the last resort.
     clients:
       - MUSIC
       - MWEB
@@ -47,3 +49,14 @@ plugins:
       - WEBEMBEDDED
       - TVHTML5_SIMPLY
       - ANDROID_VR
+      - TV
+    # From a data centre, YouTube refuses the sound of most videos to a
+    # visitor it does not know. A Google account (a spare one: YouTube may
+    # close it), signed in once for the TV client, lifts that:
+    #   YOUTUBE_OAUTH          true to use one
+    #   YOUTUBE_REFRESH_TOKEN  the token Lavalink writes in its log once the
+    #                          account is signed in; empty, it asks for one
+    oauth:
+      enabled: ${YOUTUBE_OAUTH:false}
+      tv:
+        refreshToken: ${YOUTUBE_REFRESH_TOKEN:}

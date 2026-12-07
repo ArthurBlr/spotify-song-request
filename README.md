@@ -70,11 +70,18 @@ Puis **Mettre en service** dans l'onglet **Versions**. Fais de même pour `ciphe
 | `lavalink` | `LAVALINK_PASSWORD` | Le mot de passe de Lavalink |
 | `lavalink` | `CIPHER_URL` | L'adresse de Cipher dans le projet : `http://${cipher.URL}` chez Arkya |
 | `lavalink` | `CIPHER_PASSWORD` | Le mot de passe de Cipher |
+| `lavalink` | `YOUTUBE_OAUTH` | `true` : voir l'étape 4 |
 | `song-request` | `LAVALINK_URL` | L'adresse de Lavalink dans le projet : `http://${lavalink.URL}` chez Arkya |
 | `song-request` | `LAVALINK_PASSWORD` | Le mot de passe de Lavalink |
 | `song-request` | `PUBLIC_URL` | L'adresse de ta page, sans `/` à la fin |
 | `song-request` | `ACCESS_CODE` | Un code de ton choix, à donner aux personnes autorisées à demander des titres |
 | `song-request` | `SECRET` | Une longue suite de caractères au hasard, pour que les visiteurs gardent leur place d'un redémarrage à l'autre |
+
+**4. Connecter un compte Google à Lavalink.** Depuis un centre de données, YouTube refuse le son de la plupart des vidéos à un visiteur qu'il ne connaît pas. Prends un compte Google créé pour l'occasion, **jamais le tien** : YouTube peut fermer un compte qui sert à ça.
+
+1. Avec `YOUTUBE_OAUTH` à `true`, redémarre Lavalink. Son journal affiche « go to https://www.google.com/device and enter code XXX-XXX-XXXX ».
+2. Ouvre cette adresse, entre le code et connecte-toi avec le compte. Le code vaut environ 30 minutes ; passé ce délai, redémarre Lavalink pour en avoir un autre.
+3. Le journal affiche alors « Token retrieved successfully… (JETON) ». Mets ce jeton dans la variable `YOUTUBE_REFRESH_TOKEN` de Lavalink : il resservira à chaque démarrage, sans repasser par Google.
 
 Le lien à partager est `https://TON-ADRESSE/?code=TON_CODE`.
 
@@ -82,7 +89,7 @@ Le lien à partager est `https://TON-ADRESSE/?code=TON_CODE`.
 
 - Garde un seul exemplaire de la page et pas de mise en veille : la file d'attente et le titre en cours sont dans la mémoire du serveur. Ils repartent de zéro à chaque déploiement ou redémarrage.
 - Les trois images tournent sans rien écrire sur le disque, sous n'importe quel compte utilisateur : c'est ce que demandent la plupart des hébergeurs.
-- YouTube refuse parfois les demandes qui viennent d'un centre de données. Si la recherche marche mais qu'aucun titre ne démarre, vois « Quand la musique ne démarre plus ».
+- Sans compte Google, YouTube refuse la plupart des titres demandés depuis un centre de données (étape 4). Si la recherche marche mais qu'aucun titre ne démarre malgré le compte, vois « Quand la musique ne démarre plus ».
 
 ## Utilisation
 
@@ -127,13 +134,8 @@ YouTube change régulièrement sa façon de servir le son, et la lecture casse a
 
 La réparation tient en général à une mise à jour :
 
-1. Regarde la dernière version du [plugin YouTube](https://github.com/lavalink-devs/youtube-source/releases).
-2. Dans `lavalink/Dockerfile`, change `YOUTUBE_PLUGIN` et `YOUTUBE_PLUGIN_SHA256`. L'empreinte se calcule avec :
-
-   ```sh
-   curl -sL https://maven.lavalink.dev/releases/dev/lavalink/youtube/youtube-plugin/VERSION/youtube-plugin-VERSION.jar | shasum -a 256
-   ```
-
+1. Regarde le dernier commit du [plugin YouTube](https://github.com/lavalink-devs/youtube-source/commits/main).
+2. Dans `lavalink/Dockerfile`, mets-le dans `YOUTUBE_SOURCE_COMMIT`. L'image construit le plugin depuis ce commit, avec une correction de la page (`lavalink/youtube-plugin.patch`) : si la construction dit que le patch ne s'applique plus, c'est que le plugin a changé à cet endroit, et il faut l'adapter.
 3. Reconstruis les images de `lavalink/` et de `cipher/` : celle de Cipher reprend au passage la dernière version de ses auteurs. Sur ton ordinateur, `docker compose build --pull` puis `npm start` ; chez un hébergeur, refais l'étape 2 de « Héberger la page ».
 
 Si rien n'est encore publié, il faut attendre quelques jours : la recherche et la page continuent de marcher, seul le son manque.
@@ -153,6 +155,8 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | `LAVALINK_PASSWORD` | Chez un hébergeur : le mot de passe de Lavalink, le même des deux côtés | obligatoire |
 | `CIPHER_URL`, `CIPHER_PASSWORD` | Chez un hébergeur, pour Lavalink : l'adresse et le mot de passe de Cipher | obligatoire |
 | `API_TOKEN` | Chez un hébergeur, pour Cipher : son mot de passe | vide |
+| `YOUTUBE_OAUTH` | Pour Lavalink : `true` pour lire YouTube avec un compte Google (voir « Héberger la page », étape 4) | `false` |
+| `YOUTUBE_REFRESH_TOKEN` | Pour Lavalink : le jeton de ce compte, que Lavalink écrit dans son journal. Vide : il en demande un | vide |
 | `PUBLIC_URL` | Chez un hébergeur seulement, et obligatoire : l'adresse de la page, comme `https://song-request-a1b2c3d.arkya.app` | vide |
 | `SECRET` | Signe les cookies et les adresses du son. Vide : il change à chaque redémarrage, et chaque visiteur redevient alors un inconnu | au hasard |
 
