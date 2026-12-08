@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/scenery.css">
 <link rel="stylesheet" href="/effects.css">
+<link rel="stylesheet" href="/map.css">
 </head>
 <body>
 <!-- The place behind the page: scenery.css draws it, scenery.js changes it with each track. -->
@@ -672,6 +673,10 @@
       <button id="scene-button" class="chip scene" type="button" aria-label="Mode décor" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0 1 14 0M2 14h20M6 18h12M9.5 22h5"/></svg>Décor
       </button>
+      <!-- The map of the megacity: choosing a place takes the whole room there (map.js). -->
+      <button id="map-button" class="chip map-chip" type="button" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Carte
+      </button>
     </div>
   </header>
 
@@ -855,6 +860,34 @@
       <button class="button" type="submit">Enregistrer</button>
     </div>
   </form>
+</dialog>
+
+<!-- The map of the megacity: map.js draws it and puts a pin on each place. -->
+<dialog id="map-dialog" class="card dialog map" aria-labelledby="map-title">
+  <header class="map-head">
+    <div>
+      <h2 id="map-title" class="eyebrow">Carte de la mégapole</h2>
+      <p class="map-lead">Choisis un lieu : toute la salle y part, et le décor continue de là.</p>
+    </div>
+    <p id="map-status" class="map-status" role="status"></p>
+    <button id="map-close" class="map-close" type="button" aria-label="Fermer la carte">✕</button>
+  </header>
+  <div class="map-frame">
+    <div id="map-board" class="map-board"></div>
+    <div id="map-tip" class="map-tip" aria-hidden="true" hidden><b></b><span class="hour"></span><p></p><span class="next"></span></div>
+    <section id="map-confirm" class="map-confirm" aria-labelledby="map-confirm-title" hidden>
+      <span class="map-confirm-icon"></span>
+      <div>
+        <h3 id="map-confirm-title"></h3>
+        <p id="map-confirm-text"></p>
+      </div>
+      <div class="row">
+        <button id="map-stay" class="ghost" type="button">Annuler</button>
+        <button id="map-go" class="button" type="button">Y aller</button>
+      </div>
+    </section>
+  </div>
+  <ul id="map-list" class="map-list" aria-label="Les lieux de la carte"></ul>
 </dialog>
 
 <!-- The page's own way of asking before what cannot be undone (the admin's emptying of the queue). -->

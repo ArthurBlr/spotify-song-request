@@ -2,7 +2,8 @@
 // robots box, a street at night, an arcade, a rooftop, a noodle bar, a moon, a
 // metro platform, a desert, a pirate radio, a garage, a ski slope, a
 // greenhouse or a temple. A new one is drawn over the last each time a track
-// starts, so the room travels with the music. index.html holds what each place
+// starts, so the room travels with the music, and the map (map.js) takes the
+// whole room to any of them at once. index.html holds what each place
 // is made of and scenery.css draws it; here are the change from one to the next, the road of
 // the grid, the street that runs away from the crossroads, and what plays
 // next, where a place says it.
@@ -24,6 +25,8 @@ let settling = null;
 let finish = null; // ends the sweep that is on its way, when there is one
 let pinned = false; // ?place=street in the address keeps the page in one place
 let lap = 0; // how many times the room has been round the places: every other time, it is later in the day
+let tripsSeen = null; // how many trips of the map the server had made at the last poll, null before the first
+let arrived = false; // whether a trip of the map has brought the page where it is, rather than a track
 
 // --- The floor ---------------------------------------------------------------------------
 // The floor of the grid and of the street is a sheet tilted 50 degrees and seen
@@ -496,17 +499,51 @@ function show(index, sweep) {
  * Follows the music: `uri` is the track that is playing, and `turn` how many
  * tracks the server has seen start. Each new track takes the room to the next
  * place; everyone on the same server is in the same one.
+ *
+ * `trip` is there once someone has taken the room somewhere with the map
+ * (map.js): { stop, trips }, the count of places the room has been through,
+ * the tracks and the trips together, and how many trips there were. A new
+ * trip takes the page there at once, whatever plays; the tracks then count
+ * from that place. Until someone uses the map, the page goes as it always did.
  */
-export function travel(uri, turn = 0) {
-  if (!scenery || pinned || !uri || uri === trackShown) return;
-  const first = trackShown === null;
+export function travel(uri, turn = 0, trip = null) {
+  if (!scenery || pinned) return;
+  const trips = trip?.trips ?? 0;
+  const tripped = trips !== tripsSeen;
+  const opening = tripsSeen === null;
+  tripsSeen = trips;
+  // A server that started again has forgotten its trips: the tracks alone lead, as before.
+  if (tripped && trips) {
+    if (uri) trackShown = uri;
+    arrived = true;
+    go(trip.stop, !opening);
+    return;
+  }
+  if (!uri || uri === trackShown) return;
+  const first = trackShown === null && !arrived;
   trackShown = uri;
-  let next = turn % PLACES.length;
-  lap = Math.floor(turn / PLACES.length);
+  const stop = trips ? trip.stop : turn;
+  let next = stop % PLACES.length;
+  lap = Math.floor(stop / PLACES.length);
   // A server that started again counts from zero: the place changes all the same.
-  if (!first && next === place) next = (next + 1) % PLACES.length;
+  // Not after a trip: the first track the room hears there may well start there.
+  if (!first && !trips && next === place) next = (next + 1) % PLACES.length;
   // The page opens where the room is; after that, each place is drawn over the last.
   if (next !== place) show(next, !first);
+}
+
+/** Takes the page to the place the room has reached after `stop` places, drawn over the last one or at once. */
+function go(stop, sweep) {
+  const next = stop % PLACES.length;
+  const later = Math.floor(stop / PLACES.length) % 2 === 1;
+  if (next === place && later === (lap % 2 === 1)) return;
+  lap = Math.floor(stop / PLACES.length);
+  show(next, sweep);
+}
+
+/** The place this page shows, by its name in PLACES: where the room is, unless this browser chose one for itself. */
+export function placeShown() {
+  return place === null ? PLACES[0] : PLACES[place];
 }
 
 /**

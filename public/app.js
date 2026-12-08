@@ -1,4 +1,5 @@
 import { actAsMe, applaud, avatarHeader, portrait, renderCrowd, setUpAvatars, syncClock } from './avatars.js';
+import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, turnVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
 import { BOARD, setUpSounds } from './sounds.js';
@@ -130,6 +131,8 @@ function show(name) {
   for (const [key, node] of Object.entries(views)) node.hidden = key !== name;
   // The setup and code screens do not offer scenery mode, and are never put away.
   $('scene-button').hidden = name !== 'main';
+  $('map-button').hidden = name !== 'main';
+  if (name !== 'main' && $('map-dialog').open) $('map-dialog').close();
   setScene(sceneWanted && name === 'main');
   if (name !== 'main') {
     renderPresent(0);
@@ -737,8 +740,9 @@ async function refreshQueue() {
     if (playingRequested && uri !== playingUri && nearItsEnd()) applaud();
     playingUri = uri;
     playingRequested = Boolean(data.requester);
-    // Each new track takes the room to another place.
-    travel(uri, data.turn);
+    // Each new track takes the room to another place, and so does a trip on the map.
+    travel(uri, data.turn, data.trip);
+    renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: adminKnown });
     announce(roadSigns(data.next));
     // They dance while the music plays and stop when it is paused. Whoever asked for the track is in the spotlight.
     const dancing = Boolean(data.playing) && !data.progress?.paused;
@@ -1151,6 +1155,30 @@ function jailOrFree(key, free, button) {
   });
 }
 
+/**
+ * Takes the whole room to the place `name`, from the map: the next poll
+ * brings the page there, with everyone else's. A promise of whether it left.
+ */
+async function travelTo(name) {
+  try {
+    await api('/api/queue', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ travel: name }),
+    });
+    actAsMe('did', 'travel');
+    stayLively();
+    await refreshQueue();
+    return true;
+  } catch (err) {
+    if (handleGate(err)) return false;
+    toast(err.message, 'error');
+    // The wait, or the place, the server knows better: the map follows it.
+    refreshQueue();
+    return false;
+  }
+}
+
 // The page's own way of asking before what cannot be undone.
 const confirmDialog = $('confirm-dialog');
 
@@ -1226,6 +1254,8 @@ setUpAvatars({
 
 setUpSounds($('sound-button'));
 setUpScenery();
+setUpMap(travelTo);
+$('map-button').addEventListener('click', openMap);
 
 // A screen left in scenery mode comes back in it, without showing the page first.
 // Should the setup or the code screen come up instead, `show` brings the page back.
@@ -1237,7 +1267,7 @@ $('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
 document.addEventListener(
   'keydown',
   (event) => {
-    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden) chooseScene(false);
+    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open) chooseScene(false);
   },
   true,
 );
@@ -1245,7 +1275,7 @@ document.addEventListener(
   'click',
   (event) => {
     if (!sceneOn || !$('gift-picker').hidden) return;
-    if (!event.target.closest('button, a, .gift-picker, .walker')) chooseScene(false);
+    if (!event.target.closest('button, a, .gift-picker, .walker, dialog')) chooseScene(false);
   },
   true,
 );

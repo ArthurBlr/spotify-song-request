@@ -1819,3 +1819,120 @@ test('with no admin code set, the page answers exactly as it did, whatever a bro
   process.env.ADMIN_CODE_HASHES = hashOf(ADMIN_CODE);
   assert.equal((await seen(browser(), asAdmin())).admin, true);
 });
+
+// --- The map -------------------------------------------------------------------
+// Anyone takes the whole room to a place of the scenery; then nobody does for
+// two minutes, except the admin.
+
+const go = (place) => ({ method: 'POST', body: { travel: place } });
+
+test('the map takes the whole room to a place, and the tracks go on from there', async (t) => {
+  process.env.COOLDOWN_SECONDS = '0';
+  const clock = stopClock(t);
+  const [alice, bob] = [browser(), browser()];
+  await seen(alice, wearing({ name: 'Alice' }));
+  await seen(bob, wearing({ name: 'Bob' }));
+  await playing(7, alice);
+  for (const n of [8, 9]) await alice(post, '/api/queue', add(uri(n)));
+  await arrived();
+  // Until someone uses it, the page answers as it always did.
+  assert.equal((await seen(bob)).trip, undefined);
+
+  const res = await alice(post, '/api/queue', go('temple'));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true, place: 'temple', stop: 15, trips: 1, wait: 120 });
+  // Everyone is there at once, whatever the track: Bob's page follows.
+  const there = await seen(bob);
+  assert.deepEqual(there.trip, { place: 'temple', stop: 15, trips: 1, wait: 120 });
+  assert.equal(there.turn, 0);
+  assert.equal(there.playing.uri, uri(7));
+  const line = there.journal[0];
+  assert.deepEqual([line.who.name, line.text, line.admin], ['Alice', 'a emmené tout le monde au temple', undefined]);
+  assert.deepEqual(there.people.find((person) => !person.you).acts.map(({ value }) => value).at(-1), 'travel');
+
+  // The next track goes on from the temple, round to the road, then the laundromat.
+  clock.tick(LEAD_IN_MS + LENGTH_MS);
+  const next = await seen(bob);
+  assert.equal(next.playing.uri, uri(8));
+  assert.equal(next.turn, 1);
+  assert.deepEqual(next.trip, { place: 'grid', stop: 16, trips: 1, wait: 0 });
+  clock.tick(LEAD_IN_MS + LENGTH_MS);
+  assert.deepEqual((await seen(bob)).trip, { place: 'laundry', stop: 17, trips: 1, wait: 0 });
+
+  // A trip moves on, never back: from the laundromat to the seafront is the next place.
+  const sea = await bob(post, '/api/queue', go('sea'));
+  assert.deepEqual(await sea.json(), { ok: true, place: 'sea', stop: 18, trips: 2, wait: 120 });
+});
+
+test('after a trip, nobody travels for two minutes, and the page says how long to wait', async (t) => {
+  const clock = stopClock(t);
+  const [alice, bob] = [browser(), browser()];
+  assert.equal((await alice(post, '/api/queue', go('ski'))).status, 200);
+
+  clock.tick(25_000);
+  const refused = await bob(post, '/api/queue', go('metro'));
+  assert.equal(refused.status, 429);
+  assert.deepEqual(await refused.json(), {
+    error: 'cooldown',
+    message: 'On vient de voyager : prochain départ dans 1 min 35 s.',
+    retryAfter: 95,
+  });
+  assert.equal((await seen(bob)).trip.wait, 95);
+  clock.tick(60_000);
+  assert.equal((await (await alice(post, '/api/queue', go('metro'))).json()).message, 'On vient de voyager : prochain départ dans 35 s.');
+  // Nothing moved meanwhile.
+  assert.equal((await seen()).trip.place, 'ski');
+
+  clock.tick(35_000);
+  const after = await bob(post, '/api/queue', go('metro'));
+  assert.equal(after.status, 200);
+  assert.equal((await after.json()).place, 'metro');
+});
+
+test('the admin is not bound by the wait, and their trips carry the mark of the admin', async (t) => {
+  stopClock(t);
+  const arthur = await admin();
+  const bob = browser();
+  await seen(bob, wearing({ name: 'Bob' }));
+  assert.equal((await bob(post, '/api/queue', go('roof'))).status, 200);
+  // Bob has just travelled: the admin goes all the same.
+  const res = await arthur(post, '/api/queue', doing({ travel: 'desert' }));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true, place: 'desert', stop: 10, trips: 2, wait: 120 });
+  assert.equal((await arthur(post, '/api/queue', doing({ travel: 'space' }))).status, 200);
+  // And the others wait from the admin's trip.
+  assert.equal((await bob(post, '/api/queue', go('garage'))).status, 429);
+
+  const { journal, trip } = await seen(bob);
+  assert.equal(trip.place, 'space');
+  assert.deepEqual(journal.slice(0, 3).map(({ who, text, admin }) => [who.name, text, admin]), [
+    ['Arthur', 'a emmené tout le monde sur la lune', true],
+    ['Arthur', 'a emmené tout le monde au drive-in du désert', true],
+    ['Bob', 'a emmené tout le monde à la piscine du toit', undefined],
+  ]);
+});
+
+test('someone in jail does not travel, nor anyone to a place that is not on the map', async () => {
+  const [alice, bob, chloe] = [browser(), browser(), browser()];
+  await seen(alice, wearing({ name: 'Alice' }));
+  await seen(bob, wearing({ name: 'Bob' }));
+  const people = (await seen(chloe, wearing({ name: 'Chloé' }))).people;
+  const bobKey = people.find((person) => person.avatar?.name === 'Bob').key;
+  for (const voter of [alice, chloe]) await voter(post, '/api/queue', { method: 'POST', body: { jail: bobKey } });
+
+  const jailed = await bob(post, '/api/queue', go('temple'));
+  assert.equal(jailed.status, 403);
+  assert.equal((await jailed.json()).error, 'jailed');
+  assert.equal((await seen(alice)).trip, undefined);
+
+  for (const place of ['atlantis', '', 'constructor', 3, null, ['temple']]) {
+    const res = await alice(post, '/api/queue', go(place));
+    assert.equal(res.status, 404, JSON.stringify(place));
+    assert.deepEqual(await res.json(), { error: 'unknown_place', message: 'Ce lieu n’est pas sur la carte.' });
+  }
+  // Where the room is already, there is no trip to make: the room starts on the road.
+  const here = await alice(post, '/api/queue', go('grid'));
+  assert.equal(here.status, 409);
+  assert.equal((await here.json()).error, 'already_there');
+  assert.equal((await seen(alice)).trip, undefined);
+});

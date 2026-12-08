@@ -548,7 +548,9 @@ const DEED_SOUNDS = { add: 'applause', bump: 'whoosh', skip: 'trombone', jailed:
 DEEDS.pass = ['⏭️'];
 DEEDS.clear = ['🧹'];
 DEEDS.freed = ['🔓', '🎉'];
-Object.assign(DEED_SOUNDS, { pass: 'scratch', clear: 'whoosh', freed: 'tada' });
+// And from whoever takes the room somewhere with the map.
+DEEDS.travel = ['🗺️', '📍'];
+Object.assign(DEED_SOUNDS, { pass: 'scratch', clear: 'whoosh', freed: 'tada', travel: 'whoosh' });
 // Over the head of those who hold a code.
 const CROWN =
   '<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14V4l5.5 4.5L12 1l4.5 7.5L22 4v10z"/><circle cx="12" cy="10" r="1.6"/></svg>';

@@ -11,7 +11,10 @@
 //   in jail. `vip` is whether this browser holds a code. `admin` is there, true, for the browser
 //   that runs the page; when one has just shown an admin code that did not count, `adminRefused`
 //   says why: 'wrong', or 'wait' after too many wrong ones. Neither is there for anyone else. `turn` counts the tracks that have started: the page changes its scenery each time
-//   it goes up. The `image` of a track is the address of its cover on this server (/api/cover).
+//   it goes up. `trip` is there once someone has taken the room somewhere with the map:
+//   { place, stop, trips, wait }, the place where the room is, the count of places it has been
+//   through (the page shows place `stop` modulo their number), how many trips the map made, and
+//   the seconds before the next one may leave. The `image` of a track is the address of its cover on this server (/api/cover).
 //   `playlists` are the playlists people brought, the latest first: { id, name, source, count,
 //   image, by, on }, `on` for the one that plays in the background. The tracks it lined up, six
 //   at most, wait behind the requests: they have no requester, and the name of the playlist in
@@ -26,6 +29,8 @@
 // POST /api/queue { drop: <id> }      -> takes a playlist away: code holders only
 // POST /api/queue { jail: <key> }     -> this browser's vote to send someone present to jail
 // POST /api/queue { sound: "airhorn" } -> a sound of the mixing desk, for everyone to hear: code holders only
+// POST /api/queue { travel: "temple" } -> takes the whole room to a place of the scenery, from the map.
+//                                        Then nobody travels for two minutes, except the admin
 // The admin only (anyone else is answered as if these fields were not there):
 // POST /api/queue { pass: <uri> }     -> skips the track that is playing at once, without a vote
 // POST /api/queue { bump: <uri> }     -> moves any waiting track to the head of the queue
@@ -54,6 +59,7 @@ import { describeFailure, getTrack, playerFailure, TRACK_URI } from '../lib/lava
 import {
   endIfOver,
   enqueue,
+  goTo,
   onAir,
   promote,
   putOn,
@@ -62,10 +68,12 @@ import {
   takeOff,
   turns,
   upNext,
+  whereabouts,
   withdraw,
   withdrawBackground,
   withdrawRequests,
 } from '../lib/lineup.js';
+import { placeIndex, PLACES, TRIP_WAIT_MS } from '../lib/places.js';
 import { drawNext, forget, inBackground, isDrawing, keep, launch, missed, played, playlists, stop } from '../lib/playlists.js';
 import {
   act,
@@ -224,6 +232,20 @@ function minutes(seconds) {
   return `${Math.ceil(seconds / 60)} min`;
 }
 
+/** The seconds before the map may take the room somewhere again: 0 when it may now. */
+function tripWait(now = Date.now()) {
+  const at = whereabouts()?.at;
+  return at === undefined ? 0 : Math.max(0, Math.ceil((at + TRIP_WAIT_MS - now) / 1000));
+}
+
+/** Where the map has taken the room, as /api/queue says it; null as long as nobody used it. */
+function tripSeen() {
+  const where = whereabouts();
+  if (!where) return null;
+  const [place] = PLACES[where.stop % PLACES.length];
+  return { place, stop: where.stop, trips: where.trips, wait: tripWait() };
+}
+
 export function GET(request) {
   const cfg = getConfig();
   const denied = checkAccess(request, cfg);
@@ -250,6 +272,7 @@ export function GET(request) {
     ...(playlist && { playlist: playlist.name }),
   });
   const background = inBackground();
+  const trip = tripSeen();
   return withCookie(
     json({
       playing: playing ? { ...shownTrack(playing), stream: soundUrl(playing.uri, cfg) } : null,
@@ -285,6 +308,8 @@ export function GET(request) {
       ...(admin && { admin: true }),
       ...(refused && { adminRefused: refused }),
       turn: turns(),
+      // Only once someone has used the map: until then, the page answers as it always did.
+      ...(trip && { trip }),
       // The clock the avatars walk to, for them to be at the same spot on every screen.
       now: Date.now(),
     }),
@@ -323,6 +348,7 @@ export async function POST(request) {
   if (body?.drop !== undefined) return send(dropPlaylist(request, cfg, visitor, body.drop));
   if (body?.jail !== undefined) return send(jailVote(visitor, body.jail));
   if (body?.sound !== undefined) return send(soundOff(request, cfg, visitor, body.sound));
+  if (body?.travel !== undefined) return send(travel(request, visitor, body.travel));
   // Taken for the admin only: anyone else goes on as if these were not there.
   for (const [field, run] of Object.entries(visitor.admin ? ADMIN_ACTIONS : {})) {
     if (body?.[field] === undefined) continue;
@@ -519,6 +545,33 @@ function soundOff(request, cfg, visitor, sound) {
   markPresent(visitor.id);
   if (!act(visitor.id, 'sound', sound)) return fail(400, 'bad_request', 'Son inconnu.');
   return json({ ok: true });
+}
+
+/**
+ * Takes the whole room to a place of the scenery, from the map: every page
+ * draws it at once, and the next tracks go on from there. Anyone may, but
+ * then nobody may for a while, so that the room is not sent back and forth;
+ * the admin does not wait, and their trip makes the others wait all the same.
+ */
+function travel(request, visitor, name) {
+  const index = typeof name === 'string' ? placeIndex(name) : -1;
+  if (index < 0) return fail(404, 'unknown_place', 'Ce lieu n’est pas sur la carte.');
+  const wait = visitor.admin ? 0 : tripWait();
+  if (wait) {
+    const left = wait < 60 ? `${wait} s` : `${Math.floor(wait / 60)} min${wait % 60 ? ` ${wait % 60} s` : ''}`;
+    return fail(429, 'cooldown', `On vient de voyager : prochain départ dans ${left}.`, { retryAfter: wait });
+  }
+  if (overLimit(request, visitor, 'travel', 20)) {
+    return fail(429, 'rate_limited', 'Beaucoup de voyages en ce moment, réessaie dans quelques minutes.');
+  }
+  markPresent(visitor.id);
+
+  // The track that ended a moment ago has moved the room on already.
+  step();
+  if (!goTo(index, PLACES.length)) return fail(409, 'already_there', 'Tout le monde y est déjà.');
+  act(visitor.id, 'did', 'travel');
+  log(visitor, `a emmené tout le monde ${PLACES[index][1]}`);
+  return json({ ok: true, ...tripSeen() });
 }
 
 /** A reaction, a dance move, a few words or a gift: this browser's avatar does it for all to see. */
