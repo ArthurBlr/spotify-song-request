@@ -1,17 +1,20 @@
 // GET  /api/queue                     -> { playing, progress, requester, next, playlists, loading, stuck, cooldown,
-//                                         present, people, can, skip, pause, journal, jailed, vip, turn, now }
+//                                         present, people, can, soundWait, skip, pause, journal, jailed, vip,
+//                                         turn, now }
 //   `playing` is the track that is on, with the address of its sound in `stream`, and `progress`
 //   how far into it the music is: every browser plays that, at that point. `next` is the queue,
 //   in the order it will play: each track carries who asked for it, and the first one its
 //   `stream` once its sound is here, for the browsers to get it ahead. `loading` says that the
 //   sound of the first track is on its way while nothing plays, and `stuck` why it does not
 //   come. `requester` is who asked for the track that is playing. `can` lists what an avatar may
-//   be made to do, and the sounds of the mixing desk for a browser that holds a code. `journal`
-//   is who did what, the latest first. `jailed` is the seconds this browser still has to spend
-//   in jail. `vip` is whether this browser holds a code. `admin` is there, true, for the browser
-//   that runs the page; when one has just shown an admin code that did not count, `adminRefused`
-//   says why: 'wrong', or 'wait' after too many wrong ones. Neither is there for anyone else. `turn` counts the tracks that have started: the page changes its scenery each time
-//   it goes up. `trip` is there once someone has taken the room somewhere with the map:
+//   be made to do, and the sounds of the soundboard. `soundWait` is how long this browser has to
+//   wait before playing one, { seconds, why }, or null. `journal` is who did what, the latest
+//   first. `jailed` is the seconds this browser still has to spend in jail. `vip` is whether this
+//   browser holds a code. `admin` is there, true, for the browser that runs the page; when one
+//   has just shown an admin code that did not count, `adminRefused` says why: 'wrong', or 'wait'
+//   after too many wrong ones. Neither is there for anyone else. `turn` counts the tracks that
+//   have started: the page changes its scenery each time it goes up. `trip` is there once
+//   someone has taken the room somewhere with the map:
 //   { place, stop, trips, wait }, the place where the room is, the count of places it has been
 //   through (the page shows place `stop` modulo their number), how many trips the map made, and
 //   the seconds before the next one may leave. The `image` of a track is the address of its cover on this server (/api/cover).
@@ -28,7 +31,9 @@
 //                                        whenever no request waits. null stops it
 // POST /api/queue { drop: <id> }      -> takes a playlist away: code holders only
 // POST /api/queue { jail: <key> }     -> this browser's vote to send someone present to jail
-// POST /api/queue { sound: "airhorn" } -> a sound of the mixing desk, for everyone to hear: code holders only
+// POST /api/queue { sound: "airhorn" } -> a sound of the soundboard, for everyone to hear. Each person
+//                                        waits between two, code holders apart, and the room hears
+//                                        a few at most in a short while: see lib/room.js
 // POST /api/queue { travel: "temple" } -> takes the whole room to a place of the scenery, from the map.
 //                                        Then nobody travels for two minutes, except the admin
 // The admin only (anyone else is answered as if these fields were not there):
@@ -87,6 +92,7 @@ import {
   MOVES,
   note,
   personOf,
+  playSound,
   presentCount,
   presentPeople,
   REACTIONS,
@@ -95,6 +101,7 @@ import {
   setFree,
   skipTally,
   SOUNDBOARD,
+  soundWait,
   voteToJail,
   voteToSkip,
   wear,
@@ -298,7 +305,8 @@ export function GET(request) {
       cooldown: cooldownRemaining(request, cfg),
       present: presentCount(),
       people: presentPeople(visitor.id),
-      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: vip ? SOUNDBOARD : [] },
+      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: SOUNDBOARD },
+      soundWait: visitor.id ? soundWait(visitor.id, vip) : null,
       skip: skipTally(playing?.uri, visitor.id),
       pause: playing ? { paused: playing.paused } : null,
       journal: journalOf(visitor.id).slice(0, JOURNAL_SHOWN),
@@ -538,13 +546,33 @@ function jailVote(visitor, key) {
   return json({ jailed: outcome === 'sent', name, vote: tally });
 }
 
-/** A sound of the mixing desk, for everyone to hear: for those who hold a code, and the admin, only. */
+/**
+ * A sound of the soundboard, for everyone to hear: anyone present may, once
+ * their own wait and the room's are over. The answer says how long to wait
+ * before the next one.
+ */
 function soundOff(request, cfg, visitor, sound) {
-  if (!visitor.admin && !vipOf(request, cfg, visitor.id).vip) return fail(403, 'vip_only', 'La table de mixage est réservée.');
-  if (rateLimit(`sound:${visitor.id}`, 10, 10_000)) return fail(429, 'rate_limited', 'Doucement sur la table de mixage.');
+  if (typeof sound !== 'string' || !SOUNDBOARD.includes(sound)) return fail(400, 'bad_request', 'Son inconnu.');
+  if (!visitor.id || rateLimit(`sound:${visitor.id}`, 10, 10_000)) {
+    return fail(429, 'rate_limited', 'Doucement sur la boîte à sons.');
+  }
   markPresent(visitor.id);
-  if (!act(visitor.id, 'sound', sound)) return fail(400, 'bad_request', 'Son inconnu.');
-  return json({ ok: true });
+
+  const { outcome, wait } = playSound(visitor.id, sound, { vip: visitor.admin || vipOf(request, cfg, visitor.id).vip });
+  if (outcome === 'unknown') return fail(400, 'bad_request', 'Son inconnu.');
+  if (outcome === 'wait' && wait.why === 'room') {
+    return fail(429, 'room_busy', `Assez de bruit pour l’instant : prochain son possible dans ${wait.seconds} s.`, {
+      retryAfter: wait.seconds,
+      wait,
+    });
+  }
+  if (outcome === 'wait') {
+    return fail(429, 'sound_cooldown', `Doucement : prochain son possible dans ${wait.seconds} s.`, {
+      retryAfter: wait.seconds,
+      wait,
+    });
+  }
+  return json({ ok: true, wait });
 }
 
 /**

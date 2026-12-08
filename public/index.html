@@ -738,15 +738,14 @@
       <div id="reactions" class="reactions" role="group" aria-label="Réagir" hidden></div>
       <!-- Dance moves and a few words for one's avatar. On a phone the row scrolls sideways. -->
       <div id="sayings" class="sayings" role="group" aria-label="Faire danser ou parler mon avatar" hidden></div>
-      <!-- The mixing desk: for those who hold a code, a sound for everyone to hear. -->
-      <div id="soundboard" class="sayings soundboard" role="group" aria-label="Table de mixage" hidden></div>
     </section>
 
-    <!-- Narrow screens show one pane at a time; wide screens show the three and hide these. -->
+    <!-- Narrow screens show one pane at a time; wide screens show them all and hide these. -->
     <div class="tabs" role="group" aria-label="Affichage">
       <button type="button" data-tab="search" aria-pressed="true">Ajouter un titre</button>
       <button type="button" data-tab="playlists" aria-pressed="false">Playlists</button>
       <button type="button" data-tab="queue" aria-pressed="false">File d’attente</button>
+      <button type="button" data-tab="sounds" aria-pressed="false">Sons</button>
       <!-- For the admin only: the page shows it once the server knows them as such. -->
       <button id="admin-tab" type="button" data-tab="admin" aria-pressed="false" hidden>Admin</button>
     </div>
@@ -813,6 +812,15 @@
         <h3 class="eyebrow sub">Journal</h3>
         <ol id="journal" class="journal" aria-label="Qui a fait quoi"></ol>
         <p id="journal-empty" class="empty">Rien pour l’instant.</p>
+      </section>
+
+      <!-- The soundboard: a pad, and the whole room hears it. A pad lights up on every
+           screen when someone plays it. On a wide screen it stands next to "now playing",
+           or under the search when the screen is not tall enough for that. -->
+      <section id="pane-sounds" class="card pane" aria-labelledby="sounds-title">
+        <h2 id="sounds-title" class="eyebrow">Boîte à sons</h2>
+        <div id="pads" class="pads" role="group" aria-labelledby="sounds-title"></div>
+        <p id="sound-wait" class="pads-hint"></p>
       </section>
     </div>
   </div>

@@ -122,6 +122,39 @@ test('on your computer, the page says where to open it, and that Lavalink is the
   assert.equal((await fetch(`${origin}/..%2Fpackage.json`)).status, 404);
 });
 
+test('the stream of the room goes out line by line, and is forgotten when the browser goes', async (t) => {
+  const { page, origin } = await start({ HOST: '127.0.0.1', ACCESS_CODE: 'sésame' });
+  t.after(() => stop(page));
+  const headers = { 'x-access-code': encodeURIComponent('sésame') };
+  assert.equal((await fetch(`${origin}/api/events`)).status, 401);
+  const first = await fetch(`${origin}/api/queue`, { headers });
+  const cookie = first.headers.get('set-cookie').split(';')[0];
+
+  // Three for this browser, each one saying its first line at once.
+  const open = async () => {
+    const stop = new AbortController();
+    const res = await fetch(`${origin}/api/events`, { headers: { ...headers, cookie }, signal: stop.signal });
+    return { res, stop, reader: res.body.getReader() };
+  };
+  const streams = [await open(), await open(), await open()];
+  for (const { res, reader } of streams) {
+    assert.equal(res.status, 200);
+    assert.match(new TextDecoder().decode((await reader.read()).value), /^retry: /);
+  }
+  assert.equal((await open()).res.status, 429);
+
+  // Someone else reacts: the news arrives while the stream stays open.
+  await fetch(`${origin}/api/queue`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{"react":"🔥"}' });
+  assert.equal(new TextDecoder().decode((await streams[0].reader.read()).value), 'data: change\n\n');
+
+  // The browser closes them: the server lets them go, and the places are free again.
+  for (const { stop } of streams) stop.abort();
+  await new Promise((done) => setTimeout(done, 200));
+  const again = [await open(), await open(), await open()];
+  assert.deepEqual(again.map(({ res }) => res.status), [200, 200, 200]);
+  for (const { stop } of again) stop.abort();
+});
+
 test('without its settings the page starts and says what is missing', async (t) => {
   const { page, said, origin } = await start({ LAVALINK_URL: '', LAVALINK_PASSWORD: '' });
   t.after(() => stop(page));
