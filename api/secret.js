@@ -6,11 +6,14 @@
 // POST /api/secret { answer: "…" }    -> the same, with `right`: whether that answer was the one.
 // The answers are checked here and never leave the server (lib/secret.js). What is
 // open is open to one browser: nobody else is told, and nothing goes to the journal.
+// Only the admin's history notes, now and then, that someone went down (lib/people.js).
+// In the mode « sur invitation », a guest gets 403 `guest`: no question, no back room.
 
 import { getConfig } from '../lib/config.js';
-import { checkAccess, identify, rateLimit } from '../lib/guard.js';
+import { adminHeld, checkAccess, identify, linkOf, rateLimit } from '../lib/guard.js';
 import { clientIp, fail, json } from '../lib/http.js';
-import { jailedFor } from '../lib/room.js';
+import { DIRECTORY, GUEST_MESSAGE, inviteOnly, wentDown } from '../lib/people.js';
+import { jailedFor, personOf } from '../lib/room.js';
 import { answer, comeTo, TRIES } from '../lib/secret.js';
 
 const WINDOW_MS = 10 * 60_000;
@@ -59,6 +62,10 @@ function whoAsks(request) {
     return response;
   };
   if (!visitor.id) return { denied: fail(429, 'rate_limited', 'Le cuistot a trop de monde : repasse dans un instant.') };
+  visitor.admin = adminHeld(request, cfg, visitor.id);
+  visitor.person = linkOf(request, cfg, visitor.id, null, DIRECTORY).person?.id ?? null;
+  // A guest only watches: the cook has nothing for them.
+  if (!visitor.admin && !visitor.person && inviteOnly()) return { denied: send(fail(403, 'guest', GUEST_MESSAGE)) };
   // In jail, at the noodle counter, is at the washing-up: no question from there.
   const jailed = jailedFor(visitor.id);
   if (jailed) {
@@ -67,12 +74,20 @@ function whoAsks(request) {
   return { visitor, send };
 }
 
+/** The page goes down to the back room with what `state` says: the admin's history notes it. */
+function noteWayDown(visitor, state) {
+  if (!state.open) return state;
+  const name = personOf(visitor.id, visitor.id).avatar?.name ?? '';
+  wentDown({ person: visitor.person, visitorId: visitor.id, admin: visitor.admin, name });
+  return state;
+}
+
 export function GET(request) {
   const { denied, visitor, send } = whoAsks(request);
   if (denied) return denied;
   const wait = rateLimit(`secret-visit:${clientIp(request)}`, VISITS, WINDOW_MS);
   if (wait) return send(fail(429, 'rate_limited', 'Le cuistot a trop de monde : repasse dans un instant.', { retryAfter: wait }));
-  return send(json(said(comeTo(visitor.id))));
+  return send(json(said(noteWayDown(visitor, comeTo(visitor.id)))));
 }
 
 export async function POST(request) {
@@ -87,5 +102,5 @@ export async function POST(request) {
   if (!given || given.length > LONGEST) return send(fail(400, 'bad_request', 'Le cuistot attend une réponse, en quelques mots.'));
   const wait = rateLimit(`secret-answer:${clientIp(request)}`, ANSWERS, WINDOW_MS);
   if (wait) return send(fail(429, 'rate_limited', 'Le cuistot a trop de monde : repasse dans un instant.', { retryAfter: wait }));
-  return send(json(said(answer(visitor.id, given))));
+  return send(json(said(noteWayDown(visitor, answer(visitor.id, given)))));
 }

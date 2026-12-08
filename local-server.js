@@ -16,12 +16,14 @@ import { fileURLToPath } from 'node:url';
 
 import * as cover from './api/cover.js';
 import * as events from './api/events.js';
+import * as people from './api/people.js';
 import * as queue from './api/queue.js';
 import * as search from './api/search.js';
 import * as secret from './api/secret.js';
 import * as stream from './api/stream.js';
 import { getConfig, missingSettings } from './lib/config.js';
 import { playerVersion } from './lib/lavalink.js';
+import { syncActivity } from './lib/people.js';
 import { onNote } from './lib/room.js';
 import { SNAPSHOTS } from './lib/snapshots.js';
 import { flushStore, startStore } from './lib/store.js';
@@ -118,7 +120,7 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
-const routes = new Map(Object.entries({ cover, events, queue, search, secret, stream }));
+const routes = new Map(Object.entries({ cover, events, people, queue, search, secret, stream }));
 
 /**
  * Address the per-IP limits count for. At a host every connection comes from
@@ -241,6 +243,10 @@ const server = createServer(async (req, res) => {
 // answered, when a Redis is set; a few seconds at most, and nothing to wait
 // for without one (lib/store.js).
 await startStore(SNAPSHOTS);
+// The admin's history of the room is a list of its own in Redis: read back now,
+// then kept in step, also every half minute for what waited while Redis was away.
+syncActivity();
+setInterval(syncActivity, 30_000).unref();
 
 server.on('error', (err) => {
   if (err.code !== 'EADDRINUSE') throw err;

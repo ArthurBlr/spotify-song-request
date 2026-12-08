@@ -60,6 +60,7 @@ let dialog = null;
 let leave = null; // posts a trip: a promise of whether the room left
 let waitUntil = 0; // when the map may take the room somewhere again
 let jailed = false;
+let guest = false; // in the mode « sur invitation », a browser without a personal link: it only looks
 let boss = false; // the admin, whom the wait does not bind
 let chosen = null; // the place the confirmation asks about
 let tipped = null; // the place whose tooltip shows
@@ -192,6 +193,7 @@ function secondsLeft() {
 
 /** Why the room cannot leave now: the words of it, or '' when it can. */
 function lockedBecause() {
+  if (guest) return 'En invité : la carte se regarde, il faut ton lien personnel pour voyager.';
   if (jailed) return 'En prison : la carte attendra ta sortie.';
   const left = secondsLeft();
   return left && !boss ? `Prochain départ dans ${clock(left)}` : '';
@@ -204,7 +206,7 @@ function paint() {
   const left = secondsLeft();
   const locked = lockedBecause();
   const status = $('map-status');
-  status.textContent = jailed
+  status.textContent = jailed || guest
     ? locked
     : left
       ? boss
@@ -270,7 +272,13 @@ function confirmFor(name, focus = true) {
   const go = $('map-go');
   go.hidden = here;
   go.disabled = Boolean(locked);
-  go.textContent = locked && !jailed ? `Départ dans ${clock(secondsLeft())}` : jailed ? 'Pas depuis la prison' : 'Y aller';
+  go.textContent = guest
+    ? 'Réservé aux liens personnels'
+    : locked && !jailed
+      ? `Départ dans ${clock(secondsLeft())}`
+      : jailed
+        ? 'Pas depuis la prison'
+        : 'Y aller';
   $('map-stay').textContent = here ? 'Fermer' : 'Annuler';
   panel.hidden = false;
   if (!focus) return;
@@ -345,13 +353,15 @@ export function openMap() {
 
 /**
  * Follows what each poll says: `wait`, the seconds before the map may take
- * the room somewhere again; `jailed`, whether this browser is in jail; and
- * `admin`, whether it runs the page, which the wait does not bind.
+ * the room somewhere again; `jailed`, whether this browser is in jail;
+ * `admin`, whether it runs the page, which the wait does not bind; and
+ * `guest`, whether it only watches, the room being « sur invitation ».
  */
-export function renderMap({ wait = 0, jailed: inJail = false, admin = false } = {}) {
+export function renderMap({ wait = 0, jailed: inJail = false, admin = false, guest: watching = false } = {}) {
   waitUntil = wait ? Date.now() + wait * 1000 : 0;
   jailed = inJail;
   boss = admin;
+  guest = watching;
   if (dialog?.open) paint();
 }
 

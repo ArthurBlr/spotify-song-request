@@ -387,6 +387,56 @@ body.in-jail .walker .figure {
   opacity: 0.4;
 }
 
+/* In the mode « sur invitation », a browser without a personal link: one quiet line
+   for as long as it lasts, and the controls it may not use put away or turned off.
+   What plays, the volume, the queue, the chat and the crowd stay. */
+.guest-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 8px 16px;
+  font: 0.8rem/1.45 var(--mono);
+  color: var(--violet-text);
+  background: rgb(10 6 23 / 0.82);
+  border: 1px dashed rgb(var(--violet-rgb) / 0.7);
+  border-radius: var(--radius);
+  box-shadow: 0 0 16px rgb(var(--violet-rgb) / 0.18);
+}
+
+.guest-banner[hidden] {
+  display: none;
+}
+
+/* An eye, drawn: the one who watches. */
+.guest-eye {
+  flex: none;
+  width: 18px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 70% 0;
+  transform: rotate(45deg) scale(0.85);
+  background: radial-gradient(circle, currentColor 0 2.2px, transparent 2.6px);
+}
+
+body.guest :is(.remove, .launch, .jail-vote),
+body.guest #pane-search .hints {
+  display: none;
+}
+
+body.guest :is(.link-form, #search-form) {
+  opacity: 0.55;
+}
+
+body.guest .pad:disabled {
+  opacity: 0.45;
+}
+
+/* Nobody to talk to at the noodle counter: the cook keeps his question for those with a link. */
+body.guest .cook-hit {
+  display: none;
+}
+
 /* --- Fields -------------------------------------------------------------------- */
 
 input[type="search"],
@@ -1374,7 +1424,8 @@ a:focus-visible {
     display: contents;
   }
 
-  #jail-banner {
+  #jail-banner,
+  #guest-banner {
     grid-area: jail;
   }
 
@@ -2654,7 +2705,7 @@ code {
 
 .admin-state dt {
   flex: none;
-  width: 10ch;
+  width: 11.5ch;
   white-space: nowrap;
   color: var(--muted);
   text-transform: uppercase;
@@ -2803,6 +2854,22 @@ code {
   cursor: default;
 }
 
+/* Who may act, in the admin card: yellow while the room is « sur invitation ». */
+#admin-access.invite {
+  color: #ffe066;
+}
+
+.admin-links {
+  margin-top: 14px;
+}
+
+/* For the admin only: the first name of someone who came in with their personal link, after their pseudo. */
+.real-name {
+  font-weight: 400;
+  color: var(--muted);
+  text-shadow: none;
+}
+
 /* In the journal, after the name: it was the admin. */
 .admin-mark {
   display: inline-block;
@@ -2832,6 +2899,7 @@ code {
 .confirm-text {
   margin: 0;
   font: 0.85rem/1.55 var(--mono);
+  white-space: pre-line;
 }
 
 .confirm .row {
