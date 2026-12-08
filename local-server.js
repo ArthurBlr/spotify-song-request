@@ -5,7 +5,8 @@
 // starts the three on your computer (see compose.yaml), and a host that runs
 // Docker images does the same from the Dockerfiles. The settings are
 // environment variables, also read from .env when there is one; at a host,
-// PUBLIC_URL holds the address of the page. Nothing is written to disk.
+// PUBLIC_URL holds the address of the page. Nothing is written to disk: when
+// a Redis is set (REDIS_URL), the room is kept there across restarts.
 
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -22,6 +23,8 @@ import * as stream from './api/stream.js';
 import { getConfig, missingSettings } from './lib/config.js';
 import { playerVersion } from './lib/lavalink.js';
 import { onNote } from './lib/room.js';
+import { SNAPSHOTS } from './lib/snapshots.js';
+import { flushStore, startStore } from './lib/store.js';
 
 const envFile = process.env.ENV_FILE || fileURLToPath(new URL('.env', import.meta.url));
 try {
@@ -234,6 +237,11 @@ const server = createServer(async (req, res) => {
 
 // --- Start -------------------------------------------------------------------
 
+// What the room had when the server last stopped comes back before anyone is
+// answered, when a Redis is set; a few seconds at most, and nothing to wait
+// for without one (lib/store.js).
+await startStore(SNAPSHOTS);
+
 server.on('error', (err) => {
   if (err.code !== 'EADDRINUSE') throw err;
   console.error(`Le port ${PORT} est déjà pris. Ferme l'autre programme, ou choisis-en un autre avec PORT=3001.`);
@@ -249,8 +257,16 @@ server.listen(PORT, HOST, () => {
 setInterval(queue.tick, 1000).unref();
 
 // A host stops the page with SIGTERM, and Node ignores it when it is the only
-// process of a container. Nothing to save: the queue lives in memory.
-for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0));
+// process of a container. With a Redis, the room is written once more first,
+// within two seconds; a second signal does not wait.
+let stopping = false;
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    if (stopping) process.exit(0);
+    stopping = true;
+    flushStore().finally(() => process.exit(0));
+  });
+}
 
 // Who did what, as the journal of the page shows it.
 onNote(({ at, key, name, text, admin }) => {
