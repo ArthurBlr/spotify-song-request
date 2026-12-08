@@ -7,7 +7,12 @@
 FROM node:22-alpine
 
 # Hosts scan images and refuse the ones with known flaws in system packages.
-RUN apk upgrade --no-cache
+# npm, npx and corepack come with the base image and are never run here: their
+# own packages are where the scans find most flaws, so they go.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 ENV NODE_ENV=production
 # The addresses seen from a container are not the computer's: the server does not print them.
