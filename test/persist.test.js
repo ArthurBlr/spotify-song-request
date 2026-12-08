@@ -481,7 +481,10 @@ test('Redis dying in the middle: requests do not wait, one line says it, and the
 
   redis.set({ delayMs: 0 });
   await until(() => status().state === 'active', 10_000);
-  await until(() => JSON.parse(redis.data.get('sr:lineup')).waiting.length === 3);
+  // The keys come back one after the other: none is read before it is there.
+  const held = (key) => (redis.data.has(key) ? JSON.parse(redis.data.get(key)) : null);
+  await until(() => held('sr:lineup')?.waiting.length === 3 && held('sr:room')?.chat.length === 3);
+  await until(() => ['sr:playlists', 'sr:secret'].every((key) => redis.data.has(key)));
   assert.deepEqual(JSON.parse(redis.data.get('sr:room')).chat.map((message) => message.text), ['n° 2', 'n° 3', 'n° 4']);
   // What did not change meanwhile is written again all the same.
   for (const key of ['sr:playlists', 'sr:secret']) assert.ok(redis.data.has(key), key);
