@@ -61,6 +61,13 @@ let vipKnown = false;
 // The same for the admin code: shown until the server answers with its own cookie.
 let adminCode = storage.get('sr_admin');
 let adminKnown = false;
+// And for the code of a personal link (/?k=…): shown until the server has said
+// whether it counts. The server then knows this browser by its cookie.
+let personCode = storage.get('sr_key');
+// In the mode « sur invitation », a browser without a link only watches and listens.
+let guestNow = false;
+// Why the link this browser came in with no longer counts, as last said: told once.
+let lostTold = '';
 let currentView = null;
 let playingUri = null;
 // Whether someone here asked for the track that is playing: the crowd claps when it ends.
@@ -123,15 +130,25 @@ let nameChecked = false;
 // A shared link can carry the code: https://…/?code=XXXX
 // A private one can also carry the code that unlocks the reserved avatar choices: &vip=YYYY
 // and the owner's, the admin code: &admin=ZZZZ
+// A personal link, which the admin gives each person, carries theirs: &k=…
 {
   const params = new URLSearchParams(location.search);
   const fromLink = params.get('code');
   const vipFromLink = params.get('vip');
   const adminFromLink = params.get('admin');
+  const keyFromLink = params.get('k');
   if (adminFromLink) {
     adminCode = adminFromLink;
     storage.set('sr_admin', adminFromLink);
     params.delete('admin');
+    const rest = params.toString();
+    history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : ''));
+  }
+  // Out of the address bar at once: it is this person's own.
+  if (keyFromLink) {
+    personCode = keyFromLink;
+    storage.set('sr_key', keyFromLink);
+    params.delete('k');
     const rest = params.toString();
     history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : ''));
   }
@@ -217,6 +234,12 @@ function handleGate(err) {
     const wasShown = currentView === 'code';
     show('code');
     if (!wasShown) $('code-input').focus();
+    return true;
+  }
+  // The room went « sur invitation » meanwhile: the page says so, and puts its controls away.
+  if (err.code === 'guest') {
+    toast(err.message, 'error');
+    refreshQueue();
     return true;
   }
   return false;
@@ -329,7 +352,15 @@ function renderNow(track, errorMessage, requester) {
     box.replaceChildren(el('p', 'error', errorMessage));
   } else if (!track) {
     box.replaceChildren(
-      el('p', '', loading ? 'Ça arrive : le premier titre se charge…' : 'Rien pour l’instant. Demande un titre pour lancer la musique.'),
+      el(
+        'p',
+        '',
+        loading
+          ? 'Ça arrive : le premier titre se charge…'
+          : guestNow
+            ? 'Rien pour l’instant : la musique reprend dès que quelqu’un demande un titre.'
+            : 'Rien pour l’instant. Demande un titre pour lancer la musique.',
+      ),
     );
   } else {
     const row = trackRow(track, { tag: 'div' });
@@ -434,7 +465,7 @@ function roadSigns(tracks) {
 
 /** The requests, in the order they will play; `stuck` says why the next one does not come, when it does not. */
 function renderNext(tracks, stuck = '') {
-  $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: true, bumpable: adminKnown })));
+  $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: !guestNow, bumpable: adminKnown })));
   $('next-empty').hidden = tracks.length > 0;
   $('stuck').hidden = !stuck;
   $('stuck').textContent = stuck ? `Le prochain titre attend : ${stuck}` : '';
@@ -448,7 +479,7 @@ const SOURCES = { youtube: 'YouTube', deezer: 'Deezer', spotify: 'Spotify', appl
  * whoever holds a code can also take one away.
  */
 function renderPlaylists(lists = []) {
-  const shown = JSON.stringify([lists, vipKnown]);
+  const shown = JSON.stringify([lists, vipKnown, guestNow]);
   if (shown === playlistsShown) return;
   playlistsShown = shown;
   $('playlists').replaceChildren(
@@ -467,6 +498,8 @@ function renderPlaylists(lists = []) {
       meta.append(el('span', 'artist', details.filter(Boolean).join(' · ')));
       row.append(cover, meta);
       if (list.by) row.append(asker(list.by));
+      // A guest sees the playlists, and does not launch them.
+      if (guestNow) return row;
 
       const launch = el('button', list.on ? 'ghost launch' : 'button launch', list.on ? 'Arrêter' : 'Lancer');
       launch.type = 'button';
@@ -502,6 +535,8 @@ function renderJournal(lines = []) {
         by.prepend(portrait(who));
         by.style.color = by.firstChild.style.color;
         what.append(by);
+        const real = realName(who);
+        if (real) what.append(real);
         if (admin) what.append(' ', adminMark());
         what.append(` ${text}`);
       } else {
@@ -519,23 +554,83 @@ function renderJail(seconds) {
   const jailed = seconds > 0;
   jailedNow = jailed;
   document.body.classList.toggle('in-jail', jailed);
-  $('jail-banner').hidden = !jailed;
+  // A guest has the line of the guests: the two share a place at the top.
+  $('jail-banner').hidden = !jailed || guestNow;
   if (jailed) {
     const minutes = Math.ceil(seconds / 60);
     $('jail-banner').textContent = `🚔 Les autres t’ont envoyé en prison : encore ${minutes} min. Tu vois tout, tu ne touches à rien.`;
   }
 }
 
-function renderPresent(count) {
+/**
+ * How many people have the page open; `guests`, in the mode « sur invitation »,
+ * how many watch without a link besides them: counted apart, never drawn.
+ */
+function renderPresent(count, guests = 0) {
   const node = $('present');
-  node.hidden = !(count > 0);
-  node.textContent = count > 1 ? `${count} personnes en ligne` : '1 personne en ligne';
+  node.hidden = !(count > 0) && !(guests > 0);
+  const people = count > 1 ? `${count} personnes en ligne` : count === 1 ? '1 personne en ligne' : '';
+  const watching = guests > 0 ? `${guests} ${guests > 1 ? 'invités' : 'invité'}` : '';
+  node.textContent = people && watching ? `${people} + ${watching}` : people || watching;
+  node.title = watching ? 'Les invités regardent et écoutent, sans lien personnel : ils ne peuvent rien faire.' : '';
+}
+
+/**
+ * In the mode « sur invitation », a browser without a personal link: a line
+ * says so for as long as it lasts, and the controls it may not use are put
+ * away or turned off, instead of failing one by one. `lost` is why the link
+ * it came in with no longer counts, when it did come in with one.
+ */
+function renderGuest(guest, lost = '') {
+  const was = guestNow;
+  guestNow = guest;
+  document.body.classList.toggle('guest', guest);
+  const banner = $('guest-banner');
+  banner.hidden = !guest;
+  if (guest) {
+    banner.querySelector('.guest-text').textContent =
+      lost === 'revoked'
+        ? 'L’admin a désactivé ton lien personnel : tu regardes en invité. Demande-lui pour participer de nouveau.'
+        : lost === 'gone'
+          ? 'Ton lien personnel ne marche plus ici : rouvre le dernier que l’admin t’a donné. En attendant, tu regardes en invité.'
+          : 'Tu regardes en invité : demande ton lien personnel à l’admin pour participer.';
+  }
+  if (guest === was) return;
+  // What a guest finds instead of a field: why it is off.
+  const fields = [
+    ['q', 'Titre, artiste ou lien YouTube', 'Avec ton lien personnel'],
+    ['playlist-link', 'Lien d’une playlist ou d’un album', 'Avec ton lien personnel'],
+    ['chat-input', 'Écris à la salle…', 'Avec ton lien personnel'],
+  ];
+  for (const [id, usual, off] of fields) {
+    $(id).disabled = guest;
+    $(id).placeholder = guest ? off : usual;
+  }
+  $('playlist-add').disabled = guest;
+  $('chat-send').disabled = guest;
+  if (guest) {
+    $('q').value = '';
+    renderResults([]);
+    $('status').textContent = '';
+  }
+  // Drawn again with or without the buttons a guest may not use.
+  playlistsShown = '';
+  updateSoundWait();
+}
+
+/** For the admin, the first name of someone who came in with a link, next to their pseudo. */
+function realName(who) {
+  if (!who?.real || who.real === who.name) return null;
+  const mark = el('span', 'real-name', ` (${who.real})`);
+  mark.title = 'Son prénom, que toi seul vois';
+  return mark;
 }
 
 /** `skip` is the vote on the track that is playing: { votes, needed, voted }, or null. */
 function renderSkip(skip) {
   const button = $('skip');
-  button.hidden = !skip;
+  // A guest sees where the vote stands in the queue's journal, not a button that would be refused.
+  button.hidden = !skip || guestNow;
   if (!skip) return;
   const count = `${skip.votes} ${skip.votes > 1 ? 'votes' : 'vote'} sur ${skip.needed}`;
   button.disabled = skip.voted;
@@ -551,7 +646,7 @@ function renderSkip(skip) {
 /** `state` is { paused }, or null when nothing is on. */
 function renderPause(state) {
   pause = state ?? null;
-  $('pause').hidden = !pause;
+  $('pause').hidden = !pause || guestNow;
   if (!pause) return;
   $('pause').textContent = pause.paused ? '▶ Reprendre' : '⏸ Pause';
   $('pause').setAttribute('aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
@@ -582,8 +677,9 @@ function renderExpressions({ react = [], move = [], say = [] } = {}) {
   const emojis = $('reactions');
   const words = $('sayings');
   const moves = move.filter((name) => MOVE_LABELS[name]);
-  emojis.hidden = react.length === 0;
-  words.hidden = moves.length + say.length === 0;
+  // A guest's avatar is not on the floor: nothing to make it do.
+  emojis.hidden = react.length === 0 || guestNow;
+  words.hidden = moves.length + say.length === 0 || guestNow;
   const shown = JSON.stringify([react, moves, say]);
   if (emojis.dataset.shown === shown) return;
   emojis.dataset.shown = shown;
@@ -651,10 +747,11 @@ function updateSoundWait() {
   const pads = $('pads');
   pads.style.setProperty('--rest', left ? (left / (soundUntil - soundFrom)).toFixed(3) : '0');
   pads.classList.toggle('resting', left > 0);
-  for (const pad of pads.children) pad.disabled = left > 0 || soundSending || jailedNow;
+  for (const pad of pads.children) pad.disabled = left > 0 || soundSending || jailedNow || guestNow;
   const seconds = Math.ceil(left / 1000);
   let hint = 'Un appui, et toute la salle l’entend.';
-  if (jailedNow) hint = 'En prison, pas de son : la boîte attendra ta sortie.';
+  if (guestNow) hint = 'En invité, tu entends la boîte sans en jouer : il faut ton lien personnel.';
+  else if (jailedNow) hint = 'En prison, pas de son : la boîte attendra ta sortie.';
   else if (left && soundWhy === 'room') hint = `Assez de bruit pour l’instant : prochain son dans ${seconds} s.`;
   else if (left) hint = `Prochain son possible dans ${seconds} s.`;
   else if (vipKnown) hint += ' Avec ton code, pas d’attente entre deux sons.';
@@ -666,7 +763,7 @@ function updateSoundWait() {
  * taken it, and on the other screens at their next poll.
  */
 async function playSound(name) {
-  if (soundSending || soundUntil > Date.now() || jailedNow) return;
+  if (soundSending || soundUntil > Date.now() || jailedNow || guestNow) return;
   soundSending = true;
   updateSoundWait();
   try {
@@ -870,6 +967,7 @@ async function refreshQueue() {
   try {
     const proving = Boolean(vipCode) && !vipKnown;
     const provingAdmin = Boolean(adminCode) && !adminKnown;
+    const provingLink = Boolean(personCode);
     // The chat: only what this page does not have yet.
     const ask = (chatAsked += 1);
     const data = await api(`/api/queue?since=${chatSince}`, {
@@ -877,6 +975,7 @@ async function refreshQueue() {
         ...avatarHeader(),
         ...(proving && { 'x-vip': encodeURIComponent(vipCode) }),
         ...(provingAdmin && { 'x-admin': encodeURIComponent(adminCode) }),
+        ...(provingLink && { 'x-key': encodeURIComponent(personCode) }),
         ...(away && { 'x-away': '1' }),
       },
     });
@@ -895,7 +994,28 @@ async function refreshQueue() {
       if (data.adminRefused === 'wait') toast('Trop de codes admin essayés d’ici : réessaie dans quelques minutes.', 'error');
     }
     if (adminKnown && !wasAdmin && provingAdmin) toast('Mode admin : tu as la main sur la page.');
+    // A personal link: shown until the server has said whether it counts. While the
+    // server is still reading its people back, it says 'later', and the page asks again.
+    if (provingLink && data.linkRefused !== 'later') {
+      personCode = '';
+      storage.set('sr_key', '');
+      if (data.linkRefused === 'wrong') toast('Ce lien personnel n’est pas valable, ou plus : demande le bon à l’admin.', 'error');
+      else if (data.linkRefused === 'wait') toast('Trop de liens essayés d’ici : rouvre le tien dans quelques minutes.', 'error');
+      else if (data.linkRefused === 'revoked') toast('L’admin a désactivé ce lien personnel.', 'error');
+      else if (data.me && hasName()) toast(`C’est noté, ${data.me.name} : ce navigateur entre avec ton lien personnel.`);
+    }
     show('main');
+    renderGuest(data.guest === true, data.linkLost);
+    // With the room open, a link that no longer counts changes nothing: said once in this browser.
+    if (data.linkLost && !data.guest && storage.get('sr_lost') !== data.linkLost) {
+      toast(
+        data.linkLost === 'revoked'
+          ? 'L’admin a désactivé ton lien personnel.'
+          : 'Ton lien personnel ne marche plus ici : rouvre le dernier que l’admin t’a donné.',
+        'error',
+      );
+    }
+    storage.set('sr_lost', data.linkLost ?? '');
     // A track someone asked for has played to its end: the crowd claps. Not when it was skipped.
     const uri = data.playing?.uri ?? null;
     if (playingRequested && uri !== playingUri && nearItsEnd()) applaud();
@@ -903,12 +1023,13 @@ async function refreshQueue() {
     playingRequested = Boolean(data.requester);
     // Each new track takes the room to another place, and so does a trip on the map.
     travel(uri, data.turn, data.trip);
-    renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: adminKnown });
+    renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: adminKnown, guest: guestNow });
     announce(roadSigns(data.next));
     // They dance while the music plays and stop when it is paused. Whoever asked for the track is in the spotlight.
     const dancing = Boolean(data.playing) && !data.progress?.paused;
     setMusic(dancing);
-    const crowd = { dancing, star: data.requester?.key, gifts: data.can.give, holdsCode: data.vip, runs: adminKnown };
+    // A guest's clicks on the characters send nothing: the server would refuse it.
+    const crowd = { dancing, star: data.requester?.key, gifts: guestNow ? [] : data.can.give, holdsCode: data.vip, runs: adminKnown };
     syncClock(data.now);
     if (renderCrowd(data.people, crowd)) stayLively();
     loading = data.loading;
@@ -925,7 +1046,7 @@ async function refreshQueue() {
       renderChat(data.chat);
     }
     renderJail(data.jailed);
-    renderPresent(data.present);
+    renderPresent(data.present, data.guests);
     renderExpressions(data.can);
     renderPads(data.can.sound);
     holdSounds(data.soundWait);
@@ -934,9 +1055,10 @@ async function refreshQueue() {
     renderAdmin(adminKnown ? data : null);
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
     // The first visit: a name before anything else, once the page knows which character is ours.
+    // Someone who came with their personal link is offered the first name the admin gave them.
     if (!nameChecked && data.people.some((person) => person.you)) {
       nameChecked = true;
-      if (!hasName()) askName();
+      if (!hasName()) askName(data.me?.name);
     }
     listenToRoom();
   } catch (err) {
@@ -1267,8 +1389,18 @@ function renderAdmin(data) {
   $('admin-list').textContent = background ? `« ${background.name} » en fond` : 'aucune playlist';
   // Whether the room comes back after a restart of the server: kept in Redis, or in memory only.
   $('admin-backup').textContent = BACKUP[data.backup] ?? 'désactivée';
+  // Who may act: everyone, or only those with a personal link (lib/people.js).
+  roomMode = data.mode === 'invite' ? 'invite' : 'open';
+  $('admin-access').textContent =
+    roomMode === 'invite' ? `sur invitation${data.guests ? ` · ${data.guests} ${data.guests > 1 ? 'invités' : 'invité'}` : ''}` : 'ouvert à tous';
+  $('admin-access').classList.toggle('invite', roomMode === 'invite');
+  $('admin-mode').textContent = roomMode === 'invite' ? '🔓 Rouvrir à tous' : '🔒 Sur invitation';
+  $('admin-mode').setAttribute(
+    'aria-label',
+    roomMode === 'invite' ? 'Rouvrir la salle à tous, avec ou sans lien' : 'Passer la salle sur invitation : seuls les liens personnels agissent',
+  );
 
-  const shown = JSON.stringify(data.people.map(({ key, you, avatar, admin, jailed }) => [key, you, avatar, admin, Math.ceil(jailed / 60)]));
+  const shown = JSON.stringify(data.people.map(({ key, you, avatar, admin, jailed, real }) => [key, you, avatar, admin, Math.ceil(jailed / 60), real]));
   if (shown === adminShown) return;
   adminShown = shown;
   $('admin-count').textContent = String(data.people.length);
@@ -1284,7 +1416,10 @@ function personRow(person) {
   row.style.color = picture.style.color;
   const name = person.avatar?.name || 'Anonyme';
   const meta = el('span', 'person-meta');
-  meta.append(el('span', 'person-name', person.you ? `${name} (toi)` : name));
+  const label = el('span', 'person-name', person.you ? `${name} (toi)` : name);
+  const real = realName({ name, real: person.real });
+  if (real) label.append(real);
+  meta.append(label);
   const state = person.admin
     ? 'admin'
     : person.jailed > 0
@@ -1406,6 +1541,77 @@ $('admin-stop').addEventListener('click', (event) => {
   });
 });
 
+// --- Personal links and the mode of the room ------------------------------------------
+// The admin gives each person a link of their own, and sees who does what, in a
+// dialog of its own (people.js, fetched the first time it opens). The switch
+// between the two modes stays here, in the card, behind a question that says
+// who it would leave watching.
+
+// The mode the server last said: 'open', anyone does everything; 'invite', only those with a link.
+let roomMode = 'open';
+let peopleDialog = null;
+
+$('admin-people-open').addEventListener('click', async () => {
+  try {
+    peopleDialog ??= await import('./people.js');
+    peopleDialog.openPeople({ api, toast, confirm: confirmAction });
+  } catch (err) {
+    console.error(err);
+    toast('Impossible d’ouvrir la liste pour l’instant. Réessaie dans un instant.', 'error');
+  }
+});
+
+/** The question asked before switching the room to `next`, from what /api/people says: [title, text, yes]. */
+function switchQuestion(next, view) {
+  if (next === 'open') {
+    const guests = view.present.guests;
+    return [
+      'Rouvrir à tous',
+      'Tout le monde pourra de nouveau demander, voter, écrire et jouer des sons, avec ou sans lien. Les liens continuent de marcher, et l’activité d’être notée.' +
+        (guests ? `\n\n${guests} ${guests > 1 ? 'invités retrouveront' : 'invité retrouvera'} la main tout de suite.` : ''),
+      'Rouvrir',
+    ];
+  }
+  const linked = view.people.filter((one) => !one.revoked);
+  const opened = linked.filter((one) => one.lastSeen).length;
+  const without = view.present.unlinked;
+  const holders = linked.length
+    ? `${linked.length} ${linked.length > 1 ? 'personnes ont' : 'personne a'} un lien, dont ${opened} ${opened > 1 ? 'l’ont' : 'l’a'} déjà ouvert.`
+    : 'Personne n’a encore de lien : tout le monde, sauf toi, passera en invité.';
+  const here = without
+    ? `En ce moment, ${without} ${without > 1 ? 'personnes en ligne n’en ont pas : elles passeront' : 'personne en ligne n’en a pas : elle passera'} en invité.`
+    : 'En ce moment, personne en ligne n’est sans lien.';
+  return [
+    'Passer sur invitation',
+    `Seuls les navigateurs entrés avec un lien personnel, et toi, pourront demander, voter, écrire ou jouer des sons. Les autres verront et entendront tout, sans rien toucher.\n\n${holders}\n${here}`,
+    'Passer sur invitation',
+  ];
+}
+
+$('admin-mode').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const next = roomMode === 'invite' ? 'open' : 'invite';
+  button.disabled = true;
+  try {
+    // Counted now, for the question to say who it would leave watching.
+    const view = await api('/api/people');
+    button.disabled = false;
+    if (!(await confirmAction(...switchQuestion(next, view)))) return;
+    button.disabled = true;
+    await api('/api/people', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: next }),
+    });
+    toast(next === 'invite' ? 'La salle est sur invitation : sans lien, on regarde.' : 'La salle est de nouveau ouverte à tous.');
+  } catch (err) {
+    if (!handleGate(err)) toast(err.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+  refreshQueue();
+});
+
 // --- The chat --------------------------------------------------------------------
 // One line at a time for the whole room, with the name and the colour of whoever
 // wrote it. Plain text only: a message is never read as markup. The server
@@ -1442,6 +1648,8 @@ function chatLine({ id, at, who, text, admin }) {
   by.style.color = by.firstChild.style.color;
   if (who.you) by.append(el('span', 'sr-only', ' (toi)'));
   body.append(by);
+  const real = realName(who);
+  if (real) body.append(real);
   if (admin) body.append(' ', adminMark());
   const sep = el('span', 'chat-sep', ' › ');
   sep.setAttribute('aria-hidden', 'true');
@@ -1578,15 +1786,26 @@ async function sendChat() {
 // close without it. The name goes into the avatar, as the editor saves it.
 
 const nameDialog = $('name-dialog');
+const NAME_LEAD = $('name-lead').textContent;
 
-/** Opens the dialog that asks for a name, when it is not open already. */
-function askName() {
+/**
+ * Opens the dialog that asks for a name, when it is not open already.
+ * `proposed` is the first name the admin gave this person, when they came
+ * with their personal link: it is in the field, for them to keep or change.
+ */
+function askName(proposed = '') {
   if (nameDialog.open) return;
   $('name-preview').replaceChildren(myPortrait());
   $('name-error').hidden = true;
   $('name-input').removeAttribute('aria-invalid');
+  const name = plainName(proposed);
+  if (name && !$('name-input').value) $('name-input').value = name;
+  $('name-lead').textContent = name
+    ? `L’admin a noté ton prénom, ${name}. Garde-le comme pseudo ou choisis-en un autre : il s’affiche au-dessus de ton personnage, dans la file et dans le chat.`
+    : NAME_LEAD;
   nameDialog.showModal();
   $('name-input').focus();
+  if (name) $('name-input').select();
 }
 
 $('name-form').addEventListener('submit', (event) => {

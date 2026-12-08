@@ -708,6 +708,8 @@
   <div id="view-main" hidden>
     <!-- Shown to someone the others sent to jail: they see everything and touch nothing. -->
     <p id="jail-banner" class="jail-banner" role="status" hidden></p>
+    <!-- In the mode « sur invitation », to a browser without a personal link: it watches and listens. -->
+    <p id="guest-banner" class="guest-banner" role="status" hidden><span class="guest-eye" aria-hidden="true"></span><span class="guest-text"></span></p>
 
     <section class="card now" aria-labelledby="now-title">
       <h2 id="now-title" class="eyebrow">En cours de lecture</h2>
@@ -771,7 +773,13 @@
               <div><dt>File</dt><dd id="admin-queue"></dd></div>
               <div><dt>Fond</dt><dd id="admin-list"></dd></div>
               <div><dt>Sauvegarde</dt><dd id="admin-backup"></dd></div>
+              <div><dt>Accès</dt><dd id="admin-access"></dd></div>
             </dl>
+            <!-- Personal links: who has one and what they do (people.js), and who may act. -->
+            <div class="admin-actions admin-links">
+              <button id="admin-people-open" class="admin-button" type="button" aria-haspopup="dialog">👥 Accès et activité</button>
+              <button id="admin-mode" class="admin-button" type="button"></button>
+            </div>
           </div>
           <div class="admin-crowd">
             <h3 class="eyebrow sub">En ligne <span id="admin-count" class="admin-count"></span></h3>

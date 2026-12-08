@@ -27,6 +27,16 @@
 //   image, by, on }, `on` for the one that plays in the background. The tracks it lined up, six
 //   at most, wait behind the requests: they have no requester, and the name of the playlist in
 //   `playlist`.
+//   Personal links (lib/people.js): `me` is there, { name }, for a browser that came in with the
+//   link of a person, `name` being the first name the admin gave them; the page shows the code
+//   of a link once, in x-key, and `linkRefused` says why it did not count ('wrong', 'wait',
+//   'revoked', 'later'), `linkLost` why the link this browser came in with no longer does
+//   ('revoked', 'gone'). In the mode « sur invitation », `guest` is there, true, for a browser
+//   with neither a link nor the admin's cookie: it sees and hears, and does nothing; it is not
+//   among `people` nor counted in `present`, and `guests` counts them apart, when there are
+//   some. The admin gets the `mode`, 'open' or 'invite', and the first name, `real`, of whoever
+//   came in with a link, next to their pseudo in `people`, `journal` and `chat`. None of these
+//   is there for anyone else: with the mode open, a browser without a link gets what it always did.
 // POST /api/queue { add: <uri> }      -> queues a track, or moves it to the head when it already waits
 // POST /api/queue { remove: <uri> }   -> takes a waiting track out of the queue
 // POST /api/queue { skip: <uri> }     -> this browser's vote to skip the track that is playing
@@ -53,6 +63,7 @@
 // POST /api/queue { react: "🔥" }     -> this browser's avatar does it, for everyone to see. Also
 //                                        { move: "spin" }, { say: "Encore !" }, and
 //                                        { gift: "👏", to: <key> } for someone else present.
+// In the mode « sur invitation », every POST of a guest is answered 403 `guest`.
 
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
 import { getConfig, missingSettings } from '../lib/config.js';
@@ -63,6 +74,7 @@ import {
   cooldownCookie,
   cooldownRemaining,
   identify,
+  linkOf,
   rateLimit,
   soundUrl,
   vipOf,
@@ -89,6 +101,19 @@ import {
 import { placeIndex, PLACES, TRIP_WAIT_MS } from '../lib/places.js';
 import { drawNext, forget, inBackground, isDrawing, keep, launch, missed, played, playlists, stop } from '../lib/playlists.js';
 import {
+  bind,
+  count as countFor,
+  currentMode,
+  DIRECTORY,
+  GUEST_MESSAGE,
+  guestCount,
+  inviteOnly,
+  personIdOf,
+  realNames,
+  record,
+  visit,
+} from '../lib/people.js';
+import {
   act,
   CHAT_MAX,
   chatOf,
@@ -99,6 +124,7 @@ import {
   JAIL_MS,
   jailedFor,
   journalOf,
+  leave,
   markPresent,
   MOVES,
   note,
@@ -228,6 +254,25 @@ function log(visitor, text) {
   else note(null, `Quelqu’un ${text}`);
 }
 
+/**
+ * Writes down in the admin's history what a visitor did (lib/people.js):
+ * `kind`, and the few words that go with it, such as a title.
+ */
+function trace(visitor, kind, detail = null) {
+  const name = visitor.id ? (personOf(visitor.id, visitor.id).avatar?.name ?? '') : '';
+  record(kind, { person: visitor.person ?? null, admin: Boolean(visitor.admin), name, detail });
+}
+
+/** The same, for someone else present: `id` is their visitor id. */
+function traceOther(id, kind, detail = null) {
+  record(kind, { person: personIdOf(id), name: personOf(id, id).avatar?.name ?? '', detail });
+}
+
+/** The words of a track for the history. */
+function aboutTrack(track) {
+  return { title: track.name, artist: track.artists ?? '' };
+}
+
 const WINDOW_MS = 10 * 60_000;
 
 /**
@@ -282,13 +327,29 @@ export function GET(request) {
   const shown = vipOf(request, cfg, visitor.id);
   // The admin holds every code.
   const vip = shown.vip || admin;
+  // A personal link, shown once or held in a cookie (lib/people.js).
+  const link = linkOf(request, cfg, visitor.id, request.headers.get('x-key'), DIRECTORY);
+  if (link.person) bind(visitor.id, link.person);
+  // In the mode « sur invitation », whoever has neither a link nor the admin's cookie only watches.
+  const guest = !admin && !link.person && inviteOnly();
   // A page that is not on screen still asks, to follow the music: it does
   // not count as someone present.
-  if (request.headers.get('x-away') !== '1') {
+  const away = request.headers.get('x-away') === '1';
+  if (guest) {
+    leave(visitor.id);
+  } else if (!away) {
     markPresent(visitor.id);
     wear(visitor.id, sentAvatar(request, vip, admin), vip, admin);
   }
+  if (visitor.id) {
+    const pseudo = guest ? (sentAvatar(request, vip, admin)?.name ?? '') : (personOf(visitor.id, visitor.id).avatar?.name ?? '');
+    visit(visitor.id, { person: link.person, admin, guest, away, name: pseudo });
+  }
   step();
+  // The admin reads the first name of whoever came in with a link, next to their pseudo.
+  const names = admin ? realNames() : null;
+  const named = (who) => (names?.has(who?.key) ? { ...who, real: names.get(who.key) } : who);
+  const guests = inviteOnly() ? guestCount() : 0;
   const playing = onAir();
   const requesterOf = (request) => (request?.by ? personOf(request.by, visitor.id, request.avatar) : null);
   // A browser reads the cover of a track from this server, not from YouTube (lib/covers.js).
@@ -323,18 +384,28 @@ export function GET(request) {
       stuck: stuckMessage(),
       cooldown: cooldownRemaining(request, cfg),
       present: presentCount(),
-      people: presentPeople(visitor.id),
+      people: names ? presentPeople(visitor.id).map(named) : presentPeople(visitor.id),
       can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: SOUNDBOARD },
       soundWait: visitor.id ? soundWait(visitor.id, vip) : null,
       skip: skipTally(playing?.uri, visitor.id),
       pause: playing ? { paused: playing.paused } : null,
-      journal: journalOf(visitor.id).slice(0, JOURNAL_SHOWN),
-      chat: chatOf(visitor.id, chatSince(request)),
+      journal: journalOf(visitor.id)
+        .slice(0, JOURNAL_SHOWN)
+        .map((line) => (names && line.who ? { ...line, who: named(line.who) } : line)),
+      chat: names ? namedChat(chatOf(visitor.id, chatSince(request)), named) : chatOf(visitor.id, chatSince(request)),
       jailed: visitor.id ? jailedFor(visitor.id) : 0,
       vip,
       // Only for the admin, or a browser that just showed an admin code: the others get what they always did.
-      ...(admin && { admin: true, backup: backupStatus().state }),
+      ...(admin && { admin: true, backup: backupStatus().state, mode: currentMode() }),
       ...(refused && { adminRefused: refused }),
+      // Only for a browser that came in with a personal link, or tried to; and, in the mode
+      // « sur invitation », for the guests and about them. With the mode open, a browser
+      // without a link gets none of them.
+      ...(link.person && { me: { name: link.person.name } }),
+      ...(link.refused && { linkRefused: link.refused }),
+      ...(link.lost && !link.person && { linkLost: link.lost }),
+      ...(guest && { guest: true }),
+      ...(guests > 0 && { guests }),
       turn: turns(),
       // Only once someone has used the map: until then, the page answers as it always did.
       ...(trip && { trip }),
@@ -344,7 +415,13 @@ export function GET(request) {
     visitor.cookie,
     shown.cookie,
     adminCookie,
+    link.cookie,
   );
+}
+
+/** The chat as the admin reads it: `named` adds the first name of whoever wrote with a link. */
+function namedChat(chat, named) {
+  return { ...chat, messages: chat.messages.map((message) => ({ ...message, who: named(message.who) })) };
 }
 
 export async function POST(request) {
@@ -360,7 +437,14 @@ export async function POST(request) {
   const visitor = identify(request, cfg);
   // Each action of the admin is checked here, from the cookie: never on the word of the page.
   visitor.admin = adminOf(request, cfg, visitor.id).admin;
+  // The same for a personal link: from its cookie only, at every action.
+  const link = linkOf(request, cfg, visitor.id, null, DIRECTORY);
+  visitor.person = link.person?.id ?? null;
+  if (link.person) bind(visitor.id, link.person);
   const send = (response) => withCookie(response, visitor.cookie);
+
+  // In the mode « sur invitation », a guest watches and listens, and does nothing else.
+  if (!visitor.admin && !visitor.person && inviteOnly()) return send(fail(403, 'guest', GUEST_MESSAGE));
 
   // In jail: they see the page, and do nothing on it. The admin is never there.
   const jailed = visitor.id && !visitor.admin ? jailedFor(visitor.id) : 0;
@@ -432,6 +516,8 @@ async function addTrack(request, cfg, visitor, uri) {
     const moved = outcome === 'moved';
     act(visitor.id, 'did', moved ? 'bump' : 'add');
     log(visitor, moved ? `a remonté « ${track.name} » en tête de la file` : `a ajouté « ${track.name} »`);
+    trace(visitor, 'add', { ...aboutTrack(track), ...(moved && { moved: true }) });
+    countFor(visitor.person, 'asked');
     const waits = visitor.admin ? 0 : cfg.cooldownSeconds;
     const response = json({ ok: true, moved, cooldown: waits });
     if (waits) response.headers.append('set-cookie', cooldownCookie(request, cfg));
@@ -454,6 +540,7 @@ function removeTrack(request, visitor, uri) {
   act(visitor.id, 'did', 'remove');
   const whose = removed.by && removed.by !== visitor.id ? `, demandé par ${nameOf(removed.by, removed.avatar)}` : '';
   log(visitor, `a retiré « ${removed.track.name} »${whose}`);
+  trace(visitor, 'remove', aboutTrack(removed.track));
   step();
   return json({ ok: true });
 }
@@ -471,6 +558,7 @@ function pauseOrPlay(request, visitor, paused) {
   markPresent(visitor.id);
   act(visitor.id, 'did', paused ? 'pause' : 'play');
   log(visitor, paused ? 'a mis la musique en pause' : 'a relancé la musique');
+  trace(visitor, paused ? 'pause' : 'play');
   return json({ paused, changed: true });
 }
 
@@ -497,6 +585,7 @@ async function addPlaylist(request, visitor, link) {
   const count = playlist.tracks.length;
   act(visitor.id, 'did', 'add');
   log(visitor, `a ${updated ? 'mis à jour' : 'ajouté'} la playlist « ${playlist.name} » (${count} titres)`);
+  trace(visitor, 'playlist', { name: playlist.name, count, ...(updated && { updated: true }) });
   return json({ ok: true, id: playlist.id, name: playlist.name, count, updated });
 }
 
@@ -522,6 +611,7 @@ function launchOrStop(request, visitor, id) {
   withdrawBackground();
   act(visitor.id, 'did', id === null ? 'pause' : 'play');
   log(visitor, id === null ? `a arrêté la playlist « ${playlist.name} »` : `a lancé la playlist « ${playlist.name} » en fond`);
+  trace(visitor, id === null ? 'stop' : 'launch', { name: playlist.name });
   step();
   return json({ ok: true, name: playlist.name });
 }
@@ -540,6 +630,7 @@ function dropPlaylist(request, cfg, visitor, id) {
   if (wasOn) withdrawBackground();
   act(visitor.id, 'did', 'remove');
   log(visitor, `a supprimé la playlist « ${playlist.name} »`);
+  trace(visitor, 'drop', { name: playlist.name });
   return json({ ok: true, name: playlist.name });
 }
 
@@ -560,10 +651,12 @@ function jailVote(visitor, key) {
   const name = nameOf(id);
   act(visitor.id, 'did', 'jail');
   log(visitor, `a voté pour envoyer ${name} en prison (${tally.votes}/${tally.needed})`);
+  trace(visitor, 'jail', { target: name });
   if (outcome === 'sent') {
     // Everyone sees, and hears, them taken away.
     act(id, 'did', 'jailed');
     note(id, `part en prison pour ${JAIL_MS / 60_000} min`);
+    traceOther(id, 'jailed', { by: 'vote' });
   }
   return json({ jailed: outcome === 'sent', name, vote: tally });
 }
@@ -594,6 +687,7 @@ function soundOff(request, cfg, visitor, sound) {
       wait,
     });
   }
+  countFor(visitor.person, 'sounds');
   return json({ ok: true, wait });
 }
 
@@ -621,6 +715,7 @@ function travel(request, visitor, name) {
   if (!goTo(index, PLACES.length)) return fail(409, 'already_there', 'Tout le monde y est déjà.');
   act(visitor.id, 'did', 'travel');
   log(visitor, `a emmené tout le monde ${PLACES[index][1]}`);
+  trace(visitor, 'travel', { place: PLACES[index][0], where: PLACES[index][1] });
   return json({ ok: true, ...tripSeen() });
 }
 
@@ -650,6 +745,8 @@ function writeMessage(request, cfg, visitor, text) {
   if (outcome === 'empty') return fail(400, 'empty_message', 'Ton message est vide.');
   if (outcome === 'long') return fail(400, 'too_long', `Message trop long : ${CHAT_MAX} caractères au plus.`);
   if (outcome !== 'posted') return fail(400, 'bad_request', 'Message invalide.');
+  // Counted, never kept: what was written stays in the chat only.
+  countFor(visitor.person, 'messages');
   return json({ ok: true, id: message.id });
 }
 
@@ -665,6 +762,7 @@ function unwrite(visitor, id) {
   const message = eraseMessage(id);
   if (!message) return fail(404, 'unknown_message', 'Ce message n’est plus là.');
   log(visitor, `a effacé un message de ${nameOf(message.by, message.avatar)}`);
+  trace(visitor, 'erase', { target: nameOf(message.by, message.avatar) });
   return json({ ok: true });
 }
 
@@ -675,6 +773,7 @@ function showOff(visitor, kind, value, to) {
   }
   markPresent(visitor.id);
   if (!act(visitor.id, kind, value, { to })) return fail(400, 'bad_request', 'Action inconnue.');
+  countFor(visitor.person, 'reactions');
   return json({ ok: true });
 }
 
@@ -691,6 +790,8 @@ function voteSkip(request, visitor, uri) {
   const tally = voteToSkip(uri, visitor.id);
   act(visitor.id, 'did', 'skip');
   log(visitor, `a voté pour passer « ${playing.track.name} » (${tally.votes}/${tally.needed})`);
+  trace(visitor, 'skip', aboutTrack(playing.track));
+  countFor(visitor.person, 'skips');
   if (tally.votes < tally.needed) return json({ skipped: false, present: presentCount(), skip: tally });
 
   closeVote();
@@ -715,6 +816,7 @@ function passNow(visitor, uri) {
   takeOff();
   act(visitor.id, 'did', 'pass');
   log(visitor, `a passé « ${playing.track.name} »`);
+  trace(visitor, 'pass', aboutTrack(playing.track));
   step();
   return json({ skipped: true, name: playing.track.name });
 }
@@ -728,6 +830,7 @@ function bumpTrack(visitor, uri) {
   act(visitor.id, 'did', 'bump');
   const whose = moved.by && moved.by !== visitor.id ? `, demandé par ${nameOf(moved.by, moved.avatar)}` : '';
   log(visitor, `a remonté « ${moved.track.name} » en tête de la file${whose}`);
+  trace(visitor, 'bump', aboutTrack(moved.track));
   step();
   return json({ ok: true, name: moved.track.name });
 }
@@ -739,6 +842,7 @@ function clearQueue(visitor, really) {
   if (!gone.length) return fail(409, 'queue_empty', 'La file est déjà vide.');
   act(visitor.id, 'did', 'clear');
   log(visitor, `a vidé la file (${gone.length} ${gone.length > 1 ? 'titres' : 'titre'})`);
+  trace(visitor, 'clear', { count: gone.length });
   step();
   return json({ ok: true, count: gone.length });
 }
@@ -756,6 +860,8 @@ function arrest(visitor, key) {
   // Everyone sees, and hears, them taken away.
   act(id, 'did', 'jailed');
   log(visitor, `a envoyé ${name} en prison pour ${JAIL_MS / 60_000} min`);
+  trace(visitor, 'jail', { target: name });
+  traceOther(id, 'jailed', { by: 'admin' });
   return json({ jailed: true, name });
 }
 
@@ -768,6 +874,7 @@ function release(visitor, key) {
   const name = nameOf(id);
   act(id, 'did', 'freed');
   log(visitor, `a libéré ${name}`);
+  trace(visitor, 'release', { target: name });
   return json({ freed: true, name });
 }
 

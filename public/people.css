@@ -1,0 +1,460 @@
+/* « Accès et activité »: the admin's dialog (people.js). In the red tube of the
+   admin, like the card it opens from: the people with a personal link on one
+   side, what happened in the room on the other; one column on a phone. */
+
+.people-dialog {
+  width: min(1180px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 20px 22px;
+  border-color: rgb(var(--admin-rgb) / 0.8);
+  box-shadow: 0 0 40px rgb(var(--admin-rgb) / 0.3), inset 0 0 26px rgb(var(--admin-rgb) / 0.07);
+}
+
+.people-dialog::backdrop {
+  background: rgb(5 3 12 / 0.8);
+  backdrop-filter: blur(3px);
+}
+
+.people-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.people-head .eyebrow {
+  margin-bottom: 6px;
+  font-size: 0.82rem;
+  color: var(--admin-text);
+  text-shadow: 0 0 10px rgb(var(--admin-rgb) / 0.7);
+}
+
+.people-lead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font: 0.78rem/1.5 var(--mono);
+  color: var(--muted);
+}
+
+/* Who may act: cyan while the room is open, yellow while it is « sur invitation ». */
+.people-mode {
+  color: var(--cyan);
+}
+
+.people-mode::before {
+  content: "●";
+  margin-right: 6px;
+}
+
+.people-mode.invite {
+  color: #ffe066;
+}
+
+.people-close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font: 700 0.9rem/1 var(--mono);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.people-close:hover {
+  border-color: var(--admin);
+  color: var(--admin-text);
+}
+
+/* What can be lost, said once: without Redis, without a fixed SECRET. */
+.people-warn {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  font: 0.76rem/1.5 var(--mono);
+  color: #ffe066;
+  background: rgb(255 224 102 / 0.06);
+  border: 1px dashed rgb(255 224 102 / 0.5);
+  border-radius: 12px;
+}
+
+.people-body {
+  display: grid;
+  gap: 0 26px;
+}
+
+.people-count {
+  color: var(--admin-text);
+}
+
+.people-side > .eyebrow.sub {
+  border-top-color: rgb(var(--admin-rgb) / 0.22);
+}
+
+/* Adding someone: a first name, and the page gives their link. */
+.people-add {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.people-dialog input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+}
+
+.people-error {
+  margin: -4px 0 12px;
+  font: 0.78rem var(--mono);
+}
+
+/* The link of a person, shown once: lit in cyan until it is sent. */
+.people-fresh {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: rgb(var(--cyan-rgb) / 0.07);
+  border: 1.5px solid var(--cyan);
+  border-radius: 14px;
+  box-shadow: 0 0 22px rgb(var(--cyan-rgb) / 0.3);
+}
+
+.fresh-title {
+  margin: 0 0 8px;
+  font: 0.82rem var(--mono);
+  color: var(--cyan);
+}
+
+.fresh-title b {
+  color: #fff;
+}
+
+.fresh-row {
+  display: flex;
+  gap: 8px;
+}
+
+.people-dialog .fresh-link {
+  font-size: 0.78rem;
+  color: #fff;
+  border-color: rgb(var(--cyan-rgb) / 0.6);
+}
+
+.fresh-note {
+  margin: 8px 0 0;
+  font: 0.74rem/1.5 var(--mono);
+  color: var(--muted);
+}
+
+.fresh-done {
+  display: block;
+  margin-top: 8px;
+}
+
+/* The people: one card each, by first name. */
+.people-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person-card {
+  padding: 10px 12px;
+  background: var(--field);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 14px;
+}
+
+.person-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+}
+
+.person-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.person-card.online .person-dot {
+  background: var(--chat);
+  box-shadow: 0 0 8px 1px var(--chat);
+}
+
+.person-card.never .person-dot {
+  background: transparent;
+  border: 1px solid var(--muted);
+}
+
+.person-card-name {
+  font: 700 0.95rem var(--display);
+  letter-spacing: 0.04em;
+}
+
+.person-card-state {
+  margin-left: auto;
+  font: 0.72rem var(--mono);
+  color: var(--muted);
+}
+
+.person-card.online .person-card-state {
+  color: var(--chat-text);
+}
+
+.person-card.revoked {
+  border: 1px dashed rgb(var(--admin-rgb) / 0.55);
+}
+
+.person-card.revoked .person-dot {
+  background: var(--admin);
+}
+
+.person-card.revoked :is(.person-card-name, .person-stats, .person-tracks) {
+  opacity: 0.55;
+}
+
+.person-card.revoked .person-card-state {
+  color: var(--admin-text);
+}
+
+/* Today and over seven days: one line each, the figures in columns. */
+.person-stats {
+  width: 100%;
+  margin: 8px 0 0;
+  border-collapse: collapse;
+  font: 0.74rem var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.person-stats :is(th, td) {
+  padding: 2px 4px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.person-stats thead th {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.person-stats tbody th {
+  padding-left: 0;
+  font-weight: 400;
+  text-align: left;
+  color: var(--muted);
+}
+
+.person-stats .zero {
+  color: rgb(167 159 208 / 0.4);
+}
+
+.person-tracks {
+  display: -webkit-box;
+  margin: 6px 0 0;
+  overflow: hidden;
+  font: 0.74rem/1.45 var(--mono);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.person-tracks-label {
+  color: var(--muted);
+}
+
+.person-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.person-action {
+  padding: 4px 10px;
+  font: 600 0.7rem var(--mono);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+
+.person-action:hover {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.person-action.revoke {
+  color: #ffe066;
+  border-color: rgb(255 224 102 / 0.45);
+}
+
+.person-action.restore {
+  color: var(--chat-text);
+  border-color: rgb(var(--chat-rgb) / 0.5);
+}
+
+.person-action.delete {
+  color: var(--admin-text);
+  border-color: rgb(var(--admin-rgb) / 0.5);
+}
+
+.person-action:is(.revoke, .restore, .delete):hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.person-rename {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.person-rename .ghost {
+  margin-left: 0;
+}
+
+/* The activity of the room, the latest first, a heading for each day. */
+.activity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 22px 0 6px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(var(--admin-rgb) / 0.22);
+}
+
+.activity-head .eyebrow.sub {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.people-dialog select {
+  max-width: 60%;
+  padding: 6px 30px 6px 12px;
+  font: 0.76rem var(--mono);
+  color: var(--text);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23ff9aa3' stroke-width='1.6'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") right 11px center / 10px no-repeat,
+    var(--field);
+  border: 1px solid rgb(var(--admin-rgb) / 0.5);
+  border-radius: 999px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.activity-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 0.76rem/1.45 var(--mono);
+}
+
+.activity-day {
+  margin: 12px 0 4px;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--admin-text);
+}
+
+.activity-day:first-child {
+  margin-top: 4px;
+}
+
+.activity-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.act-time {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.act-what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.act-pseudo {
+  color: var(--muted);
+}
+
+.act-admin {
+  color: var(--admin-text);
+}
+
+.act-anon {
+  color: var(--violet-text);
+}
+
+/* Arrivals are many and say little: they step back. */
+.activity-line.kind-in .act-what {
+  opacity: 0.6;
+}
+
+.activity-note {
+  margin: 14px 0 0;
+  font: 0.7rem/1.5 var(--mono);
+  color: var(--muted);
+}
+
+/* On a wide screen the dialog keeps its height, and each side scrolls on its own. */
+@media (min-width: 980px) {
+  .people-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    height: min(900px, calc(100% - 32px));
+    overflow: hidden;
+  }
+
+  .people-body {
+    flex: 1;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    min-height: 0;
+  }
+
+  .people-side,
+  .people-activity {
+    min-height: 0;
+    padding-right: 6px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 480px) {
+  .people-dialog {
+    width: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+    padding: 16px 14px;
+  }
+
+  .person-stats {
+    font-size: 0.7rem;
+  }
+
+  .person-stats thead th {
+    font-size: 0.55rem;
+    letter-spacing: 0.04em;
+  }
+}
