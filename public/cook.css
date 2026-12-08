@@ -1,0 +1,161 @@
+/* The cook of the noodle counter, where he can be clicked (secret.js). The scene
+   takes no click: a button stands over him in the drawing, of his size, only
+   while the room is at his counter, open or closed. The colours come from
+   style.css. */
+
+:root { --cook-bust: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'%3E%3Cdefs%3E%3ClinearGradient id='k' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2334203a'/%3E%3Cstop offset='.5' stop-color='%231c0f22'/%3E%3Cstop offset='1' stop-color='%23120818'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23k)' d='M3 64L5 46Q6 35 17 32L22 30V23H34V30L39 32Q50 35 51 46L53 64z'/%3E%3Cpath fill='%232c1a34' d='M20 34H36L38 64H18z'/%3E%3Cpath fill='none' stroke='%234a3458' stroke-width='1.4' d='M20 34L24 26M36 34L32 26M18.6 52H37.4'/%3E%3Cellipse cx='28' cy='14' rx='10.5' ry='12' fill='%231e1024'/%3E%3Cpath d='M17.6 9.5Q28 5 38.4 9.5L38.6 13.4Q28 9 17.4 13.4z' fill='%23c8283c'/%3E%3Cpath d='M38 10.5l5 2.5-4 1.5z' fill='%238a1c2c'/%3E%3Cpath fill='none' stroke='%23160a1c' stroke-width='8' stroke-linecap='round' d='M11 51Q28 57 45 49'/%3E%3Cpath fill='none' stroke='%233a2644' stroke-width='1.3' stroke-linecap='round' d='M10 47.6Q28 53.6 46 45.6'/%3E%3Cpath fill='none' stroke='%23ffcf8a' stroke-opacity='.85' stroke-width='1.6' stroke-linecap='round' d='M19 6Q28-1 37 6M7 46Q9 35 19 32M37 32Q47 35 49 46'/%3E%3Cpath stroke='%233df0e0' stroke-width='3' stroke-opacity='.3' d='M21.5 15.5H34.5'/%3E%3Cpath stroke='%23c8fff8' stroke-width='1.1' d='M21.5 15.5H34.5'/%3E%3C/svg%3E"); }
+
+/* Over the cook of scenery.css: he stands 512px left of the middle of the
+   screen, behind his counter. Under the crowd, which walks in front of it. */
+.cook-hit {
+  position: fixed;
+  z-index: 4;
+  left: calc(50% - 580px);
+  bottom: 288px;
+  display: none;
+  width: 108px;
+  height: 102px;
+  padding: 0;
+  color: var(--gold, #ffe066);
+  background: none;
+  border: 0;
+  border-radius: 16px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-place="noodles"] .cook-hit { display: block; }
+/* At closing time, while the music is paused, scenery.css sends the kitchen
+   home. The cook stays, in the dark behind his counter: he is the one to ask. */
+:root[data-music="off"] .scenery .galley .cuistot { opacity: 0.85; }
+/* Not on the screens that ask for the code or say what the installation lacks. */
+:root:has(#view-main[hidden]) .cook-hit { display: none; }
+
+/* Under the pointer, or with the focus: a light on him, and a word. */
+.cook-hit::before {
+  content: "";
+  position: absolute;
+  inset: -14px -10px -6px;
+  background: radial-gradient(closest-side, rgb(255 224 102 / 0.26), rgb(255 224 102 / 0.08) 60%, transparent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.cook-hint {
+  position: absolute;
+  left: 40px;
+  bottom: calc(100% + 2px);
+  padding: 3px 9px 4px;
+  font: 600 0.72rem/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  color: #ffe066;
+  background: rgb(10 6 23 / 0.92);
+  border: 1px solid rgb(255 224 102 / 0.8);
+  border-radius: 10px 10px 10px 2px;
+  box-shadow: 0 0 14px rgb(255 224 102 / 0.35);
+  text-shadow: 0 0 8px rgb(255 224 102 / 0.7);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+.cook-hit:focus-visible { outline: 2px dashed #ffe066; outline-offset: 2px; }
+.cook-hit:focus-visible::before,
+.cook-hit:focus-visible .cook-hint { opacity: 1; transform: none; }
+@media (hover: hover) {
+  .cook-hit:hover::before,
+  .cook-hit:hover .cook-hint { opacity: 1; transform: none; }
+}
+
+/* A narrow screen has no kitchen in its drawing (scenery.css keeps the middle
+   of the room there): the cook stands at the end of his counter, in the corner
+   of the floor across from the jail, and the crowd walks past him. */
+.cook-out { display: none; }
+@media (max-width: 1127px) {
+  .cook-hit { left: auto; right: 0; bottom: 0; width: 84px; height: 110px; border-radius: 16px 0 0 0; }
+  .cook-hit::before { inset: -8px 0 40px -8px; }
+  .cook-hint { left: 12px; bottom: calc(100% - 6px); border-radius: 10px 10px 2px 10px; }
+  .cook-out {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background:
+      /* a bowl on the pass, the neon under its lip, the counter and its end */
+      radial-gradient(9px 3px at 17px 62.5px, #f4e9dc 96%, transparent),
+      linear-gradient(#3df0e0, #3df0e0) 4px 66px / 80px 1.5px no-repeat,
+      linear-gradient(rgb(61 240 224 / 0.35), transparent) 4px 67px / 80px 9px no-repeat,
+      linear-gradient(#ff4fa3, #ff4fa3) 8px 76px / 76px 1.5px no-repeat,
+      linear-gradient(rgb(255 79 163 / 0.3), transparent) 8px 77px / 76px 12px no-repeat,
+      repeating-linear-gradient(90deg, transparent 0 11px, rgb(6 2 10 / 0.6) 11px 12px) 8px 78px / 76px 32px no-repeat,
+      linear-gradient(#3c2a44, #2a1a30) 4px 62px / 80px 6px no-repeat,
+      linear-gradient(#1e0f22, #110714) 8px 68px / 76px 42px no-repeat,
+      var(--cook-bust) 24px 2px / 56px 64px no-repeat;
+  }
+  /* His bowl steams. */
+  .cook-out::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 30px;
+    width: 22px;
+    height: 30px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 242 236 / 0.55), rgb(255 238 230 / 0.2) 55%, transparent);
+    animation: cook-steam 5s ease-out infinite;
+  }
+}
+@keyframes cook-steam {
+  0% { transform: translateY(8px) scale(0.5, 0.6); opacity: 0; }
+  25% { opacity: 0.9; }
+  100% { transform: translate(-4px, -26px) scale(1.5, 1.4); opacity: 0; }
+}
+
+/* --- His dialogue: one of the page's, with his question in lights. -------------- */
+
+.cook-dialog { width: min(440px, calc(100% - 32px)); border-color: rgb(255 224 102 / 0.75); box-shadow: 0 0 26px rgb(255 224 102 / 0.24), inset 0 0 26px rgb(255 224 102 / 0.06); }
+.cook-dialog[aria-busy] { cursor: progress; }
+.cook-head { display: flex; align-items: center; gap: 14px; }
+.cook-face {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border: 1.5px solid rgb(255 224 102 / 0.7);
+  border-radius: 50%;
+  background:
+    var(--cook-bust) 50% 8px / 56px 64px no-repeat,
+    radial-gradient(circle at 50% 110%, rgb(255 150 80 / 0.5), transparent 62%),
+    radial-gradient(circle at 50% 0, #3a1830, #140a1c 70%);
+  box-shadow: 0 0 14px rgb(255 224 102 / 0.3), inset 0 0 12px rgb(0 0 0 / 0.6);
+}
+.cook-says { min-width: 0; }
+.cook-dialog .eyebrow { margin: 0 0 6px; color: #ffe066; }
+.cook-line { margin: 0; font: 0.86rem/1.45 var(--mono); color: var(--text); }
+.cook-line::before { content: "« "; color: #ffe066; }
+.cook-line::after { content: " »"; color: #ffe066; }
+.cook-line:empty::before { content: "…"; }
+.cook-line:empty::after { content: none; }
+.cook-question {
+  margin: 18px 0 16px;
+  padding: 14px 16px;
+  font: italic 700 1.22rem/1.3 var(--display);
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--field);
+  border-left: 3px solid var(--pink);
+  border-radius: 4px 12px 12px 4px;
+  text-shadow: 0 0 10px rgb(var(--pink-rgb) / 0.75);
+  text-wrap: balance;
+}
+.cook-field input { width: 100%; }
+.cook-tries { margin: 12px 0 0; font: 0.74rem var(--mono); letter-spacing: 0.08em; color: var(--muted); }
+.cook-dialog[data-state="wait"] .cook-tries { margin-top: 16px; padding: 10px 12px; color: var(--danger); background: var(--field); border-radius: 10px; font-variant-numeric: tabular-nums; }
+.cook-dialog .row { display: flex; gap: 10px; justify-content: flex-end; }
+.cook-dialog .row .ghost { margin-left: 0; }
+/* A wrong answer: he shakes his head. */
+.cook-dialog.wrong { animation: cook-no 0.4s ease-in-out; }
+.cook-dialog.wrong .cook-face { border-color: var(--danger); box-shadow: 0 0 14px rgb(255 154 138 / 0.5); }
+@keyframes cook-no {
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}

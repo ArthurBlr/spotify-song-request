@@ -15,6 +15,7 @@ import {
 import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, turnVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
+import { setUpSecret } from './secret.js';
 import { BOARD, setUpSounds } from './sounds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1649,6 +1650,7 @@ setUpAvatars({
 setUpSounds($('sound-button'));
 setUpScenery();
 setUpMap(travelTo);
+setUpSecret({ api, toast });
 $('map-button').addEventListener('click', openMap);
 
 // A screen left in scenery mode comes back in it, without showing the page first.
