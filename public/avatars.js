@@ -502,6 +502,51 @@ export function avatarHeader() {
   return mine ? { 'x-avatar': encodeURIComponent(JSON.stringify(mine)) } : {};
 }
 
+/**
+ * A name as the server keeps it: one line, without control characters nor
+ * anything that reverses the reading order, NAME_MAX characters at most. ''
+ * when nothing is left of it.
+ */
+export function plainName(name) {
+  return cleanName(
+    String(name ?? '')
+      .normalize('NFC')
+      .replace(/\s+/g, ' ')
+      .replace(/[\p{Cc}‪-‮⁦-⁩]/gu, ''),
+  );
+}
+
+/** Whether this browser has given its avatar a name the others can read. */
+export function hasName() {
+  return Boolean(plainName(mine?.name));
+}
+
+/**
+ * Gives this browser's avatar the name `name`, the way the editor saves it,
+ * the rest of the look kept: the one it already wears, chosen or drawn for it.
+ */
+export function nameMe(name) {
+  mine = tidy({ ...(mine ?? defaultLook(myKey)), name: plainName(name) });
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(mine));
+  } catch {
+    // Storage is blocked: the name then only lasts for this page view.
+  }
+  renderCrowd(lastCrowd.people, lastCrowd);
+  on.changed();
+}
+
+/** A picture of this browser's own character, as big as its container. */
+export function myPortrait() {
+  return portrait({ key: myKey, you: true, avatar: null });
+}
+
+/** The character of the person whose key is `key` says `words` in a bubble, when they are on the floor. */
+export function speakAs(key, words) {
+  const walker = walkers.get(key);
+  if (walker) speak(walker, words);
+}
+
 /** This browser's look as the others get it: without the reserved choices it is not entitled to. */
 function myLook() {
   const look = mine ?? defaultLook(myKey);
