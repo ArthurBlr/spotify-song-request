@@ -9,115 +9,591 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/scenery.css">
+<link rel="stylesheet" href="/effects.css">
 </head>
 <body>
 <!-- The place behind the page: scenery.css draws it, scenery.js changes it with each track. -->
 <div id="scenery" class="scenery" aria-hidden="true">
   <svg class="shapes"><defs><path id="palm" d="M165 180q-6-42 4-84M169 96q-20-16-40 2M169 96q-26-2-34 22M169 96q-8-24-30-22M169 96q20-16 40 2M169 96q26-2 34 22M169 96q8-24 30-22M169 96q0-14 2-30"/></defs></svg>
   <div class="sky base"></div>
+  <div class="sky tint grid"></div>
   <div class="sky tint sea"></div>
   <div class="sky tint street"></div>
   <div class="sky tint roof"></div>
+  <div class="sky tint space"><div class="giant"><div class="globe"><i></i></div></div><i class="comet"></i><i class="orbiter"></i><i class="space-lanes"></i></div>
+  <div class="sky tint desert"></div>
+  <div class="sky tint laundry indoor"><i></i></div>
+  <div class="sky tint ski"></div>
+  <div class="sky tint greenhouse indoor"><s></s><u></u><i></i><b></b></div>
+  <div class="sky tint pit indoor"><i></i></div>
+  <div class="sky tint noodles indoor"><div class="coffers"><i></i></div></div>
+  <div class="sky tint garage indoor"><i></i></div>
+  <div class="sky tint gamehall indoor"><i></i><b></b><s></s><u></u></div>
+  <div class="sky tint metro indoor"><i></i><b></b></div>
+  <div class="sky tint radio"></div>
   <div class="moon"></div>
-  <div class="sun"></div>
-  <div class="city"></div>
+  <div class="vault"><i></i><i></i><b></b><b></b><b></b><span class="plane"></span></div>
+  <div class="smog"><i></i><i></i></div>
+  <div class="sun">
+    <div class="corona"></div>
+    <div class="orb"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="wisp"></div>
+    <div class="wisp"></div>
+    <div class="wisp"></div>
+    <div class="flock"></div>
+  </div>
+  <div class="city"><i></i><i></i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u></div>
 
   <div class="set on" data-set="grid">
     <div class="ground">
-      <div class="rays"></div>
-      <div class="gleam"></div>
-      <div class="tilted sheet"></div>
-      <div class="tilted lane"></div>
+      <div class="bay"></div>
+      <div class="tilted ripple"></div>
+      <div class="glitter"></div>
+      <div class="tilted motorway"></div>
       <div class="haze"></div>
     </div>
     <div class="rim neon"></div>
-    <div class="ray r1"></div>
-    <div class="ray r2"></div>
+    <div class="bayfog"></div>
     <div class="roadside">
-      <div class="racer"><svg viewBox="0 0 150 80"><path class="wheel" d="M18 58h22v18H18zM110 58h22v18h-22z"/><path class="shell" d="M12 64l5-24 20-6 13-22h50l13 22 20 6 5 24z"/><path class="glass" d="M54 17h42l9 16H45z"/><path class="tail" d="M22 43h106v7H22z"/><path class="plate" d="M63 55h24v6H63z"/></svg></div>
+      <div class="racer">
+        <svg class="mirror" viewBox="0 0 160 88"></svg>
+        <svg class="body" viewBox="0 0 160 88">
+          <defs>
+            <linearGradient id="racer-paint" x2="0" y2="1"><stop offset="0" stop-color="#34196a"/><stop offset=".5" stop-color="#1c0f40"/><stop offset="1" stop-color="#0e0724"/></linearGradient>
+            <linearGradient id="racer-view" x2="0" y2="1"><stop offset="0" stop-color="#3a1a6e"/><stop offset=".6" stop-color="#c2408f"/><stop offset="1" stop-color="#ff9a6b"/></linearGradient>
+            <radialGradient id="racer-reach" cy="0"><stop offset="0" stop-color="#fff1cc" stop-opacity=".45"/><stop offset="1" stop-color="#fff1cc" stop-opacity="0"/></radialGradient>
+          </defs>
+          <g>
+            <path class="tyre" d="M14 60h26v21q0 3-3 3H17q-3 0-3-3zM120 60h26v21q0 3-3 3h-20q-3 0-3-3z"/>
+            <path class="underglow" d="M42 80h76"/>
+            <path class="shell" d="M12 78q-4 0-4-4l2-24q1-8 9-10l23-5 13-22q2-3 6-3h38q4 0 6 3l13 22 23 5q8 2 9 10l2 24q0 4-4 4z"/>
+            <path class="glass" d="M58 15h44l11 19H47z"/>
+            <path class="seats" d="M62 34v-8q0-4 4-4h4q4 0 4 4v8zM86 34v-8q0-4 4-4h4q4 0 4 4v8z"/>
+            <path class="louvres" d="M56 19.5h48M53.5 24h53M51 28.5h58"/>
+            <path class="third" d="M72 12.5h16"/>
+            <path class="wing" d="M13 29h134v4H13zM13 27v14M147 27v14"/>
+            <path class="sunlit" d="M80 10h19q4 0 6 3l13 22 23 5q8 2 9 10M104 29h43"/>
+            <path class="panel" d="M19 45h122v14H19z"/>
+            <path class="lamps" d="M27 52h32M101 52h32"/>
+            <path class="strip" d="M66 52h28"/>
+            <path class="core" d="M29 52h28M103 52h28"/>
+            <path class="plate" d="M69 63h22v8H69z"/>
+            <path class="pipes" d="M45 72.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM53 72.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM101 72.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM109 72.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0z"/>
+            <path class="sheen" d="M10 50q1-8 9-10l23-5 13-22q2-3 6-3h38q4 0 6 3l13 22 23 5q8 2 9 10"/>
+          </g>
+        </svg>
+      </div>
     </div>
-    <div class="amp west"></div>
-    <div class="amp east small"></div>
-    <div class="amp east"></div>
   </div>
 
   <div class="set" data-set="sea">
+    <div class="shore"></div>
+    <div class="seafog"></div>
+    <div class="flare"></div>
     <div class="ground">
       <div class="water"></div>
-      <div class="tilted glints"><i class="a"></i><i class="b"></i></div>
-      <div class="glade"></div>
+      <div class="swell"></div>
+      <div class="offing"></div>
+      <div class="glints"><i class="a"></i><i class="b"></i></div>
+      <div class="glade"><i class="a"></i><i class="b"></i></div>
+      <div class="sand"></div>
+      <div class="foam"><i class="a"></i><i class="b"></i></div>
     </div>
-    <svg class="boat" viewBox="0 0 44 34"><path d="M4 26h36l-6 6H10zM22 4v20H8zM25 8v16h11z"/></svg>
     <div class="rim dusk"></div>
-    <svg class="palm p1" viewBox="118 56 102 126"><use class="glow" href="#palm"/><use class="trunk" href="#palm"/></svg>
-    <svg class="palm p3" viewBox="118 56 102 126"><use class="glow" href="#palm"/><use class="trunk" href="#palm"/></svg>
-    <svg class="palm p2" viewBox="118 56 102 126"><use class="glow" href="#palm"/><use class="trunk" href="#palm"/></svg>
+    <div class="liner"></div>
+    <div class="buoy"></div>
+    <div class="whale"></div>
+    <div class="fair">
+      <svg class="bigwheel" viewBox="-60 -60 120 120"><path class="spokes" d="M-52 0H52M0-52V52M-45-26 45 26M-26-45 26 45M-45 26 45-26M-26 45 26-45"/><circle class="halo" r="52"/><circle class="hoop" r="52"/><circle class="ring" r="33"/><circle class="pods" r="52"/><circle class="pods c" r="52"/><circle class="pods g" r="52"/></svg>
+      <b class="hub">夢</b>
+      <i class="shine"></i>
+    </div>
+    <div class="yacht"></div>
+    <div class="drones"><i></i><i></i></div>
+    <div class="palm p1"><i class="a"></i><i class="b"></i></div>
+    <div class="palm p3"><i class="a"></i><i class="b"></i></div>
+    <div class="palm p2"><i class="a"></i><i class="b"></i></div>
     <div class="rail"></div>
     <div class="quay"></div>
     <div class="lamp l1"></div><div class="lamp l2"></div><div class="lamp l3"></div><div class="lamp l4"></div>
-    <svg class="bench" viewBox="0 0 96 46"><path d="M8 6h80M8 16h80M4 28h88M14 28v16M82 28v16M12 6v22M84 6v22"/></svg>
+    <div class="bulbs"></div>
+    <div class="vendor"></div>
   </div>
 
   <div class="set" data-set="street">
+    <div class="uptown"></div>
+    <div class="towers"><b>龍</b></div>
     <div class="viaduct">
       <div class="piers"></div>
       <div class="train"></div>
       <div class="deck"></div>
     </div>
+    <div class="mist"></div>
     <div class="ground">
       <div class="tilted tarmac"></div>
-      <div class="wet"></div>
     </div>
     <svg class="cross" viewBox="-100 -290 200 290"></svg>
     <div class="block west">
-      <div class="shop two" style="--w: 146px; --h: 96px; --c: #ffe066"><b>ARCADE</b></div>
-      <div class="shop" style="--w: 112px; --h: 126px; --c: #3df0e0"><b>BAR</b></div>
-      <div class="shop two" style="--w: 124px; --h: 90px; --c: #ff8a5c"><b>PIZZA</b></div>
-      <div class="shop blink" style="--w: 150px; --h: 122px; --c: #ff4fa3"><b>DISQUES</b></div>
+      <div class="shop clinique"><b>CLINIQUE</b><u>薬</u></div>
+      <div class="shop arcade"><b>ARCADE</b></div>
+      <div class="shop pub"><b>BAR</b><u>酒</u></div>
+      <div class="shop pizza"><b>PIZZA</b></div>
+      <div class="shop disques"><b>DISQUES</b><u>音楽</u></div>
     </div>
     <div class="block east">
-      <div class="shop" style="--w: 150px; --h: 122px; --c: #b388ff"><b>KARAOKÉ</b></div>
-      <div class="shop two" style="--w: 128px; --h: 92px; --c: #7dffb0"><b>CINÉ</b></div>
-      <div class="shop" style="--w: 118px; --h: 130px; --c: #ffe066"><b>HÔTEL</b></div>
-      <div class="shop two" style="--w: 140px; --h: 94px; --c: #3df0e0"><b>LAVERIE</b></div>
+      <div class="shop karaoke"><b>KARAOKÉ</b><u>カラオケ</u></div>
+      <div class="shop cine"><b>CINÉ</b></div>
+      <div class="shop hotel"><b>H<i>Ô</i>TEL</b><u>ホテル</u></div>
+      <div class="shop laverie"><b>LAVERIE</b><u>営業中</u></div>
+      <div class="shop stop"><b>BUS 12</b><i></i></div>
     </div>
-    <div class="car far"><svg viewBox="0 0 120 40"><path class="shell" d="M4 28l4-8 26-3 14-10h34l14 10 16 3 4 8v3H4z"/><path class="glass" d="M40 17l11-7h13v7zM68 10h12l10 7H68z"/><circle class="wheel" cx="28" cy="31" r="7"/><circle class="wheel" cx="92" cy="31" r="7"/><rect class="tail" x="3" y="22" width="4" height="4"/><rect class="head" x="113" y="22" width="4" height="4"/></svg></div>
-    <div class="car near"><svg viewBox="0 0 120 40"><path class="shell" d="M4 28l4-8 26-3 14-10h34l14 10 16 3 4 8v3H4z"/><path class="glass" d="M40 17l11-7h13v7zM68 10h12l10 7H68z"/><circle class="wheel" cx="28" cy="31" r="7"/><circle class="wheel" cx="92" cy="31" r="7"/><rect class="tail" x="3" y="22" width="4" height="4"/><rect class="head" x="113" y="22" width="4" height="4"/></svg></div>
+    <div class="dream"><b>夢</b></div>
+    <div class="billboard" data-bill><small>File vide</small><b>Demande un titre</b></div>
+    <div class="steam"><i></i><i></i><i></i></div>
+    <div class="car far"><svg viewBox="0 0 120 40"><path class="shell" d="M4 31l1-6q1-4 7-5l24-3 14-8q2-1 5-1h23q3 0 5 1.5l13 7.5 17 2.5q4 1 4 4.5l-1 7z"/><path class="glass" d="M47 16.5l8-6h9v6zM68 10.5h10l10 6H68z"/><path class="line" d="M9 24.5h104"/><circle class="wheel" cx="28" cy="31" r="6.5"/><circle class="wheel" cx="93" cy="31" r="6.5"/><path class="tail" d="M3.5 21.5h4v3h-4z"/><path class="head" d="M112.5 21h5v3h-5z"/></svg></div>
+    <div class="car near"><svg viewBox="0 0 120 40"><path class="shell" d="M4 31l1-6q1-4 7-5l24-3 14-8q2-1 5-1h23q3 0 5 1.5l13 7.5 17 2.5q4 1 4 4.5l-1 7z"/><path class="glass" d="M47 16.5l8-6h9v6zM68 10.5h10l10 6H68z"/><path class="line" d="M9 24.5h104"/><circle class="wheel" cx="28" cy="31" r="6.5"/><circle class="wheel" cx="93" cy="31" r="6.5"/><path class="tail" d="M3.5 21.5h4v3h-4z"/><path class="head" d="M112.5 21h5v3h-5z"/></svg></div>
     <div class="slamp s1"></div>
     <div class="slamp s2"></div>
     <div class="light a"></div>
     <div class="light b"></div>
-    <div class="vend"></div>
-    <div class="busstop"><i></i><b>BUS 12</b></div>
   </div>
 
   <div class="set" data-set="roof">
+    <div class="spires"></div>
+    <div class="uplight"></div>
+    <div class="lanes"><i></i><i></i><i></i></div>
+    <div class="highrise west"><b>ホテル</b><i></i><s></s></div>
+    <div class="highrise east"><b></b><i>NEURO</i></div>
     <div class="ground roof">
-      <div class="puddle u1"></div>
-      <div class="puddle u2"></div>
-      <div class="puddle u3"></div>
-      <div class="skylight"></div>
+      <div class="tilted terrace"></div>
     </div>
-    <div class="garland"></div>
-    <div class="parapet"></div>
-    <svg class="tank" viewBox="0 0 78 116"><path class="legs" d="M16 78v38M62 78v38M16 84l46 26M62 84l-46 26"/><path class="drum" d="M6 32 39 8l33 24z"/><path class="drum" d="M10 32h58v46H10z"/><path class="legs" d="M10 48h58M10 62h58"/></svg>
-    <svg class="mast" viewBox="0 0 40 190"><path d="M20 12v178M8 42h24M11 64h18M14 86h12M20 120 6 190M20 120l14 70"/><circle cx="20" cy="8" r="4"/></svg>
-    <div class="onair"><b>ON AIR</b></div>
-    <svg class="cat" viewBox="0 0 40 34"><path class="tail" d="M24 30q11 3 13-9"/><path class="fur" d="M7 33c-3-8-1-16 4-20l-1-9 5 5h2l5-5-1 9c5 4 7 12 4 20z"/><circle class="eye" cx="12.5" cy="16" r="1.4"/><circle class="eye" cx="19.5" cy="16" r="1.4"/></svg>
-    <div class="hut"><b>SORTIE</b></div>
-    <div class="screen"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-    <div class="ac"></div>
-    <div class="booth"><b>DJ</b></div>
-    <div class="pot t1"><svg viewBox="118 56 102 126"><use href="#palm"/></svg></div>
+    <div class="balustrade"></div>
+    <svg class="cat" viewBox="0 0 40 34"><path class="tail" d="M24 30q11 3 13-9"/><path class="fur" d="M7 33c-3-8-1-16 4-20l-1-9 5 5h2l5-5-1 9c5 4 7 12 4 20z"/><path class="eyes" d="M11.1 16h2.8M18.1 16h2.8"/></svg>
+    <div class="sign"><b>PISCINE</b><b>PISC<i>I</i>NE</b><s>営業中</s><div class="festoon west"></div><div class="festoon east"><i></i></div></div>
+    <div class="cables"></div>
+    <div class="buvette"><b>BAR</b></div>
+    <div class="loungers"></div>
+    <div class="courier"><i><b></b></i></div>
+    <div class="raised">
+      <div class="basin">
+        <div class="steps"></div>
+        <div class="caustics"></div>
+        <div class="surface"></div>
+        <div class="splash"></div>
+      </div>
+    </div>
+    <div class="glimmer"><i><b>PISCINE</b><b>PISCINE</b></i></div>
+    <div class="float lilo"></div>
+    <div class="float ball"></div>
+    <div class="float donut"></div>
+    <div class="shoal"><i></i><i></i><i></i></div>
+    <div class="springboard"></div>
+    <div class="ladder back"></div>
+    <div class="ladder"></div>
+    <div class="front"><i></i><b></b></div>
+    <div class="pot"><svg viewBox="118 56 102 126"><use href="#palm"/></svg></div>
     <div class="pot t2"><svg viewBox="118 56 102 126"><use href="#palm"/></svg></div>
-    <div class="pot t3"><svg viewBox="118 56 102 126"><use href="#palm"/></svg></div>
-    <svg class="chair c1" viewBox="0 0 76 46"><path class="frame" d="M62 4 16 44M8 26l52 18"/><path class="cloth" d="M61 6Q36 38 10 26"/></svg>
-    <svg class="chair c2" viewBox="0 0 76 46"><path class="frame" d="M62 4 16 44M8 26l52 18"/><path class="cloth" d="M61 6Q36 38 10 26"/></svg>
   </div>
 
-  <div class="rain"><i></i><i></i></div>
-  <div class="beam"></div>
+  <div class="set" data-set="space">
+    <div class="ground mare">
+      <div class="tilted regolith"></div>
+      <div class="sheen"></div>
+      <div class="veil"></div>
+    </div>
+    <div class="skyline"></div>
+    <div class="space-colony"><i class="space-tether"></i></div>
+    <div class="ridge"></div>
+    <div class="dust"><i></i><i></i></div>
+    <div class="relay"></div>
+    <div class="saucer"><i class="saucer-lamps"></i><i class="saucer-lamps"></i><i class="saucer-lamps"></i><i class="saucer-spark"></i><i class="saucer-cordon"></i></div>
+    <div class="space-yard"><i class="space-drum"></i><i class="space-ore"></i></div>
+    <svg class="rover" viewBox="0 0 60 34">
+      <path class="shade" d="M8 31h86l-6 3H8z"/>
+      <g class="turn">
+        <path class="cone" d="M50 15 92 8v20z"/>
+        <path class="strut" d="M44 13V4"/>
+        <circle class="space-flash" cx="44" cy="3.2" r="1.7"/>
+        <path class="body" d="M6 24h42l3-5-3-6H11l-5 5z"/>
+        <path class="panel" d="M10 13h28l3-7H14z"/>
+        <path class="space-load" d="M15 6.4l3-2.6 4 1 3-2.2 4 1.6 3-1 4 3.2z"/>
+        <path class="lit" d="M6 18l5-5h20"/>
+        <circle class="wheel" cx="13" cy="27" r="4.5"/>
+        <circle class="wheel" cx="27" cy="27" r="4.5"/>
+        <circle class="wheel" cx="41" cy="27" r="4.5"/>
+        <circle class="spot" cx="49.5" cy="16.5" r="1.7"/>
+      </g>
+    </svg>
+    <svg class="outpost" viewBox="0 0 460 300">
+      <defs>
+        <linearGradient id="space-hull" x2="1"><stop offset="0" stop-color="#f4f0ff"/><stop offset="0.36" stop-color="#a698e6"/><stop offset="0.7" stop-color="#4a3a96"/><stop offset="1" stop-color="#1b1045"/></linearGradient>
+        <linearGradient id="space-fire" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="0.2" stop-color="#ffe066"/><stop offset="0.55" stop-color="#ff4fa3" stop-opacity="0.75"/><stop offset="1" stop-color="#ff4fa3" stop-opacity="0"/></linearGradient>
+        <radialGradient id="space-blast"><stop offset="0" stop-color="#fff6d8"/><stop offset="0.35" stop-color="#ffe066" stop-opacity="0.7"/><stop offset="1" stop-color="#ff4fa3" stop-opacity="0"/></radialGradient>
+        <pattern id="space-scan" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 0h4v3H0z" fill="#3df0e0" fill-opacity="0.16"/><path d="M0 0h4v1H0z" fill="#9ff5ec" fill-opacity="0.45"/></pattern>
+        <g id="space-suit">
+          <path fill="#8a7cc8" d="M-5.2-14h3.2v7.6h-3.2z"/>
+          <path fill="#ece7ff" d="M-2.6-13.6h4.6q1.6 0 1.6 1.8v5.6h-7.8v-5.6q0-1.8 1.6-1.8zM-2.4-6.4l-.7 6.4h2.4l.7-4.6.7 4.6h2.4l-.7-6.4z"/>
+          <path fill="#6d5fae" d="M1.4-13.4q2.2.2 2.2 1.6v5.6h-2.2zM1.2-6.4h1.6l.7 6.4h-1.6z"/>
+          <circle fill="#f4f0ff" cx=".2" cy="-15.8" r="3.3"/>
+          <path fill="#ffe066" d="M.7-17.6h1.6a1.9 1.9 0 0 1 0 3.7h-1.6z"/>
+        </g>
+      </defs>
+      <g transform="translate(80 19) scale(1.35)">
+        <path class="strut" d="M52 120 40 186M52 120l12 66M52 120v66M45 160h14"/>
+        <g class="aim">
+          <g class="bowl">
+            <path class="body" d="M66 89Q34 118 66 147z"/>
+            <path class="lit" d="M64 92Q40 112 50 134"/>
+            <path class="strut" d="M66 92 92 118 66 144"/>
+            <ellipse class="mouth" cx="66" cy="118" rx="6" ry="29"/>
+            <circle class="feed" cx="92" cy="118" r="2.6"/>
+          </g>
+          <path class="wave" d="M101.8 111.1a12 12 0 0 1 0 13.8"/>
+          <path class="wave w2" d="M107.6 107.1a19 19 0 0 1 0 21.8"/>
+          <path class="wave w3" d="M113.3 103.1a26 26 0 0 1 0 29.8"/>
+        </g>
+      </g>
+      <ellipse class="blast" cx="64" cy="266" rx="60" ry="16"/>
+      <g transform="matrix(1.15 0 0 1.15 -9.6 -39.9)">
+        <g class="ship">
+          <path class="fire" d="M58.5 261C60 300 62 330 64 348C66 330 68 300 69.5 261z"/>
+          <path class="fin" d="M54 206C46 222 39 240 37 266H45C47 252 50 246 54 242z"/>
+          <path class="fin lee" d="M74 206C82 222 89 240 91 266H83C81 252 78 246 74 242z"/>
+          <path class="bell" d="M59 259H69L71.5 266H56.5z"/>
+          <path class="hull" d="M64 92C71 104 75 124 75 150V236C75 246 72 253 69 259H59C56 253 53 246 53 236V150C53 124 57 104 64 92z"/>
+          <path class="stripe" d="M53 196H75V203H53z"/>
+          <path class="trim" d="M54.6 128H73.4V130.4H54.6z"/>
+          <circle class="port" cx="64" cy="160" r="4.6"/>
+          <path class="lit" d="M60.4 99C56.6 112 54.6 130 54.6 150V236"/>
+          <path class="keel" d="M62.2 214H65.8L66.6 268H61.4z"/>
+          <circle class="tip" cx="64" cy="92" r="1.6"/>
+        </g>
+      </g>
+      <path class="space-emitter" d="M365 223h14l-2.4-5h-9.2z"/>
+      <g class="space-holo">
+        <path class="space-ray" d="M368 218 342 197h60l-26 21z"/>
+        <path class="space-sign" d="M333 168h78v29h-78z"/>
+        <text x="372" y="187.6">SECTEUR 9</text>
+      </g>
+      <circle class="beacon" cx="105" cy="24" r="2.8"/>
+      <circle class="beacon" cx="444" cy="48" r="2.8"/>
+      <g transform="translate(204 291)">
+        <use href="#space-suit"/>
+        <path class="strut" d="M8 0V-24M3 -9 8 -12"/>
+        <circle class="whip" cx="8" cy="-25" r="1.6"/>
+      </g>
+      <g transform="translate(122 294)"><g class="crew"><use class="gait" href="#space-suit"/></g></g>
+    </svg>
+  </div>
+
+  <div class="set" data-set="desert">
+    <div class="rampart"></div>
+    <div class="duskhaze"></div>
+    <div class="buttes"></div>
+    <div class="ground sands">
+      <div class="tilted ripples"></div>
+      <div class="screenlight"><i></i><i></i><i></i></div>
+    </div>
+    <div class="scrub"></div>
+    <div class="highway"></div>
+    <div class="arrival"></div>
+    <div class="backrows"></div>
+    <div class="snackbar"><b>ラーメン</b><b>24H</b><b>RECHARGE</b></div>
+    <div class="throw"><i></i></div>
+    <div class="cinema">
+      <div class="film">
+        <div class="take"><i></i><b></b></div>
+        <div class="take"><b>Mirage</b></div>
+        <div class="take"><i></i><u></u></div>
+        <div class="take"><b></b><i></i></div>
+        <div class="take"><i></i></div>
+        <div class="take"><small>File vide</small><b>Demande un titre</b><i></i></div>
+        <div class="take"><b>Entracte</b><small>La séance reprend bientôt</small></div>
+      </div>
+    </div>
+    <div class="frontrows"></div>
+    <div class="scav"></div>
+    <div class="pylon">
+      <svg viewBox="0 0 120 260">
+        <path class="steel" d="M55 148h10v112H55zM30 148l25 22M90 148l-25 22"/>
+        <path class="blade" d="M6 40H88V20l28 38-28 38V76H6z"/>
+        <path class="tubing" d="M116 58L88 96V76H6V40H88V20"/>
+        <path class="flaw" d="M88 20L116 58"/>
+        <path class="chase" d="M12 46H94V33l14 25-14 25V70H12z"/>
+        <path class="chase odd" d="M12 46H94V33l14 25-14 25V70H12z"/>
+        <path class="reader" d="M7 103h106v44H7z"/>
+      </svg>
+      <i class="spark"></i>
+      <i class="cam"></i>
+      <b>DRIVE-IN</b>
+      <div class="billing"><small>File vide</small><b>Demande un titre</b></div>
+    </div>
+    <div class="weed"></div>
+    <div class="nearground"></div>
+  </div>
+
+  <div class="set" data-set="pit">
+    <div class="hall"></div>
+    <div class="crest">LA FO<i>S</i>SE</div>
+    <div class="ground pitfloor"><div class="tilted bays"></div></div>
+    <div class="headlights"></div>
+    <div class="puddles"></div>
+    <div class="columns"></div>
+    <div class="throng"></div>
+    <div class="wings"></div>
+    <div class="murk"></div>
+    <div class="blaze"></div>
+    <div class="blaze"></div>
+    <div class="ringback"></div>
+    <div class="shafts"></div>
+    <div class="fumes"></div>
+    <div class="motes"><i></i></div>
+    <div class="motes"><i></i></div>
+    <div class="holo"></div>
+    <div class="rig"></div>
+    <div class="camdrone"></div>
+    <div class="corner brute">
+      <div class="bot"><div class="sit"><i class="vent"></i><i class="visor"></i></div><i class="stand"></i><i class="arm"></i></div>
+      <i class="mech"></i>
+    </div>
+    <div class="corner stilt">
+      <div class="bot"><div class="sit"><i class="vent"></i><i class="lens"></i></div><i class="stand"></i><i class="arm"></i></div>
+      <i class="mech"></i>
+    </div>
+    <div class="clash"></div>
+    <div class="ringfront"></div>
+    <div class="drip"></div>
+    <div class="ding"></div>
+    <div class="tally" data-bill><small>File vide</small><b>Demande un titre</b></div>
+  </div>
+
+  <div class="set" data-set="noodles">
+    <div class="ground parquet">
+      <div class="tilted lames"></div>
+      <div class="flaques"></div>
+      <div class="reflets"></div>
+    </div>
+    <div class="dining"></div>
+    <div class="anneau"></div>
+    <div class="etageres"></div>
+    <div class="neons"></div>
+    <div class="bol"><i></i><i></i><i></i></div>
+    <div class="cove"></div>
+    <div class="vista">
+      <div class="across"></div>
+      <i class="voies"></i>
+      <i class="reclame"></i>
+      <i class="passant"></i>
+      <i class="lisere"></i>
+      <b class="enseigne">NOUIL<i>L</i>ES<u></u></b>
+    </div>
+    <div class="aquarium"><i></i><i></i><i></i></div>
+    <b class="etiquette">麺</b>
+    <div class="maneki"><i></i></div>
+    <div class="tuyaux"></div>
+    <div class="galley">
+      <div class="hob"></div>
+      <div class="wokfire"></div>
+      <div class="automate"><i></i></div>
+      <div class="cuistot wok"><i></i></div>
+      <div class="vapour"><i></i><i></i><i></i></div>
+      <div class="comptoir"><i></i><i></i></div>
+      <div class="tabourets"></div>
+      <div class="upturned"></div>
+      <div class="carte" data-bill><small>File vide</small><b>Demande un titre</b><i></i></div>
+    </div>
+    <div class="poutre"></div>
+    <div class="vigie"></div>
+    <div class="lanterns"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="soupirail"><i></i><i></i></div>
+    <div class="livreur"></div>
+  </div>
+
+  <div class="set" data-set="laundry">
+    <div class="ground terrazzo"><div class="tilted checker"></div></div>
+    <div class="shopglass"><i class="passerby"></i><i class="drizzle"></i><b class="falter"></b><u class="extractor"></u></div>
+    <div class="sidewall"></div>
+    <div class="washbank"><i></i><i></i><i class="dryer"></i><i></i><i class="dryer"></i><i></i><i class="dryer"></i><i></i><i class="dryer"></i><i></i><b class="shudder"></b><s class="dripvalve"></s></div>
+    <div class="pressing"><i></i><i></i><u></u></div>
+    <div class="jumbo"><i></i></div>
+    <div class="buzztube"></div>
+    <div class="hangsign"></div>
+    <div class="paypost"><i></i></div>
+    <div class="wetsign"></div>
+    <div class="clerk"></div>
+    <div class="guichet"></div>
+    <div class="presssign">Pressing</div>
+    <div class="ticketboard" data-bill><small>File vide</small><b>Demande un titre</b></div>
+    <div class="settee"></div>
+    <div class="sitter"></div>
+    <div class="banquette"></div>
+    <div class="basket"></div>
+    <div class="vending"></div>
+  </div>
+
+  <div class="set" data-set="ski">
+    <div class="megapole"></div>
+    <div class="vallee"></div>
+    <div class="massif">
+      <div class="projos"><i></i></div>
+      <div class="projos"><i></i></div>
+      <div class="slalom"></div>
+      <div class="carver"></div>
+      <div class="carver"></div>
+      <div class="dameuse"></div>
+      <div class="secours"></div>
+    </div>
+    <div class="ground snowpack"><div class="tilted corduroy"></div></div>
+    <div class="fanions"></div>
+    <div class="couloir"></div>
+    <div class="retour"></div>
+    <div class="pylone"></div>
+    <div class="afficheur" data-bill><small>File vide</small><b>Demande un titre</b></div>
+    <div class="cableway"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="gare"></div>
+    <div class="canon"></div>
+    <div class="refuge"><b>BAR</b><u>酒</u><s></s></div>
+    <div class="flocons"><i></i></div>
+    <div class="flocons"><i></i></div>
+  </div>
+
+  <div class="set" data-set="greenhouse">
+    <div class="ground loam"><div class="tilted pavers"></div></div>
+    <div class="undergrowth"></div>
+    <div class="areca"></div><div class="areca"></div>
+    <div class="ceiba"></div><div class="ceiba"></div>
+    <div class="sunbeams"></div>
+    <div class="fogbank"></div>
+    <div class="specimen"><b></b><i></i><u></u></div>
+    <div class="kapok"></div>
+    <div class="royal"><i></i></div>
+    <div class="growrack">
+      <u></u>
+      <div class="sump"></div>
+      <div class="tender"><i><b></b></i></div>
+    </div>
+    <div class="growboard" data-bill><i></i><u class="moth"></u><u class="moth"></u><u class="moth"></u><small>File vide</small><b>Demande un titre</b></div>
+    <div class="thicket">
+      <div class="treefern"><i></i><i></i></div>
+      <i class="mister"></i><i class="mister"></i>
+      <div class="kiosk"></div>
+      <s></s>
+      <b></b>
+      <div class="pollinator"><i></i></div>
+      <u class="moth"></u><u class="moth"></u>
+    </div>
+    <div class="seep"></div>
+    <div class="fronds"></div>
+  </div>
+
+  <div class="set" data-set="garage">
+    <div class="ground slab"><div class="tilted joints"></div></div>
+    <div class="traffic"></div>
+    <div class="shutter"><i><i></i></i><b></b></div>
+    <div class="blades"></div>
+    <div class="yardlight"></div>
+    <div class="conveyor"><i></i></div>
+    <div class="girders"></div>
+    <div class="crane"></div>
+    <div class="cart"><i></i></div>
+    <div class="tunnel"><s></s><i></i><div class="robot"><i><i><i><b></b></i></i></i></div><b></b><u></u></div>
+    <div class="cadence"><small>Ligne 9 · en cours</small><b></b><i></i></div>
+    <div class="roster" data-bill><small>File vide</small><b>Demande un titre</b></div>
+    <div class="hoist">
+      <div class="kit"></div>
+      <div class="drone"></div>
+      <div class="coupe"><i></i><b></b></div>
+      <div class="robot"><i><i><i><b></b></i></i></i></div>
+      <u><i></i><i></i><i></i><i></i><i></i><i></i><i></i></u>
+    </div>
+    <div class="booth">
+      <div class="scope"></div>
+      <div class="robot"><i><i><i><b></b></i></i></i></div>
+    </div>
+  </div>
+
+  <div class="set" data-set="gamehall">
+    <div class="tilted alley"></div>
+    <div class="tilted lanesheet"></div>
+    <div class="tilted dancefloor"><i></i><b></b></div>
+    <div class="pindecks"></div>
+    <div class="kegels"></div>
+    <div class="tenpins"></div>
+    <div class="boule"></div>
+    <div class="gamedais"></div>
+    <div class="machrows"><i></i><i></i><i></i><i></i><u></u><i></i></div>
+    <div class="clawbox"><i></i></div>
+    <div class="airhockey"><i></i></div>
+    <div class="barstage"></div>
+    <div class="barbot"></div>
+    <div class="barstools"></div>
+    <div class="pinholo"><i></i></div>
+    <div class="barsign">Bar · Accueil</div>
+    <div class="dancers"></div>
+    <div class="ceilrig"></div>
+    <div class="spotlights"><i></i></div>
+    <div class="mirrorball"><i></i></div>
+    <div class="zonesigns"></div>
+    <div class="hangscreen standings"></div>
+    <div class="hangscreen hallnews"><i>Tournoi samedi 22h · Boissons 2 pour 1 · Record du jour 279 ·&nbsp;</i></div>
+    <div class="hangscreen nextlane"></div>
+    <div class="scorer"><b>Strike</b></div>
+    <div class="returns"></div>
+    <u class="bowler"></u><u class="bowler"></u>
+    <div class="dronelet"></div>
+    <div class="booking" data-bill><i></i><small>File vide</small><b>Demande un titre</b></div>
+  </div>
+
+  <div class="set" data-set="metro">
+    <div class="ground platform"><div class="tilted paving"></div></div>
+    <div class="farwall"></div>
+    <div class="posters"></div>
+    <div class="ticker"></div>
+    <div class="leak"></div>
+    <div class="tunnelmouth"><i></i><b></b></div>
+    <div class="express"></div>
+    <div class="subway"><i></i><b></b><u></u><s></s></div>
+    <div class="endwall"></div>
+    <div class="commuters"></div>
+    <div class="linemap"></div>
+    <div class="pillar"></div>
+    <div class="bench"><i></i></div>
+    <div class="dispenser"><i></i><b></b></div>
+    <div class="eta"><small>Prochain train</small><b><i></i><i></i><i></i></b></div>
+    <div class="departures" data-bill><small>File vide</small><b>Demande un titre</b></div>
+  </div>
+
+  <div class="set" data-set="radio">
+    <div class="airship"></div>
+    <div class="pinnacles"></div>
+    <div class="smogsea"></div>
+    <div class="ground helideck"><div class="tilted plating"></div></div>
+    <div class="railing"></div>
+    <div class="aerials"><i class="windsock"></i></div>
+    <div class="feeder"></div>
+    <div class="lattice">
+      <u></u><u></u><u></u><u></u><u></u>
+      <div class="arcs"><i></i><i></i><i></i></div>
+      <div class="ledboard" data-bill><small>File vide</small><b>Demande un titre</b></div>
+      <s class="surge"></s>
+    </div>
+    <div class="shack">
+      <div class="onair"><b>À L'ANTENNE</b></div>
+      <div class="freq">109.9<small>MHz</small></div>
+      <div class="console">
+        <i class="reel"></i><i class="reel"></i>
+        <u class="needle"></u><u class="needle"></u>
+        <div class="standby"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <b class="host"></b>
+      </div>
+    </div>
+    <div class="patrol"><i></i></div>
+  </div>
+
+  <div class="beam"><i></i></div>
 </div>
+<!-- The scene's answers to what people do: effects.js builds them when they happen, effects.css draws them. -->
+<div id="effects" class="effects" aria-hidden="true"></div>
 
 <main class="app">
   <header class="top">
@@ -131,8 +607,19 @@
         <span id="avatar-mini" class="mini"></span>Mon avatar
       </button>
       <button id="sound-button" class="chip sound" type="button"></button>
+      <!-- Scenery mode: puts the cards away and leaves the scene, the crowd and what plays. -->
+      <button id="scene-button" class="chip scene" type="button" aria-label="Mode décor" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0 1 14 0M2 14h20M6 18h12M9.5 22h5"/></svg>Décor
+      </button>
     </div>
   </header>
+
+  <!-- Shown in scenery mode, in place of the sign: what plays, written on the sky like
+       the ident of a radio station. The progress bar of the page moves here with it. -->
+  <section id="ident" class="ident" data-state="off" aria-labelledby="ident-state" hidden>
+    <h2 id="ident-state" class="ident-state"></h2>
+    <div id="ident-track"></div>
+  </section>
 
   <!-- Shown while the owner has not finished the installation. -->
   <section id="view-setup" class="card prose" hidden>

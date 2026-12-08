@@ -1,6 +1,6 @@
 import { actAsMe, applaud, avatarHeader, portrait, renderCrowd, setUpAvatars, syncClock } from './avatars.js';
 import { listening, setUpPlayer, toggleListening, tune, turnVolume } from './player.js';
-import { announce, setUpScenery, travel } from './scenery.js';
+import { announce, setMusic, setUpScenery, travel } from './scenery.js';
 import { BOARD, setUpSounds } from './sounds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -116,6 +116,9 @@ function el(tag, className, text) {
 function show(name) {
   currentView = name;
   for (const [key, node] of Object.entries(views)) node.hidden = key !== name;
+  // The setup and code screens do not offer scenery mode, and are never put away.
+  $('scene-button').hidden = name !== 'main';
+  setScene(sceneWanted && name === 'main');
   if (name !== 'main') {
     renderPresent(0);
     renderCrowd([]);
@@ -263,6 +266,39 @@ function renderNow(track, errorMessage, requester) {
     }
     box.replaceChildren(row);
   }
+}
+
+/**
+ * What plays, as scenery mode writes it on the sky. `track`, `errorMessage` and
+ * `requester` are those of renderNow; `paused` is whether the music is on hold.
+ */
+function renderIdent(track, errorMessage, requester, paused = false) {
+  const box = $('ident');
+  const state = !track ? 'off' : paused ? 'paused' : 'on';
+  box.dataset.state = state;
+  $('ident-state').textContent = { on: 'À l’antenne', paused: 'En pause', off: 'Hors antenne' }[state];
+
+  const [title, line] = track
+    ? [track.name, track.artists]
+    : errorMessage
+      ? ['Signal perdu', errorMessage]
+      : ['Silence radio', 'Rien pour l’instant. Les demandes passeront dès que la musique tourne.'];
+  // Written again only when it changes: the letters light up once per track, not at each poll.
+  const shown = JSON.stringify([title, line, track ? requester : null]);
+  if (box.dataset.shown === shown) return;
+  box.dataset.shown = shown;
+
+  // A long title is written smaller and a very long one is cut, so that it stays in the sky.
+  const sign = el('p', 'ident-title', title.length > 90 ? `${title.slice(0, 88).trimEnd()}…` : title);
+  sign.classList.toggle('long', title.length > 20);
+  sign.classList.toggle('longer', title.length > 44);
+  const lines = [sign, el('p', track ? 'ident-artist' : 'ident-note', line)];
+  if (track && requester) {
+    const by = el('p', 'by', 'Demandé par ');
+    by.append(portrait(requester), askerName(requester));
+    lines.push(by);
+  }
+  $('ident-track').replaceChildren(...lines);
 }
 
 /**
@@ -535,6 +571,114 @@ function updateCooldown() {
   }
 }
 
+// --- Scenery mode ----------------------------------------------------------------
+// One chip puts the cards away: the scene, the crowd and what plays are left, for
+// a screen that stays on in the office. Polling, reactions and sounds go on
+// underneath. The choice is kept in this browser, as the one for the sounds is.
+
+// The time the page takes to go off before the ident lights up, and to come back
+// on: the length of the animations of data-scene-shift in style.css.
+const SCREEN_OFF_MS = 500;
+const SCREEN_ON_MS = 1100;
+// A pointer left still this long leaves the screen to the scene.
+const IDLE_MS = 3000;
+const SCENE_HINT = matchMedia('(hover: none)').matches
+  ? 'Mode décor : touche l’écran pour revenir.'
+  : 'Mode décor : un clic ou Échap pour revenir.';
+const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let sceneWanted = storage.get('sr_scene') === 'on';
+let sceneOn = false;
+let sceneTimer = 0;
+let idleTimer = 0;
+
+/**
+ * Where the cards fold into a line of light: across the middle of what is in
+ * view of them. `--fold-from` is that height within the cards, `--fold-y` within
+ * the screen, `--fold-w` the length of the line.
+ */
+function markFold() {
+  const box = $('view-main').getBoundingClientRect();
+  const middle = (Math.max(box.top, 0) + Math.min(box.bottom, innerHeight)) / 2;
+  const style = document.documentElement.style;
+  style.setProperty('--fold-from', `${Math.round(middle - box.top)}px`);
+  style.setProperty('--fold-y', `${Math.round(middle)}px`);
+  style.setProperty('--fold-w', `${Math.round(box.width)}px`);
+}
+
+/** Lays the page out for scenery mode, or back for the cards. */
+function arrange(on) {
+  document.documentElement.dataset.scene = on ? 'on' : 'off';
+  $('ident').hidden = !on;
+  // The page has one progress bar: it goes where the track is shown.
+  if (on) {
+    $('ident').append($('progress'));
+    scrollTo(0, 0);
+  } else {
+    document.querySelector('.now-row').after($('progress'));
+  }
+}
+
+/** In scenery mode, the pointer goes after a few still seconds and comes back with a move. */
+function idle(armed) {
+  clearTimeout(idleTimer);
+  delete document.documentElement.dataset.idle;
+  if (armed) {
+    idleTimer = setTimeout(() => {
+      document.documentElement.dataset.idle = '';
+    }, IDLE_MS);
+  }
+}
+
+/**
+ * Puts the cards away or brings them back. `shift` plays the way in or the way
+ * out: when someone asks, not when the page opens in that mode.
+ */
+function setScene(on, shift = false) {
+  if (on === sceneOn) return;
+  sceneOn = on;
+  const root = document.documentElement;
+  const cards = $('view-main');
+  const button = $('scene-button');
+  button.setAttribute('aria-pressed', String(on));
+  button.title = on ? 'Revenir à la page (Échap)' : 'Ranger la page et laisser le décor';
+  // Cards that are put away take no click and keep no focus. Safari leaves the
+  // focus where it was after a click on a button: it comes to the chip.
+  cards.inert = on;
+  if (on && cards.contains(document.activeElement)) button.focus();
+  idle(on);
+
+  clearTimeout(sceneTimer);
+  delete root.dataset.sceneShift;
+  const motion = shift && !lessMotion.matches;
+  if (on && motion) {
+    // The page goes off first; the ident lights up once it is dark.
+    markFold();
+    root.dataset.sceneShift = 'off';
+    sceneTimer = setTimeout(() => {
+      delete root.dataset.sceneShift;
+      arrange(true);
+    }, SCREEN_OFF_MS);
+    return;
+  }
+  arrange(on);
+  if (on) return;
+  // Back on the page, the way back is no longer worth telling.
+  if ($('toast').textContent === SCENE_HINT) $('toast').hidden = true;
+  if (motion) {
+    markFold();
+    root.dataset.sceneShift = 'on';
+    sceneTimer = setTimeout(() => delete root.dataset.sceneShift, SCREEN_ON_MS);
+  }
+}
+
+/** Someone turns scenery mode on or off: the choice is kept for the next visit. */
+function chooseScene(on) {
+  sceneWanted = on;
+  storage.set('sr_scene', on ? 'on' : 'off');
+  setScene(on, true);
+  if (on) toast(SCENE_HINT);
+}
+
 // --- Actions -----------------------------------------------------------------
 
 async function refreshQueue() {
@@ -566,12 +710,14 @@ async function refreshQueue() {
     announce(roadSigns(data.next));
     // They dance while the music plays and stop when it is paused. Whoever asked for the track is in the spotlight.
     const dancing = Boolean(data.playing) && !data.progress?.paused;
+    setMusic(dancing);
     const crowd = { dancing, star: data.requester?.key, gifts: data.can.give, holdsCode: data.vip };
     syncClock(data.now);
     if (renderCrowd(data.people, crowd)) stayLively();
     loading = data.loading;
     tune(data.playing, data.progress, data.next[0]);
     renderNow(data.playing, '', data.requester);
+    renderIdent(data.playing, '', data.requester, Boolean(data.progress?.paused));
     renderProgress(data.progress, data.playing);
     renderNext(data.next, data.stuck);
     renderPlaylists(data.playlists);
@@ -595,6 +741,7 @@ async function refreshQueue() {
     loading = false;
     tune(null);
     renderNow(null, err.message);
+    renderIdent(null, err.message);
     renderProgress(null, null);
     renderNext([]);
     renderPlaylists([]);
@@ -871,6 +1018,30 @@ setUpAvatars({
 
 setUpSounds($('sound-button'));
 setUpScenery();
+
+// A screen left in scenery mode comes back in it, without showing the page first.
+// Should the setup or the code screen come up instead, `show` brings the page back.
+setScene(sceneWanted);
+$('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
+// The other ways out: Escape, and a click or a tap anywhere on the scene. Both
+// listen first, to leave alone what is open over the scene: a first Escape or a
+// click elsewhere only closes the choice of gifts.
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden) chooseScene(false);
+  },
+  true,
+);
+document.addEventListener(
+  'click',
+  (event) => {
+    if (!sceneOn || !$('gift-picker').hidden) return;
+    if (!event.target.closest('button, a, .gift-picker, .walker')) chooseScene(false);
+  },
+  true,
+);
+document.addEventListener('pointermove', () => idle(sceneOn), { passive: true });
 
 $('skip').addEventListener('click', voteSkip);
 $('pause').addEventListener('click', togglePause);

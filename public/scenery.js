@@ -1,12 +1,19 @@
-// The place behind the page: the grid, a seafront, a street at night or a
-// rooftop. A new one is drawn over the last each time a track starts, so the
-// room travels with the music. index.html holds what each place is made of and
+// The place behind the page: the grid, a laundromat, a seafront, a pit where
+// robots box, a street at night, an arcade, a rooftop, a noodle bar, a moon, a
+// metro platform, a desert, a pirate radio, a garage, a ski slope or a
+// greenhouse. A
+// new one is drawn over the last each time a track starts, so the room
+// travels with the music. index.html holds what each place is made of and
 // scenery.css draws it; here are the change from one to the next, the road of
-// the grid, and the street that runs away from the crossroads.
+// the grid, the street that runs away from the crossroads, and what plays
+// next, where a place says it.
 
-const PLACES = ['grid', 'sea', 'street', 'roof'];
+const PLACES = [
+  'grid', 'laundry', 'sea', 'pit', 'street', 'gamehall', 'roof', 'noodles',
+  'space', 'metro', 'desert', 'radio', 'garage', 'ski', 'greenhouse',
+];
 // The time the tube of light takes to cross the screen: --sweep in scenery.css.
-const SWEEP_MS = 1500;
+const SWEEP_MS = 1700;
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let scenery = null;
@@ -16,6 +23,8 @@ let place = null; // where the page is, as an index in PLACES
 let trackShown = null; // the track the place was chosen for
 let settling = null;
 let finish = null; // ends the sweep that is on its way, when there is one
+let pinned = false; // ?place=street in the address keeps the page in one place
+let lap = 0; // how many times the room has been round the places: every other time, it is later in the day
 
 // --- The floor ---------------------------------------------------------------------------
 // The floor of the grid and of the street is a sheet tilted 50 degrees and seen
@@ -33,22 +42,66 @@ const onFloor = (x, d, up = 0) => {
 };
 
 // --- The road of the grid -------------------------------------------------------------------
-// The car stays where it is and the roadside comes to you at the pace of the
-// grid, one stretch after another: palm trees, a tunnel of neon gates, then
-// billboards that say what the queue holds.
+// The expressway into the megacity. The car stays where it is and the road
+// comes to it, one stretch after another: a megabridge over the harbour, a
+// tunnel through the block at the gate of the city, the elevated road in a
+// canyon of towers, then the bridge again. The road is laid in slices across
+// it: each slice brings its two sides, drawn in perspective by a 3D transform
+// (and in the tunnel its roof and the light on its floor), from the far end to
+// behind you, and what stands on the road comes with its slice. All of it is
+// placed from one clock, the odometer, so that the slices meet whatever the
+// timers do.
 
-const GRID_SPEED = 40; // px of sheet per second: the lines of the grid, 64px apart, pass every 1.6s
-const STRETCH_MS = 16_000;
-// Things appear a little past the far edge of the sheet, behind the haze.
-const FAR = 1090;
-const PALM = '<svg class="rpalm" viewBox="118 56 102 126"><use class="glow" href="#palm"/><use class="trunk" href="#palm"/></svg>';
-const SPIKE = '<svg class="spike" viewBox="0 0 34 150"><path d="M17 3 31 148H3zM17 3v145"/></svg>';
-const PYRAMID = '<svg class="pyramid" viewBox="0 0 120 90"><path d="M4 86 60 5l56 81zM60 5l18 81"/></svg>';
-const GATES = ['#ff4fa3', '#3df0e0', '#ffe066'];
+const SPEED = 60; // px of sheet per second
+const SLICE = 200;
+const FAR = 1100; // where things come out of the haze
+// Where the slices and what stands beside or over the road leave. The eye is
+// at -444, 285px above the road, and the lower beam of a tower, 334px up, only
+// leaves the top of a screen 1800px tall just before this.
+const GONE = -430;
+const PASSED = -260; // where a car has left the bottom of the screen
+const SIDE = 660; // from the middle of the road to its sides
+const ROOF = 480; // the height of the tunnel, that of its walls in scenery.css
+const LANES = [160, 440]; // the middles of the two lanes on each side of the barrier
+const CAR_AT = 140; // how far up the sheet your car is
+// The stretches, in slices, and the length of their drawing: a span of the
+// bridge is five slices, a tower on the first. The trip starts on the bridge,
+// a tower ahead.
+const STRETCHES = [
+  { name: 'span', slices: 20, drawing: 1000 },
+  { name: 'bore', slices: 4, drawing: 400 },
+  { name: 'downtown', slices: 15, drawing: 1200 },
+];
+const JOURNEY = STRETCHES.reduce((sum, { slices }) => sum + slices, 0);
+const START = 650;
+const NEON = ['#ff4fa3', '#3df0e0', '#ffe066'];
+const SODIUM = '#ff9a3c';
+
+/** The transform that puts a thing `d` px up the sheet, `x` across the road and `up` above it. */
+const at = (x, d, up = 0) =>
+  `perspective(340px) translate3d(${x}px, ${(-RISE * d - up).toFixed(1)}px, ${(-RECEDE * d).toFixed(1)}px)`;
+// What turns a flat thing into a side of the road, standing along it, or into
+// a roof or a floor, lying across it: its width runs up the sheet.
+const ALONG = ` matrix3d(0, ${-RISE}, ${-RECEDE}, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1)`;
+const ACROSS = ` matrix3d(0, ${-RISE}, ${-RECEDE}, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)`;
+// The right side of the road is seen from its other face: turned round, so
+// that the words on it read.
+const FACING = `${ALONG} translateX(${SLICE + 1}px) scaleX(-1)`;
+
+const ONCOMING =
+  '<div class="oncoming"><svg viewBox="0 0 160 120"><path class="reach" d="M18 70h124l40 50H-22z"/><path class="shell" d="M14 70q-4 0-4-4l3-22q1-6 7-8l14-4 10-18q2-3 6-3h60q4 0 6 3l10 18 14 4q6 2 7 8l3 22q0 4-4 4z"/>' +
+  '<path class="glass" d="M52 16h56l10 18H42z"/><path class="lamps" d="M18 48h26v8H18zM116 48h26v8h-26z"/></svg></div>';
 
 let signs = [['File vide', 'Demande un titre']];
 let signsShown = 0;
 let trip = 0; // goes up each time the road stops: what was on its way then is forgotten
+let odometer = null; // the time spent driving: it stands still while the road does
+let laid = 0; // the next slice to lay, counted from the start of the trip
+let made = 0; // how many things have stood on the road: the later, the further, the lower
+let lane = null; // the car that holds the outer lane on your side, if any
+let gloom = null; // the dark of the tunnel, while there is one on the road
+let sheen = null; // the light that slides over the car
+const runs = new Set(); // what goes at the pace of the road: the slices, the things, the waits
 
 function write(board) {
   const [label, words] = signs[board.dataset.turn % signs.length];
@@ -56,16 +109,18 @@ function write(board) {
   board.querySelector('b').textContent = words;
 }
 
-/** What the billboards of the grid say, in turn: [[label, words]]. Those on the road change too. */
+/** What the billboards of the road say, in turn: [[label, words]]. Those on the road change too. */
 export function announce(lines) {
   if (!lines.length || JSON.stringify(lines) === JSON.stringify(signs)) return;
   signs = lines;
   road?.querySelectorAll('.board').forEach(write);
+  bill(lines);
 }
 
-function billboard() {
+/** A billboard in the water by the bridge or, with `kind`, one that hangs over the road. */
+function billboard(kind = '') {
   const board = document.createElement('div');
-  board.className = 'board';
+  board.className = `board ${kind}`.trim();
   board.dataset.turn = signsShown++;
   const face = board.appendChild(document.createElement('div'));
   face.append(document.createElement('small'), document.createElement('b'));
@@ -79,78 +134,256 @@ function drawn(markup) {
   return holder.content.firstElementChild;
 }
 
-// What each row of the roadside holds on each of the three stretches:
-// [the thing, its distance from the middle of the road], or nothing.
-const ROWS = {
-  near: [
-    () => [drawn(PALM), 235],
-    (side) => [drawn(`<div class="post${side > 0 ? ' flip' : ''}"></div>`), 196],
-    (side, n) => ((n + (side > 0)) % 2 ? [drawn(PALM), 235] : [billboard(), 345]),
-  ],
-  far: [() => [drawn(SPIKE), 640], () => null, () => [drawn(PYRAMID), 620]],
-  middle: [() => null, (side, n) => [drawn(`<div class="gate" style="--c: ${GATES[n % GATES.length]}"></div>`), 0], () => null],
-};
+/** Where the trip has got to, in px of sheet. */
+const position = () => START + (odometer.currentTime * SPEED) / 1000;
+
+/** Puts `run` at the pace of the road, from now on. `then` is called once it has ended, unless the road stopped first. */
+function keep(run, then) {
+  const mine = trip;
+  run.playbackRate = pace;
+  runs.add(run);
+  run.onfinish = () => {
+    runs.delete(run);
+    if (mine === trip) then?.();
+  };
+  // From this very frame, as the odometer counts it.
+  run.startTime = document.timeline.currentTime;
+}
+
+/** Calls `then` after `ms` of driving. */
+function wait(ms, then) {
+  keep(road.animate([], Math.max(0, ms)), then);
+}
 
 /**
- * Brings one thing of `row` from the horizon to behind you, then the next one.
- * `loop` is how far it travels, in px of sheet, and `phase` how much of the
- * way the first one has already done.
+ * Puts `thing` on the road and brings it from `now` px up the sheet, where it
+ * is, to `to`, `x` px across and `up` above the floor, `shape` making it a
+ * side, a roof or a floor. It comes out of the haze, and leaves at the end.
  */
-function ride(row, side, n, loop, phase = 0) {
-  const mine = trip;
-  const duration = (loop / GRID_SPEED) * 1000;
-  const born = document.timeline.currentTime - phase * duration;
-  const stretch = ((Math.floor(born / STRETCH_MS) % 3) + 3) % 3;
-  const made = ROWS[row][stretch](side, n);
-  const next = () => mine === trip && ride(row, side, n, loop);
-  if (!made) {
-    if (!still) setTimeout(next, (1 - phase) * duration);
-    return;
-  }
-  const [thing, away] = made;
+function convey(thing, { x = 0, up = 0, shape = '', now, to = PASSED, speed = SPEED, z }) {
+  thing.style.zIndex = z ?? 1_000_000 - made++;
   road.append(thing);
-  const frames = [];
-  for (let i = 0; i <= 64; i += 1) {
-    const d = FAR - (loop * i) / 64;
-    const [x, y] = onFloor(side * away, d);
-    frames.push({
-      transform: `translate(${x.toFixed(1)}px, ${(-y).toFixed(1)}px) scale(${scaleAt(d).toFixed(3)})`,
-      opacity: Math.min(1, (FAR - d) / 110),
-      zIndex: Math.round(scaleAt(d) * 100),
-    });
+  const clear = (d) => Math.min(1, Math.max(0, (FAR - d) / 350));
+  const frames = [{ transform: at(x, now, up) + shape, opacity: clear(now) }];
+  // On the way, where the haze begins and where it ends.
+  for (const d of now > to ? [FAR, FAR - 350] : [FAR - 350, FAR]) {
+    if ((d - now) * (d - to) < 0) frames.push({ opacity: clear(d), offset: (now - d) / (now - to) });
   }
-  const run = thing.animate(frames, { duration, iterations: 1 - phase, iterationStart: phase });
-  // For those who asked for less motion, the roadside stands still.
+  frames.push({ transform: at(x, to, up) + shape, opacity: clear(to) });
+  const run = thing.animate(frames, { duration: (Math.abs(now - to) / speed) * 1000, fill: 'both' });
+  // For those who asked for less motion, the road stands still.
   if (still) run.pause();
-  else {
-    run.onfinish = () => {
-      thing.remove();
-      next();
-    };
+  else keep(run, () => thing.remove());
+  return thing;
+}
+
+/** Lays every slice the far end has reached, then waits for the next. */
+function lay() {
+  const now = position();
+  for (; laid * SLICE - now <= FAR; laid += 1) {
+    if (laid * SLICE - now > GONE) slice(laid, laid * SLICE - now);
+  }
+  if (!still) wait(((laid * SLICE - FAR - now) / SPEED) * 1000, lay);
+}
+
+/** Lays slice `k` of the trip, its near end `d` px up the sheet, and what stands on it. */
+function slice(k, d) {
+  const turn = Math.floor(k / JOURNEY);
+  let n = k - turn * JOURNEY;
+  let stretch = 0;
+  while (n >= STRETCHES[stretch].slices) n -= STRETCHES[stretch++].slices;
+  const { name, drawing } = STRETCHES[stretch];
+  // Each stretch lies behind the one before it: its sides under theirs, what
+  // stands beside it under its own sides, the nearer of those over the further.
+  const zone = -1000 * (turn * STRETCHES.length + stretch);
+  const water = zone - 550 - 2 * n;
+  const lie = (thing, x, up, shape, z) => convey(thing, { x, up, shape, now: d, to: GONE, z });
+  for (const side of [-1, 1]) {
+    const flank = drawn(`<div class="flank ${name}"></div>`);
+    // On the right the drawing runs toward you; a pylon's leg still starts the span.
+    const shift = side < 0 ? -n * SLICE : n * SLICE + SLICE + 1 - (name === 'span' ? 48 : 0);
+    flank.style.backgroundPositionX = `${shift % drawing}px`;
+    lie(flank, side * SIDE, 0, side < 0 ? ALONG : FACING, zone - 500);
+  }
+  if (name === 'bore') lie(drawn('<div class="soffit"></div>'), SIDE, ROOF, ACROSS, -20);
+  lie(drawn(`<div class="apron${name === 'bore' ? ' bore' : ''}"></div>`), SIDE, 0, ACROSS, -10);
+
+  // What stands on it, unless the slice was laid when that had already gone
+  // by. It goes on until it is off the screen, over you or to the side.
+  const stand = (thing, ahead = 0, x = 0, up = 0, z = undefined) => d + ahead > GONE && convey(thing, { x, up, now: d + ahead, to: GONE, z });
+  if (name === 'span' && n % 5 === 0) {
+    stand(drawn('<div class="tower"></div>'));
+    glint(NEON[0], d + 40);
+  }
+  // A gantry a little after each pylon, and two in the city.
+  if ((name === 'span' && n % 5 === 1) || (name === 'downtown' && n % 7 === 0 && n < 14)) {
+    stand(drawn('<div class="gantry"></div>'), 100);
+    glint(NEON[2], d + 100);
+  }
+  // A billboard each side of a span, out in the water toward its far end:
+  // far enough out to stay a while in the margins beside the page, and where
+  // the cable, seen from the road, keeps clear of its words.
+  if (name === 'span' && n % 5 === 4) {
+    stand(billboard(), 0, -(SIDE + 440), 0, water);
+    stand(billboard(), 100, SIDE + 440, 0, water);
+  }
+  if (name === 'span' && Math.random() < 0.3) {
+    stand(drawn('<div class="skiff"></div>'), 100, (Math.random() < 0.5 ? -1 : 1) * (1300 + Math.random() * 1300), 0, water - 1);
+  }
+  if (name === 'bore') {
+    glint(SODIUM, d + 50);
+    glint(SODIUM, d + 150);
+    // The dark comes with the first slice of the tunnel to be laid, which is
+    // not its mouth when the page comes back from a hidden tab.
+    if (!gloom?.isConnected) gloom = tunnel(d - n * SLICE, SLICE * STRETCHES[stretch].slices, zone - 600);
+  }
+  // The drone that keeps the tunnel, coming the other way over the far lanes.
+  if (name === 'bore' && n === 1 && d + 100 > GONE) {
+    convey(drawn('<div class="quad"></div>'), { x: -320, up: 300, now: d + 100, to: GONE, speed: SPEED + 30 });
+  }
+  if (name === 'bore' && n === 0) stand(drawn('<div class="portal"></div>'), 0, 0, 0, zone + 400);
+  // A walkway well over the road, so that it leaves the top of the screen
+  // before it comes too close to the eye to be drawn.
+  if (name === 'downtown' && n % 7 === 3) {
+    stand(drawn('<div class="overpass"></div>'), 100, 0, 400);
+    glint(NEON[1], d + 100);
+  }
+  if (name === 'downtown' && n % 5 === 1) stand(billboard('hang'), 100, (n % 2 ? 1 : -1) * (SIDE - 190), 230);
+  // A hologram over the outer lane, a globe on the right, a head on the left.
+  if (name === 'downtown' && n % 5 === 4) {
+    const side = n % 2 ? -1 : 1;
+    const holo = drawn('<div class="mirage"></div>');
+    holo.style.setProperty('--side', side);
+    holo.style.setProperty('--art', `var(--road-${side > 0 ? 'globe' : 'head'})`);
+    stand(holo, 100, side * 430, 140);
   }
 }
 
-function startRoad() {
-  for (let n = 0; n < 5; n += 1) {
-    for (const side of [-1, 1]) {
-      ride('near', side, n, 1280, n / 5);
-      ride('far', side, n, 1280, (n + 0.5) / 5);
-    }
+/**
+ * The dark of the tunnel, whose mouth is `mouth` px up the sheet (behind you
+ * if it is below zero) and its exit `long` px further: it covers the top of
+ * the screen from the moment the mouth is over you until the exit is, and the
+ * light comes back as you get out.
+ */
+function tunnel(mouth, long, z) {
+  const dark = drawn('<div class="gloom"></div>');
+  dark.style.zIndex = z;
+  road.append(dark);
+  const exit = mouth + long;
+  const way = exit + 270;
+  // How dark it is once the road has come `r` px further.
+  const ramp = (v) => Math.min(1, Math.max(0, v));
+  const frame = (r) => ({ opacity: Math.min(ramp((r - mouth - 140) / 20), ramp((way - r) / 50)), offset: r / way });
+  const frames = [0, mouth + 140, mouth + 160, exit + 220, way].filter((r) => r >= 0).map(frame);
+  const run = dark.animate(frames, { duration: (way / SPEED) * 1000, fill: 'both' });
+  if (still) run.pause();
+  else keep(run, () => dark.remove());
+  return dark;
+}
+
+/** Slides a light of this colour over the car as it passes under what is `d` px up the sheet. */
+function glint(color, d) {
+  const ms = ((d - CAR_AT) / SPEED) * 1000;
+  if (still || ms < 700) return;
+  const run = sheen.animate([{ opacity: 0, color }, { opacity: 1, color }, { opacity: 0, color }], { duration: 1400, delay: ms - 700 });
+  keep(run);
+}
+
+/** The lines of your car, for its reflection and for the cars that pass. */
+function carLines() {
+  const lines = road.querySelector('.racer .body g').cloneNode(true);
+  lines.querySelector('.sheen').remove();
+  return lines;
+}
+
+/**
+ * Another car: coming the other way in one of the two lanes over there, or in
+ * the outer lane on your side, one you catch up with or one that overtakes you.
+ */
+function pass() {
+  const pick = Math.random();
+  if (pick < 0.6) {
+    const inner = Math.random() < 0.5;
+    convey(drawn(ONCOMING), { x: -LANES[inner ? 0 : 1], now: FAR + 60, speed: SPEED + (inner ? 90 : 60) });
+    return;
   }
-  for (let n = 0; n < 3; n += 1) ride('middle', 1, n, 1344, n / 3);
+  if (lane?.isConnected) return;
+  const car = drawn('<div class="rival"><svg viewBox="0 0 160 88"></svg></div>');
+  car.firstElementChild.append(carLines());
+  car.style.setProperty('--rim', NEON[1 + Math.floor(Math.random() * 2)]);
+  lane = pick < 0.85 ? convey(car, { x: LANES[1], now: FAR + 60, speed: 38 }) : convey(car, { x: LANES[1], now: -330, to: FAR + 60, speed: 32 });
+}
+
+/** Now and then, another car on the road. */
+function traffic() {
+  wait(3000 + Math.random() * 9000, () => {
+    pass();
+    traffic();
+  });
+}
+
+function startRoad() {
+  odometer = road.animate([], { duration: 1000, iterations: Infinity });
+  if (still) odometer.pause();
+  else keep(odometer);
+  laid = Math.ceil((START + GONE) / SLICE);
+  lay();
+  if (!still) traffic();
 }
 
 function stopRoad() {
   trip += 1;
+  for (const run of runs) run.cancel();
+  runs.clear();
+  odometer.cancel();
   for (const thing of [...road.children]) {
     if (!thing.classList.contains('racer')) thing.remove();
   }
 }
 
+// The road follows the music: it eases to a stop when the music is paused and
+// picks up speed again with it. `pace` is how fast it goes, from 0 to 1.
+
+let pace = 1;
+let throttle = 1; // where the pace is heading from, from 0 to 1
+let driving = true;
+let easing = 0;
+let stepped = 0;
+// The animations of scenery.css that are the road going by.
+const ROAD_MOVES = new Set(['scene-road-lanes', 'scene-road-ripple', 'scene-road-cruise', 'scene-road-purr']);
+
+function setPace() {
+  pace = throttle * throttle * (3 - 2 * throttle);
+  for (const run of runs) run.updatePlaybackRate(pace);
+  for (const run of sets[0].getAnimations?.({ subtree: true }) ?? []) {
+    if (ROAD_MOVES.has(run.animationName)) run.updatePlaybackRate(pace);
+  }
+}
+
+function ease(now) {
+  if (now - stepped >= 60) {
+    const by = Math.min(now - stepped, 120) / (driving ? 2600 : 2000);
+    stepped = now;
+    throttle = driving ? Math.min(1, throttle + by) : Math.max(0, throttle - by);
+    setPace();
+  }
+  easing = throttle === (driving ? 1 : 0) ? 0 : requestAnimationFrame(ease);
+}
+
+/** Sets the road going, or brings it to rest. */
+function drive(go) {
+  if (go === driving) return;
+  driving = go;
+  if (still || !scenery) return;
+  stepped = performance.now();
+  if (!easing) easing = requestAnimationFrame(ease);
+}
+
 // --- The crossroads of the street -----------------------------------------------------------
 // The buildings stand 420px up the sheet. Past them the street runs on, beyond
-// the far edge of the sheet: this draws that part, and the side of the two
-// corner buildings, which are 122px tall on screen.
+// the far edge of the sheet: this draws that part, the side of the two corner
+// buildings, which are 122px tall on screen, their reflection on the wet
+// ground, and the wires strung between them.
 
 function crossStreet() {
   const FRONT = 420;
@@ -159,32 +392,55 @@ function crossStreet() {
   const KERB = 130; // and to the edge of the road
   const SHEET = 1040;
   const TALL = 122 / scaleAt(FRONT);
-  const points = (list) => list.map(([x, y]) => `${x.toFixed(1)},${(-y).toFixed(1)}`).join(' ');
+  // One path per paint, in the order they are drawn: nothing of one side overlaps the other.
+  const paths = { road: '', dashes: '', walk: '', wall: '', lit: '', dark: '', pink: '', cyan: '', 'tube pink': '', 'tube cyan': '', 'pink mirror': '', 'cyan mirror': '', 'tube pink mirror': '', 'tube cyan mirror': '', wire: '' };
+  const line = (list) => 'M' + list.map(([x, y]) => `${x.toFixed(1)},${(-y).toFixed(1)}`).join(' ');
+  const shape = (list) => `${line(list)}z`;
   const onWall = (side, d, height) => onFloor(side * WALL, d, TALL * height);
-  const pane = (side, [d1, d2], [low, high], paint) =>
-    `<polygon class="${paint}" points="${points([onWall(side, d1, low), onWall(side, d1, high), onWall(side, d2, high), onWall(side, d2, low)])}"/>`;
+  const pane = (side, [d1, d2], [low, high]) => shape([onWall(side, d1, low), onWall(side, d1, high), onWall(side, d2, high), onWall(side, d2, low)]);
 
   // The sheet ends at SHEET: the road is drawn from a little before, so that no gap shows.
   const from = SHEET - 8;
-  let drawing =
-    `<polygon class="road" points="${points([onFloor(-KERB, from), onFloor(KERB, from), onFloor(KERB, END), onFloor(-KERB, END)])}"/>` +
-    `<path class="dashes" d="M0 ${(-onFloor(0, SHEET)[1]).toFixed(1)}V${(-onFloor(0, END)[1]).toFixed(1)}"/>`;
+  paths.road = shape([onFloor(-KERB, from), onFloor(KERB, from), onFloor(KERB, END), onFloor(-KERB, END)]);
+  paths.dashes = line([onFloor(0, SHEET), onFloor(0, END)]);
   for (const [side, glow] of [[-1, 'pink'], [1, 'cyan']]) {
-    drawing +=
-      `<polygon class="walk" points="${points([onFloor(side * WALL, from), onFloor(side * KERB, from), onFloor(side * KERB, END), onFloor(side * WALL, END)])}"/>` +
-      `<polygon class="wall" points="${points([onWall(side, FRONT, 0), onWall(side, FRONT, 1), onWall(side, END, 1), onWall(side, END, 0)])}"/>`;
+    paths.walk += shape([onFloor(side * WALL, from), onFloor(side * KERB, from), onFloor(side * KERB, END), onFloor(side * WALL, END)]);
+    paths.wall += shape([onWall(side, FRONT, 0), onWall(side, FRONT, 1), onWall(side, END, 1), onWall(side, END, 0)]);
     // Two floors of windows, some lit, over a shop window and a door.
     [[455, 520], [575, 660], [730, 840], [930, 1080], [1210, 1420], [1600, 1900]].forEach((span, i) => {
       [[0.46, 0.62], [0.72, 0.88]].forEach((floor, row) => {
-        drawing += pane(side, span, floor, (i + row + (side > 0)) % 3 ? 'lit' : 'dark');
+        paths[(i + row + (side > 0)) % 3 ? 'lit' : 'dark'] += pane(side, span, floor);
       });
     });
-    drawing +=
-      pane(side, [470, 760], [0.04, 0.28], glow) +
-      pane(side, [860, 960], [0, 0.28], 'dark') +
-      `<polyline class="tube ${glow}" points="${points([onWall(side, FRONT, 0.36), onWall(side, END, 0.36)])}"/>`;
+    paths[glow] += pane(side, [470, 760], [0.04, 0.28]);
+    paths.dark += pane(side, [860, 960], [0, 0.28]);
+    paths[`tube ${glow}`] += line([onWall(side, FRONT, 0.36), onWall(side, END, 0.36)]);
+    // The wet ground gives back the shop window and the tube, upside down.
+    paths[`${glow} mirror`] += pane(side, [470, 760], [-0.28, -0.04]);
+    paths[`tube ${glow} mirror`] += line([onWall(side, FRONT, -0.36), onWall(side, END, -0.36)]);
   }
-  return drawing;
+  // Wires and bundles of cable slung across the street from one corner building to the other.
+  for (const [d, height, sag] of [[430, 0.86, 14], [440, 0.7, 19], [446, 0.72, 18], [520, 0.93, 11], [600, 0.64, 13], [660, 0.8, 7], [790, 0.9, 6]]) {
+    const [x, y] = onWall(1, d, height);
+    paths.wire += `M${(-x).toFixed(1)} ${(-y).toFixed(1)}Q0 ${(2 * sag - y).toFixed(1)} ${x.toFixed(1)} ${(-y).toFixed(1)}`;
+  }
+  return Object.entries(paths).map(([paint, d]) => `<path class="${paint}" d="${d}"/>`).join('');
+}
+
+// --- What plays next, where a place says it ------------------------------------------------
+// The sign of the drive-in by its road and a card between two reels of its
+// film say what the queue holds, as the billboards of the grid do. So does
+// any element a place marks data-bill, in its <small> and its <b>.
+
+/** Writes the first of [[label, words]] on each of them, with the second under it on the card of the film. */
+function bill(lines) {
+  const [[label, words], [more, also] = []] = lines;
+  for (const holder of document.querySelectorAll('#scenery :is(.billing, .take:nth-child(6), [data-bill])')) {
+    holder.querySelector('small').textContent = label;
+    holder.querySelector('b').textContent = words;
+  }
+  const under = document.querySelector('#scenery .take:nth-child(6) i');
+  if (under) under.textContent = also ? `${more} ${also}` : '';
 }
 
 // --- From one place to the next ---------------------------------------------------------------
@@ -193,30 +449,47 @@ function crossStreet() {
 function show(index, sweep) {
   // A sweep still on its way ends at once.
   finish?.();
+  // Without a sweep, as when the page opens, the sky, the sun and the city take
+  // the hour of the place at once, rather than settling into it (scenery.css).
+  scenery.classList.toggle('opening', !sweep);
   const from = place === null ? null : sets[place];
   const to = sets[index];
   const leftGrid = place !== null && PLACES[place] === 'grid';
+  // The tints of the two places: indoors they are swept as the sets are (scenery.css).
+  const going = from && scenery.querySelector(`.tint.${from.dataset.set}`);
+  const coming = scenery.querySelector(`.tint.${to.dataset.set}`);
   place = index;
   to.classList.add('on');
   document.documentElement.dataset.place = PLACES[index];
+  // A place may keep a second hour for every other time round, <html data-late> (scenery.css).
+  document.documentElement.toggleAttribute('data-late', lap % 2 === 1);
+  // A place with a roof says so: the crowd and the effects have no sky to play in there.
+  document.documentElement.toggleAttribute('data-indoor', Boolean(coming?.classList.contains('indoor')));
   if (PLACES[index] === 'grid') startRoad();
   finish = () => {
     clearTimeout(settling);
     finish = null;
     from?.classList.remove('on');
     to.classList.remove('enter');
+    going?.classList.remove('going');
+    coming?.classList.remove('coming');
+    scenery.classList.remove('sweep');
     // The road of the grid only runs while the grid is on screen.
     if (leftGrid) stopRoad();
   };
   if (!sweep || still || !from) {
     finish();
+    // The place takes its style before the class goes, so that nothing moves.
+    void scenery.offsetWidth;
+    scenery.classList.remove('opening');
     return;
   }
-  const beam = scenery.querySelector('.beam');
-  beam.classList.remove('run');
-  void beam.offsetWidth;
+  // `sweep` moves the edge between the two places, and the tube of light with it.
+  void scenery.offsetWidth;
   to.classList.add('enter');
-  beam.classList.add('run');
+  going?.classList.add('going');
+  coming?.classList.add('coming');
+  scenery.classList.add('sweep');
   settling = setTimeout(finish, SWEEP_MS);
 }
 
@@ -226,14 +499,25 @@ function show(index, sweep) {
  * place; everyone on the same server is in the same one.
  */
 export function travel(uri, turn = 0) {
-  if (!scenery || !uri || uri === trackShown) return;
+  if (!scenery || pinned || !uri || uri === trackShown) return;
   const first = trackShown === null;
   trackShown = uri;
   let next = turn % PLACES.length;
+  lap = Math.floor(turn / PLACES.length);
   // A server that started again counts from zero: the place changes all the same.
   if (!first && next === place) next = (next + 1) % PLACES.length;
   // The page opens where the room is; after that, each place is drawn over the last.
   if (next !== place) show(next, !first);
+}
+
+/**
+ * Tells the scene whether music is playing: <html data-music="on|off">, for
+ * scenery.css to let each place rest while the music is paused. The road of
+ * the grid comes to a stop with it.
+ */
+export function setMusic(playing) {
+  document.documentElement.dataset.music = playing ? 'on' : 'off';
+  drive(playing);
 }
 
 /** Sets the scene up on the grid, where the page waits for the first track. */
@@ -242,6 +526,32 @@ export function setUpScenery() {
   if (!scenery) return;
   sets = PLACES.map((name) => scenery.querySelector(`[data-set="${name}"]`));
   road = scenery.querySelector('.roadside');
+  sheen = road.querySelector('.sheen');
+  road.querySelector('.mirror').append(carLines());
   scenery.querySelector('.cross').innerHTML = crossStreet();
-  show(0, false);
+  // For a good look at one place: …/?place=street stays there whatever plays.
+  const asked = PLACES.indexOf(new URLSearchParams(location.search).get('place'));
+  pinned = asked >= 0;
+  // …/?place=sea&late shows it at its second hour.
+  if (new URLSearchParams(location.search).has('late')) lap = 1;
+  // index.html shows the grid until this runs.
+  sets[0].classList.remove('on');
+  show(pinned ? asked : 0, false);
+  if (HOME.includes(location.hostname)) offerNextPlace();
+}
+
+// On the computer that runs the page, a button draws the next place without
+// waiting for the next track. It moves this browser only: the others follow the music.
+const HOME = ['127.0.0.1', 'localhost', '[::1]'];
+
+function offerNextPlace() {
+  // At the end of the page's row of chips; scenery.css moves it into the margin where there is one.
+  const button = (document.querySelector('.top .who') ?? document.body).appendChild(document.createElement('button'));
+  button.type = 'button';
+  button.className = 'chip next-place';
+  button.textContent = 'Décor suivant';
+  button.addEventListener('click', () => {
+    if (place === PLACES.length - 1) lap += 1;
+    show((place + 1) % PLACES.length, true);
+  });
 }
