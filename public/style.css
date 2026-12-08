@@ -313,6 +313,19 @@ body {
   text-shadow: 0 0 10px rgb(var(--cyan-rgb) / 0.7);
 }
 
+/* The playlists have their own card, in the yellow of the tracks they line up. */
+#pane-playlists {
+  border-color: rgb(255 224 102 / 0.7);
+  box-shadow:
+    0 0 24px rgb(255 224 102 / 0.2),
+    inset 0 0 26px rgb(255 224 102 / 0.05);
+}
+
+#playlists-title {
+  color: #ffe066;
+  text-shadow: 0 0 10px rgb(255 224 102 / 0.6);
+}
+
 /* The search status and the cooldown share one line, so results never jump. */
 .hints {
   display: grid;
@@ -350,7 +363,7 @@ body {
   box-shadow: 0 0 22px rgb(255 224 102 / 0.35);
 }
 
-body.in-jail :is(.add, .remove, .step, .react, .word, .pad, .actions .ghost, .jail-vote),
+body.in-jail :is(.add, .remove, .step, .react, .word, .pad, .actions .ghost, .jail-vote, .launch, .link-form),
 body.in-jail .walker .figure {
   pointer-events: none;
   opacity: 0.4;
@@ -513,12 +526,31 @@ a:focus-visible {
   margin-left: 0;
 }
 
-/* The volume: one step down or up, within the limits the owner set. */
+/* The music in this browser: the button that turns it on, then its volume, one step down or up. */
+.music,
 .volume {
   display: flex;
   flex: none;
   align-items: center;
   gap: 6px;
+}
+
+.music .ghost {
+  margin-left: 0;
+}
+
+/* Not listening yet: the button calls for a press. */
+.ghost.call {
+  color: var(--pink-text);
+  background: rgb(var(--pink-rgb) / 0.12);
+  border-color: var(--pink);
+  box-shadow: 0 0 14px rgb(var(--pink-rgb) / 0.5), inset 0 0 10px rgb(var(--pink-rgb) / 0.25);
+  text-shadow: 0 0 8px rgb(var(--pink-rgb) / 0.8);
+}
+
+.ghost.call:hover:not(:disabled) {
+  color: #2a0420;
+  background: var(--pink);
 }
 
 /* The level, after a small loudspeaker. */
@@ -552,7 +584,7 @@ a:focus-visible {
   background: var(--cyan);
 }
 
-/* At a limit, or during the wait between two changes. */
+/* At the bottom or the top. */
 .step:disabled {
   color: var(--muted);
   background: transparent;
@@ -587,10 +619,6 @@ a:focus-visible {
 @media (hover: hover) {
   #results .track:hover {
     background: linear-gradient(90deg, rgb(var(--pink-rgb) / 0.18), transparent 85%);
-  }
-
-  #results .track:hover .cover {
-    box-shadow: 0 0 16px rgb(var(--pink-rgb) / 0.7);
   }
 
   #next .track:hover {
@@ -629,19 +657,6 @@ a:focus-visible {
   color: var(--muted);
 }
 
-.explicit {
-  display: inline-block;
-  margin-right: 2px;
-  padding: 0 4px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--pink-text);
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--pink);
-  vertical-align: 1px;
-}
-
 .compact .cover {
   width: 40px;
   height: 40px;
@@ -668,6 +683,12 @@ a:focus-visible {
   white-space: nowrap;
 }
 
+/* A track nobody asked for: the playlist in the background lined it up. */
+.asker.from-list {
+  color: #ffe066;
+  text-shadow: 0 0 8px rgb(255 224 102 / 0.5);
+}
+
 /* Takes a request out of the queue: anyone may, the journal says who did. */
 .remove {
   flex: none;
@@ -692,15 +713,6 @@ a:focus-visible {
 .remove:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-/* Spotify already has it: it can no longer be taken out. */
-.lock {
-  flex: none;
-  width: 30px;
-  font-size: 0.85rem;
-  text-align: center;
-  opacity: 0.8;
 }
 
 /* The queue is numbered. */
@@ -854,7 +866,7 @@ a:focus-visible {
   100% { background-size: 5px 85%, 5px 50%, 5px 100%, 5px 30%, 5px 70%; }
 }
 
-/* Shown instead of a track: nothing is playing, or Spotify cannot be reached. */
+/* Shown instead of a track: nothing is playing, or the page is not set up. */
 .now p {
   margin: 0;
   font-family: var(--mono);
@@ -1016,7 +1028,7 @@ a:focus-visible {
 
 .tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: auto auto auto;
   gap: 4px;
   margin-bottom: 12px;
   padding: 4px;
@@ -1053,6 +1065,12 @@ a:focus-visible {
   text-shadow: 0 0 8px var(--cyan);
 }
 
+.tabs [data-tab="playlists"][aria-pressed="true"] {
+  background: rgb(255 224 102 / 0.1);
+  box-shadow: inset 0 0 0 1.5px #ffe066, 0 0 16px rgb(255 224 102 / 0.4);
+  text-shadow: 0 0 8px #ffe066;
+}
+
 .pane .compact {
   margin-top: 0;
 }
@@ -1071,6 +1089,43 @@ a:focus-visible {
   color: var(--muted);
   text-shadow: none;
   border-top: 1px solid rgb(var(--cyan-rgb) / 0.2);
+}
+
+/* --- Playlists: a link to paste, and what people brought. ---------------------- */
+
+.link-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 6px;
+}
+
+.link-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+}
+
+.playlist .launch {
+  padding: 6px 14px;
+}
+
+/* The one that plays in the background: lit in yellow, like the tracks it lines up. */
+.playlist.on {
+  background: linear-gradient(90deg, rgb(255 224 102 / 0.14), transparent 85%);
+}
+
+.playlist.on .cover {
+  box-shadow: 0 0 0 1.5px #ffe066, 0 0 14px rgb(255 224 102 / 0.55);
+}
+
+.playlist.on .artist {
+  color: #ffe066;
+}
+
+.playlist .ghost {
+  margin-left: 0;
 }
 
 /* Who did what, the latest first. */
@@ -1114,8 +1169,9 @@ a:focus-visible {
 }
 
 @media (max-width: 859.98px) {
-  .panes[data-tab="search"] #pane-queue,
-  .panes[data-tab="queue"] #pane-search,
+  .panes:not([data-tab="search"]) #pane-search,
+  .panes:not([data-tab="playlists"]) #pane-playlists,
+  .panes:not([data-tab="queue"]) #pane-queue,
   .pane > .eyebrow {
     display: none;
   }
@@ -1138,8 +1194,14 @@ a:focus-visible {
     display: grid;
     /* minmax(0, …): a long title is cut short instead of widening its column. */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
+    /* The search and the playlists share the first column; the queue runs along both. */
+    grid-template-rows: auto 1fr;
+    gap: 0 16px;
     align-items: start;
+  }
+
+  #pane-queue {
+    grid-area: 1 / 2 / span 2;
   }
 }
 
@@ -2081,7 +2143,7 @@ code {
   animation: ident-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.55s backwards;
 }
 
-/* In place of the artist when nothing plays, or when Spotify cannot be reached. */
+/* In place of the artist when nothing plays, or when the server cannot be reached. */
 .ident-note {
   max-width: 34rem;
   margin: 1.1em 0 0;

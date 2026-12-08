@@ -1,7 +1,8 @@
-# The page in a container, for a host that runs Docker images (Arkya, …).
-# Nothing to install: the project has no dependency. The settings are the
-# environment variables of the host, with PUBLIC_URL set to the address of
-# the page; the server listens on PORT (3000 when the host sets none).
+# The page in a container: on your computer with `npm start` (see compose.yaml),
+# or at a host that runs Docker images (Arkya, …). Nothing to install: the
+# project has no dependency. The settings are environment variables, with
+# PUBLIC_URL set to the address of the page at a host; the server listens on
+# PORT (3000 when none is set).
 
 FROM node:22-alpine
 
@@ -9,6 +10,8 @@ FROM node:22-alpine
 RUN apk upgrade --no-cache
 
 ENV NODE_ENV=production
+# The addresses seen from a container are not the computer's: the server does not print them.
+ENV IN_CONTAINER=1
 WORKDIR /app
 
 # Readable by any user: some hosts run the image under an account of their own.

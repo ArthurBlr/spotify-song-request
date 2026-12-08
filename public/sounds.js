@@ -4,8 +4,8 @@
 // Those who hold a code also get a mixing desk, to play them for everyone.
 //
 // They are made on the spot with the Web Audio API: no file to download. They
-// play in the browsers that have the page on screen, not on the speaker that
-// plays the music. Each browser can turn them off; the choice is kept in it.
+// play in the browsers that have the page on screen, whether or not the music
+// plays there too. Each browser can turn them off; the choice is kept in it.
 
 const STORE_KEY = 'sr_sounds';
 const LOUDNESS = 0.35;

@@ -647,10 +647,14 @@
       <h2 id="now-title" class="eyebrow">En cours de lecture</h2>
       <div class="now-row">
         <div id="now"></div>
-        <div id="volume" class="volume" role="group" aria-label="Volume" hidden>
-          <button id="volume-down" class="step" type="button" aria-label="Baisser le volume">−</button>
-          <span id="volume-level" class="level"></span>
-          <button id="volume-up" class="step" type="button" aria-label="Monter le volume">+</button>
+        <!-- The music plays in each browser that asks for it, at its own volume. -->
+        <div class="music">
+          <button id="listen" class="ghost" type="button"></button>
+          <div id="volume" class="volume" role="group" aria-label="Volume" hidden>
+            <button id="volume-down" class="step" type="button" aria-label="Baisser le volume">−</button>
+            <span id="volume-level" class="level"></span>
+            <button id="volume-up" class="step" type="button" aria-label="Monter le volume">+</button>
+          </div>
         </div>
         <div class="actions">
           <button id="pause" class="ghost" type="button" hidden></button>
@@ -672,9 +676,10 @@
       <div id="soundboard" class="sayings soundboard" role="group" aria-label="Table de mixage" hidden></div>
     </section>
 
-    <!-- Narrow screens show one pane at a time; wide screens show both and hide these. -->
+    <!-- Narrow screens show one pane at a time; wide screens show the three and hide these. -->
     <div class="tabs" role="group" aria-label="Affichage">
       <button type="button" data-tab="search" aria-pressed="true">Ajouter un titre</button>
+      <button type="button" data-tab="playlists" aria-pressed="false">Playlists</button>
       <button type="button" data-tab="queue" aria-pressed="false">File d’attente</button>
     </div>
 
@@ -683,7 +688,7 @@
         <h2 id="search-title" class="eyebrow">Ajouter un titre</h2>
         <form id="search-form" role="search">
           <label class="sr-only" for="q">Rechercher un titre</label>
-          <input id="q" type="search" placeholder="Titre, artiste ou lien Spotify" autocomplete="off" enterkeyhint="search">
+          <input id="q" type="search" placeholder="Titre, artiste ou lien YouTube" autocomplete="off" enterkeyhint="search">
         </form>
         <div class="hints">
           <p id="status" class="hint" role="status"></p>
@@ -692,17 +697,25 @@
         <ul id="results" class="tracks" aria-label="Résultats"></ul>
       </section>
 
+      <!-- The playlists people brought. One of them at a time plays in the background:
+           its tracks follow each other whenever no request waits. -->
+      <section id="pane-playlists" class="card pane" aria-labelledby="playlists-title">
+        <h2 id="playlists-title" class="eyebrow">Playlists</h2>
+        <p class="empty">Colle le lien d’une playlist ou d’un album YouTube, Spotify, Deezer ou Apple Music. Lancée, elle joue en fond : les titres demandés passent toujours devant.</p>
+        <form id="playlist-form" class="link-form">
+          <label class="sr-only" for="playlist-link">Lien d’une playlist ou d’un album</label>
+          <input id="playlist-link" type="text" inputmode="url" placeholder="Lien d’une playlist ou d’un album" autocomplete="off" enterkeyhint="send">
+          <button id="playlist-add" class="button" type="submit">Ajouter</button>
+        </form>
+        <p id="playlist-status" class="error" role="status" hidden></p>
+        <ul id="playlists" class="tracks compact" aria-labelledby="playlists-title"></ul>
+      </section>
+
       <section id="pane-queue" class="card pane" aria-labelledby="queue-title">
         <h2 id="queue-title" class="eyebrow">File d’attente</h2>
         <ul id="next" class="tracks compact" aria-label="Titres demandés"></ul>
         <p id="next-empty" class="empty">Aucun titre demandé.</p>
         <p id="stuck" class="error" hidden></p>
-
-        <!-- What Spotify plays on its own once the requests are done. -->
-        <div id="later-box" hidden>
-          <h3 class="eyebrow sub">Ensuite sur Spotify</h3>
-          <ul id="later" class="tracks compact" aria-label="Ensuite sur Spotify"></ul>
-        </div>
 
         <h3 class="eyebrow sub">Journal</h3>
         <ol id="journal" class="journal" aria-label="Qui a fait quoi"></ol>

@@ -3,7 +3,7 @@
 import { getConfig } from '../lib/config.js';
 import { checkAccess, rateLimit } from '../lib/guard.js';
 import { clientIp, fail, json, requestUrl } from '../lib/http.js';
-import { searchTracks, spotifyFailure } from '../lib/spotify.js';
+import { playerFailure, searchTracks } from '../lib/lavalink.js';
 
 export async function GET(request) {
   const denied = checkAccess(request, getConfig());
@@ -20,6 +20,6 @@ export async function GET(request) {
   try {
     return json({ tracks: await searchTracks(query) });
   } catch (err) {
-    return spotifyFailure(err);
+    return playerFailure(err);
   }
 }

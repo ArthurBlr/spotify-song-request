@@ -1,42 +1,53 @@
-// GET  /api/queue                     -> { playing, progress, requester, next, later, stuck, cooldown, present,
-//                                         people, can, skip, pause, volume, journal, jailed, vip, turn, now }
-//   `next` is the queue of the page, in the order it will play: each track carries who asked
-//   for it, and `locked` once Spotify has it. `later` is what Spotify plays after that, on its
-//   own; `stuck` says why Spotify does not take the next request, when it refuses it.
-//   `requester` is who asked for the track that is playing. `can` lists what an avatar may be
-//   made to do, and the sounds of the mixing desk for a browser that holds a code. `journal` is who did what, the latest first. `jailed` is the seconds this
-//   browser still has to spend in jail. `turn` counts the tracks that have started: the page changes
-//   its scenery each time it goes up.
+// GET  /api/queue                     -> { playing, progress, requester, next, playlists, loading, stuck, cooldown,
+//                                         present, people, can, skip, pause, journal, jailed, vip, turn, now }
+//   `playing` is the track that is on, with the address of its sound in `stream`, and `progress`
+//   how far into it the music is: every browser plays that, at that point. `next` is the queue,
+//   in the order it will play: each track carries who asked for it, and the first one its
+//   `stream` once its sound is here, for the browsers to get it ahead. `loading` says that the
+//   sound of the first track is on its way while nothing plays, and `stuck` why it does not
+//   come. `requester` is who asked for the track that is playing. `can` lists what an avatar may
+//   be made to do, and the sounds of the mixing desk for a browser that holds a code. `journal`
+//   is who did what, the latest first. `jailed` is the seconds this browser still has to spend
+//   in jail. `turn` counts the tracks that have started: the page changes its scenery each time
+//   it goes up. The `image` of a track is the address of its cover on this server (/api/cover).
+//   `playlists` are the playlists people brought, the latest first: { id, name, source, count,
+//   image, by, on }, `on` for the one that plays in the background. The tracks it lined up, six
+//   at most, wait behind the requests: they have no requester, and the name of the playlist in
+//   `playlist`.
 // POST /api/queue { add: <uri> }      -> queues a track, or moves it to the head when it already waits
 // POST /api/queue { remove: <uri> }   -> takes a waiting track out of the queue
 // POST /api/queue { skip: <uri> }     -> this browser's vote to skip the track that is playing
-// POST /api/queue { pause: true }     -> pauses the music; false starts it again
-// POST /api/queue { volume: "down" }  -> one step down; "up" for one step up, never past the ceiling
+// POST /api/queue { pause: true }     -> pauses the music for everyone; false starts it again
+// POST /api/queue { playlist: <link> } -> reads a playlist or an album from its link, and keeps it
+// POST /api/queue { launch: <id> }    -> makes a playlist the music in the background: its tracks play
+//                                        whenever no request waits. null stops it
+// POST /api/queue { drop: <id> }      -> takes a playlist away: code holders only
 // POST /api/queue { jail: <key> }     -> this browser's vote to send someone present to jail
 // POST /api/queue { sound: "airhorn" } -> a sound of the mixing desk, for everyone to hear: code holders only
 // POST /api/queue { react: "🔥" }     -> this browser's avatar does it, for everyone to see. Also
 //                                        { move: "spin" }, { say: "Encore !" }, and
 //                                        { gift: "👏", to: <key> } for someone else present.
-//
-// Everything is handled here rather than in routes of their own because it
-// all shares memory: the queue of the page, the people present and what their
-// avatars do, what was last read from the player. On Vercel every file under
-// api/ is a separate function with its own memory.
 
+import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
 import { getConfig, missingSettings } from '../lib/config.js';
-import {
-  checkAccess,
-  cooldownCookie,
-  cooldownRemaining,
-  identify,
-  rateLimit,
-  vipOf,
-  VOLUME_WAIT,
-  volumeCookie,
-  volumeWait,
-} from '../lib/guard.js';
+import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
+import { checkAccess, cooldownCookie, cooldownRemaining, identify, rateLimit, soundUrl, vipOf } from '../lib/guard.js';
 import { clientIp, fail, json } from '../lib/http.js';
-import { enqueue, follow, giveBack, hasWaiting, onAirFor, queued, sentUri, takeNext, turns, withdraw } from '../lib/lineup.js';
+import { describeFailure, getTrack, playerFailure, TRACK_URI } from '../lib/lavalink.js';
+import {
+  endIfOver,
+  enqueue,
+  onAir,
+  putOn,
+  queued,
+  setPaused,
+  takeOff,
+  turns,
+  upNext,
+  withdraw,
+  withdrawBackground,
+} from '../lib/lineup.js';
+import { drawNext, forget, inBackground, isDrawing, keep, launch, missed, played, playlists, stop } from '../lib/playlists.js';
 import {
   act,
   cleanAvatar,
@@ -52,7 +63,6 @@ import {
   presentCount,
   presentPeople,
   REACTIONS,
-  reopenVote,
   SAYINGS,
   skipTally,
   SOUNDBOARD,
@@ -60,144 +70,82 @@ import {
   voteToSkip,
   wear,
 } from '../lib/room.js';
-import {
-  addToQueue,
-  describeFailure,
-  getPlayback,
-  getQueue,
-  getTrack,
-  getVolume,
-  setPaused,
-  setVolume,
-  skipToNext,
-  spotifyFailure,
-  TRACK_URI,
-} from '../lib/spotify.js';
-import { nextVolume } from '../lib/volume.js';
+import { PlaylistError, readPlaylist } from '../lib/sources.js';
 
-// Every open page polls this; a short cache keeps Spotify from being asked each time.
-const CACHE_MS = 4000;
-const SHOWN = 10;
 const JOURNAL_SHOWN = 20;
-// Spotify takes a moment to report a volume that has just changed: until then,
-// the value that was last set or read on purpose is the one shown.
-const VOLUME_SETTLE_MS = 5000;
-// Spotify gets the next request when the track that is playing has no more than
-// this left: until then, it can still be taken out or moved.
-const LEAD_MS = 30_000;
-// After Spotify refused the next request, it is not asked again before this.
-const FEED_RETRY_MS = 10_000;
-let cached = null;
-let trusted = null;
-// Why Spotify refused the next request, until it takes one: { key, code, message, at }.
-let stuck = null;
+// A sound that did not come is asked for again after this long.
+const RETRY_MS = 10_000;
+// A track YouTube refuses this many times in a row leaves the queue.
+const TRIES = 2;
+// The playlist in the background shows this many of its tracks to come in the queue.
+const AHEAD = 6;
 
 /**
- * What is playing and how far into it the player is, what Spotify plays
- * next on its own, and the volume (null when visitors cannot set it).
+ * Moves the music on: takes off the track that has ended, puts the next one
+ * on once its sound is here, and fetches the sound of the one after. When no
+ * request waits, the playlist in the background gives the next one. The page
+ * calls it at every visit, and `npm start` every second.
  */
-async function playerState(cfg) {
-  if (cached?.key !== cfg.refreshToken || Date.now() - cached.at > CACHE_MS || trackOver(cached)) {
-    const [queue, playback] = await Promise.all([
-      getQueue(),
-      // Progress and volume are niceties: when they cannot be read, the page still does its job.
-      getPlayback().catch(() => null),
-    ]);
-    cached = { key: cfg.refreshToken, at: Date.now(), ...queue, playback };
+function step(now = Date.now()) {
+  endIfOver(now);
+
+  // A track YouTube will not give does not hold up the ones behind it.
+  for (let next = upNext(); next; next = upNext()) {
+    const failure = failureOf(next.uri);
+    if (failure?.error.code !== 'unplayable' || failure.count < TRIES) break;
+    withdraw(next.uri);
+    console.error(`Dropped ${next.uri}: ${failure.error.message}`);
+    // What a playlist lined up goes without a word: another of its tracks follows.
+    if (next.playlist) missed();
+    else note(null, `« ${next.track.name} » n’a pas pu être lu : YouTube le refuse`);
   }
-  const settling = trusted?.key === cfg.refreshToken && Date.now() < trusted.until;
-  const volume = cfg.volumeMax ? (cached.playback?.volume ?? null) : null;
-  return {
-    playing: cached.playing,
-    progress: progressOf(cached),
-    next: cached.next,
-    volume: settling ? trusted.percent : volume,
-  };
-}
 
-/**
- * Reads the player, keeps the queue of the page in step with it, and hands
- * Spotify the next request when the track that is playing is about to end.
- */
-async function current(cfg) {
-  const state = await playerState(cfg);
-  follow(
-    state.playing?.uri ?? null,
-    state.next.map((track) => track.uri),
-    cached.at,
-  );
-  if (dueToFeed()) await feed();
-  return state;
-}
-
-/** Whether Spotify should get the next request now: the track that is playing ends soon. */
-function dueToFeed(now = Date.now()) {
-  if (!cached?.playing) return false;
-  const progress = progressOf(cached, now);
-  // Unknown: better early than late.
-  if (!progress || !cached.playing.durationMs) return true;
-  return cached.playing.durationMs - progress.ms <= LEAD_MS;
-}
-
-/**
- * Hands Spotify the next request, when one waits and Spotify has none that
- * has not started. Nothing when nothing is playing: Spotify only takes a
- * track while it plays. A refusal is kept to be shown, and not thrown.
- */
-async function feed({ force = false } = {}) {
-  if (!cached?.playing) return;
-  const { key } = cached;
-  if (!force && stuck?.key === key && Date.now() - stuck.at < FEED_RETRY_MS) return;
-  const request = takeNext();
-  if (!request) return;
-  try {
-    await addToQueue(request.uri);
-    stuck = null;
-  } catch (err) {
-    giveBack(request);
-    const { code, message } = describeFailure(err);
-    if (stuck?.code !== code) console.error(`Spotify refuses the next track (${code}): ${err.message}`);
-    stuck = { key, code, message, at: Date.now() };
+  if (!onAir(now) && upNext()) {
+    const sound = soundOf(upNext().uri);
+    const on = sound ? putOn(sound.durationMs, now) : null;
+    if (on?.playlist) played();
   }
+  feed(now);
+
+  const next = upNext();
+  keepOnly([onAir(now)?.uri, next?.uri].filter(Boolean));
+  if (!next || soundOf(next.uri) || isFetching(next.uri)) return;
+  const failure = failureOf(next.uri);
+  if (failure && now - failure.at < RETRY_MS) return;
+  fetchAhead(next.uri).then((here) => {
+    const failed = here ? null : failureOf(next.uri);
+    if (failed?.count === 1) console.error(`No sound for ${next.uri} (${failed.error.code}): ${failed.error.message}`);
+    step();
+  });
 }
 
 /**
- * Keeps the queue moving while no page is on screen: `npm start` calls it
- * every few seconds. It only asks Spotify when a request waits.
+ * Lines up the tracks to come of the playlist that plays in the background,
+ * one at a time until a few wait: they show in the queue, behind the
+ * requests, and the sound of the first is fetched while the track before it
+ * plays.
  */
-export async function tick() {
-  const cfg = getConfig();
-  if (!hasWaiting() || missingSettings(cfg).length) return;
-  try {
-    await current(cfg);
-  } catch {
-    // Nothing playing, or Spotify out of reach: the next tick tries again.
-  }
+function feed(now) {
+  const playlist = inBackground();
+  if (!playlist) return;
+  // A short playlist cannot line up more tracks than it has besides the one that plays.
+  const wanted = Math.max(1, Math.min(AHEAD, playlist.tracks.length - 1));
+  if (queued().filter((one) => one.playlist).length >= wanted) return;
+  drawNext(now)?.then((request) => {
+    // Refused when the track plays or waits already: the next visit draws another.
+    if (request && enqueue({ ...request, by: null, avatar: null }) === 'added') step();
+  });
 }
 
-/**
- * How far into the track the player is right now: { ms, paused }. Null when
- * it is not known, or was read for another track than the one shown.
- */
-function progressOf({ playing, playback, at }, now = Date.now()) {
-  if (!playing || playback?.progressMs == null || playback.uri !== playing.uri) return null;
-  const ms = playback.progressMs + (playback.paused ? 0 : now - at);
-  return { ms: playing.durationMs ? Math.min(ms, playing.durationMs) : ms, paused: playback.paused };
+/** Keeps the music going while no page is on screen: `npm start` calls it every second. */
+export function tick() {
+  if (!missingSettings(getConfig()).length) step();
 }
 
-/** The track that was playing should have ended by now: the cache is out of date. */
-function trackOver(state, now = Date.now()) {
-  const progress = progressOf(state, now);
-  return Boolean(progress && !progress.paused && state.playing.durationMs && progress.ms >= state.playing.durationMs && now - state.at > 1000);
-}
-
-function trustVolume(cfg, percent) {
-  trusted = { key: cfg.refreshToken, percent, until: Date.now() + VOLUME_SETTLE_MS };
-}
-
-/** The volume as the page gets it; `wait` is the seconds before this browser may move it. */
-function volumeInfo(percent, wait, cfg) {
-  return percent === null ? null : { percent, min: cfg.volumeMin, max: cfg.volumeMax, wait };
+/** Why the sound of the next track does not come, as the page says it; null when it does, or none waits. */
+function stuckMessage() {
+  const failure = upNext() ? failureOf(upNext().uri) : null;
+  return failure ? describeFailure(failure.error).message : null;
 }
 
 /**
@@ -237,55 +185,67 @@ function minutes(seconds) {
   return `${Math.ceil(seconds / 60)} min`;
 }
 
-export async function GET(request) {
+export function GET(request) {
   const cfg = getConfig();
   const denied = checkAccess(request, cfg);
   if (denied) return denied;
 
   const visitor = identify(request, cfg);
   const { vip, cookie: vipCookie } = vipOf(request, cfg, visitor.id);
-  // A page that is not on screen still asks now and then, so that the queue
-  // moves on: it does not count as someone present.
+  // A page that is not on screen still asks, to follow the music: it does
+  // not count as someone present.
   if (request.headers.get('x-away') !== '1') {
     markPresent(visitor.id);
     wear(visitor.id, sentAvatar(request, vip), vip);
   }
-  try {
-    const { playing, progress, next, volume } = await current(cfg);
-    const onAir = onAirFor(playing?.uri);
-    const requesterOf = (request) => (request?.by ? personOf(request.by, visitor.id, request.avatar) : null);
-    // Spotify lists the request it already has: it is shown with the others.
-    const handed = sentUri();
-    const listed = handed ? next.findIndex((track) => track.uri === handed) : -1;
-    const later = next.filter((_, i) => i !== listed);
-    return withCookie(
-      json({
-        playing,
-        progress,
-        requester: requesterOf(onAir),
-        next: queued().map((request) => ({ ...request.track, requester: requesterOf(request), locked: request.locked })),
-        later: later.slice(0, SHOWN),
-        stuck: stuck?.key === cfg.refreshToken && (hasWaiting() || handed) ? stuck.message : null,
-        cooldown: cooldownRemaining(request, cfg),
-        present: presentCount(),
-        people: presentPeople(visitor.id),
-        can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: vip ? SOUNDBOARD : [] },
-        skip: skipTally(playing?.uri, visitor.id),
-        pause: playing ? { paused: Boolean(progress?.paused ?? cached.playback?.paused) } : null,
-        volume: volumeInfo(volume, volumeWait(request, cfg), cfg),
-        journal: journalOf(visitor.id).slice(0, JOURNAL_SHOWN),
-        jailed: visitor.id ? jailedFor(visitor.id) : 0,
-        vip,
-        turn: turns(),
-        // The clock the avatars walk to, for them to be at the same spot on every screen.
-        now: Date.now(),
-      }),
-      visitor.cookie,
-      vipCookie,
-    );
-  } catch (err) {
-    return withCookie(spotifyFailure(err), visitor.cookie, vipCookie);
-  }
+  step();
+  const playing = onAir();
+  const requesterOf = (request) => (request?.by ? personOf(request.by, visitor.id, request.avatar) : null);
+  // A browser reads the cover of a track from this server, not from YouTube (lib/covers.js).
+  const shown = ({ uri, track, playlist }) => ({
+    ...track,
+    ...(track.image && { image: coverUrl(uri) }),
+    ...(playlist && { playlist: playlist.name }),
+  });
+  const background = inBackground();
+  return withCookie(
+    json({
+      playing: playing ? { ...shown(playing), stream: soundUrl(playing.uri, cfg) } : null,
+      progress: playing ? { ms: playing.ms, paused: playing.paused } : null,
+      requester: requesterOf(playing),
+      next: queued().map((request, index) => ({
+        ...shown(request),
+        requester: requesterOf(request),
+        // The browsers fetch the sound of the next track while this one plays.
+        ...(index === 0 && soundOf(request.uri) && { stream: soundUrl(request.uri, cfg) }),
+      })),
+      playlists: playlists().map((list) => ({
+        id: list.id,
+        name: list.name,
+        source: list.source,
+        count: list.tracks.length,
+        image: list.image ? playlistCoverUrl(list.id) : null,
+        by: list.by ? personOf(list.by, visitor.id, list.avatar) : null,
+        on: list === background,
+      })),
+      loading: !playing && (Boolean(upNext()) || isDrawing()) && !stuckMessage(),
+      stuck: stuckMessage(),
+      cooldown: cooldownRemaining(request, cfg),
+      present: presentCount(),
+      people: presentPeople(visitor.id),
+      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: vip ? SOUNDBOARD : [] },
+      skip: skipTally(playing?.uri, visitor.id),
+      pause: playing ? { paused: playing.paused } : null,
+      journal: journalOf(visitor.id).slice(0, JOURNAL_SHOWN),
+      jailed: visitor.id ? jailedFor(visitor.id) : 0,
+      vip,
+      turn: turns(),
+      // The clock the avatars walk to, for them to be at the same spot on every screen.
+      now: Date.now(),
+    }),
+    visitor.cookie,
+    vipCookie,
+  );
 }
 
 export async function POST(request) {
@@ -309,19 +269,18 @@ export async function POST(request) {
 
   if (body?.add !== undefined) return send(await addTrack(request, cfg, visitor, body.add));
   if (body?.remove !== undefined) return send(removeTrack(request, visitor, body.remove));
-  if (body?.pause !== undefined) return send(await pauseOrPlay(request, cfg, visitor, body.pause));
+  if (body?.pause !== undefined) return send(pauseOrPlay(request, visitor, body.pause));
+  if (body?.playlist !== undefined) return send(await addPlaylist(request, visitor, body.playlist));
+  if (body?.launch !== undefined) return send(launchOrStop(request, visitor, body.launch));
+  if (body?.drop !== undefined) return send(dropPlaylist(request, cfg, visitor, body.drop));
   if (body?.jail !== undefined) return send(jailVote(visitor, body.jail));
-  if (body?.volume !== undefined) {
-    if (body.volume !== 'down' && body.volume !== 'up') return send(fail(400, 'bad_request', 'Réglage invalide.'));
-    return send(await changeVolume(request, cfg, visitor, body.volume));
-  }
   if (body?.sound !== undefined) return send(soundOff(request, cfg, visitor, body.sound));
   for (const [field, kind] of [['react', 'emoji'], ['move', 'move'], ['say', 'say'], ['gift', 'gift']]) {
     if (body?.[field] !== undefined) return send(showOff(visitor, kind, body[field], body.to));
   }
   const uri = typeof body?.skip === 'string' ? body.skip : '';
   if (!uri) return send(fail(400, 'bad_request', 'Vote invalide.'));
-  return send(await voteSkip(request, cfg, visitor, uri));
+  return send(voteSkip(request, visitor, uri));
 }
 
 /** Queues a track, or moves it to the head of the queue when it already waits there. */
@@ -343,20 +302,19 @@ async function addTrack(request, cfg, visitor, uri) {
   markPresent(visitor.id);
 
   try {
-    // Best effort: when the player cannot be read, the track is queued all the same.
-    const playing = (await current(cfg).catch(() => null))?.playing ?? null;
-    const known = queued().find((one) => one.uri === uri)?.track ?? (playing?.uri === uri ? playing : null);
+    step();
+    const playing = onAir();
+    const known = queued().find((one) => one.uri === uri)?.track ?? (playing?.uri === uri ? playing.track : null);
     const track = known ?? (await getTrack(uri));
-    if (!track) return fail(404, 'unknown_track', 'Spotify ne connaît pas ce titre.');
+    if (!track) return fail(404, 'unknown_track', 'YouTube ne connaît pas ce titre, ou il ne peut pas être lu ici.');
 
     const avatar = visitor.id ? personOf(visitor.id, visitor.id).avatar : null;
-    const outcome = enqueue({ uri, track, by: visitor.id, avatar }, playing?.uri ?? null);
+    const outcome = enqueue({ uri, track, by: visitor.id, avatar });
     if (outcome === 'playing') return fail(409, 'already_queued', 'Ce titre est déjà en cours de lecture.');
-    if (outcome === 'next') return fail(409, 'already_queued', 'Ce titre passe juste après celui-ci.');
     if (outcome === 'full') return fail(409, 'queue_full', "La file d'attente est pleine : attends qu'elle avance un peu.");
 
-    // The track that is playing is about to end: Spotify gets this one at once.
-    if (dueToFeed()) await feed({ force: true });
+    // First in line: its sound is fetched at once.
+    step();
     const moved = outcome === 'moved';
     act(visitor.id, 'did', moved ? 'bump' : 'add');
     log(visitor, moved ? `a remonté « ${track.name} » en tête de la file` : `a ajouté « ${track.name} »`);
@@ -364,7 +322,7 @@ async function addTrack(request, cfg, visitor, uri) {
     if (cfg.cooldownSeconds) response.headers.append('set-cookie', cooldownCookie(request, cfg));
     return response;
   } catch (err) {
-    return spotifyFailure(err);
+    return playerFailure(err);
   }
 }
 
@@ -377,48 +335,97 @@ function removeTrack(request, visitor, uri) {
   markPresent(visitor.id);
 
   const removed = withdraw(uri);
-  if (removed === 'sent') {
-    return fail(
-      409,
-      'locked',
-      'Ce titre est déjà parti chez Spotify : il ne peut plus être retiré. Vote pour le passer quand il arrivera.',
-    );
-  }
   if (!removed) return fail(409, 'not_queued', "Ce titre n'est plus dans la file d'attente.");
   act(visitor.id, 'did', 'remove');
   const whose = removed.by && removed.by !== visitor.id ? `, demandé par ${nameOf(removed.by, removed.avatar)}` : '';
   log(visitor, `a retiré « ${removed.track.name} »${whose}`);
+  step();
   return json({ ok: true });
 }
 
-/** Pauses the music, or starts it again: anyone may, at once. */
-async function pauseOrPlay(request, cfg, visitor, paused) {
+/** Pauses the music for everyone, or starts it again: anyone may, at once. */
+function pauseOrPlay(request, visitor, paused) {
   if (typeof paused !== 'boolean') return fail(400, 'bad_request', 'Requête invalide.');
   if (rateLimit(`pause:${clientIp(request)}`, 30, 10 * 60_000)) {
     return fail(429, 'rate_limited', 'Beaucoup de pauses en ce moment, réessaie dans quelques minutes.');
   }
 
-  try {
-    // Read afresh: the page may be a few seconds late.
-    const player = await getPlayback();
-    if (!player.uri) {
-      return fail(409, 'no_active_device', "Rien n'est en lecture sur Spotify pour l'instant.");
-    }
-    if (player.paused === paused) return json({ paused, changed: false });
+  step();
+  if (!onAir()) return fail(409, 'nothing_playing', "Rien n'est en lecture pour l'instant.");
+  if (!setPaused(paused)) return json({ paused, changed: false });
+  markPresent(visitor.id);
+  act(visitor.id, 'did', paused ? 'pause' : 'play');
+  log(visitor, paused ? 'a mis la musique en pause' : 'a relancé la musique');
+  return json({ paused, changed: true });
+}
 
-    await setPaused(paused);
-    // Spotify takes a moment to report it: the page shows it at once.
-    if (cached?.key === cfg.refreshToken) {
-      cached.playback = { ...player, paused };
-      cached.at = Date.now();
-    }
-    markPresent(visitor.id);
-    act(visitor.id, 'did', paused ? 'pause' : 'play');
-    log(visitor, paused ? 'a mis la musique en pause' : 'a relancé la musique');
-    return json({ paused, changed: true });
-  } catch (err) {
-    return spotifyFailure(err);
+/** Reads a playlist or an album from its link, and keeps it for everyone to launch. */
+async function addPlaylist(request, visitor, link) {
+  if (typeof link !== 'string' || !link.trim() || link.length > 500) return fail(400, 'bad_request', 'Lien invalide.');
+  if (rateLimit(`playlist:${clientIp(request)}`, 20, 10 * 60_000)) {
+    return fail(429, 'rate_limited', 'Beaucoup de playlists ajoutées en ce moment, réessaie dans quelques minutes.');
   }
+  markPresent(visitor.id);
+
+  let read;
+  try {
+    read = await readPlaylist(link.trim());
+  } catch (err) {
+    return err instanceof PlaylistError ? fail(err.status, err.code, err.message) : playerFailure(err);
+  }
+  const avatar = visitor.id ? personOf(visitor.id, visitor.id).avatar : null;
+  const { outcome, playlist } = keep(read, visitor.id, avatar);
+  if (outcome === 'full') {
+    return fail(409, 'library_full', 'Il y a déjà beaucoup de playlists ici : il faut en supprimer une avant.');
+  }
+  const updated = outcome === 'updated';
+  const count = playlist.tracks.length;
+  act(visitor.id, 'did', 'add');
+  log(visitor, `a ${updated ? 'mis à jour' : 'ajouté'} la playlist « ${playlist.name} » (${count} titres)`);
+  return json({ ok: true, id: playlist.id, name: playlist.name, count, updated });
+}
+
+/**
+ * Makes a playlist the music in the background, or stops the one that is
+ * when `id` is null. Anyone may: the journal says who did.
+ */
+function launchOrStop(request, visitor, id) {
+  if (id !== null && typeof id !== 'string') return fail(400, 'bad_request', 'Requête invalide.');
+  if (rateLimit(`launch:${clientIp(request)}`, 20, 10 * 60_000)) {
+    return fail(429, 'rate_limited', 'Beaucoup de playlists lancées en ce moment, réessaie dans quelques minutes.');
+  }
+  markPresent(visitor.id);
+
+  if (id !== null && inBackground()?.id === id) return fail(409, 'already_on', 'Cette playlist joue déjà en fond.');
+  const playlist = id === null ? stop() : launch(id);
+  if (!playlist) {
+    return id === null
+      ? fail(409, 'no_playlist', 'Aucune playlist ne joue en fond.')
+      : fail(404, 'unknown_playlist', "Cette playlist n'est plus là.");
+  }
+  // The track that plays goes on to its end; what the playlist before had lined up does not.
+  withdrawBackground();
+  act(visitor.id, 'did', id === null ? 'pause' : 'play');
+  log(visitor, id === null ? `a arrêté la playlist « ${playlist.name} »` : `a lancé la playlist « ${playlist.name} » en fond`);
+  step();
+  return json({ ok: true, name: playlist.name });
+}
+
+/** Takes a playlist away: for those who hold a code only. */
+function dropPlaylist(request, cfg, visitor, id) {
+  if (!vipOf(request, cfg, visitor.id).vip) {
+    return fail(403, 'vip_only', 'Supprimer une playlist est réservé à ceux qui ont un code.');
+  }
+  if (typeof id !== 'string') return fail(400, 'bad_request', 'Requête invalide.');
+  markPresent(visitor.id);
+
+  const wasOn = inBackground()?.id === id;
+  const playlist = forget(id);
+  if (!playlist) return fail(404, 'unknown_playlist', "Cette playlist n'est plus là.");
+  if (wasOn) withdrawBackground();
+  act(visitor.id, 'did', 'remove');
+  log(visitor, `a supprimé la playlist « ${playlist.name} »`);
+  return json({ ok: true, name: playlist.name });
 }
 
 /** A vote to send someone present to jail. */
@@ -464,91 +471,24 @@ function showOff(visitor, kind, value, to) {
   return json({ ok: true });
 }
 
-async function voteSkip(request, cfg, visitor, uri) {
+function voteSkip(request, visitor, uri) {
   if (!visitor.id || rateLimit(`skip:${clientIp(request)}`, 60, 10 * 60_000)) {
     return fail(429, 'rate_limited', 'Beaucoup de votes en ce moment, réessaie dans quelques minutes.');
   }
   markPresent(visitor.id);
 
-  try {
-    const { playing } = await current(cfg);
-    if (playing?.uri !== uri) {
-      return fail(409, 'track_changed', "Ce titre n'est plus en cours de lecture.");
-    }
+  step();
+  const playing = onAir();
+  if (playing?.uri !== uri) return fail(409, 'track_changed', "Ce titre n'est plus en cours de lecture.");
 
-    // No tally: the track has just been skipped, this vote arrived a moment late.
-    const tally = voteToSkip(uri, visitor.id);
-    if (tally) {
-      act(visitor.id, 'did', 'skip');
-      log(visitor, `a voté pour passer « ${playing.name} » (${tally.votes}/${tally.needed})`);
-    }
-    if (tally && tally.votes < tally.needed) {
-      return json({ skipped: false, present: presentCount(), skip: tally });
-    }
-    if (tally) {
-      closeVote(uri);
-      try {
-        // The cache can be a few seconds late: never skip the track that came after.
-        const fresh = await getQueue();
-        if (fresh.playing?.uri === uri) {
-          // The next request first: otherwise Spotify would go on with its own queue.
-          await feed({ force: true });
-          await skipToNext();
-        }
-      } catch (err) {
-        reopenVote();
-        throw err;
-      }
-      note(null, `« ${playing.name} » a été passé`);
-      cached = null;
-    }
-    return json({ skipped: true, present: presentCount(), skip: null });
-  } catch (err) {
-    return spotifyFailure(err);
-  }
-}
+  const tally = voteToSkip(uri, visitor.id);
+  act(visitor.id, 'did', 'skip');
+  log(visitor, `a voté pour passer « ${playing.track.name} » (${tally.votes}/${tally.needed})`);
+  if (tally.votes < tally.needed) return json({ skipped: false, present: presentCount(), skip: tally });
 
-async function changeVolume(request, cfg, visitor, direction) {
-  if (!cfg.volumeMax) return fail(403, 'volume_off', 'Le volume ne se règle pas depuis cette page.');
-
-  const wait = volumeWait(request, cfg);
-  if (wait) {
-    return fail(429, 'volume_wait', `Doucement : prochain réglage du volume possible dans ${wait} s.`, {
-      retryAfter: wait,
-    });
-  }
-  if (rateLimit(`volume:${clientIp(request)}`, 60, 10 * 60_000)) {
-    return fail(429, 'rate_limited', 'Beaucoup de réglages du volume en ce moment, réessaie dans quelques minutes.');
-  }
-
-  try {
-    // Read afresh: the owner may have just moved it, and the limits are judged on the real value.
-    const level = await getVolume();
-    if (level === null) {
-      return fail(
-        409,
-        'volume_unavailable',
-        "Le volume ne peut pas être réglé : rien n'est en lecture, ou l'appareil ne le permet pas.",
-      );
-    }
-    const target = nextVolume(level, direction, cfg);
-    if (target === null) {
-      trustVolume(cfg, level);
-      const message =
-        direction === 'up'
-          ? `Le volume ne monte pas au-dessus de ${cfg.volumeMax} % depuis cette page.`
-          : `Le volume ne descend pas en dessous de ${cfg.volumeMin} % depuis cette page.`;
-      return fail(409, 'volume_limit', message, { volume: volumeInfo(level, 0, cfg) });
-    }
-    await setVolume(target);
-    trustVolume(cfg, target);
-    // Their avatar shows it, when they have one.
-    act(visitor.id, 'did', direction === 'down' ? 'quieter' : 'louder');
-    log(visitor, `a ${direction === 'down' ? 'baissé' : 'monté'} le volume à ${target} %`);
-    return json({ volume: volumeInfo(target, VOLUME_WAIT, cfg) }, 200, {
-      'set-cookie': volumeCookie(request, cfg),
-    });
-  } catch (err) {
-    return spotifyFailure(err);
-  }
+  closeVote();
+  takeOff();
+  note(null, `« ${playing.track.name} » a été passé`);
+  step();
+  return json({ skipped: true, present: presentCount(), skip: null });
 }

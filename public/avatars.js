@@ -463,14 +463,12 @@ const FLOAT_MS = 4200; // no reaction takes longer than this to float away
 const SPEECH_MS = 4000; // how long a few words stay up: the length of their animation
 // The dance moves this page knows, and how long each one lasts.
 const MOVES = { spin: 900, jump: 800, wave: 1200 };
-// What floats up from an avatar when its owner votes to skip, adds a track or moves the volume.
+// What floats up from an avatar when its owner votes to skip, adds a track or pauses the music.
 const DEEDS = {
   skip: ['👎'],
   add: ['🎵', '🎶', '🎵'],
   bump: ['⏫', '🎵'],
   remove: ['🗑️'],
-  quieter: ['🤫'],
-  louder: ['🔊'],
   pause: ['⏸️'],
   play: ['▶️'],
   jail: ['🚔'],
@@ -644,7 +642,7 @@ function dress(walker, look, you) {
 /**
  * Plays what an avatar did, { kind, value, to }:
  * - emoji: the emoji floats up, with two smaller ones in its wake;
- * - did: the same for what the server reports by itself (a vote, a track added, the volume),
+ * - did: the same for what the server reports by itself (a vote, a track added, a pause),
  *   with a sound for some of them;
  * - move: a dance move;
  * - say: a few words in a bubble;

@@ -1,0 +1,48 @@
+# The three containers of the page, on your computer: `npm start`.
+#
+#   app       the page and its API, on http://localhost:3000
+#   lavalink  finds the tracks on YouTube and fetches their sound
+#   cipher    works out the addresses YouTube scrambles, for Lavalink
+#
+# The settings of the page are read from .env (see .env.example). The two
+# passwords only matter at a host: here Lavalink and its cipher server cannot
+# be reached from another computer.
+
+name: song-request
+
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    environment:
+      PORT: ${PORT:-3000}
+      LAVALINK_URL: http://lavalink:2333
+      LAVALINK_PASSWORD: ${LAVALINK_PASSWORD:-song-request-local}
+      ACCESS_CODE: ${ACCESS_CODE:-}
+      COOLDOWN_SECONDS: ${COOLDOWN_SECONDS:-3}
+      VIP_CODE_HASHES: ${VIP_CODE_HASHES:-}
+      SECRET: ${SECRET:-}
+    depends_on:
+      - lavalink
+    restart: unless-stopped
+
+  lavalink:
+    build: ./lavalink
+    # Reachable from this computer only, to try the page without a container:
+    # LAVALINK_URL=http://127.0.0.1:2333 node local-server.js
+    ports:
+      - "127.0.0.1:2333:2333"
+    environment:
+      LAVALINK_PASSWORD: ${LAVALINK_PASSWORD:-song-request-local}
+      CIPHER_URL: http://cipher:8001
+      CIPHER_PASSWORD: ${CIPHER_PASSWORD:-song-request-local}
+    depends_on:
+      - cipher
+    restart: unless-stopped
+
+  cipher:
+    build: ./cipher
+    environment:
+      API_TOKEN: ${CIPHER_PASSWORD:-song-request-local}
+    restart: unless-stopped

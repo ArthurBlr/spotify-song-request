@@ -1,4 +1,5 @@
 import { actAsMe, applaud, avatarHeader, portrait, renderCrowd, setUpAvatars, syncClock } from './avatars.js';
+import { listening, setUpPlayer, toggleListening, tune, turnVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
 import { BOARD, setUpSounds } from './sounds.js';
 
@@ -9,10 +10,10 @@ const POLL_MS = 15_000;
 // While reactions fly, the page looks more often, so that they arrive in time.
 const LIVELY_POLL_MS = 3_000;
 const LIVELY_FOR_MS = 30_000;
-// Off screen, the page still asks now and then: the requests go to Spotify on these visits.
+// Off screen, the page asks less often, unless it plays the music: it then has to follow it.
 const AWAY_POLL_MS = 60_000;
-// The server hands Spotify the next request in the last 30 seconds of a track: the page asks within that time.
-const LEAD_MS = 20_000;
+// While the sound of the first track is on its way, the page looks again at once.
+const LOADING_POLL_MS = 1_000;
 
 // localStorage can be unavailable (private mode, blocked site data).
 const storage = {
@@ -45,22 +46,19 @@ let playingRequested = false;
 // Where the track was when the server last said: { ms, paused, at, total, uri }.
 let progress = null;
 let endTimer = 0;
-let leadTimer = 0;
+// The sound of the first track is on its way: the music starts any moment.
+let loading = false;
 let livelyUntil = 0;
 let pollTimer = 0;
 // Pause or play: { paused }, or null when nothing is loaded.
 let pause = null;
-let volume = null;
-let volumeBusy = false;
-let volumeUntil = 0;
-let volumeTimer = 0;
-// Counts the changes made from this page, to tell when a poll answers with an older volume.
-let volumeChanges = 0;
 let cooldownUntil = 0;
 let cooldownTimer = 0;
 let searchTimer = 0;
 let searchAbort = null;
 let toastTimer = 0;
+// What the list of playlists shows, to leave it alone when a poll brings the same.
+let playlistsShown = '';
 
 // A shared link can carry the code: https://…/?code=XXXX
 // A private one can also carry the code that unlocks the reserved avatar choices: &vip=YYYY
@@ -127,7 +125,7 @@ function show(name) {
   }
 }
 
-/** Narrow screens only: which of the two panes is on screen. */
+/** Narrow screens only: which of the three panes is on screen. */
 function selectTab(name) {
   $('panes').dataset.tab = name;
   for (const tab of document.querySelectorAll('.tabs button')) {
@@ -175,34 +173,32 @@ function clock(at) {
 
 // --- Rendering ---------------------------------------------------------------
 
-/**
- * A track: with `button`, a button to request it; with `removable`, one to
- * take it out of the queue, or a lock when Spotify already has it.
- */
+/** A track: with `button`, a button to request it; with `removable`, one to take it out of the queue. */
 function trackRow(track, { button = false, removable = false, tag = 'li' } = {}) {
   const row = el(tag, 'track');
 
-  const cover = track.image ? el('img', 'cover') : el('div', 'cover');
-  if (track.image) {
+  // The results of a search show no cover: they change at each letter typed,
+  // and YouTube's image server turns away a browser that asks for that many.
+  const cover = button ? null : el(track.image ? 'img' : 'div', 'cover');
+  if (cover && track.image) {
     cover.src = track.image;
     cover.alt = '';
     cover.loading = 'lazy';
+    // A cover that does not come leaves its plain square, not a broken picture.
+    cover.addEventListener('error', () => cover.replaceWith(el('div', 'cover')), { once: true });
   }
 
   const meta = el('div', 'meta');
   meta.append(el('span', 'title', track.name));
   const artist = el('span', 'artist');
-  if (track.explicit) {
-    const badge = el('span', 'explicit', 'E');
-    badge.title = 'Paroles explicites';
-    artist.append(badge, ' ');
-  }
   const details = [track.artists, button && track.durationMs ? duration(track.durationMs) : ''];
   artist.append(details.filter(Boolean).join(' · '));
   meta.append(artist);
 
-  row.append(cover, meta);
+  if (cover) row.append(cover);
+  row.append(meta);
   if (track.requester) row.append(asker(track.requester));
+  else if (track.playlist && tag === 'li') row.append(fromPlaylist(track.playlist));
   if (button) {
     const add = el('button', 'add', 'Ajouter');
     add.type = 'button';
@@ -211,12 +207,7 @@ function trackRow(track, { button = false, removable = false, tag = 'li' } = {})
     add.addEventListener('click', () => requestTrack(track, add));
     row.append(add);
   }
-  if (removable && track.locked) {
-    const lock = el('span', 'lock', '🔒');
-    lock.title = 'Déjà envoyé à Spotify : il passe juste après le titre en cours.';
-    lock.setAttribute('aria-label', lock.title);
-    row.append(lock);
-  } else if (removable) {
+  if (removable) {
     const remove = el('button', 'remove', '✕');
     remove.type = 'button';
     remove.title = 'Retirer de la file';
@@ -245,6 +236,16 @@ function asker(requester) {
   return chip;
 }
 
+/** In the queue, the playlist that lined a track up, where the one who asked for it would be. */
+function fromPlaylist(name) {
+  const chip = el('span', 'asker from-list');
+  chip.title = `De la playlist « ${name} », qui joue en fond`;
+  chip.setAttribute('aria-label', chip.title);
+  // On a phone the names are hidden, and the note stays.
+  chip.append('♫', el('span', 'asker-name', name));
+  return chip;
+}
+
 /** `requester` is who asked for the track, { key, name, you, avatar }, or null when nobody here did. */
 function renderNow(track, errorMessage, requester) {
   const box = $('now');
@@ -252,7 +253,7 @@ function renderNow(track, errorMessage, requester) {
     box.replaceChildren(el('p', 'error', errorMessage));
   } else if (!track) {
     box.replaceChildren(
-      el('p', '', 'Rien pour l’instant. Les demandes passeront dès que la musique tourne.'),
+      el('p', '', loading ? 'Ça arrive : le premier titre se charge…' : 'Rien pour l’instant. Demande un titre pour lancer la musique.'),
     );
   } else {
     const row = trackRow(track, { tag: 'div' });
@@ -260,6 +261,8 @@ function renderNow(track, errorMessage, requester) {
       const by = el('span', 'by', 'Ajouté par ');
       by.append(portrait(requester), askerName(requester));
       row.querySelector('.meta').append(by);
+    } else if (track.playlist) {
+      row.querySelector('.meta').append(el('span', 'by', `Playlist « ${track.playlist} »`));
     }
     box.replaceChildren(row);
   }
@@ -299,8 +302,8 @@ function renderIdent(track, errorMessage, requester, paused = false) {
 }
 
 /**
- * `state` is { ms, paused }, how far into `track` the player is, or null when
- * that is not known. The bar then moves on its own between two polls.
+ * `state` is { ms, paused }, how far into `track` the music is, or null when
+ * nothing is on. The bar then moves on its own between two polls.
  */
 function renderProgress(state, track) {
   clearTimeout(endTimer);
@@ -322,28 +325,19 @@ function renderProgress(state, track) {
     fill.style.transition = '';
   }
 
-  // The track changes when it ends: do not wait for the next poll to show the next one.
+  // The track changes when it ends: do not wait for the next poll to learn which one
+  // follows. Off screen too when this browser plays the music.
   if (!progress.paused && total > progress.ms) {
     endTimer = setTimeout(() => {
-      if (currentView === 'main' && document.visibilityState === 'visible') refreshQueue();
-    }, total - progress.ms + 1500);
+      if (currentView === 'main' && (document.visibilityState === 'visible' || listening().on)) refreshQueue();
+    }, total - progress.ms + 200);
   }
-}
-
-/**
- * A request waits: the page asks shortly before the track ends, even off
- * screen, so that Spotify gets the next one in time.
- */
-function planLead(waiting) {
-  clearTimeout(leadTimer);
-  if (!waiting || !progress || progress.paused) return;
-  const left = progress.total - progress.ms - LEAD_MS;
-  if (left > 0) leadTimer = setTimeout(() => currentView === 'main' && refreshQueue(), left);
 }
 
 function tickProgress() {
   if (!progress) return;
-  const ms = Math.min(progress.total, progress.ms + (progress.paused ? 0 : Date.now() - progress.at));
+  // Under zero in the moment before a track starts.
+  const ms = Math.max(0, Math.min(progress.total, progress.ms + (progress.paused ? 0 : Date.now() - progress.at)));
   const elapsed = duration(Math.floor(ms / 1000) * 1000);
   $('progress-now').textContent = elapsed;
   $('progress-fill').style.width = `${(ms / progress.total) * 100}%`;
@@ -357,18 +351,63 @@ function roadSigns(tracks) {
   if (!first) return [['File vide', 'Demande un titre']];
   const lines = [['À suivre', first.name]];
   if (first.requester?.name) lines.push(['Demandé par', first.requester.name]);
+  else if (first.playlist) lines.push(['Playlist', first.playlist]);
   if (tracks.length > 1) lines.push(['Dans la file', `${tracks.length} titres`]);
   return lines;
 }
 
-/** The requests, in the order they will play, and what Spotify plays after them on its own. */
-function renderNext(tracks, later = [], stuck = '') {
+/** The requests, in the order they will play; `stuck` says why the next one does not come, when it does not. */
+function renderNext(tracks, stuck = '') {
   $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: true })));
   $('next-empty').hidden = tracks.length > 0;
   $('stuck').hidden = !stuck;
-  $('stuck').textContent = stuck ? `Spotify refuse le prochain titre : ${stuck}` : '';
-  $('later').replaceChildren(...later.map((track) => trackRow(track)));
-  $('later-box').hidden = later.length === 0;
+  $('stuck').textContent = stuck ? `Le prochain titre attend : ${stuck}` : '';
+}
+
+const SOURCES = { youtube: 'YouTube', deezer: 'Deezer', spotify: 'Spotify', apple: 'Apple Music' };
+
+/**
+ * The playlists people brought, the latest first: [{ id, name, source, count, image, by, on }],
+ * `on` for the one that plays in the background. Anyone launches or stops one;
+ * whoever holds a code can also take one away.
+ */
+function renderPlaylists(lists = []) {
+  const shown = JSON.stringify([lists, vipKnown]);
+  if (shown === playlistsShown) return;
+  playlistsShown = shown;
+  $('playlists').replaceChildren(
+    ...lists.map((list) => {
+      const row = el('li', list.on ? 'track playlist on' : 'track playlist');
+      const cover = el(list.image ? 'img' : 'div', 'cover');
+      if (list.image) {
+        cover.src = list.image;
+        cover.alt = '';
+        cover.loading = 'lazy';
+        cover.addEventListener('error', () => cover.replaceWith(el('div', 'cover')), { once: true });
+      }
+      const meta = el('div', 'meta');
+      meta.append(el('span', 'title', list.name));
+      const details = [list.on ? 'En fond' : '', `${list.count} titres`, SOURCES[list.source] ?? ''];
+      meta.append(el('span', 'artist', details.filter(Boolean).join(' · ')));
+      row.append(cover, meta);
+      if (list.by) row.append(asker(list.by));
+
+      const launch = el('button', list.on ? 'ghost launch' : 'button launch', list.on ? 'Arrêter' : 'Lancer');
+      launch.type = 'button';
+      launch.setAttribute('aria-label', list.on ? `Arrêter la playlist ${list.name}` : `Lancer la playlist ${list.name} en fond`);
+      launch.addEventListener('click', () => launchPlaylist(list, launch));
+      row.append(launch);
+      if (vipKnown) {
+        const remove = el('button', 'remove', '✕');
+        remove.type = 'button';
+        remove.title = 'Supprimer la playlist';
+        remove.setAttribute('aria-label', `Supprimer la playlist ${list.name}`);
+        remove.addEventListener('click', () => dropPlaylist(list, remove));
+        row.append(remove);
+      }
+      return row;
+    }),
+  );
 }
 
 /** Who did what, the latest first: [{ at, who, text }], `who` being null for what nobody in particular did. */
@@ -427,7 +466,7 @@ function renderSkip(skip) {
   );
 }
 
-/** `state` is { paused }, or null when nothing is loaded in the player. */
+/** `state` is { paused }, or null when nothing is on. */
 function renderPause(state) {
   pause = state ?? null;
   $('pause').hidden = !pause;
@@ -436,34 +475,18 @@ function renderPause(state) {
   $('pause').setAttribute('aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
 }
 
-/**
- * `state` is { percent, min, max, wait }, or null when the volume cannot be set
- * from here. `wait` is the seconds before this browser may move it again.
- */
-function renderVolume(state) {
-  volume = state ?? null;
-  $('volume').hidden = !volume;
-  if (!volume) return;
-  $('volume-level').textContent = `${volume.percent} %`;
-  if (volume.wait > 0) holdVolume(volume.wait);
-  updateVolumeButtons();
-}
-
-function holdVolume(seconds) {
-  volumeUntil = Date.now() + seconds * 1000;
-  clearTimeout(volumeTimer);
-  volumeTimer = setTimeout(updateVolumeButtons, seconds * 1000 + 50);
-}
-
-function updateVolumeButtons() {
-  if (!volume) return;
-  const held = volumeBusy || Date.now() < volumeUntil;
-  const atMin = volume.percent <= volume.min;
-  const atMax = volume.percent >= volume.max;
-  $('volume-down').disabled = held || atMin;
-  $('volume-up').disabled = held || atMax;
-  $('volume-down').title = atMin ? `Pas en dessous de ${volume.min} % depuis cette page.` : '';
-  $('volume-up').title = atMax ? `Pas au-dessus de ${volume.max} % depuis cette page.` : '';
+/** The music in this browser: the button that turns it on or off, and its volume. */
+function renderListening() {
+  const { on, blocked, volume } = listening();
+  const button = $('listen');
+  button.textContent = on ? '🔇 Couper' : '▶ Écouter';
+  button.classList.toggle('call', !on);
+  button.title = blocked ? 'Ton navigateur attend un clic pour lancer le son.' : '';
+  button.setAttribute('aria-label', on ? 'Couper la musique dans ce navigateur' : 'Écouter la musique dans ce navigateur');
+  $('volume').hidden = !on;
+  $('volume-level').textContent = `${volume} %`;
+  $('volume-down').disabled = volume <= 0;
+  $('volume-up').disabled = volume >= 100;
 }
 
 // The dance moves this page has a button for, among those the server knows.
@@ -512,31 +535,15 @@ function renderResults(tracks) {
   $('results').replaceChildren(...tracks.map((track) => trackRow(track, { button: true })));
 }
 
-function renderSetup({ missing = [], redirectUri = '' } = {}) {
-  const box = $('setup-body');
-  const keys = missing.filter((name) => name !== 'SPOTIFY_REFRESH_TOKEN');
-
-  if (keys.length) {
-    const intro = el('p', '', 'Il manque des variables d’environnement :');
-    const list = el('ul');
-    for (const name of keys) {
-      const item = el('li');
-      item.append(el('code', '', name));
-      list.append(item);
-    }
-    box.replaceChildren(intro, list, el('p', '', 'Ajoute-les dans les réglages du projet, puis redéploie.'));
-    return;
+function renderSetup({ missing = [] } = {}) {
+  const intro = el('p', '', 'Il manque des variables d’environnement :');
+  const list = el('ul');
+  for (const name of missing) {
+    const item = el('li');
+    item.append(el('code', '', name));
+    list.append(item);
   }
-
-  const steps = el('ol');
-  const first = el('li', '', 'Dans ton app Spotify, déclare cette Redirect URI : ');
-  first.append(el('code', '', redirectUri));
-  const second = el('li');
-  const link = el('a', 'button', 'Relier mon compte Spotify');
-  link.href = '/api/login';
-  second.append(link);
-  steps.append(first, second);
-  box.replaceChildren(el('p', '', 'Il reste à relier le compte Spotify.'), steps);
+  $('setup-body').replaceChildren(intro, list, el('p', '', 'Ajoute-les dans les réglages de la page, puis relance-la.'));
 }
 
 // --- Cooldown between two requests ---------------------------------------------
@@ -675,7 +682,6 @@ function chooseScene(on) {
 // --- Actions -----------------------------------------------------------------
 
 async function refreshQueue() {
-  const changes = volumeChanges;
   // Off screen, the page asks without counting as someone present.
   const away = document.visibilityState !== 'visible';
   try {
@@ -708,34 +714,37 @@ async function refreshQueue() {
     const crowd = { dancing, star: data.requester?.key, gifts: data.can.give, holdsCode: data.vip };
     syncClock(data.now);
     if (renderCrowd(data.people, crowd)) stayLively();
+    loading = data.loading;
+    tune(data.playing, data.progress, data.next[0]);
     renderNow(data.playing, '', data.requester);
     renderIdent(data.playing, '', data.requester, Boolean(data.progress?.paused));
     renderProgress(data.progress, data.playing);
-    renderNext(data.next, data.later, data.stuck);
-    planLead(data.next.some((track) => !track.locked));
+    renderNext(data.next, data.stuck);
+    renderPlaylists(data.playlists);
     renderJournal(data.journal);
     renderJail(data.jailed);
     renderPresent(data.present);
     renderExpressions(data.can);
     renderSkip(data.skip);
     renderPause(data.pause);
-    // An answer that was on its way while the volume was being changed is out of date.
-    if (changes === volumeChanges) renderVolume(data.volume);
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
   } catch (err) {
     if (handleGate(err)) return;
     if (currentView && currentView !== 'main') {
-      // Stay on the code or setup screen; the problem is elsewhere (network, Spotify).
+      // Stay on the code or setup screen; the problem is elsewhere (network, server).
       toast(err.message, 'error');
       return;
     }
     show('main');
     playingUri = null;
     playingRequested = false;
+    loading = false;
+    tune(null);
     renderNow(null, err.message);
     renderIdent(null, err.message);
     renderProgress(null, null);
     renderNext([]);
+    renderPlaylists([]);
     renderJournal([]);
     renderJail(0);
     renderPresent(0);
@@ -743,7 +752,6 @@ async function refreshQueue() {
     renderExpressions();
     renderSkip(null);
     renderPause(null);
-    renderVolume(null);
   }
 }
 
@@ -788,8 +796,7 @@ async function voteSkip() {
     actAsMe('did', 'skip');
     if (data.skipped) {
       toast('Titre passé.');
-      // Spotify takes a moment to move on to the next track.
-      setTimeout(refreshQueue, 2000);
+      refreshQueue();
     } else {
       toast(`Vote enregistré : ${data.skip.votes} sur ${data.skip.needed}.`);
     }
@@ -841,6 +848,72 @@ async function removeTrack(track, button) {
   refreshQueue();
 }
 
+/** What this browser does to the playlists goes to the queue of the page, like the rest. */
+function sendPlaylist(body) {
+  return api('/api/queue', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Brings the playlist or the album whose link is in the field. */
+async function addPlaylist() {
+  const link = $('playlist-link').value.trim();
+  if (!link) return;
+  const button = $('playlist-add');
+  const status = $('playlist-status');
+  button.disabled = true;
+  button.textContent = 'Lecture…';
+  status.hidden = true;
+  try {
+    const data = await sendPlaylist({ playlist: link });
+    $('playlist-link').value = '';
+    toast(`« ${data.name} » est ${data.updated ? 'à jour' : 'ajoutée'} : ${data.count} titres.`);
+    actAsMe('did', 'add');
+    refreshQueue();
+  } catch (err) {
+    if (handleGate(err)) return;
+    // Next to the field, and it stays: the link is still there to correct.
+    status.textContent = err.message;
+    status.hidden = false;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Ajouter';
+  }
+}
+
+/** Makes a playlist the music in the background, or stops it when it is. */
+async function launchPlaylist(list, button) {
+  button.disabled = true;
+  try {
+    await sendPlaylist({ launch: list.on ? null : list.id });
+    actAsMe('did', list.on ? 'pause' : 'play');
+    toast(list.on ? `« ${list.name} » s’arrête après ce titre.` : `« ${list.name} » joue en fond.`);
+  } catch (err) {
+    button.disabled = false;
+    if (handleGate(err)) return;
+    toast(err.message, 'error');
+  }
+  stayLively();
+  refreshQueue();
+}
+
+/** Takes a playlist away, for everyone: for whoever holds a code. */
+async function dropPlaylist(list, button) {
+  button.disabled = true;
+  try {
+    await sendPlaylist({ drop: list.id });
+    actAsMe('did', 'remove');
+    toast(`« ${list.name} » est supprimée.`);
+  } catch (err) {
+    button.disabled = false;
+    if (handleGate(err)) return;
+    toast(err.message, 'error');
+  }
+  refreshQueue();
+}
+
 /** A vote to send the person whose key is `key` to jail. */
 async function voteJail(key) {
   try {
@@ -860,34 +933,6 @@ async function voteJail(key) {
   } catch (err) {
     if (handleGate(err)) return;
     toast(err.message, 'error');
-  }
-}
-
-async function changeVolume(direction) {
-  volumeBusy = true;
-  volumeChanges += 1;
-  updateVolumeButtons();
-  try {
-    const data = await api('/api/queue', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ volume: direction }),
-    });
-    renderVolume(data.volume);
-    actAsMe('did', direction === 'down' ? 'quieter' : 'louder');
-    const next = data.volume.wait > 0 ? ` Prochain réglage dans ${data.volume.wait} s.` : '';
-    toast(`Volume à ${data.volume.percent} %.${next}`);
-  } catch (err) {
-    if (handleGate(err)) return;
-    if (err.code === 'volume_unavailable' || err.code === 'volume_off') renderVolume(null);
-    else if (err.data.volume) renderVolume(err.data.volume);
-    else if (err.code === 'volume_wait') holdVolume(err.data.retryAfter);
-    toast(err.message, 'error');
-  } finally {
-    volumeBusy = false;
-    // Also sets aside a poll that left while the change was under way.
-    volumeChanges += 1;
-    updateVolumeButtons();
   }
 }
 
@@ -958,6 +1003,11 @@ $('search-form').addEventListener('submit', (event) => {
   runSearch();
 });
 
+$('playlist-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  addPlaylist();
+});
+
 setUpAvatars({
   // A new look is sent with the next poll: do not wait for it.
   changed: refreshQueue,
@@ -995,8 +1045,10 @@ document.addEventListener('pointermove', () => idle(sceneOn), { passive: true })
 
 $('skip').addEventListener('click', voteSkip);
 $('pause').addEventListener('click', togglePause);
-$('volume-down').addEventListener('click', () => changeVolume('down'));
-$('volume-up').addEventListener('click', () => changeVolume('up'));
+$('listen').addEventListener('click', toggleListening);
+$('volume-down').addEventListener('click', () => turnVolume('down'));
+$('volume-up').addEventListener('click', () => turnVolume('up'));
+setUpPlayer(renderListening);
 
 for (const tab of document.querySelectorAll('.tabs button')) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));
@@ -1012,16 +1064,16 @@ $('code-form').addEventListener('submit', (event) => {
 setInterval(tickProgress, 1000);
 
 // Keep "now playing" and the people fresh while the page is on screen, and
-// the queue moving while it is not.
+// the music in step with the server while this browser plays it.
 function planPoll() {
   clearTimeout(pollTimer);
-  const away = document.visibilityState !== 'visible';
+  const away = document.visibilityState !== 'visible' && !listening().on;
   pollTimer = setTimeout(
     async () => {
       if (currentView === 'main') await refreshQueue();
       planPoll();
     },
-    away ? AWAY_POLL_MS : Date.now() < livelyUntil ? LIVELY_POLL_MS : POLL_MS,
+    loading ? LOADING_POLL_MS : away ? AWAY_POLL_MS : Date.now() < livelyUntil ? LIVELY_POLL_MS : POLL_MS,
   );
 }
 
