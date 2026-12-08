@@ -198,10 +198,12 @@
 .effects:has(> .wash) { mix-blend-mode: hard-light; }
 .effects .wash.blue { --c: 47 125 255; animation-iteration-count: 2; }
 .effects .wash.red { --c: 255 59 92; animation-delay: 0.7s; }
+/* Its width and the screen's in two translations, each blended with its own kind:
+   blending a length with a percentage, Safari keeps a calc() for good at each frame. */
 @keyframes effect-patrol {
-  from { transform: translateX(-100%); opacity: 0; }
+  from { transform: translateX(-100%) translateX(0px); opacity: 0; }
   16%, 76% { opacity: 1; }
-  to { transform: translateX(100vw); opacity: 0; }
+  to { transform: translateX(0%) translateX(100vw); opacity: 0; }
 }
 
 /* --- A flying light: someone asks for a track ------------------------------------------ */

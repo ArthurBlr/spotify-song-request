@@ -14,6 +14,8 @@ const PLACES = [
 ];
 // The time the tube of light takes to cross the screen: --sweep in scenery.css.
 const SWEEP_MS = 1700;
+// The time the tint of a place takes to fade in or out, and a little more: .tint in scenery.css.
+const TINT_MS = 2500;
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let scenery = null;
@@ -23,6 +25,7 @@ let place = null; // where the page is, as an index in PLACES
 let trackShown = null; // the track the place was chosen for
 let settling = null;
 let finish = null; // ends the sweep that is on its way, when there is one
+let fading = 0; // puts away the tints that have faded out
 let pinned = false; // ?place=street in the address keeps the page in one place
 let lap = 0; // how many times the room has been round the places: every other time, it is later in the day
 let tripsSeen = null; // how many trips of the map the server had made at the last poll, null before the first
@@ -462,12 +465,25 @@ function show(index, sweep) {
   const coming = scenery.querySelector(`.tint.${to.dataset.set}`);
   place = index;
   to.classList.add('on');
+  // A tint that is not drawn (`gone`, scenery.css) comes back at its opacity of 0, to fade in from there.
+  if (coming?.classList.contains('gone')) {
+    coming.classList.remove('gone');
+    void getComputedStyle(coming).opacity;
+  }
+  // Once the old tint has faded out, only the one of this place is drawn.
+  clearTimeout(fading);
+  fading = setTimeout(() => {
+    for (const tint of scenery.querySelectorAll(':scope > .tint')) tint.classList.toggle('gone', tint !== coming);
+  }, TINT_MS);
   document.documentElement.dataset.place = PLACES[index];
   // A place may keep a second hour for every other time round, <html data-late> (scenery.css).
   document.documentElement.toggleAttribute('data-late', lap % 2 === 1);
   // A place with a roof says so: the crowd and the effects have no sky to play in there.
   document.documentElement.toggleAttribute('data-indoor', Boolean(coming?.classList.contains('indoor')));
   if (PLACES[index] === 'grid') startRoad();
+  // A place not shown is not drawn (scenery.css): the road's own moves start
+  // again with it, and take the pace of the music from here.
+  if (PLACES[index] === 'grid') setPace();
   finish = () => {
     clearTimeout(settling);
     finish = null;
