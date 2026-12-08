@@ -17,6 +17,7 @@ import * as cover from './api/cover.js';
 import * as events from './api/events.js';
 import * as queue from './api/queue.js';
 import * as search from './api/search.js';
+import * as secret from './api/secret.js';
 import * as stream from './api/stream.js';
 import { getConfig, missingSettings } from './lib/config.js';
 import { playerVersion } from './lib/lavalink.js';
@@ -114,7 +115,7 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
-const routes = new Map(Object.entries({ cover, events, queue, search, stream }));
+const routes = new Map(Object.entries({ cover, events, queue, search, secret, stream }));
 
 /**
  * Address the per-IP limits count for. At a host every connection comes from

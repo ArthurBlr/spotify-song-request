@@ -26,6 +26,8 @@ let finish = null; // ends the sweep that is on its way, when there is one
 let pinned = false; // ?place=street in the address keeps the page in one place
 let lap = 0; // how many times the room has been round the places: every other time, it is later in the day
 let tripsSeen = null; // how many trips of the map the server had made at the last poll, null before the first
+let shown = null; // the set on screen: that of `place`, unless this browser stepped aside
+let aside = null; // a set that is none of PLACES, where this browser alone stands while the room goes on (stepAside)
 let arrived = false; // whether a trip of the map has brought the page where it is, rather than a track
 
 // --- The floor ---------------------------------------------------------------------------
@@ -449,25 +451,31 @@ function bill(lines) {
 
 /** Shows the place `index`: drawn over the last one behind a tube of light, or at once. */
 function show(index, sweep) {
+  // A browser that stepped aside stays there: only where the room is gets noted.
+  if (aside && shown === aside) {
+    place = index;
+    return;
+  }
   // A sweep still on its way ends at once.
   finish?.();
   // Without a sweep, as when the page opens, the sky, the sun and the city take
   // the hour of the place at once, rather than settling into it (scenery.css).
   scenery.classList.toggle('opening', !sweep);
-  const from = place === null ? null : sets[place];
-  const to = sets[index];
-  const leftGrid = place !== null && PLACES[place] === 'grid';
+  const from = shown;
+  const to = aside ?? sets[index];
+  const leftGrid = from === sets[0];
   // The tints of the two places: indoors they are swept as the sets are (scenery.css).
   const going = from && scenery.querySelector(`.tint.${from.dataset.set}`);
   const coming = scenery.querySelector(`.tint.${to.dataset.set}`);
   place = index;
+  shown = to;
   to.classList.add('on');
-  document.documentElement.dataset.place = PLACES[index];
+  document.documentElement.dataset.place = to.dataset.set;
   // A place may keep a second hour for every other time round, <html data-late> (scenery.css).
   document.documentElement.toggleAttribute('data-late', lap % 2 === 1);
   // A place with a roof says so: the crowd and the effects have no sky to play in there.
   document.documentElement.toggleAttribute('data-indoor', Boolean(coming?.classList.contains('indoor')));
-  if (PLACES[index] === 'grid') startRoad();
+  if (to === sets[0]) startRoad();
   finish = () => {
     clearTimeout(settling);
     finish = null;
@@ -539,6 +547,22 @@ function go(stop, sweep) {
   if (next === place && later === (lap % 2 === 1)) return;
   lap = Math.floor(stop / PLACES.length);
   show(next, sweep);
+}
+
+/**
+ * Takes this browser, and no other, to `set`: a place that is none of PLACES,
+ * built by whoever calls (the back room under the noodle counter, secret.js),
+ * with its tint beside the others. It is drawn over the place on screen, and
+ * stays while the room goes on from place to place. `null` brings the page
+ * back to wherever the room is by then.
+ */
+export function stepAside(set, sweep = true) {
+  if (!scenery || place === null || set === aside) return;
+  // On the way back, `show` no longer finds the page aside: it draws the place of the room over the one left.
+  aside = set;
+  // What plays next is written on whatever it marks data-bill, as in every place.
+  if (set) bill(signs);
+  show(place, sweep);
 }
 
 /** The place this page shows, by its name in PLACES: where the room is, unless this browser chose one for itself. */
