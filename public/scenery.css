@@ -3383,8 +3383,9 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   background: radial-gradient(closest-side, rgb(255 236 214 / 0.9), rgb(255 160 120 / 0.5) 50%, transparent);
   animation: scene-desert-smoke 42s ease-out var(--at) infinite;
 }
+/* 0% rather than 0: blending a length with a percentage, Safari keeps a calc() for good at each frame. */
 @keyframes scene-desert-lift {
-  0%, 2% { transform: translateY(0); }
+  0%, 2% { transform: translateY(0%); }
   16.667%, 100% { transform: translateY(-160%); }
 }
 @keyframes scene-desert-flame { to { transform: scaleY(0.7); } }
@@ -4592,9 +4593,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='130' viewBox='0 0 96 130'%3E%3Cpath fill='%230e0618' d='M30 130L32 66Q34 53 46 52Q58 53 60 66L62 130z'/%3E%3Cellipse cx='46' cy='41' rx='8.5' ry='10' fill='%230e0618'/%3E%3Cpath fill='none' stroke='%230e0618' stroke-width='6' stroke-linecap='round' d='M56 62Q56 54 50 50'/%3E%3Cpath stroke='%232a2030' stroke-width='1.6' d='M48 6V52'/%3E%3Cpath fill='%23180c26' d='M2 26Q48-10 94 26Q86 22 78 26Q70 22 62 26Q54 22 48 26Q42 22 34 26Q26 22 18 26Q10 22 2 26z'/%3E%3Cpath fill='none' stroke='%23ff6ab8' stroke-opacity='.6' stroke-width='1.4' d='M6 22Q48-6 90 22'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.45' stroke-width='1.2' d='M60 66L62 128M38 46Q36 36 44 31'/%3E%3Cpath stroke='%23e2d6ff' stroke-opacity='.45' d='M3 29v5M18 29v4M34 29v6M62 29v4M78 29v5M93 29v4'/%3E%3C/svg%3E");
   animation: scene-noodles-step 0.55s ease-in-out infinite alternate;
 }
+/* The width and the 96px in two translations, each blended with its own kind:
+   blending a length with a percentage, Safari keeps a calc() for good at each frame. */
 @keyframes scene-noodles-pass {
-  0%, 84% { transform: translateX(0); }
-  100% { transform: translateX(calc(100% + 96px)); }
+  0%, 84% { transform: translateX(0%) translateX(0px); }
+  100% { transform: translateX(100%) translateX(96px); }
 }
 @keyframes scene-noodles-step { to { transform: translateY(-2px); } }
 /* The sign hangs on two chains in the margin's part of the window: a bowl in
@@ -7359,12 +7362,13 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   opacity: 0;
   animation: scene-garage-dusk 83s ease-in-out infinite;
 }
+/* 0% rather than 0, to the end: blending a length with a percentage, Safari keeps a calc() for good at each frame. */
 @keyframes scene-garage-roll {
-  0% { transform: translateY(0); }
-  72.289% { transform: translateY(0); }
+  0% { transform: translateY(0%); }
+  72.289% { transform: translateY(0%); }
   79.518% { transform: translateY(-100%); }
   91.566% { transform: translateY(-100%); }
-  97.59% { transform: translateY(0); }
+  97.59%, 100% { transform: translateY(0%); }
 }
 @keyframes scene-garage-dusk {
   0% { opacity: 0; }
@@ -10901,6 +10905,13 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 .scenery .set:not(.on) *::after {
   animation-play-state: paused !important;
 }
+/* And only the place on screen is drawn at all: hidden, a place still kept
+   its layers, a whole screen each and more, which Safari counts against the
+   page until it reloads it. During a sweep the two places involved are both
+   .on (scenery.js). The tint of a place that is no longer shown goes the same
+   way once it has faded out (scenery.js marks it `gone`). */
+.scenery .set:not(.on),
+.scenery .tint.gone { display: none; }
 
 /* --- Trying the places ---------------------------------------------------------------- */
 

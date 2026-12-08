@@ -1615,11 +1615,14 @@ code {
   animation: emote-sway 0.9s ease-in-out infinite alternate;
 }
 
+/* The drift has its own translate, apart from the -50% that centres the
+   emoji: Safari keeps for good each calc() it makes to blend a percentage
+   with a length, at every frame of every emoji in flight. */
 @keyframes emote-rise {
-  0% { opacity: 0; transform: translate(-50%, 0) scale(0.2); }
-  12% { opacity: 1; transform: translate(-50%, calc(var(--rise) * 0.12)) scale(calc(var(--size) * 1.25)); }
+  0% { opacity: 0; transform: translate(-50%, 0) translate(0, 0) scale(0.2); }
+  12% { opacity: 1; transform: translate(-50%, calc(var(--rise) * 0.12)) translate(0, 0) scale(calc(var(--size) * 1.25)); }
   70% { opacity: 1; }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--drift)), var(--rise)) scale(var(--size)); }
+  100% { opacity: 0; transform: translate(-50%, var(--rise)) translate(var(--drift), 0) scale(var(--size)); }
 }
 
 @keyframes emote-sway {
