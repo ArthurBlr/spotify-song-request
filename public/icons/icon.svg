@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The icon of the installed page: a neon note over a sunset and its grid.
+       Full bleed, with the drawing inside the middle 70 %: phones cut icons
+       into circles or rounded squares, and this one survives any of them. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0617"/>
+      <stop offset=".62" stop-color="#2a0b3d"/>
+      <stop offset="1" stop-color="#0a0617"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#ff2e88"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="disc"><circle cx="256" cy="318" r="118"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g clip-path="url(#disc)" opacity=".9">
+    <rect x="130" y="196" width="252" height="124" fill="url(#sun)"/>
+    <path d="M130 262h252M130 282h252M130 298h252M130 310h252" stroke="#2a0b3d" stroke-width="7"/>
+  </g>
+  <rect x="110" y="337" width="292" height="6" rx="3" fill="#3ff2ff" filter="url(#glow)"/>
+  <path d="M256 340 150 430M256 340 205 430M256 340v90M256 340l51 90M256 340l106 90M124 372h264M112 400h288" stroke="#3ff2ff" stroke-width="3" opacity=".55"/>
+  <g fill="none" stroke="#ff4fd8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path d="M206 300V136l128-26v164"/>
+    <path d="M206 168l128-26"/>
+  </g>
+  <g fill="#ff4fd8" filter="url(#glow)">
+    <ellipse cx="180" cy="302" rx="34" ry="26" transform="rotate(-18 180 302)"/>
+    <ellipse cx="308" cy="276" rx="34" ry="26" transform="rotate(-18 308 276)"/>
+  </g>
+</svg>

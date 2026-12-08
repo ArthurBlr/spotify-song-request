@@ -6,7 +6,13 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0617">
 <title>Song request</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
+<!-- Installable as an app (a PWA): its name, icons and colours are in the manifest. -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Song request">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/scenery.css">
 <link rel="stylesheet" href="/effects.css">
@@ -31,6 +37,7 @@
   <div class="sky tint gamehall indoor"><i></i><b></b><s></s><u></u></div>
   <div class="sky tint metro indoor"><i></i><b></b></div>
   <div class="sky tint radio"></div>
+  <div class="sky tint temple"></div>
   <div class="moon"></div>
   <div class="vault"><i></i><i></i><b></b><b></b><b></b><span class="plane"></span></div>
   <div class="smog"><i></i><i></i></div>
@@ -590,6 +597,58 @@
     <div class="patrol"><i></i></div>
   </div>
 
+  <div class="set" data-set="temple">
+    <div class="temple-towers"></div>
+    <div class="temple-lanes"></div>
+    <div class="temple-haze"></div>
+    <div class="temple-dawn"></div>
+    <div class="ground temple-terrace"><div class="tilted temple-paving"></div></div>
+    <div class="temple-rail"></div>
+    <div class="temple-hall"><i></i><i></i><u></u></div>
+    <div class="temple-veil"></div>
+    <div class="temple-gate">
+      <div class="temple-board" data-bill><small>File vide</small><b>Demande un titre</b></div>
+      <i></i><i></i><u></u>
+    </div>
+    <div class="temple-mast"><div class="temple-flag"><i><i><i><i><i></i></i></i></i></i></div></div>
+    <div class="temple-colossus">
+      <div class="temple-halo"></div>
+      <div class="temple-body"></div>
+      <svg class="temple-head" viewBox="0 0 60 76">
+        <g class="temple-face">
+          <path class="temple-ears" d="M15.6 39.6c-3.4-2.2-5.6.2-4.9 4.4s2.9 6.6 5.3 5.4zM44.4 39.6c3.4-2.2 5.6.2 4.9 4.4s-2.9 6.6-5.3 5.4z"/>
+          <path class="temple-skin" d="M15 37C15 28 19 22 30 22S45 28 45 37C45.2 46 44.4 52.6 41.2 58.6C38.4 64.2 34.4 68.6 30 68.6S21.6 64.2 18.8 58.6C15.6 52.6 14.8 46 15 37z"/>
+          <path class="temple-shade" d="M15 37C15 29 18 23.4 25.4 22.2C20.6 32 20.6 54 27.4 68C23.4 66.4 20.6 62.2 18.8 58.6C15.6 52.6 14.8 46 15 37zM29.4 38.4L27.4 50.2L30 51.8z"/>
+          <path class="temple-light" d="M43.4 31.6Q45.2 40 44.6 48.6T40.6 59.4M30.9 38.2L31.3 49.4"/>
+          <path class="temple-lines" d="M18.8 36.4Q22.6 34.8 26.4 36.2M33.6 36.2Q37.4 34.8 41.2 36.4M27.4 51Q30 52.8 32.6 51M24.2 51.8Q22.6 53.4 22 55.2M35.8 51.8Q37.4 53.4 38 55.2"/>
+        </g>
+        <g class="temple-beard">
+          <path d="M19.6 58.4Q23 66.4 30 67.6T40.4 58.4M22.4 61.4Q25.4 65.4 30 65.8T37.6 61.4M25.6 64Q30 66.2 34.4 64M27.6 62.4Q30 63 32.4 62.4"/>
+        </g>
+        <g class="temple-mouth">
+          <path class="temple-lips" d="M21 55.2Q30 58.6 39 55.2Q36.6 63.6 30 63.8T21 55.2z"/>
+          <path class="temple-teeth" d="M22.8 56.2Q30 58.9 37.2 56.2Q36.6 58.6 35.4 59.7Q30 61.4 24.6 59.7Q23.4 58.6 22.8 56.2z"/>
+        </g>
+        <g class="temple-eyes">
+          <path class="temple-iris" d="M21.5 40.9a1.6 1.6 0 0 0 3.2 0a1.6 1.6 0 0 0-3.2 0zM35.3 40.9a1.6 1.6 0 0 0 3.2 0a1.6 1.6 0 0 0-3.2 0z"/>
+          <path class="temple-lids" d="M19.4 41.4Q23 38.4 26.6 41.2M33.4 41.2Q37 38.4 40.6 41.4M20.6 42.8Q23.2 43.6 25.6 42.8M34.4 42.8Q36.8 43.6 39.4 42.8"/>
+        </g>
+        <g class="temple-hair">
+          <path class="temple-mane" d="M13.6 37.4C12 31.6 12 25 13.4 19.6C13 16.4 14.6 13.4 17.4 12.6C18.4 10 21 8.6 23.4 9.6C25 6.6 28.6 5.4 31 6.8C33.4 4.2 37.6 4.4 39 7.4C42.4 6.8 45.4 9 45.6 12.2C48 14 48.8 17.6 47.6 20.6C48.4 26 47.8 32 46.4 37.4C46.2 32.6 45.2 28.4 43 25.4C40.4 26.4 37.4 25.6 35.6 23.4C31 25.6 24.6 25.4 20.4 23.4C17.2 26.6 15 31.4 13.6 37.4z"/>
+          <path class="temple-locks" d="M20.4 23.4C19.6 18.6 20.6 13.6 23.4 9.8M26 24.8C25 19 26.6 12.4 30.8 7M31.4 25C31.6 19 34 12 38.6 7.4M35.6 23.4C37 18.4 40.6 13.8 45.4 12.2M16 28C14.6 23.6 15 18 17.2 13M43 25.4C45 22.6 46.8 21.4 47.6 20.6"/>
+          <path class="temple-sheen" d="M23 22.6C22.4 17.6 23.6 12.6 26.4 9M28.6 23.4C28.2 18 30.2 11.6 34 7.6M33.6 22.8C34.6 17.8 37.6 12.4 42 9.4M39.6 23.6C41 20 43.6 16.6 46.6 15"/>
+        </g>
+        <path class="temple-glint" d="M23.1 36.9L23.7 40.3L27.1 40.9L23.7 41.5L23.1 44.9L22.5 41.5L19.1 40.9L22.5 40.3zM36.9 36.9L37.5 40.3L40.9 40.9L37.5 41.5L36.9 44.9L36.3 41.5L32.9 40.9L36.3 40.3z"/>
+      </svg>
+      <p class="temple-plaque"><b>Malong Zedong</b><small>Bienfaiteur de l’open space</small></p>
+    </div>
+    <div class="temple-altar"><i></i><u></u></div>
+    <div class="temple-censer"><u></u></div>
+    <div class="temple-pilgrim"></div><div class="temple-pilgrim"></div><div class="temple-pilgrim"></div>
+    <div class="temple-courier"></div>
+    <div class="temple-petals"></div>
+  </div>
+
   <div class="beam"><i></i></div>
 </div>
 <!-- The scene's answers to what people do: effects.js builds them when they happen, effects.css draws them. -->
@@ -607,6 +666,8 @@
         <span id="avatar-mini" class="mini"></span>Mon avatar
       </button>
       <button id="sound-button" class="chip sound" type="button"></button>
+      <!-- Shown only where the browser offers to install the page as an app. -->
+      <button id="install-button" class="chip install" type="button" hidden>Installer l’app</button>
       <!-- Scenery mode: puts the cards away and leaves the scene, the crowd and what plays. -->
       <button id="scene-button" class="chip scene" type="button" aria-label="Mode décor" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0 1 14 0M2 14h20M6 18h12M9.5 22h5"/></svg>Décor

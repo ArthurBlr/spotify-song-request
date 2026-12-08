@@ -1,16 +1,15 @@
 // The place behind the page: the grid, a laundromat, a seafront, a pit where
 // robots box, a street at night, an arcade, a rooftop, a noodle bar, a moon, a
-// metro platform, a desert, a pirate radio, a garage, a ski slope or a
-// greenhouse. A
-// new one is drawn over the last each time a track starts, so the room
-// travels with the music. index.html holds what each place is made of and
-// scenery.css draws it; here are the change from one to the next, the road of
+// metro platform, a desert, a pirate radio, a garage, a ski slope, a
+// greenhouse or a temple. A new one is drawn over the last each time a track
+// starts, so the room travels with the music. index.html holds what each place
+// is made of and scenery.css draws it; here are the change from one to the next, the road of
 // the grid, the street that runs away from the crossroads, and what plays
 // next, where a place says it.
 
 const PLACES = [
   'grid', 'laundry', 'sea', 'pit', 'street', 'gamehall', 'roof', 'noodles',
-  'space', 'metro', 'desert', 'radio', 'garage', 'ski', 'greenhouse',
+  'space', 'metro', 'desert', 'radio', 'garage', 'ski', 'greenhouse', 'temple',
 ];
 // The time the tube of light takes to cross the screen: --sweep in scenery.css.
 const SWEEP_MS = 1700;

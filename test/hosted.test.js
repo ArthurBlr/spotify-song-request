@@ -77,6 +77,27 @@ test('at a host, the page says its public address and counts each visitor apart'
   assert.equal((await poll('203.0.113.8')).headers.get('set-cookie') !== null, true);
 });
 
+test('the page installs as an app: its manifest, icons and service worker are served', async (t) => {
+  const { page, origin } = await start({ PUBLIC_URL: SITE });
+  t.after(() => stop(page));
+  const html = await (await fetch(`${origin}/`)).text();
+  assert.match(html, /<link rel="manifest" href="\/manifest.webmanifest">/);
+
+  const manifest = await fetch(`${origin}/manifest.webmanifest`);
+  assert.equal(manifest.status, 200);
+  assert.equal(manifest.headers.get('content-type'), 'application/manifest+json');
+  const { start_url: startUrl, display, icons } = await manifest.json();
+  assert.equal(startUrl, '/');
+  assert.equal(display, 'standalone');
+  for (const { src } of icons) assert.equal((await fetch(`${origin}${src}`)).status, 200, src);
+
+  const worker = await fetch(`${origin}/sw.js`);
+  assert.equal(worker.status, 200);
+  assert.match(worker.headers.get('content-type'), /^text\/javascript/);
+  // Checked again at each visit, so a new version reaches the installed app.
+  assert.equal(worker.headers.get('cache-control'), 'no-cache');
+});
+
 test('on your computer, the page says where to open it, and that Lavalink is there', async (t) => {
   const lavalink = createWebServer((req, res) => {
     if (req.url !== '/version' || req.headers.authorization !== 'lava-pass') res.writeHead(401).end();

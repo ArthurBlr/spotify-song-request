@@ -38,14 +38,21 @@ function savedVolume() {
 
 // The deck plays. The spare one never does: it fetches the sound of the next
 // track ahead, so that the deck finds it in the browser's cache.
+//
+// Nothing is fetched for a browser that does not play the music: the deck only
+// loads when it is asked to play, and a browser that refuses to make sound
+// refuses before loading anything. The spare waits until sound has come out
+// here once, so a page left open without a press costs only the queue's polls.
 const deck = new Audio();
 const spare = new Audio();
-deck.preload = 'auto';
+deck.preload = 'none';
 spare.preload = 'auto';
 
 let wanted = saved(STORE_ON) === 'on';
 // The browser refused to start the sound: it wants a press on the page first.
 let blocked = false;
+// Sound has come out of this browser since the music was last turned on here.
+let heard = false;
 let volume = savedVolume();
 // What the server last said: { uri, stream, ms, paused, at }, `at` being when it said so.
 let said = null;
@@ -78,10 +85,26 @@ function start() {
   );
 }
 
+/** Lets go of both sounds, so that the browser stops fetching them. */
+function silence() {
+  heard = false;
+  for (const player of [deck, spare]) {
+    if (!player.hasAttribute('src')) continue;
+    player.pause();
+    player.removeAttribute('src');
+    delete player.dataset.uri;
+    player.load();
+  }
+}
+
 /** Brings the sound to where the server says the music is. */
 function follow() {
   clearTimeout(startTimer);
-  if (!wanted || !said) {
+  if (!wanted) {
+    silence();
+    return;
+  }
+  if (!said) {
     deck.pause();
     return;
   }
@@ -110,6 +133,7 @@ deck.addEventListener('error', () => {
 // Some browsers only take a place in the track once they know how long it is.
 deck.addEventListener('loadedmetadata', follow);
 deck.addEventListener('playing', () => {
+  heard = true;
   if (!aligning || !said) return;
   aligning = false;
   const ms = position();
@@ -124,7 +148,7 @@ setInterval(follow, CHECK_MS);
  */
 export function tune(playing, progress, next) {
   said = playing?.stream && progress ? { uri: playing.uri, stream: playing.stream, ...progress, at: performance.now() } : null;
-  if (wanted && next?.stream && spare.dataset.uri !== next.uri) {
+  if (wanted && heard && next?.stream && spare.dataset.uri !== next.uri) {
     spare.dataset.uri = next.uri;
     spare.src = next.stream;
   }

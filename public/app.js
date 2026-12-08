@@ -1299,3 +1299,30 @@ document.addEventListener('visibilitychange', () => {
 });
 
 refreshQueue();
+
+// The page installs as an app (manifest.webmanifest, sw.js). The service
+// worker only keeps the page for when the network is gone; the browsers that
+// offer to install the page say so with beforeinstallprompt, and the button
+// then shows. Safari has no such offer: there it is Share > Add to Home Screen.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+
+let installOffer = null;
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  installOffer = event;
+  $('install-button').hidden = false;
+});
+$('install-button').addEventListener('click', async () => {
+  if (!installOffer) return;
+  installOffer.prompt();
+  await installOffer.userChoice.catch(() => null);
+  installOffer = null;
+  $('install-button').hidden = true;
+});
+window.addEventListener('appinstalled', () => {
+  installOffer = null;
+  $('install-button').hidden = true;
+  toast('Song request est installée : elle s’ouvre depuis ton écran d’accueil.');
+});
