@@ -6,11 +6,13 @@ import { createHash } from 'node:crypto';
 import { beforeEach, test } from 'node:test';
 
 import { GET as cover } from '../api/cover.js';
+import { GET as events } from '../api/events.js';
 import { GET as queue, POST as post } from '../api/queue.js';
 import { GET as search } from '../api/search.js';
 import { GET as stream } from '../api/stream.js';
 import { resetAudio } from '../lib/audio.js';
 import { resetCovers } from '../lib/covers.js';
+import { openStreams, resetEvents } from '../lib/events.js';
 import { rateLimit } from '../lib/guard.js';
 import { resetSeen } from '../lib/lavalink.js';
 import { LEAD_IN_MS, resetLineup } from '../lib/lineup.js';
@@ -140,6 +142,7 @@ function browser() {
 const skip = (track) => ({ method: 'POST', body: { skip: track } });
 const add = (track) => ({ method: 'POST', body: { add: track } });
 const remove = (track) => ({ method: 'POST', body: { remove: track } });
+const sound = (name) => ({ method: 'POST', body: { sound: name } });
 /** A poll that carries an avatar, the way the page sends it. */
 const wearing = (value) => ({
   headers: { 'x-avatar': typeof value === 'string' ? value : encodeURIComponent(JSON.stringify(value)) },
@@ -164,6 +167,7 @@ beforeEach(() => {
   resetCovers();
   resetSeen();
   resetPlaylists();
+  resetEvents();
   lavalink = fakeLavalink();
 });
 
@@ -304,6 +308,7 @@ test('queue copes with nothing playing', async () => {
     stuck: null,
     cooldown: 0,
     present: 1,
+    soundWait: null,
     skip: null,
     pause: null,
     journal: [],
@@ -313,7 +318,7 @@ test('queue copes with nothing playing', async () => {
   });
   assert.equal(people.length, 1);
   assert.deepEqual(Object.keys(can), ['react', 'move', 'say', 'give', 'sound']);
-  assert.deepEqual(can.sound, []);
+  assert.equal(can.sound.length, 16);
   assert.equal(lavalink.calls.length, 0);
 });
 
@@ -793,21 +798,18 @@ test('the reserved avatar choices are for whoever holds a code', async () => {
   const copied = await queue(call('/api/queue', { headers: { cookie, ...wearing(special).headers } }));
   assert.equal((await copied.json()).vip, false);
 
-  // They wear a crown, for everyone to see, and get the mixing desk.
+  // They wear a crown, for everyone to see, and play sounds without waiting between two.
   assert.deepEqual(seen.people.map((person) => person.vip), [true, false]);
-  assert.ok(granted.can.sound.includes('airhorn'));
-  assert.deepEqual(seen.can.sound, []);
-  const played = await alice(post, '/api/queue', { method: 'POST', body: { sound: 'airhorn' } });
-  assert.equal(played.status, 200);
-  const heard = (await (await bob(queue, '/api/queue')).json()).people.find((person) => person.vip).acts;
-  assert.deepEqual(heard.map(({ kind, value }) => `${kind}:${value}`), ['sound:airhorn']);
-  assert.equal((await alice(post, '/api/queue', { method: 'POST', body: { sound: 'fart' } })).status, 400);
-  // Not for the others, even with the cookie copied.
-  const refused = await bob(post, '/api/queue', { method: 'POST', body: { sound: 'airhorn' } });
-  assert.equal(refused.status, 403);
-  assert.equal((await refused.json()).error, 'vip_only');
-  const borrowed = await post(call('/api/queue', { method: 'POST', body: { sound: 'airhorn' }, headers: { cookie } }));
-  assert.equal(borrowed.status, 403);
+  for (const name of ['airhorn', 'gong']) {
+    const played = await alice(post, '/api/queue', { method: 'POST', body: { sound: name } });
+    assert.deepEqual(await played.json(), { ok: true, wait: null }, name);
+  }
+  // Not the others, even with the cookie copied.
+  assert.equal((await bob(post, '/api/queue', { method: 'POST', body: { sound: 'airhorn' } })).status, 200);
+  assert.equal((await bob(post, '/api/queue', { method: 'POST', body: { sound: 'gong' } })).status, 429);
+  const borrowed = call('/api/queue', { method: 'POST', body: { sound: 'airhorn' }, headers: { cookie } });
+  assert.equal((await post(borrowed)).status, 200);
+  assert.equal((await post(call('/api/queue', { method: 'POST', body: { sound: 'gong' }, headers: { cookie } }))).status, 429);
 
   // Taking the code off the list takes the cookie's worth with it.
   delete process.env.VIP_CODE_HASHES;
@@ -879,6 +881,160 @@ test('an avatar reacts, dances, speaks and gives, for the others to see', async 
   const tooMany = await carol(post, '/api/queue', doing({ move: 'jump' }));
   assert.equal(tooMany.status, 429);
   assert.equal((await tooMany.json()).error, 'rate_limited');
+});
+
+test('anyone present plays a sound for the whole room, then waits before the next one', async (t) => {
+  const clock = stopClock(t);
+  const alice = browser();
+  const bob = browser();
+  await bob(queue, '/api/queue');
+
+  // No code needed, nor Lavalink.
+  const played = await alice(post, '/api/queue', sound('gong'));
+  assert.deepEqual(await played.json(), { ok: true, wait: { seconds: 20, why: 'mine' } });
+  assert.equal(lavalink.calls.length, 0);
+
+  // The others get it with their next poll: their page plays it, over the avatar of whoever played it.
+  const state = await seen(bob);
+  assert.deepEqual(state.can.sound, [
+    'applause', 'tada', 'airhorn', 'drumroll',
+    'ding', 'buzzer', 'rimshot', 'crickets',
+    'trombone', 'boing', 'laser', 'scratch',
+    'register', 'gong', 'whistle', 'siren',
+  ]);
+  const her = state.people.find((person) => !person.you);
+  assert.deepEqual(her.acts.map(({ kind, value }) => `${kind}:${value}`), ['sound:gong']);
+  assert.equal(state.soundWait, null);
+
+  // Twenty seconds before the next one, whichever it is; the page says how long is left.
+  clock.tick(12_000);
+  const early = await alice(post, '/api/queue', sound('buzzer'));
+  assert.equal(early.status, 429);
+  assert.deepEqual(await early.json(), {
+    error: 'sound_cooldown',
+    message: 'Doucement : prochain son possible dans 8 s.',
+    retryAfter: 8,
+    wait: { seconds: 8, why: 'mine' },
+  });
+  assert.deepEqual((await seen(alice)).soundWait, { seconds: 8, why: 'mine' });
+  clock.tick(8_000);
+  assert.equal((await alice(post, '/api/queue', sound('buzzer'))).status, 200);
+
+  // Only the sounds of the board, and only with the access code.
+  for (const name of ['fart', 'constructor', '__proto__', 7, null, ['gong']]) {
+    assert.equal((await bob(post, '/api/queue', sound(name))).status, 400, JSON.stringify(name));
+  }
+  assert.equal((await post(call('/api/queue', { ...sound('gong'), code: null }))).status, 401);
+});
+
+test('the room hears four sounds at most in thirty seconds, even from whoever holds a code', async (t) => {
+  const clock = stopClock(t);
+  const code = 'un code que seul son propriétaire connaît';
+  process.env.VIP_CODE_HASHES = createHash('sha256').update(code).digest('hex');
+  const [alice, bob, chloe, dave, eve, vip] = Array.from({ length: 6 }, browser);
+  await vip(queue, '/api/queue', { headers: { 'x-vip': encodeURIComponent(code) } });
+  for (const open of [alice, bob, chloe, dave]) {
+    clock.tick(1_000);
+    assert.equal((await open(post, '/api/queue', sound('tada'))).status, 200);
+  }
+
+  // The fifth waits for the first to be thirty seconds old, and the page says so.
+  const refused = await eve(post, '/api/queue', sound('boing'));
+  assert.equal(refused.status, 429);
+  assert.deepEqual(await refused.json(), {
+    error: 'room_busy',
+    message: 'Assez de bruit pour l’instant : prochain son possible dans 27 s.',
+    retryAfter: 27,
+    wait: { seconds: 27, why: 'room' },
+  });
+  assert.deepEqual((await seen(eve)).soundWait, { seconds: 27, why: 'room' });
+  assert.equal((await (await vip(post, '/api/queue', sound('boing'))).json()).error, 'room_busy');
+
+  clock.tick(27_000);
+  assert.equal((await eve(post, '/api/queue', sound('boing'))).status, 200);
+  // A place frees up each time one of the four gets old enough; the one who holds a code
+  // takes it without a wait of their own, but no more than the room allows.
+  clock.tick(1_000);
+  assert.deepEqual(await (await vip(post, '/api/queue', sound('gong'))).json(), { ok: true, wait: { seconds: 1, why: 'room' } });
+  assert.equal((await (await vip(post, '/api/queue', sound('gong'))).json()).error, 'room_busy');
+  delete process.env.VIP_CODE_HASHES;
+});
+
+/** The lines a stream of events brings, waiting `ms` at most for the next one: null when none came. */
+function lines(response) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = null;
+  return {
+    async next(ms = 500) {
+      pending ??= reader.read();
+      const got = await Promise.race([pending, new Promise((done) => setTimeout(() => done(null), ms))]);
+      if (!got) return null;
+      pending = null;
+      return got.done ? '' : decoder.decode(got.value);
+    },
+    close: () => reader.cancel(),
+  };
+}
+
+test('the room has a stream that says at once that something happened, and nothing more', async () => {
+  // Not without the access code: nothing is streamed.
+  assert.equal((await events(call('/api/events', { code: null }))).status, 401);
+  assert.equal(openStreams(), 0);
+
+  const alice = browser();
+  const bob = browser();
+  await alice(queue, '/api/queue');
+  const res = await bob(events, '/api/events');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'text/event-stream; charset=utf-8');
+  // Not kept, not compressed, not held back by a proxy.
+  assert.equal(res.headers.get('cache-control'), 'no-cache, no-transform');
+  assert.equal(res.headers.get('x-accel-buffering'), 'no');
+  const stream = lines(res);
+  assert.match(await stream.next(), /^retry: \d+\n: open\n\n$/);
+
+  // A sound, then a reaction, a few words, a request: each one is news, and only that.
+  for (const body of [{ sound: 'gong' }, { react: '🔥' }, { say: 'Encore !' }]) {
+    assert.equal((await alice(post, '/api/queue', { method: 'POST', body })).status, 200);
+    assert.equal(await stream.next(), 'data: change\n\n', JSON.stringify(body));
+    await new Promise((done) => setTimeout(done, 220));
+  }
+  await alice(post, '/api/queue', add(uri(7)));
+  assert.equal(await stream.next(), 'data: change\n\n');
+  // A poll changes nothing in the room: no news.
+  await new Promise((done) => setTimeout(done, 220));
+  await alice(queue, '/api/queue');
+  assert.equal(await stream.next(300), null);
+
+  // A browser keeps three at most; one that is closed is forgotten.
+  const more = [await bob(events, '/api/events'), await bob(events, '/api/events')];
+  const refused = await bob(events, '/api/events');
+  assert.equal(refused.status, 429);
+  assert.equal((await refused.json()).error, 'too_many_streams');
+  assert.equal(openStreams(), 3);
+  await stream.close();
+  for (const one of more) await one.body.cancel();
+  assert.equal(openStreams(), 0);
+  assert.equal((await bob(events, '/api/events')).status, 200);
+});
+
+test('the soundboard stops a browser that keeps trying, and one with no id', async () => {
+  const alice = browser();
+  assert.equal((await alice(post, '/api/queue', sound('gong'))).status, 200);
+  // A try that has to wait counts as well: ten in ten seconds at most.
+  for (let i = 0; i < 9; i += 1) {
+    assert.equal((await (await alice(post, '/api/queue', sound('gong'))).json()).error, 'sound_cooldown');
+  }
+  const stopped = await alice(post, '/api/queue', sound('gong'));
+  assert.equal(stopped.status, 429);
+  assert.equal((await stopped.json()).error, 'rate_limited');
+
+  // An address that asked for too many ids gets none, and plays nothing.
+  for (let i = 0; i < 30; i += 1) await queue(call('/api/queue'));
+  const nameless = await post(call('/api/queue', sound('tada')));
+  assert.equal(nameless.status, 429);
+  assert.equal((await nameless.json()).error, 'rate_limited');
 });
 
 test('an avatar shows what its owner just did: a vote, a track added, a pause', async () => {
@@ -1002,7 +1158,7 @@ test('more than half of the people present send someone to jail, where they can 
   assert.equal(me.jailed, state.jailed);
   // Everyone sees them taken away, and hears it.
   assert.deepEqual(me.acts.map(({ kind, value }) => `${kind}:${value}`), ['did:jailed']);
-  for (const body of [{ add: uri(7) }, { react: '🔥' }, { remove: uri(7) }, { skip: uri(1) }, { pause: true }]) {
+  for (const body of [{ add: uri(7) }, { react: '🔥' }, { sound: 'gong' }, { remove: uri(7) }, { skip: uri(1) }, { pause: true }]) {
     const res = await bob(post, '/api/queue', { method: 'POST', body });
     assert.equal(res.status, 403, JSON.stringify(body));
     assert.equal((await res.json()).error, 'jailed');

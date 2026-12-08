@@ -1,8 +1,9 @@
 // Everyone who has the page open gets a small character that strolls along the
 // bottom of the screen. It shows what its owner does: emojis float up from
-// it, it dances, says a few words, and sends gifts to the others. Each browser
-// chooses its own: the choice is kept in this browser and sent with every
-// poll, so the server only passes it on.
+// it, it dances, says a few words, sends gifts to the others, and announces
+// the sounds its owner plays for the room. Each browser chooses its own: the
+// choice is kept in this browser and sent with every poll, so the server only
+// passes it on.
 //
 // A look is { name, style, color, body, extra }: a typed name and four numbers
 // that point into the lists below. Each body and each accessory is drawn
@@ -424,9 +425,9 @@ let myKey = '';
 let vip = false;
 let lastCrowd = { people: [], dancing: false };
 // What the page does when a look is saved, when a gift is picked for
-// someone, when one arrives for this browser, and when someone votes to send
-// someone else to jail.
-let on = { changed() {}, give() {}, gifted() {}, jail() {} };
+// someone, when one arrives for this browser, when someone votes to send
+// someone else to jail, and when someone's sound plays.
+let on = { changed() {}, give() {}, gifted() {}, jail() {}, sounded() {} };
 
 /** The header that carries this browser's look with a poll. */
 export function avatarHeader() {
@@ -453,6 +454,8 @@ crowd.append(cell);
 let cellWidth = 0;
 // The server's clock minus this one, in ms: the crowd walks to the server's time, the same on every screen.
 let clockOffset = 0;
+// Whether the crowd is already on this screen: until then, what people did is not played back.
+let drawn = false;
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const DEPTH = 18; // how far up the screen they may wander, in pixels
@@ -483,6 +486,9 @@ const CELL_PAD = 8;
 // As many people sending a 🔥 within these few seconds make the whole crowd jump.
 const HYPE = { people: 3, withinMs: 8000, restMs: 12_000 };
 let hypedAt = 0;
+// Sounds that arrive with the same poll keep the gaps they were played with,
+// cut down to this: a page that polls seldom does not drag them out.
+const SOUND_GAP_MS = 1500;
 
 /**
  * Draws the people present: [{ key, you, avatar, acts, jailed, jail }],
@@ -503,6 +509,9 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
 
   let lively = false;
   const present = new Set();
+  const sounds = [];
+  const playBack = drawn;
+  drawn = people.length > 0;
   const prisoners = people.filter((person) => person.jailed > 0);
   const width = prisoners.length ? CELL_PAD * 2 + prisoners.length * ROOM : 0;
   cell.hidden = !prisoners.length;
@@ -530,9 +539,15 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
       continue;
     }
     lively = true;
-    // Someone new on this screen: what they did before we saw them is not played back.
-    if (known) fresh.forEach((done, i) => setTimeout(() => perform(walker, done), i * 400));
+    // The page has just opened: what people did before is not played back. Someone
+    // who arrives later is heard, a sound played as they came in included.
+    if (!known && !playBack) continue;
+    fresh.forEach((done, i) => {
+      if (done.kind === 'sound') sounds.push({ walker, done });
+      else setTimeout(() => perform(walker, done), i * 400);
+    });
   }
+  playInTurn(sounds);
   for (const [key, walker] of walkers) {
     if (!present.has(key)) leave(key, walker);
   }
@@ -545,6 +560,16 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
   tint(mini, myLook());
   mini.innerHTML = drawing(myLook());
   return lively;
+}
+
+/** Plays the sounds that came with a poll, everyone's together, in the order and about the rhythm they were played. */
+function playInTurn(sounds) {
+  sounds.sort((a, b) => a.done.at - b.done.at);
+  let delay = 0;
+  sounds.forEach(({ walker, done }, i) => {
+    if (i) delay += Math.min(SOUND_GAP_MS, done.at - sounds[i - 1].done.at);
+    setTimeout(() => perform(walker, done), delay);
+  });
 }
 
 /** Makes this browser's own character do something: see `perform`. */
@@ -646,7 +671,8 @@ function dress(walker, look, you) {
  * - move: a dance move;
  * - say: a few words in a bubble;
  * - gift: an emoji thrown to the avatar whose key is `to`;
- * - sound: a sound of the mixing desk, for everyone to hear.
+ * - sound: a sound of the soundboard, heard here; its emoji floats up and its
+ *   name shows in a bubble, and the page lights its pad.
  */
 function perform(walker, { kind, value, to }) {
   if (!walker.node.isConnected) return;
@@ -658,8 +684,11 @@ function perform(walker, { kind, value, to }) {
   else if (kind === 'move' && MOVES[value]) dance(walker, value);
   else if (kind === 'say') speak(walker, value);
   else if (kind === 'sound' && BOARD[value]) {
-    cheer(walker, [BOARD[value].emoji]);
+    const { emoji, label } = BOARD[value];
+    cheer(walker, [emoji]);
+    speak(walker, `${emoji} ${label}`);
     play(value);
+    on.sounded(value, { key: walker.key, you: walker.key === myKey, avatar: walker.look });
   }
   else if (kind === 'gift') give(walker, value, to);
 }
@@ -698,7 +727,7 @@ function dance(walker, move) {
   }
 }
 
-/** A few words in a bubble over the head. `words` is one of the server's sayings, shown as plain text. */
+/** A few words in a bubble over the head: one of the server's sayings, or the name of a sound. Shown as plain text. */
 function speak(walker, words) {
   walker.speech?.remove();
   const speech = document.createElement('span');
@@ -995,7 +1024,8 @@ function openEditor() {
  * Wires the editor and the gifts. `handlers` is what the page does:
  * changed() once a new look has been saved, give(key, emoji) when a gift has
  * been picked for someone, gifted(name, emoji) when one arrives for this
- * browser, jail(key) when this browser votes to send someone to jail.
+ * browser, jail(key) when this browser votes to send someone to jail,
+ * sounded(name, person) when the sound `name` that `person` played is heard.
  */
 export function setUpAvatars(handlers) {
   on = { ...on, ...handlers };

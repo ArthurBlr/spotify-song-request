@@ -19,6 +19,10 @@
   --cyan: rgb(var(--cyan-rgb));
   --pink-text: #ff8cc4;
   --on-pink: #1d0414;
+  /* A third tube, for the soundboard. */
+  --violet-rgb: 169 139 255;
+  --violet: rgb(var(--violet-rgb));
+  --violet-text: #cdbdff;
 
   --bg: #0a0617;
   --panel: rgb(17 10 38 / 0.95);
@@ -295,6 +299,20 @@ body {
 #playlists-title {
   color: #ffe066;
   text-shadow: 0 0 10px rgb(255 224 102 / 0.6);
+}
+
+/* The soundboard too, in violet: the tube no other card uses. */
+#pane-sounds {
+  padding: 16px;
+  border-color: rgb(var(--violet-rgb) / 0.75);
+  box-shadow:
+    0 0 24px rgb(var(--violet-rgb) / 0.28),
+    inset 0 0 26px rgb(var(--violet-rgb) / 0.07);
+}
+
+#sounds-title {
+  color: var(--violet-text);
+  text-shadow: 0 0 10px rgb(var(--violet-rgb) / 0.7);
 }
 
 /* The search status and the cooldown share one line, so results never jump. */
@@ -990,12 +1008,148 @@ a:focus-visible {
   box-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.4);
 }
 
-/* --- Two panes: picking a track, and what is queued. One at a time behind the
-   tabs on a narrow screen, side by side when there is room. ------------------ */
+/* --- The soundboard: a grid of pads, as on a sampler. ------------------------ */
+
+.pads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.pad {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 7px 3px 6px;
+  overflow: hidden;
+  font: 700 0.66rem/1.1 var(--mono);
+  color: var(--violet-text);
+  background: linear-gradient(rgb(var(--violet-rgb) / 0.13), rgb(var(--violet-rgb) / 0.03)), var(--field);
+  border: 1.5px solid rgb(var(--violet-rgb) / 0.5);
+  border-radius: 14px;
+  box-shadow: inset 0 0 12px rgb(var(--violet-rgb) / 0.14);
+  cursor: pointer;
+  transition: border-color 0.12s, box-shadow 0.12s, transform 0.12s;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Over the flash and the recharge below. */
+.pad > span {
+  position: relative;
+  z-index: 1;
+}
+
+.pad-emoji {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+/* A label that does not fit on a narrow pad goes on two lines. */
+.pad-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-align: center;
+}
+
+@media (hover: hover) {
+  .pad:hover:not(:disabled) {
+    border-color: var(--violet);
+    box-shadow: 0 0 16px rgb(var(--violet-rgb) / 0.55), inset 0 0 14px rgb(var(--violet-rgb) / 0.3);
+    transform: translateY(-1px);
+  }
+}
+
+.pad:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* While this browser waits, the pads rest, and fill with light again round
+   the clock as the wait runs out. */
+.pad:disabled {
+  color: var(--muted);
+  border-color: var(--border);
+  box-shadow: none;
+  cursor: default;
+}
+
+.pad:disabled .pad-emoji {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+
+.resting .pad:not(.lit)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: conic-gradient(rgb(var(--violet-rgb) / 0.2) calc((1 - var(--rest, 0)) * 1turn), transparent 0);
+}
+
+/* Someone just played it: it flashes in the colour of their avatar, with their picture in a corner. */
+.pad.lit {
+  color: #fff;
+  border-color: var(--hit);
+  animation: pad-glow 2s ease-out;
+}
+
+.pad.lit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--hit);
+  opacity: 0.3;
+  animation: pad-flash 2s ease-out forwards;
+}
+
+.pad.lit .pad-emoji {
+  opacity: 1;
+  filter: none;
+  animation: pad-pop 0.5s ease-out;
+}
+
+@keyframes pad-glow {
+  from { box-shadow: 0 0 26px var(--hit), inset 0 0 18px var(--hit); }
+}
+
+@keyframes pad-flash {
+  from { opacity: 0.6; }
+  to { opacity: 0; }
+}
+
+@keyframes pad-pop {
+  40% { transform: scale(1.35); }
+}
+
+.pad .pad-who {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 16px;
+}
+
+/* What the pads are for, or how long they rest. */
+.pads-hint {
+  min-height: 1.45em;
+  margin: 9px 2px 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* --- The panes: picking a track, the playlists, what is queued and the
+   soundboard. One at a time behind the tabs on a narrow screen, side by side
+   when there is room. -------------------------------------------------------- */
 
 .tabs {
   display: grid;
-  grid-template-columns: auto auto auto;
+  grid-template-columns: repeat(4, auto);
   gap: 4px;
   margin-bottom: 12px;
   padding: 4px;
@@ -1036,6 +1190,12 @@ a:focus-visible {
   background: rgb(255 224 102 / 0.1);
   box-shadow: inset 0 0 0 1.5px #ffe066, 0 0 16px rgb(255 224 102 / 0.4);
   text-shadow: 0 0 8px #ffe066;
+}
+
+.tabs [data-tab="sounds"][aria-pressed="true"] {
+  background: rgb(var(--violet-rgb) / 0.14);
+  box-shadow: inset 0 0 0 1.5px var(--violet), 0 0 16px rgb(var(--violet-rgb) / 0.45);
+  text-shadow: 0 0 8px var(--violet);
 }
 
 .pane .compact {
@@ -1139,6 +1299,7 @@ a:focus-visible {
   .panes:not([data-tab="search"]) #pane-search,
   .panes:not([data-tab="playlists"]) #pane-playlists,
   .panes:not([data-tab="queue"]) #pane-queue,
+  .panes:not([data-tab="sounds"]) #pane-sounds,
   .pane > .eyebrow {
     display: none;
   }
@@ -1157,18 +1318,93 @@ a:focus-visible {
     display: none;
   }
 
-  .panes {
+  /* The panes join the grid of the page. The search, the soundboard and the
+     playlists share the first column; the queue runs along them in a second
+     one, as wide. minmax(0, …): a long title is cut short instead of
+     widening its column. */
+  #view-main {
     display: grid;
-    /* minmax(0, …): a long title is cut short instead of widening its column. */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    /* The search and the playlists share the first column; the queue runs along both. */
-    grid-template-rows: auto 1fr;
-    gap: 0 16px;
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "jail jail"
+      "now now"
+      "search queue"
+      "sounds queue"
+      "playlists queue";
+    column-gap: 16px;
     align-items: start;
   }
 
+  .panes {
+    display: contents;
+  }
+
+  #jail-banner {
+    grid-area: jail;
+  }
+
+  .now {
+    grid-area: now;
+  }
+
+  #pane-search {
+    grid-area: search;
+  }
+
+  #pane-sounds {
+    grid-area: sounds;
+  }
+
+  #pane-playlists {
+    grid-area: playlists;
+  }
+
   #pane-queue {
-    grid-area: 1 / 2 / span 2;
+    grid-area: queue;
+  }
+}
+
+/* On a screen tall enough, the soundboard stands next to "now playing", as
+   tall as it, and the search and the queue still show under them. */
+@media (min-width: 860px) and (min-height: 780px) {
+  #view-main {
+    grid-template-columns: calc(50% - 8px) minmax(0, 1fr) clamp(280px, 36%, 350px);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "jail jail jail"
+      "now now sounds"
+      "search queue queue"
+      "playlists queue queue";
+  }
+
+  .now,
+  #pane-sounds {
+    align-self: stretch;
+  }
+
+  /* "Now playing" is narrower there: the track has a line of its own, the
+     buttons go under it, and the sayings take two lines rather than hide
+     past the edge. */
+  .now {
+    padding: 20px;
+  }
+
+  #now {
+    flex-basis: 100%;
+  }
+
+  .now .progress {
+    margin-top: 12px;
+  }
+
+  .now .reactions {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+
+  .now .sayings {
+    flex-wrap: wrap;
   }
 }
 
@@ -1214,6 +1450,15 @@ a:focus-visible {
 
   .walker.star .figure {
     width: 44px;
+  }
+}
+
+/* Four tabs still fit on one line on a phone 360 px wide. */
+@media (max-width: 380px) {
+  .tabs button {
+    padding: 8px 4px;
+    font-size: 0.76rem;
+    letter-spacing: 0.02em;
   }
 }
 
@@ -1533,40 +1778,6 @@ code {
 @keyframes crown-rock {
   0%, 100% { transform: rotate(-6deg) translateY(0); }
   50% { transform: rotate(6deg) translateY(-2px); }
-}
-
-/* The mixing desk: gold, like everything that is reserved. */
-.soundboard {
-  align-items: center;
-}
-
-.desk-label {
-  flex: none;
-  font: 700 0.68rem var(--mono);
-  letter-spacing: 0.08em;
-  color: #ffd34d;
-}
-
-.pad {
-  flex: none;
-  padding: 6px 12px;
-  font: 700 0.74rem var(--mono);
-  color: #ffe9a6;
-  background: var(--field);
-  border: 1px solid rgb(255 211 77 / 0.55);
-  border-radius: 999px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.12s, box-shadow 0.12s, transform 0.12s;
-}
-
-.pad:hover {
-  background: rgb(255 211 77 / 0.14);
-  box-shadow: 0 0 12px rgb(255 211 77 / 0.45);
-}
-
-.pad:active {
-  transform: scale(0.94);
 }
 
 /* The jail: bars over the left end of the floor. Those inside neither walk nor dance. */

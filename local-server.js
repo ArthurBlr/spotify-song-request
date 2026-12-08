@@ -14,6 +14,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import * as cover from './api/cover.js';
+import * as events from './api/events.js';
 import * as queue from './api/queue.js';
 import * as search from './api/search.js';
 import * as stream from './api/stream.js';
@@ -112,7 +113,7 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
-const routes = new Map(Object.entries({ cover, queue, search, stream }));
+const routes = new Map(Object.entries({ cover, events, queue, search, stream }));
 
 /**
  * Address the per-IP limits count for. At a host every connection comes from
@@ -142,7 +143,27 @@ async function send(res, response) {
   });
   const cookies = response.headers.getSetCookie();
   if (cookies.length) res.setHeader('set-cookie', cookies);
+  if (response.headers.get('content-type')?.startsWith('text/event-stream')) {
+    await writeEvents(res, response.body);
+    return;
+  }
   res.end(Buffer.from(await response.arrayBuffer()));
+}
+
+/**
+ * Writes a stream of events as it comes, each line at once, until the
+ * browser goes: the stream is then cancelled, which lets the handler forget it.
+ */
+async function writeEvents(res, body) {
+  res.flushHeaders();
+  const reader = body.getReader();
+  res.on('close', () => reader.cancel().catch(() => {}));
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    res.write(value);
+  }
+  res.end();
 }
 
 async function handleApi(req, res, url, name) {

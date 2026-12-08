@@ -14,6 +14,10 @@ const LIVELY_FOR_MS = 30_000;
 const AWAY_POLL_MS = 60_000;
 // While the sound of the first track is on its way, the page looks again at once.
 const LOADING_POLL_MS = 1_000;
+// A stream from the server that failed is tried again after this long, then
+// twice as long each time, up to a minute.
+const STREAM_RETRY_MS = 5_000;
+const STREAM_RETRY_MAX_MS = 60_000;
 
 // localStorage can be unavailable (private mode, blocked site data).
 const storage = {
@@ -59,6 +63,27 @@ let searchAbort = null;
 let toastTimer = 0;
 // What the list of playlists shows, to leave it alone when a poll brings the same.
 let playlistsShown = '';
+// The soundboard rests from `soundFrom` until `soundUntil` (ms), because of this
+// browser's own wait or the room's: `soundWhy` is 'mine' or 'room'.
+let soundFrom = 0;
+let soundUntil = 0;
+let soundWhy = '';
+let soundTimer = 0;
+// A sound is on its way to the server: the pads wait for its answer.
+let soundSending = false;
+const litTimers = new WeakMap();
+// Someone in jail plays no sound.
+let jailedNow = false;
+// The stream of the room's events: aborted to close it. `streamUp` once its first line came.
+let roomStream = null;
+let streamUp = false;
+let streamRetry = STREAM_RETRY_MS;
+let streamTimer = 0;
+// A server that has no stream: the page polls, as it always did.
+let noStream = false;
+// A refresh on its way, and whether another one was asked for meanwhile.
+let refreshing = null;
+let refreshAgain = false;
 
 // A shared link can carry the code: https://…/?code=XXXX
 // A private one can also carry the code that unlocks the reserved avatar choices: &vip=YYYY
@@ -122,7 +147,7 @@ function show(name) {
   }
 }
 
-/** Narrow screens only: which of the three panes is on screen. */
+/** Narrow screens only: which of the panes is on screen. */
 function selectTab(name) {
   $('panes').dataset.tab = name;
   for (const tab of document.querySelectorAll('.tabs button')) {
@@ -400,6 +425,7 @@ function renderJournal(lines = []) {
 /** `seconds` is how long this browser still has to spend in jail: 0 when free. */
 function renderJail(seconds) {
   const jailed = seconds > 0;
+  jailedNow = jailed;
   document.body.classList.toggle('in-jail', jailed);
   $('jail-banner').hidden = !jailed;
   if (jailed) {
@@ -458,19 +484,15 @@ const MOVE_LABELS = { spin: '↻ Tourner', jump: '⤒ Sauter', wave: '👋 Salue
 
 /**
  * What this browser's avatar can be made to do, as the server lists it:
- * { react, move, say, sound }. One row of emojis, one of dance moves and
- * sayings, and the mixing desk for a browser that holds a code.
+ * { react, move, say }. One row of emojis, and one of dance moves and sayings.
  */
-function renderExpressions({ react = [], move = [], say = [], sound = [] } = {}) {
+function renderExpressions({ react = [], move = [], say = [] } = {}) {
   const emojis = $('reactions');
   const words = $('sayings');
-  const desk = $('soundboard');
   const moves = move.filter((name) => MOVE_LABELS[name]);
-  const sounds = sound.filter((name) => BOARD[name]);
   emojis.hidden = react.length === 0;
   words.hidden = moves.length + say.length === 0;
-  desk.hidden = sounds.length === 0;
-  const shown = JSON.stringify([react, moves, say, sounds]);
+  const shown = JSON.stringify([react, moves, say]);
   if (emojis.dataset.shown === shown) return;
   emojis.dataset.shown = shown;
 
@@ -486,12 +508,117 @@ function renderExpressions({ react = [], move = [], say = [], sound = [] } = {})
     ...moves.map((name) => button('word move', MOVE_LABELS[name], `Mon avatar : ${MOVE_LABELS[name]}`, 'move', name)),
     ...say.map((text) => button('word', text, `Mon avatar dit : ${text}`, 'say', text)),
   );
-  desk.replaceChildren(
-    el('span', 'desk-label', '🎛️ VIP'),
-    ...sounds.map((name) => {
+}
+
+// --- The soundboard -------------------------------------------------------------
+
+// How long a pad stays lit once someone played it: about as long as most sounds.
+const LIT_MS = 2000;
+
+/** One pad per sound the server offers, in its order. They are built again only when the list changes. */
+function renderPads(sounds = []) {
+  const pads = $('pads');
+  const names = sounds.filter((name) => BOARD[name]);
+  if (pads.dataset.shown === names.join()) {
+    updateSoundWait();
+    return;
+  }
+  pads.dataset.shown = names.join();
+  pads.replaceChildren(
+    ...names.map((name) => {
       const { emoji, label } = BOARD[name];
-      return button('pad', `${emoji} ${label}`, `Jouer pour tout le monde : ${label}`, 'sound', name);
+      const pad = el('button', 'pad');
+      pad.type = 'button';
+      pad.dataset.sound = name;
+      pad.setAttribute('aria-label', `Jouer « ${label} » pour toute la salle`);
+      pad.append(el('span', 'pad-emoji', emoji), el('span', 'pad-label', label));
+      pad.addEventListener('click', () => playSound(name));
+      return pad;
     }),
+  );
+  updateSoundWait();
+}
+
+/** `wait` is how long the server says this browser has to wait, { seconds, why }, or null. */
+function holdSounds(wait) {
+  if (!(wait?.seconds > 0)) return;
+  const until = Date.now() + wait.seconds * 1000;
+  if (until <= soundUntil) return;
+  if (soundUntil <= Date.now()) soundFrom = Date.now();
+  soundUntil = until;
+  soundWhy = wait.why;
+  clearInterval(soundTimer);
+  soundTimer = setInterval(updateSoundWait, 250);
+  updateSoundWait();
+}
+
+/** The pads rest while this browser waits, a shade on each showing how much of the wait is left. */
+function updateSoundWait() {
+  const left = Math.max(0, soundUntil - Date.now());
+  if (!left) clearInterval(soundTimer);
+  const pads = $('pads');
+  pads.style.setProperty('--rest', left ? (left / (soundUntil - soundFrom)).toFixed(3) : '0');
+  pads.classList.toggle('resting', left > 0);
+  for (const pad of pads.children) pad.disabled = left > 0 || soundSending || jailedNow;
+  const seconds = Math.ceil(left / 1000);
+  let hint = 'Un appui, et toute la salle l’entend.';
+  if (jailedNow) hint = 'En prison, pas de son : la boîte attendra ta sortie.';
+  else if (left && soundWhy === 'room') hint = `Assez de bruit pour l’instant : prochain son dans ${seconds} s.`;
+  else if (left) hint = `Prochain son possible dans ${seconds} s.`;
+  else if (vipKnown) hint += ' Avec ton code, pas d’attente entre deux sons.';
+  $('sound-wait').textContent = hint;
+}
+
+/**
+ * Plays a sound for the whole room. It is heard here once the server has
+ * taken it, and on the other screens at their next poll.
+ */
+async function playSound(name) {
+  if (soundSending || soundUntil > Date.now() || jailedNow) return;
+  soundSending = true;
+  updateSoundWait();
+  try {
+    const data = await api('/api/queue', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sound: name }),
+    });
+    actAsMe('sound', name);
+    stayLively();
+    holdSounds(data.wait);
+  } catch (err) {
+    if (handleGate(err)) return;
+    holdSounds(err.data?.wait);
+    toast(err.message, 'error');
+  } finally {
+    soundSending = false;
+    updateSoundWait();
+  }
+}
+
+/**
+ * Someone played a sound: its pad lights up for a moment in the colour of
+ * their avatar, with a small picture of it. `person` is { key, you, avatar }.
+ */
+function lightPad(name, person) {
+  const pad = [...$('pads').children].find((one) => one.dataset.sound === name);
+  if (!pad) return;
+  const who = portrait(person);
+  who.classList.add('pad-who');
+  pad.querySelector('.pad-who')?.remove();
+  pad.append(who);
+  pad.style.setProperty('--hit', who.style.color);
+  // Lit again from the start when it was still lit.
+  pad.classList.remove('lit');
+  void pad.offsetWidth;
+  pad.classList.add('lit');
+  clearTimeout(litTimers.get(pad));
+  litTimers.set(
+    pad,
+    setTimeout(() => {
+      pad.classList.remove('lit');
+      who.remove();
+    }, LIT_MS),
   );
 }
 
@@ -579,9 +706,12 @@ async function refreshQueue() {
     renderJail(data.jailed);
     renderPresent(data.present);
     renderExpressions(data.can);
+    renderPads(data.can.sound);
+    holdSounds(data.soundWait);
     renderSkip(data.skip);
     renderPause(data.pause);
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
+    listenToRoom();
   } catch (err) {
     if (handleGate(err)) return;
     if (currentView && currentView !== 'main') {
@@ -603,6 +733,7 @@ async function refreshQueue() {
     renderPresent(0);
     renderCrowd([]);
     renderExpressions();
+    renderPads([]);
     renderSkip(null);
     renderPause(null);
   }
@@ -616,13 +747,13 @@ function nearItsEnd() {
 
 /**
  * Makes this browser's avatar do something: an emoji, a dance move, a few
- * words, a gift `to` the key of someone else, or a sound of the mixing desk.
+ * words, or a gift `to` the key of someone else.
  */
 async function express(kind, value, to) {
   // Shown at once on this screen; the others get it with their next poll.
   actAsMe(kind, value, to);
   stayLively();
-  const field = { emoji: 'react', move: 'move', say: 'say', gift: 'gift', sound: 'sound' }[kind];
+  const field = { emoji: 'react', move: 'move', say: 'say', gift: 'gift' }[kind];
   try {
     await api('/api/queue', {
       method: 'POST',
@@ -867,6 +998,7 @@ setUpAvatars({
   give: (key, emoji) => express('gift', emoji, key),
   jail: voteJail,
   gifted: (name, emoji) => toast(`${name || 'Quelqu’un'} t’envoie ${emoji}`),
+  sounded: lightPad,
 });
 
 setUpSounds($('sound-button'));
@@ -902,20 +1034,98 @@ function planPoll() {
       if (currentView === 'main') await refreshQueue();
       planPoll();
     },
-    loading ? LOADING_POLL_MS : away ? AWAY_POLL_MS : Date.now() < livelyUntil ? LIVELY_POLL_MS : POLL_MS,
+    loading ? LOADING_POLL_MS : away ? AWAY_POLL_MS : Date.now() < livelyUntil && !streamUp ? LIVELY_POLL_MS : POLL_MS,
   );
 }
 
-/** Someone has just reacted: look more often for a while. */
+/** Someone has just reacted: look more often for a while, unless the server says when. */
 function stayLively() {
   livelyUntil = Date.now() + LIVELY_FOR_MS;
   planPoll();
 }
 
+/** Asks for the room now, one ask at a time: what comes in meanwhile makes one more after it. */
+function refreshSoon() {
+  if (refreshing) {
+    refreshAgain = true;
+    return;
+  }
+  refreshing = refreshQueue().finally(() => {
+    refreshing = null;
+    if (refreshAgain) {
+      refreshAgain = false;
+      refreshSoon();
+    }
+  });
+}
+
+/**
+ * Keeps a stream open from the server while the page is on screen: it says
+ * when something happens in the room, and the page asks for it at once,
+ * instead of at its next poll. A stream that fails is tried again later.
+ */
+async function listenToRoom() {
+  clearTimeout(streamTimer);
+  if (roomStream || noStream || currentView !== 'main' || document.visibilityState !== 'visible') return;
+  if (!window.ReadableStream || !window.TextDecoder) return;
+  const controller = new AbortController();
+  roomStream = controller;
+  try {
+    const res = await fetch('/api/events', {
+      headers: { 'x-access-code': encodeURIComponent(accessCode) },
+      signal: controller.signal,
+    });
+    if (res.status === 404) noStream = true;
+    if (!res.ok || !res.body) return;
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!streamUp) {
+        // Lines come through: no need to look often any more, and what was missed is asked for now.
+        streamUp = true;
+        streamRetry = STREAM_RETRY_MS;
+        planPoll();
+        refreshSoon();
+      }
+      text += decoder.decode(value, { stream: true });
+      const events = text.split('\n\n');
+      text = events.pop();
+      if (events.some((event) => /^data:/m.test(event))) refreshSoon();
+    }
+  } catch {
+    // The network, or the page closed it: see below.
+  } finally {
+    if (roomStream === controller) roomStream = null;
+    if (streamUp) {
+      streamUp = false;
+      planPoll();
+    }
+    if (!controller.signal.aborted && !noStream) {
+      streamTimer = setTimeout(listenToRoom, streamRetry);
+      streamRetry = Math.min(STREAM_RETRY_MAX_MS, streamRetry * 2);
+    }
+  }
+}
+
+/** Off screen, the page needs no stream: it closes it, and opens one again when it shows. */
+function stopListening() {
+  clearTimeout(streamTimer);
+  roomStream?.abort();
+  roomStream = null;
+}
+
 planPoll();
 
 document.addEventListener('visibilitychange', () => {
-  if (currentView === 'main' && document.visibilityState === 'visible') refreshQueue();
+  if (document.visibilityState === 'visible') {
+    if (currentView === 'main') refreshQueue();
+    listenToRoom();
+  } else {
+    stopListening();
+  }
   planPoll();
 });
 
