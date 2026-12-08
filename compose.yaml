@@ -24,6 +24,8 @@ services:
       VIP_CODE_HASHES: ${VIP_CODE_HASHES:-}
       ADMIN_CODE_HASHES: ${ADMIN_CODE_HASHES:-}
       SECRET: ${SECRET:-}
+      # Optional: a Redis of your own that keeps the room across restarts. None is started here.
+      REDIS_URL: ${REDIS_URL:-}
     depends_on:
       - lavalink
     restart: unless-stopped

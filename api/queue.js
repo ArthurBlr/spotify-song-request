@@ -15,7 +15,9 @@
 //   `jailed` is the seconds this browser still has to spend in jail. `vip` is whether this
 //   browser holds a code. `admin` is there, true, for the browser that runs the page; when one
 //   has just shown an admin code that did not count, `adminRefused` says why: 'wrong', or 'wait'
-//   after too many wrong ones. Neither is there for anyone else. `turn` counts the tracks that
+//   after too many wrong ones. Neither is there for anyone else, nor is `backup`, which tells the
+//   admin whether the room is kept across restarts: 'active', 'waiting' while Redis cannot be
+//   written to, or 'off' when none is set (lib/store.js). `turn` counts the tracks that
 //   have started: the page changes its scenery each time it goes up. `trip` is there once
 //   someone has taken the room somewhere with the map:
 //   { place, stop, trips, wait }, the place where the room is, the count of places it has been
@@ -117,6 +119,7 @@ import {
   wear,
 } from '../lib/room.js';
 import { PlaylistError, readPlaylist } from '../lib/sources.js';
+import { status as backupStatus } from '../lib/store.js';
 
 const JOURNAL_SHOWN = 20;
 // A sound that did not come is asked for again after this long.
@@ -330,7 +333,7 @@ export function GET(request) {
       jailed: visitor.id ? jailedFor(visitor.id) : 0,
       vip,
       // Only for the admin, or a browser that just showed an admin code: the others get what they always did.
-      ...(admin && { admin: true }),
+      ...(admin && { admin: true, backup: backupStatus().state }),
       ...(refused && { adminRefused: refused }),
       turn: turns(),
       // Only once someone has used the map: until then, the page answers as it always did.

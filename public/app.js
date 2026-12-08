@@ -1236,6 +1236,9 @@ function bumpButton(track) {
   return bump;
 }
 
+/** How the admin card says whether the room is kept across restarts (`backup` in a poll). */
+const BACKUP = { active: 'active', waiting: 'en attente', off: 'désactivée' };
+
 /** What the admin card shows, to leave the list of people alone when a poll brings the same. */
 let adminShown = '';
 
@@ -1262,6 +1265,8 @@ function renderAdmin(data) {
   $('admin-now').textContent = data.playing ? `« ${data.playing.name} »` : 'rien';
   $('admin-queue').textContent = requests ? `${requests} ${requests > 1 ? 'titres demandés' : 'titre demandé'}` : 'file vide';
   $('admin-list').textContent = background ? `« ${background.name} » en fond` : 'aucune playlist';
+  // Whether the room comes back after a restart of the server: kept in Redis, or in memory only.
+  $('admin-backup').textContent = BACKUP[data.backup] ?? 'désactivée';
 
   const shown = JSON.stringify(data.people.map(({ key, you, avatar, admin, jailed }) => [key, you, avatar, admin, Math.ceil(jailed / 60)]));
   if (shown === adminShown) return;
