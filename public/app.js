@@ -1,4 +1,17 @@
-import { actAsMe, applaud, avatarHeader, portrait, renderCrowd, setUpAvatars, syncClock } from './avatars.js';
+import {
+  actAsMe,
+  applaud,
+  avatarHeader,
+  hasName,
+  myPortrait,
+  nameMe,
+  plainName,
+  portrait,
+  renderCrowd,
+  setUpAvatars,
+  speakAs,
+  syncClock,
+} from './avatars.js';
 import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, turnVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
@@ -88,6 +101,23 @@ let noStream = false;
 // A refresh on its way, and whether another one was asked for meanwhile.
 let refreshing = null;
 let refreshAgain = false;
+// The chat: the messages shown, by id, and the id of the latest one, which the
+// page gives the server for it to send only what is newer.
+const chatMessages = new Map();
+let chatSince = 0;
+// Asks for the room are counted: the answer to an older one does not undo a newer one.
+let chatAsked = 0;
+let chatApplied = 0;
+// Whether the messages that come in are news: not those the page finds on opening.
+let chatOpened = false;
+// Whether the erase buttons of the admin are drawn on the messages.
+let chatAsAdmin = false;
+// Whether the list follows the latest message: not once someone scrolled up to read.
+let chatFollows = true;
+// The messages of the others that came while the chat was out of sight.
+let chatUnread = 0;
+// Whether the page has looked, once it opened, for a name in this browser.
+let nameChecked = false;
 
 // A shared link can carry the code: https://…/?code=XXXX
 // A private one can also carry the code that unlocks the reserved avatar choices: &vip=YYYY
@@ -171,6 +201,7 @@ function selectTab(name) {
   for (const tab of document.querySelectorAll('.tabs button')) {
     tab.setAttribute('aria-pressed', String(tab.dataset.tab === name));
   }
+  if (name === 'chat') readChat();
 }
 
 /** Switches to the setup or code screen when the error calls for it. */
@@ -838,7 +869,9 @@ async function refreshQueue() {
   try {
     const proving = Boolean(vipCode) && !vipKnown;
     const provingAdmin = Boolean(adminCode) && !adminKnown;
-    const data = await api('/api/queue', {
+    // The chat: only what this page does not have yet.
+    const ask = (chatAsked += 1);
+    const data = await api(`/api/queue?since=${chatSince}`, {
       headers: {
         ...avatarHeader(),
         ...(proving && { 'x-vip': encodeURIComponent(vipCode) }),
@@ -885,6 +918,11 @@ async function refreshQueue() {
     renderNext(data.next, data.stuck);
     renderPlaylists(data.playlists);
     renderJournal(data.journal);
+    // An answer to an older ask, come in late, has nothing newer to say about the chat.
+    if (ask > chatApplied) {
+      chatApplied = ask;
+      renderChat(data.chat);
+    }
     renderJail(data.jailed);
     renderPresent(data.present);
     renderExpressions(data.can);
@@ -894,6 +932,11 @@ async function refreshQueue() {
     renderPause(data.pause);
     renderAdmin(adminKnown ? data : null);
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
+    // The first visit: a name before anything else, once the page knows which character is ours.
+    if (!nameChecked && data.people.some((person) => person.you)) {
+      nameChecked = true;
+      if (!hasName()) askName();
+    }
     listenToRoom();
   } catch (err) {
     if (handleGate(err)) return;
@@ -1357,6 +1400,225 @@ $('admin-stop').addEventListener('click', (event) => {
   });
 });
 
+// --- The chat --------------------------------------------------------------------
+// One line at a time for the whole room, with the name and the colour of whoever
+// wrote it. Plain text only: a message is never read as markup. The server
+// keeps the latest fifty; the page asks only for those it does not have.
+
+const CHAT_MAX = 200;
+// A message is said in a bubble by its author's character, cut to this length.
+const BUBBLE_MAX = 40;
+const narrow = matchMedia('(max-width: 859.98px)');
+// The dock of the chat, open or closed: this browser's choice.
+const CHAT_DOCK_KEY = 'sr_chat';
+// Wide enough for the open dock to stand beside the page without covering it.
+const roomy = matchMedia('(min-width: 1720px)');
+
+/** Whether the list of messages is scrolled down to its end, or near enough. */
+function chatAtEnd() {
+  const list = $('chat-list');
+  return list.scrollHeight - list.scrollTop - list.clientHeight < 24;
+}
+
+function chatToEnd() {
+  const list = $('chat-list');
+  list.scrollTop = list.scrollHeight;
+}
+
+/** One message: { id, at, who, text, admin }, `who` being { key, name, you, avatar }. */
+function chatLine({ id, at, who, text, admin }) {
+  const line = el('li', who.you ? 'chat-line mine' : 'chat-line');
+  line.dataset.id = String(id);
+  line.append(el('time', 'when', clock(at)));
+  const body = el('p', 'chat-body');
+  const by = el('span', 'actor', who.name || 'Anonyme');
+  by.prepend(portrait(who));
+  by.style.color = by.firstChild.style.color;
+  if (who.you) by.append(el('span', 'sr-only', ' (toi)'));
+  body.append(by);
+  if (admin) body.append(' ', adminMark());
+  const sep = el('span', 'chat-sep', ' › ');
+  sep.setAttribute('aria-hidden', 'true');
+  body.append(sep, el('span', 'chat-text', text));
+  line.append(body);
+  if (adminKnown) {
+    const erase = el('button', 'chat-erase', '✕');
+    erase.type = 'button';
+    erase.title = 'Effacer ce message';
+    erase.setAttribute('aria-label', `Effacer le message de ${who.name || 'Anonyme'}`);
+    erase.addEventListener('click', () => adminAction({ erase: id }, erase, () => 'Message effacé.'));
+    line.append(erase);
+  }
+  return line;
+}
+
+/**
+ * What the server says of the chat: { messages, ids }, the messages this page
+ * does not have yet and the ids of all those the server keeps. Those it no
+ * longer keeps go; the new ones come at the end, each one said in a bubble by
+ * its author's character, and a dot lights up on the tab of the chat when it
+ * is not on screen.
+ */
+function renderChat(chat) {
+  if (!chat) return;
+  const list = $('chat-list');
+  const kept = new Set(chat.ids);
+  const follow = chatFollows;
+  for (const id of [...chatMessages.keys()]) {
+    if (kept.has(id)) continue;
+    chatMessages.delete(id);
+    list.querySelector(`[data-id="${id}"]`)?.remove();
+  }
+  const latest = Math.max(0, ...chatMessages.keys());
+  let fresh = chat.messages.filter((message) => kept.has(message.id) && !chatMessages.has(message.id));
+  fresh.sort((a, b) => a.id - b.id);
+  for (const message of fresh) chatMessages.set(message.id, message);
+  chatSince = Math.max(chatSince, ...chat.ids);
+  if (chatAsAdmin !== adminKnown || (fresh.length && fresh[0].id < latest)) {
+    // The erase buttons come or go, or a message belongs before others: all of it is drawn again.
+    chatAsAdmin = adminKnown;
+    list.replaceChildren(...[...chatMessages.values()].sort((a, b) => a.id - b.id).map(chatLine));
+  } else {
+    // Only the new ones are added, for a screen reader to read out only them.
+    list.append(...fresh.map(chatLine));
+  }
+  $('chat-empty').hidden = chatMessages.size > 0;
+  if (follow) chatToEnd();
+  if (!chatOpened) {
+    // What was written before this page opened is not news. What comes next is read out.
+    chatOpened = true;
+    list.setAttribute('aria-live', 'polite');
+    fresh = [];
+  }
+  for (const { who, text } of fresh) {
+    speakAs(who.key, [...text].length > BUBBLE_MAX ? `${[...text].slice(0, BUBBLE_MAX - 1).join('').trimEnd()}…` : text);
+  }
+  const news = fresh.filter(({ who }) => !who.you).length;
+  if (news && !chatInSight()) {
+    chatUnread += news;
+    $('chat-dot').hidden = false;
+    $('chat-tab').setAttribute('aria-label', 'Chat, nouveaux messages');
+    $('chat-count').textContent = chatUnread > 9 ? '9+' : String(chatUnread);
+    $('chat-count').hidden = false;
+    $('chat-chip').setAttribute('aria-label', `Chat, ${chatUnread} ${chatUnread > 1 ? 'nouveaux messages' : 'nouveau message'}`);
+  }
+}
+
+/** Whether the messages are on screen: behind their tab on a phone, in their open dock on a wide screen. */
+function chatInSight() {
+  return narrow.matches ? $('panes').dataset.tab === 'chat' : $('view-main').dataset.chat === 'open';
+}
+
+/**
+ * Opens or closes the dock of the chat, on a wide screen. The choice is kept
+ * in this browser; until one is made, the dock is open where the screen has
+ * room for it beside the page.
+ */
+function dockChat(open, { keep = true, focus = false } = {}) {
+  if (open) $('view-main').dataset.chat = 'open';
+  else delete $('view-main').dataset.chat;
+  $('chat-chip').setAttribute('aria-expanded', String(open));
+  if (keep) storage.set(CHAT_DOCK_KEY, open ? 'open' : 'closed');
+  if (!open) return;
+  readChat();
+  if (focus) $('chat-input').focus();
+}
+
+/** The tab of the chat is chosen: its dot goes out, and the list shows the latest message. */
+function readChat() {
+  chatUnread = 0;
+  $('chat-dot').hidden = true;
+  $('chat-tab').removeAttribute('aria-label');
+  $('chat-count').hidden = true;
+  $('chat-chip').removeAttribute('aria-label');
+  chatFollows = true;
+  chatToEnd();
+}
+
+/** Sends what is in the field to the whole room. */
+async function sendChat() {
+  const input = $('chat-input');
+  const text = input.value.replace(/\s+/g, ' ').trim();
+  if (!text) return;
+  if (!hasName()) {
+    askName();
+    return;
+  }
+  const button = $('chat-send');
+  button.disabled = true;
+  try {
+    await api('/api/queue', {
+      method: 'POST',
+      // The look goes along: a name chosen a moment ago counts at once.
+      headers: { 'content-type': 'application/json', ...avatarHeader() },
+      body: JSON.stringify({ chat: [...text].slice(0, CHAT_MAX).join('') }),
+    });
+    input.value = '';
+    // One's own message is shown, at the end of the list, whatever was being read.
+    chatFollows = true;
+    refreshSoon();
+  } catch (err) {
+    if (handleGate(err)) return;
+    if (err.code === 'no_name') askName();
+    toast(err.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// --- A name on the first visit -------------------------------------------------
+// The others see who asks for what, who says what in the chat: a browser that has
+// no name yet is asked for one before anything else, and the dialog does not
+// close without it. The name goes into the avatar, as the editor saves it.
+
+const nameDialog = $('name-dialog');
+
+/** Opens the dialog that asks for a name, when it is not open already. */
+function askName() {
+  if (nameDialog.open) return;
+  $('name-preview').replaceChildren(myPortrait());
+  $('name-error').hidden = true;
+  $('name-input').removeAttribute('aria-invalid');
+  nameDialog.showModal();
+  $('name-input').focus();
+}
+
+$('name-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const name = plainName($('name-input').value);
+  if (!name) {
+    $('name-error').textContent = 'Il faut un pseudo d’au moins un caractère (pas seulement des espaces).';
+    $('name-error').hidden = false;
+    $('name-input').setAttribute('aria-invalid', 'true');
+    $('name-input').focus();
+    return;
+  }
+  nameMe(name);
+  nameDialog.close();
+  toast(`Bienvenue, ${name} !`);
+});
+// Escape does not close it, and should a browser close it all the same, it opens again.
+nameDialog.addEventListener('cancel', (event) => event.preventDefault());
+nameDialog.addEventListener('close', () => {
+  if (!hasName()) setTimeout(askName);
+});
+
+$('chat-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  sendChat();
+});
+$('chat-chip').addEventListener('click', () => {
+  dockChat($('view-main').dataset.chat !== 'open', { focus: true });
+});
+dockChat(storage.get(CHAT_DOCK_KEY) ? storage.get(CHAT_DOCK_KEY) === 'open' : roomy.matches, { keep: false });
+$('chat-list').addEventListener(
+  'scroll',
+  () => {
+    chatFollows = chatAtEnd();
+  },
+  { passive: true },
+);
+
 // --- Wiring ------------------------------------------------------------------
 
 $('q').addEventListener('input', () => {
@@ -1399,7 +1661,9 @@ $('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
 document.addEventListener(
   'keydown',
   (event) => {
-    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open) chooseScene(false);
+    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open) {
+      chooseScene(false);
+    }
   },
   true,
 );

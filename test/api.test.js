@@ -312,6 +312,7 @@ test('queue copes with nothing playing', async () => {
     skip: null,
     pause: null,
     journal: [],
+    chat: { messages: [], ids: [] },
     jailed: 0,
     vip: false,
     turn: 0,
@@ -1951,7 +1952,7 @@ test('the robot is for the admin only: neither the others nor the code holders g
 test('with no admin code set, the page answers exactly as it did, whatever a browser shows', async () => {
   process.env.COOLDOWN_SECONDS = '0';
   const fields = ['playing', 'progress', 'requester', 'next', 'playlists', 'loading', 'stuck', 'cooldown', 'present',
-    'people', 'can', 'soundWait', 'skip', 'pause', 'journal', 'jailed', 'vip', 'turn', 'now'];
+    'people', 'can', 'soundWait', 'skip', 'pause', 'journal', 'chat', 'jailed', 'vip', 'turn', 'now'];
   const person = ['key', 'you', 'avatar', 'vip', 'acts', 'jailed', 'jail'];
   for (const hashes of [undefined, '', ' , pas-une-empreinte']) {
     if (hashes === undefined) delete process.env.ADMIN_CODE_HASHES;
@@ -2091,4 +2092,189 @@ test('someone in jail does not travel, nor anyone to a place that is not on the 
   assert.equal(here.status, 409);
   assert.equal((await here.json()).error, 'already_there');
   assert.equal((await seen(alice)).trip, undefined);
+});
+
+// --- The chat ------------------------------------------------------------------
+// Anyone present with a name writes one line for the room; the admin takes a
+// line out.
+
+const say = (text) => ({ method: 'POST', body: { chat: text } });
+/** What a browser reads of the chat, written after the message whose id is `since`. */
+const chatSeen = async (open, since) => {
+  const res = await open(queue, since === undefined ? '/api/queue' : `/api/queue?since=${encodeURIComponent(since)}`);
+  return (await res.json()).chat;
+};
+
+test('anyone with a name writes in the chat, and everyone reads it at once', async () => {
+  const [alice, bob] = [browser(), browser()];
+  await seen(alice, wearing({ name: 'Alice', color: 3 }));
+  await seen(bob, wearing({ name: 'Bob' }));
+  const res = await bob(events, '/api/events');
+  const stream = lines(res);
+  await stream.next();
+
+  const sent = await alice(post, '/api/queue', say('  Salut\n tout   le monde !  '));
+  assert.equal(sent.status, 200);
+  const { ok, id } = await sent.json();
+  assert.equal(ok, true);
+  // The others are told at once, and read it with their next look.
+  assert.equal(await stream.next(), 'data: change\n\n');
+  await stream.close();
+
+  const { messages, ids } = await chatSeen(bob);
+  assert.deepEqual(ids, [id]);
+  assert.equal(messages.length, 1);
+  const [message] = messages;
+  assert.deepEqual(Object.keys(message), ['id', 'at', 'who', 'text']);
+  assert.equal(message.text, 'Salut tout le monde !');
+  assert.ok(Math.abs(message.at - Date.now()) < 5000);
+  assert.deepEqual(
+    { name: message.who.name, you: message.who.you, color: message.who.avatar.color },
+    { name: 'Alice', you: false, color: 3 },
+  );
+  assert.equal((await chatSeen(alice)).messages[0].who.you, true);
+
+  // A page that has it already gets only what is new, and the ids of all that is kept.
+  assert.deepEqual(await chatSeen(bob, id), { messages: [], ids: [id] });
+  await new Promise((done) => setTimeout(done, 2));
+  const second = await (await bob(post, '/api/queue', say('Yo'))).json();
+  const fresh = await chatSeen(alice, id);
+  assert.deepEqual(fresh.messages.map(({ text }) => text), ['Yo']);
+  assert.deepEqual(fresh.ids, [id, second.id]);
+  // A cursor that is not a number reads as none.
+  assert.equal((await chatSeen(alice, 'abc')).messages.length, 2);
+
+  // A name chosen a moment ago, sent along with the message, counts at once.
+  const chloe = browser();
+  await seen(chloe);
+  const named = await chloe(post, '/api/queue', { ...say('Me voilà'), headers: wearing({ name: 'Chloé' }).headers });
+  assert.equal(named.status, 200);
+  assert.equal((await chatSeen(bob)).messages.at(-1).who.name, 'Chloé');
+  // A message is not news for the journal.
+  assert.deepEqual((await seen(bob)).journal, []);
+});
+
+test('the chat refuses whoever has no name, and a message empty or too long', async () => {
+  const anonymous = browser();
+  await seen(anonymous);
+  for (const look of [null, { name: '' }, { name: '   ' }, { name: '‮⁦' }]) {
+    const res = await anonymous(post, '/api/queue', { ...say('Coucou'), ...(look && { headers: wearing(look).headers }) });
+    assert.deepEqual(
+      [res.status, await res.json()],
+      [400, { error: 'no_name', message: 'Choisis d’abord un pseudo pour écrire dans le chat.' }],
+      JSON.stringify(look),
+    );
+  }
+
+  // The admin, who has no wait between two messages.
+  const arthur = await admin();
+  for (const text of ['', '   ', '\n\t', '\u0007‮']) {
+    const res = await arthur(post, '/api/queue', say(text));
+    assert.deepEqual([res.status, (await res.json()).error], [400, 'empty_message'], JSON.stringify(text));
+  }
+  for (const text of [42, null, ['Salut'], { text: 'Salut' }, 'x'.repeat(2001)]) {
+    const res = await arthur(post, '/api/queue', say(text));
+    assert.deepEqual([res.status, (await res.json()).error], [400, 'bad_request'], JSON.stringify(text).slice(0, 40));
+  }
+  const long = await arthur(post, '/api/queue', say('a'.repeat(201)));
+  assert.deepEqual(
+    [long.status, await long.json()],
+    [400, { error: 'too_long', message: 'Message trop long : 200 caractères au plus.' }],
+  );
+  // 200 characters, counted as the eye sees them, and what the cleaning takes off does not count.
+  for (const text of ['a'.repeat(200), '😀'.repeat(200), `  ${'b'.repeat(200)}\n  `]) {
+    assert.equal((await arthur(post, '/api/queue', say(text))).status, 200);
+  }
+  assert.deepEqual((await chatSeen(arthur)).messages.map(({ text }) => [...text].length), [200, 200, 200]);
+});
+
+test('the chat keeps one line of plain text, and the fifty latest messages', async () => {
+  const arthur = await admin();
+  await arthur(post, '/api/queue', say('<b>gras</b>\r\n<script>x</script>‮à l’envers\u0000 & co'));
+  const [kept] = (await chatSeen(arthur)).messages;
+  // Plain text: the page shows it as such, and never reads it as markup.
+  assert.equal(kept.text, '<b>gras</b> <script>x</script>à l’envers & co');
+  // What the admin writes carries their mark.
+  assert.equal(kept.admin, true);
+
+  for (let i = 1; i <= 55; i += 1) await arthur(post, '/api/queue', say(`Message ${i}`));
+  const { messages, ids } = await chatSeen(arthur);
+  assert.equal(ids.length, 50);
+  assert.equal(messages[0].text, 'Message 6');
+  assert.equal(messages.at(-1).text, 'Message 55');
+  // Each one comes after the one before.
+  assert.ok(ids.every((id, i) => i === 0 || id > ids[i - 1]));
+});
+
+test('someone in jail does not write in the chat', async () => {
+  const [alice, bob, chloe] = [browser(), browser(), browser()];
+  await seen(alice, wearing({ name: 'Alice' }));
+  await seen(bob, wearing({ name: 'Bob' }));
+  const people = (await seen(chloe, wearing({ name: 'Chloé' }))).people;
+  const bobKey = people.find((person) => person.avatar?.name === 'Bob').key;
+  for (const voter of [alice, chloe]) await voter(post, '/api/queue', { method: 'POST', body: { jail: bobKey } });
+
+  const res = await bob(post, '/api/queue', say('Libérez-moi'));
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).error, 'jailed');
+  assert.deepEqual((await chatSeen(alice)).messages, []);
+});
+
+test('a browser writes five messages in ten seconds, an address its share in ten minutes, and the admin is not held back', async (t) => {
+  const clock = stopClock(t);
+  const alice = browser();
+  await seen(alice, wearing({ name: 'Alice' }));
+  for (let i = 0; i < 5; i += 1) assert.equal((await alice(post, '/api/queue', say(`${i}`))).status, 200);
+  const held = await alice(post, '/api/queue', say('encore'));
+  assert.deepEqual(
+    [held.status, await held.json()],
+    [429, { error: 'rate_limited', message: 'Doucement sur le chat : attends quelques secondes.' }],
+  );
+  clock.tick(10_000);
+  assert.equal((await alice(post, '/api/queue', say('encore'))).status, 200);
+
+  // From one address, 120 in ten minutes, whoever writes.
+  for (let i = 7; i <= 120; i += 1) {
+    clock.tick(2_001);
+    assert.equal((await alice(post, '/api/queue', say(`${i}`))).status, 200, `message ${i}`);
+  }
+  clock.tick(2_001);
+  const busy = await alice(post, '/api/queue', say('121'));
+  assert.equal(busy.status, 429);
+  assert.match((await busy.json()).message, /Beaucoup de messages/);
+
+  // The admin writes as much as they like in a row, counted apart.
+  const arthur = await admin();
+  for (let i = 0; i < 12; i += 1) assert.equal((await arthur(post, '/api/queue', say(`chef ${i}`))).status, 200);
+});
+
+test('the admin takes a message out of the chat, and nobody else can', async () => {
+  const arthur = await admin();
+  const [bob, chloe] = [browser(), browser()];
+  await seen(bob, wearing({ name: 'Bob' }));
+  await seen(chloe, wearing({ name: 'Chloé' }));
+  const { id } = await (await bob(post, '/api/queue', say('Un mot de trop'))).json();
+  await new Promise((done) => setTimeout(done, 2));
+  const { id: other } = await (await chloe(post, '/api/queue', say('Bien dit'))).json();
+
+  // Not the others, not even the one who wrote it.
+  for (const open of [bob, chloe]) {
+    const res = await open(post, '/api/queue', doing({ erase: id }));
+    assert.deepEqual(
+      [res.status, await res.json()],
+      [403, { error: 'admin_only', message: 'Effacer un message est réservé à l’admin.' }],
+    );
+  }
+  assert.deepEqual((await chatSeen(chloe)).ids, [id, other]);
+
+  const erased = await arthur(post, '/api/queue', doing({ erase: id }));
+  assert.deepEqual([erased.status, await erased.json()], [200, { ok: true }]);
+  // Gone for everyone: a page that showed it reads that it is no longer kept.
+  assert.deepEqual(await chatSeen(chloe, other), { messages: [], ids: [other] });
+  assert.equal((await arthur(post, '/api/queue', doing({ erase: id }))).status, 404);
+  for (const value of ['x', String(other), 1.5, null]) {
+    assert.equal((await arthur(post, '/api/queue', doing({ erase: value }))).status, 400, JSON.stringify(value));
+  }
+  const { journal } = await seen(chloe);
+  assert.deepEqual([journal[0].who.name, journal[0].text, journal[0].admin], ['Arthur', 'a effacé un message de Bob', true]);
 });

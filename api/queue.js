@@ -1,6 +1,6 @@
 // GET  /api/queue                     -> { playing, progress, requester, next, playlists, loading, stuck, cooldown,
-//                                         present, people, can, soundWait, skip, pause, journal, jailed, vip,
-//                                         turn, now }
+//                                         present, people, can, soundWait, skip, pause, journal, chat, jailed,
+//                                         vip, turn, now }
 //   `playing` is the track that is on, with the address of its sound in `stream`, and `progress`
 //   how far into it the music is: every browser plays that, at that point. `next` is the queue,
 //   in the order it will play: each track carries who asked for it, and the first one its
@@ -9,7 +9,10 @@
 //   come. `requester` is who asked for the track that is playing. `can` lists what an avatar may
 //   be made to do, and the sounds of the soundboard. `soundWait` is how long this browser has to
 //   wait before playing one, { seconds, why }, or null. `journal` is who did what, the latest
-//   first. `jailed` is the seconds this browser still has to spend in jail. `vip` is whether this
+//   first. `chat` is what people wrote for the room, { messages, ids }: the messages written after
+//   the one whose id the page gives as ?since=<id> (all of them without it), oldest first, and the
+//   ids of every message kept, for the page to drop those taken out since.
+//   `jailed` is the seconds this browser still has to spend in jail. `vip` is whether this
 //   browser holds a code. `admin` is there, true, for the browser that runs the page; when one
 //   has just shown an admin code that did not count, `adminRefused` says why: 'wrong', or 'wait'
 //   after too many wrong ones. Neither is there for anyone else. `turn` counts the tracks that
@@ -36,6 +39,9 @@
 //                                        a few at most in a short while: see lib/room.js
 // POST /api/queue { travel: "temple" } -> takes the whole room to a place of the scenery, from the map.
 //                                        Then nobody travels for two minutes, except the admin
+// POST /api/queue { chat: "Salut !" } -> a message in the chat, for everyone to read: one line of
+//                                        200 characters at most, from someone whose avatar has a name
+// POST /api/queue { erase: <id> }     -> takes a message out of the chat: the admin only
 // The admin only (anyone else is answered as if these fields were not there):
 // POST /api/queue { pass: <uri> }     -> skips the track that is playing at once, without a vote
 // POST /api/queue { bump: <uri> }     -> moves any waiting track to the head of the queue
@@ -82,8 +88,11 @@ import { placeIndex, PLACES, TRIP_WAIT_MS } from '../lib/places.js';
 import { drawNext, forget, inBackground, isDrawing, keep, launch, missed, played, playlists, stop } from '../lib/playlists.js';
 import {
   act,
+  CHAT_MAX,
+  chatOf,
   cleanAvatar,
   closeVote,
+  eraseMessage,
   GIFTS,
   JAIL_MS,
   jailedFor,
@@ -93,6 +102,7 @@ import {
   note,
   personOf,
   playSound,
+  postMessage,
   presentCount,
   presentPeople,
   REACTIONS,
@@ -253,6 +263,12 @@ function tripSeen() {
   return { place, stop: where.stop, trips: where.trips, wait: tripWait() };
 }
 
+/** The id of the latest message the page has, from ?since=<id>: 0 when it has none. */
+function chatSince(request) {
+  const since = Number(new URL(request.url).searchParams.get('since'));
+  return Number.isSafeInteger(since) && since > 0 ? since : 0;
+}
+
 export function GET(request) {
   const cfg = getConfig();
   const denied = checkAccess(request, cfg);
@@ -310,6 +326,7 @@ export function GET(request) {
       skip: skipTally(playing?.uri, visitor.id),
       pause: playing ? { paused: playing.paused } : null,
       journal: journalOf(visitor.id).slice(0, JOURNAL_SHOWN),
+      chat: chatOf(visitor.id, chatSince(request)),
       jailed: visitor.id ? jailedFor(visitor.id) : 0,
       vip,
       // Only for the admin, or a browser that just showed an admin code: the others get what they always did.
@@ -357,6 +374,8 @@ export async function POST(request) {
   if (body?.jail !== undefined) return send(jailVote(visitor, body.jail));
   if (body?.sound !== undefined) return send(soundOff(request, cfg, visitor, body.sound));
   if (body?.travel !== undefined) return send(travel(request, visitor, body.travel));
+  if (body?.chat !== undefined) return send(writeMessage(request, cfg, visitor, body.chat));
+  if (body?.erase !== undefined) return send(unwrite(visitor, body.erase));
   // Taken for the admin only: anyone else goes on as if these were not there.
   for (const [field, run] of Object.entries(visitor.admin ? ADMIN_ACTIONS : {})) {
     if (body?.[field] === undefined) continue;
@@ -600,6 +619,50 @@ function travel(request, visitor, name) {
   act(visitor.id, 'did', 'travel');
   log(visitor, `a emmené tout le monde ${PLACES[index][1]}`);
   return json({ ok: true, ...tripSeen() });
+}
+
+// What a message may weigh before it is even read: far more than 200 characters of any script.
+const CHAT_SENT_MAX = 2000;
+
+/**
+ * A message in the chat, for everyone to read. Anyone present may, once their
+ * avatar has a name: the others must know who speaks. The page sends its
+ * avatar along, so that a name chosen a moment ago counts at once.
+ */
+function writeMessage(request, cfg, visitor, text) {
+  if (typeof text !== 'string' || text.length > CHAT_SENT_MAX) return fail(400, 'bad_request', 'Message invalide.');
+  // A few lines in a row, then a breath. The admin does not wait.
+  if (!visitor.id || (!visitor.admin && rateLimit(`chat:${visitor.id}`, 5, 10_000))) {
+    return fail(429, 'rate_limited', 'Doucement sur le chat : attends quelques secondes.');
+  }
+  if (overLimit(request, visitor, 'chat', 120)) {
+    return fail(429, 'rate_limited', 'Beaucoup de messages en ce moment, réessaie dans quelques minutes.');
+  }
+  markPresent(visitor.id);
+  const vip = visitor.admin || vipOf(request, cfg, visitor.id).vip;
+  wear(visitor.id, sentAvatar(request, vip, visitor.admin), vip, visitor.admin);
+
+  const { outcome, message } = postMessage(visitor.id, text, { admin: visitor.admin });
+  if (outcome === 'noname') return fail(400, 'no_name', 'Choisis d’abord un pseudo pour écrire dans le chat.');
+  if (outcome === 'empty') return fail(400, 'empty_message', 'Ton message est vide.');
+  if (outcome === 'long') return fail(400, 'too_long', `Message trop long : ${CHAT_MAX} caractères au plus.`);
+  if (outcome !== 'posted') return fail(400, 'bad_request', 'Message invalide.');
+  return json({ ok: true, id: message.id });
+}
+
+/** Takes a message out of the chat, for everyone: the admin only. The journal says whose it was. */
+function unwrite(visitor, id) {
+  if (!visitor.admin) return fail(403, 'admin_only', 'Effacer un message est réservé à l’admin.');
+  if (!Number.isSafeInteger(id)) return fail(400, 'bad_request', 'Requête invalide.');
+  if (rateLimit(`admin:${visitor.id}`, 300, WINDOW_MS)) {
+    return fail(429, 'rate_limited', 'Doucement, chef : réessaie dans quelques minutes.');
+  }
+  markPresent(visitor.id);
+
+  const message = eraseMessage(id);
+  if (!message) return fail(404, 'unknown_message', 'Ce message n’est plus là.');
+  log(visitor, `a effacé un message de ${nameOf(message.by, message.avatar)}`);
+  return json({ ok: true });
 }
 
 /** A reaction, a dance move, a few words or a gift: this browser's avatar does it for all to see. */

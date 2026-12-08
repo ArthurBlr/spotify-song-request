@@ -1182,7 +1182,7 @@ a:focus-visible {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(5, auto);
   gap: 4px;
   margin-bottom: 12px;
   padding: 4px;
@@ -1333,6 +1333,7 @@ a:focus-visible {
   .panes:not([data-tab="playlists"]) #pane-playlists,
   .panes:not([data-tab="queue"]) #pane-queue,
   .panes:not([data-tab="sounds"]) #pane-sounds,
+  .panes:not([data-tab="chat"]) #pane-chat,
   .pane > .eyebrow {
     display: none;
   }
@@ -2834,9 +2835,9 @@ code {
   justify-content: flex-end;
 }
 
-/* The admin's tab, on a phone: four tabs then share the row. */
+/* The admin's tab, on a phone: six tabs then share the row. */
 .tabs:has(#admin-tab:not([hidden])) {
-  grid-template-columns: auto auto auto auto;
+  grid-template-columns: repeat(6, auto);
 }
 
 .tabs [data-tab="admin"][aria-pressed="true"] {
@@ -2989,6 +2990,308 @@ code {
 /* In the choice of looks, the admin's own. */
 .choice.reserved.admin input:not(:checked) + .pick {
   border-color: var(--admin);
+}
+
+/* --- The chat: a green tube, the one colour no other card uses ------------------
+   One line per message, in the colour of whoever wrote it; one's own are lit
+   from the side. On a wide screen it is a dock in the corner of the screen,
+   opened by its chip, always within reach whatever the page shows; on a phone
+   it is behind its tab. The chip counts, and the tab's dot lights up, when
+   someone writes meanwhile. */
+
+:root {
+  --chat-rgb: 125 255 138;
+  --chat: rgb(var(--chat-rgb));
+  --chat-text: #b8ffc0;
+}
+
+#pane-chat {
+  border-color: rgb(var(--chat-rgb) / 0.7);
+  box-shadow:
+    0 0 24px rgb(var(--chat-rgb) / 0.22),
+    inset 0 0 26px rgb(var(--chat-rgb) / 0.06);
+}
+
+#chat-title {
+  color: var(--chat-text);
+  text-shadow: 0 0 10px rgb(var(--chat-rgb) / 0.65);
+}
+
+.tabs [data-tab="chat"][aria-pressed="true"] {
+  background: rgb(var(--chat-rgb) / 0.12);
+  box-shadow: inset 0 0 0 1.5px var(--chat), 0 0 16px rgb(var(--chat-rgb) / 0.42);
+  text-shadow: 0 0 8px var(--chat);
+}
+
+/* Someone wrote while another tab was on screen. */
+.tab-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 5px;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: var(--chat);
+  box-shadow: 0 0 8px 1px var(--chat);
+  animation: neon-blink 1.6s steps(1) infinite;
+}
+
+/* The list keeps its height whatever it holds: the cards around do not move when a message comes. */
+.chat-box {
+  position: relative;
+}
+
+.chat-list {
+  height: 220px;
+  margin: 0;
+  padding: 2px 4px 2px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  font: 0.8rem/1.5 var(--mono);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--chat-rgb) / 0.5) transparent;
+}
+
+.chat-list:focus-visible {
+  outline: 1.5px solid rgb(var(--chat-rgb) / 0.6);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.chat-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.chat-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+
+.chat-line .when {
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-body {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-body .actor {
+  font-weight: 700;
+}
+
+.chat-sep {
+  color: var(--muted);
+}
+
+.chat-body .actor .mini {
+  display: inline-block;
+  width: 15px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
+/* One's own: lit from the side, in the green of the chat. */
+.chat-line.mine {
+  background: linear-gradient(90deg, rgb(var(--chat-rgb) / 0.12), rgb(var(--chat-rgb) / 0.03));
+  box-shadow: inset 2px 0 0 var(--chat);
+}
+
+/* For the admin only: a discreet cross that takes a message out, for everyone. */
+.chat-erase {
+  flex: none;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font: 700 0.65rem/1 var(--mono);
+  color: var(--admin-text);
+  background: transparent;
+  border: 1px solid rgb(var(--admin-rgb) / 0.35);
+  border-radius: 50%;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+
+.chat-line:hover .chat-erase,
+.chat-erase:focus-visible {
+  opacity: 1;
+}
+
+.chat-erase:hover:not(:disabled) {
+  color: #2a0409;
+  background: var(--admin);
+}
+
+.chat-form {
+  margin: 12px 0 0;
+}
+
+/* A phone shows the chat alone: it takes more of the screen. */
+@media (max-width: 859.98px) {
+  .chat-list {
+    height: clamp(220px, 48vh, 420px);
+  }
+
+  .chat-chip {
+    display: none;
+  }
+}
+
+/* The dock of a wide screen: the chip sits over the crowd, in the corner
+   across from the page's other corner controls, and the card opens above it. */
+.chip.chat-chip {
+  color: var(--chat-text);
+  border-color: rgb(var(--chat-rgb) / 0.7);
+  box-shadow: 0 0 16px rgb(var(--chat-rgb) / 0.3), inset 0 0 10px rgb(var(--chat-rgb) / 0.12);
+  text-shadow: 0 0 8px rgb(var(--chat-rgb) / 0.6);
+  padding: 6px 14px 6px 11px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.chip.chat-chip:hover,
+.chip.chat-chip[aria-expanded="true"] {
+  background: rgb(var(--chat-rgb) / 0.16);
+}
+
+.chat-chip svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-count {
+  min-width: 18px;
+  padding: 0 5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: #06210a;
+  text-shadow: none;
+  background: var(--chat);
+  border-radius: 999px;
+  box-shadow: 0 0 10px 1px rgb(var(--chat-rgb) / 0.7);
+}
+
+@media (min-width: 860px) {
+  .chat-chip {
+    position: fixed;
+    z-index: 6;
+    left: 16px;
+    bottom: 112px;
+  }
+
+  #pane-chat {
+    position: fixed;
+    z-index: 6;
+    left: 16px;
+    bottom: 156px;
+    width: min(340px, calc(100vw - 32px));
+    margin: 0;
+    background: #0c071a;
+  }
+
+  #view-main:not([data-chat="open"]) #pane-chat {
+    display: none;
+  }
+
+  .chat-list {
+    height: clamp(120px, calc(100vh - 420px), 320px);
+  }
+}
+
+/* Every tab on one line: on a phone, and wherever the admin's tab makes six of
+   them, the longer names lose their end. */
+@media (max-width: 559.98px) {
+  .tab-more {
+    display: none;
+  }
+}
+
+.tabs:has(#admin-tab:not([hidden])) .tab-more {
+  display: none;
+}
+
+/* --- A name on the first visit: the dialog that opens before anything else ----- */
+
+.name-dialog {
+  width: min(400px, calc(100% - 32px));
+  padding: 22px;
+  border-color: rgb(var(--cyan-rgb) / 0.85);
+  box-shadow: 0 0 40px rgb(var(--cyan-rgb) / 0.35), inset 0 0 26px rgb(var(--cyan-rgb) / 0.08);
+}
+
+.name-dialog::backdrop {
+  background: rgb(5 3 12 / 0.8);
+  backdrop-filter: blur(3px);
+}
+
+.name-dialog .eyebrow {
+  font-size: 0.82rem;
+  color: var(--cyan);
+  text-shadow: 0 0 10px rgb(var(--cyan-rgb) / 0.75);
+}
+
+.name-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.name-top .preview {
+  width: 58px;
+}
+
+.name-top .preview .mini {
+  width: 100%;
+  filter: drop-shadow(0 0 8px currentColor);
+}
+
+.name-lead {
+  margin: 0;
+  font: 0.82rem/1.55 var(--mono);
+  color: var(--muted);
+}
+
+.name-dialog .field {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.name-dialog input {
+  font-size: 1.05rem;
+}
+
+.name-dialog .error {
+  margin: 8px 2px 0;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+.name-dialog .row {
+  justify-content: flex-end;
 }
 
 /* --- For those who asked their system for less motion -------------------------- */

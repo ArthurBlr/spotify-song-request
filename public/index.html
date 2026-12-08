@@ -742,10 +742,13 @@
 
     <!-- Narrow screens show one pane at a time; wide screens show them all and hide these. -->
     <div class="tabs" role="group" aria-label="Affichage">
-      <button type="button" data-tab="search" aria-pressed="true">Ajouter un titre</button>
+      <!-- On a phone the longer names lose their end, for every tab to fit on one line. -->
+      <button type="button" data-tab="search" aria-pressed="true" aria-label="Ajouter un titre">Ajouter<span class="tab-more"> un titre</span></button>
       <button type="button" data-tab="playlists" aria-pressed="false">Playlists</button>
-      <button type="button" data-tab="queue" aria-pressed="false">File d’attente</button>
+      <button type="button" data-tab="queue" aria-pressed="false" aria-label="File d’attente">File<span class="tab-more"> d’attente</span></button>
       <button type="button" data-tab="sounds" aria-pressed="false">Sons</button>
+      <!-- A dot lights up on it when someone writes while another tab is on screen. -->
+      <button id="chat-tab" type="button" data-tab="chat" aria-pressed="false">Chat<span id="chat-dot" class="tab-dot" hidden></span></button>
       <!-- For the admin only: the page shows it once the server knows them as such. -->
       <button id="admin-tab" type="button" data-tab="admin" aria-pressed="false" hidden>Admin</button>
     </div>
@@ -787,6 +790,26 @@
           <p id="cooldown" class="hint" hidden></p>
         </div>
         <ul id="results" class="tracks" aria-label="Résultats"></ul>
+      </section>
+
+      <!-- The chat of the room: one line at a time, plain text, for everyone present.
+           On a wide screen it is a dock that this chip opens; on a phone, behind its tab. -->
+      <button id="chat-chip" class="chip chat-chip" type="button" aria-expanded="false" aria-controls="pane-chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>
+        <span>Chat</span>
+        <span id="chat-count" class="chat-count" hidden></span>
+      </button>
+      <section id="pane-chat" class="card pane" aria-labelledby="chat-title">
+        <h2 id="chat-title" class="eyebrow">Chat</h2>
+        <div class="chat-box">
+          <ol id="chat-list" class="chat-list" aria-label="Messages" aria-live="off" tabindex="0"></ol>
+          <p id="chat-empty" class="empty chat-empty">Personne n’a encore rien écrit. À toi de lancer la conversation.</p>
+        </div>
+        <form id="chat-form" class="link-form chat-form">
+          <label class="sr-only" for="chat-input">Message pour toute la salle</label>
+          <input id="chat-input" type="text" maxlength="200" placeholder="Écris à la salle…" autocomplete="off" enterkeyhint="send">
+          <button id="chat-send" class="button" type="submit">Envoyer</button>
+        </form>
       </section>
 
       <!-- The playlists people brought. One of them at a time plays in the background:
@@ -866,6 +889,24 @@
     <div class="row">
       <button id="avatar-cancel" class="ghost" type="button">Annuler</button>
       <button class="button" type="submit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- The first visit: a name before anything else, for the others to know who is who.
+     It cannot be closed without one (app.js). -->
+<dialog id="name-dialog" class="card dialog name-dialog" aria-labelledby="name-title" aria-describedby="name-lead">
+  <form id="name-form" novalidate>
+    <h2 id="name-title" class="eyebrow">Bienvenue dans la salle</h2>
+    <div class="name-top">
+      <span id="name-preview" class="preview" aria-hidden="true"></span>
+      <p id="name-lead" class="name-lead">Choisis un pseudo : il s’affiche au-dessus de ton personnage, dans la file et dans le chat.</p>
+    </div>
+    <label class="field" for="name-input">Ton pseudo</label>
+    <input id="name-input" type="text" maxlength="16" placeholder="Ex. : JojoLeBG" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go" required autofocus aria-describedby="name-error">
+    <p id="name-error" class="error" role="alert" hidden></p>
+    <div class="row">
+      <button class="button" type="submit">C’est parti</button>
     </div>
   </form>
 </dialog>
