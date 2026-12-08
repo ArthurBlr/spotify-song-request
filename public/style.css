@@ -2333,6 +2333,445 @@ code {
   }
 }
 
+/* --- The admin: a red tube, like the light over a studio door ------------------
+   Nothing below shows for anyone but the admin: the card, its tab and the
+   button in the queue are hidden otherwise, and the layout only changes while
+   the card is there. */
+
+:root {
+  --admin-rgb: 255 70 85;
+  --admin: rgb(var(--admin-rgb));
+  --admin-text: #ff9aa3;
+}
+
+#pane-admin {
+  border-color: rgb(var(--admin-rgb) / 0.8);
+  box-shadow:
+    0 0 24px rgb(var(--admin-rgb) / 0.3),
+    inset 0 0 26px rgb(var(--admin-rgb) / 0.08);
+}
+
+#admin-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--admin-text);
+  text-shadow: 0 0 10px rgb(var(--admin-rgb) / 0.7);
+}
+
+/* The light of the studio: lit while the admin has the page open. */
+#admin-title::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--admin);
+  box-shadow: 0 0 10px 2px var(--admin);
+  animation: neon-blink 1.6s steps(1) infinite;
+}
+
+.admin-grid {
+  display: grid;
+  gap: 4px 28px;
+}
+
+.admin-lead {
+  margin: 0 0 12px;
+  font: 0.8rem var(--mono);
+  color: var(--muted);
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-button {
+  flex: none;
+  padding: 8px 15px;
+  font: inherit;
+  font-family: var(--display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgb(var(--admin-rgb) / 0.12);
+  border: 1.5px solid var(--admin);
+  border-radius: 999px;
+  box-shadow: 0 0 14px rgb(var(--admin-rgb) / 0.5), inset 0 0 10px rgb(var(--admin-rgb) / 0.3);
+  text-shadow: 0 0 8px var(--admin);
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s, color 0.15s, transform 0.15s;
+}
+
+.admin-button:hover:not(:disabled) {
+  color: #2a0409;
+  background: var(--admin);
+  box-shadow: 0 0 28px rgb(var(--admin-rgb) / 0.95);
+  text-shadow: none;
+  transform: translateY(-1px);
+}
+
+.admin-button:disabled {
+  color: var(--muted);
+  background: transparent;
+  border-color: var(--border);
+  box-shadow: none;
+  text-shadow: none;
+  cursor: default;
+}
+
+/* What plays, what waits, what plays in the background: one line each. */
+.admin-state {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0 0;
+  font: 0.78rem var(--mono);
+}
+
+.admin-state div {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-state dt {
+  flex: none;
+  width: 10ch;
+  white-space: nowrap;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.admin-state dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-crowd .eyebrow.sub {
+  border-top-color: rgb(var(--admin-rgb) / 0.22);
+}
+
+.admin-count {
+  color: var(--admin-text);
+}
+
+/* The people online, each with the way to jail or out. */
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
+  max-height: 232px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px 6px 10px;
+  background: var(--field);
+  border: 1px solid rgb(255 255 255 / 0.06);
+  border-radius: 14px;
+}
+
+.person .mini {
+  flex: none;
+  width: 26px;
+}
+
+.person-meta {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+}
+
+.person-name {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 0 8px currentColor;
+}
+
+.person-state {
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.person.jailed {
+  background: repeating-linear-gradient(90deg, transparent 0 9px, rgb(180 190 210 / 0.1) 9px 11px), var(--field);
+}
+
+.person.jailed .person-state {
+  color: #ffe066;
+}
+
+.person.boss {
+  border-color: rgb(var(--admin-rgb) / 0.45);
+}
+
+.person.boss .person-state {
+  color: var(--admin-text);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.person-jail {
+  flex: none;
+  padding: 5px 11px;
+  font: 700 0.7rem var(--mono);
+  color: #ffe066;
+  background: transparent;
+  border: 1px solid rgb(255 224 102 / 0.55);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s, box-shadow 0.12s;
+}
+
+.person-jail:hover:not(:disabled) {
+  background: rgb(255 224 102 / 0.14);
+  box-shadow: 0 0 12px rgb(255 224 102 / 0.4);
+}
+
+.person-jail.free {
+  color: var(--cyan);
+  border-color: rgb(var(--cyan-rgb) / 0.55);
+}
+
+.person-jail.free:hover:not(:disabled) {
+  background: rgb(var(--cyan-rgb) / 0.14);
+  box-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.4);
+}
+
+.person-jail:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* In the queue: the admin moves any request to the head. */
+.bump {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font: 700 0.95rem/1 var(--mono);
+  color: var(--admin-text);
+  background: transparent;
+  border: 1px solid rgb(var(--admin-rgb) / 0.5);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.bump:hover:not(:disabled) {
+  color: #2a0409;
+  background: var(--admin);
+  box-shadow: 0 0 14px rgb(var(--admin-rgb) / 0.7);
+}
+
+.bump:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* In the journal, after the name: it was the admin. */
+.admin-mark {
+  display: inline-block;
+  padding: 0 5px;
+  font: 700 0.6rem/1.5 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  color: var(--admin-text);
+  border: 1px solid rgb(var(--admin-rgb) / 0.6);
+  border-radius: 5px;
+  box-shadow: 0 0 8px rgb(var(--admin-rgb) / 0.35);
+}
+
+/* Asking before what cannot be undone. */
+.confirm {
+  width: min(380px, calc(100% - 32px));
+  border-color: rgb(var(--admin-rgb) / 0.8);
+  box-shadow: 0 0 34px rgb(var(--admin-rgb) / 0.35), inset 0 0 26px rgb(var(--admin-rgb) / 0.08);
+}
+
+.confirm .eyebrow {
+  color: var(--admin-text);
+  text-shadow: 0 0 10px rgb(var(--admin-rgb) / 0.7);
+}
+
+.confirm-text {
+  margin: 0;
+  font: 0.85rem/1.55 var(--mono);
+}
+
+.confirm .row {
+  justify-content: flex-end;
+}
+
+/* The admin's tab, on a phone: four tabs then share the row. */
+.tabs:has(#admin-tab:not([hidden])) {
+  grid-template-columns: auto auto auto auto;
+}
+
+.tabs [data-tab="admin"][aria-pressed="true"] {
+  background: rgb(var(--admin-rgb) / 0.14);
+  box-shadow: inset 0 0 0 1.5px var(--admin), 0 0 16px rgb(var(--admin-rgb) / 0.45);
+  text-shadow: 0 0 8px var(--admin);
+}
+
+@media (max-width: 480px) {
+  .tabs:has(#admin-tab:not([hidden])) button {
+    padding: 8px 3px;
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+  }
+}
+
+@media (max-width: 859.98px) {
+  .panes:not([data-tab="admin"]) #pane-admin {
+    display: none;
+  }
+}
+
+/* On a wide screen the card runs across the top, over the three others. */
+@media (min-width: 860px) {
+  .panes:has(> #pane-admin:not([hidden])) {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  #pane-admin {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  .panes:has(> #pane-admin:not([hidden])) #pane-search {
+    grid-area: 2 / 1;
+  }
+
+  .panes:has(> #pane-admin:not([hidden])) #pane-playlists {
+    grid-area: 3 / 1;
+  }
+
+  .panes:has(> #pane-admin:not([hidden])) #pane-queue {
+    grid-area: 2 / 2 / span 2;
+  }
+
+  .admin-grid {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  }
+
+  .admin-crowd .eyebrow.sub {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/* The admin's robot. Its beacon blinks, faster while the crowd dances; its
+   eyes sweep the room behind the visor, square by square in pixels; it waves
+   with its arm. In jail, all of it goes still and the beacon goes out. */
+.sprite .visor {
+  fill: #0a0617;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.sprite .grille {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.sprite .beacon {
+  fill: var(--admin);
+  stroke: #ffd6da;
+  stroke-width: 1.2;
+}
+
+.px-eye {
+  fill: #fff;
+}
+
+.px-beacon {
+  fill: var(--admin);
+}
+
+:is(.walker, .preview) :is(.beacon, .px-beacon) {
+  animation: robot-beacon 1.6s steps(1) infinite;
+}
+
+.dancing .walker :is(.beacon, .px-beacon) {
+  animation-duration: 0.48s;
+}
+
+:is(.walker, .preview) .scan {
+  animation: robot-scan 3.2s ease-in-out infinite;
+}
+
+:is(.walker, .preview) .px-eye {
+  animation: robot-scan-px 3.2s steps(1) infinite;
+}
+
+.figure.move-wave .arm-r {
+  transform-box: view-box;
+  transform-origin: 38px 38px;
+  animation: robot-wave 1.2s ease-in-out;
+}
+
+.walker.jailed :is(.beacon, .px-beacon, .scan, .px-eye) {
+  animation: none;
+}
+
+.walker.jailed :is(.beacon, .px-beacon) {
+  fill: #4a1019;
+}
+
+@keyframes robot-beacon {
+  50% { fill: #4a1019; }
+}
+
+@keyframes robot-scan {
+  0%, 100% { transform: translateX(-2.5px); }
+  50% { transform: translateX(2.5px); }
+}
+
+@keyframes robot-scan-px {
+  0%, 100% { transform: translateX(-4px); }
+  25%, 75% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+
+@keyframes robot-wave {
+  20%, 80% { transform: rotate(-125deg); }
+  35%, 65% { transform: rotate(-95deg); }
+  50% { transform: rotate(-130deg); }
+}
+
+/* The admin's name, edged in the red of the admin. */
+.walker.admin .tag {
+  box-shadow: inset 0 0 0 1px var(--admin), 0 0 8px rgb(var(--admin-rgb) / 0.5);
+}
+
+/* In the choice of looks, the admin's own. */
+.choice.reserved.admin input:not(:checked) + .pick {
+  border-color: var(--admin);
+}
+
 /* --- For those who asked their system for less motion -------------------------- */
 
 @media (prefers-reduced-motion: reduce) {

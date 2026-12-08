@@ -250,25 +250,36 @@ const FEET =
 const FACE =
   '<g class="eyes"><ellipse cx="18" cy="30" rx="2.6" ry="3.4"/><ellipse cx="30" cy="30" rx="2.6" ry="3.4"/></g><path class="line" d="M20 38q4 3.5 8 0"/>';
 
+// A body can bring its own `face`: the others share this one.
 function neonDrawing(look) {
   const body = entry('body', look.body);
   const extra = entry('extra', look.extra);
   const lift = extra.onHead ? body.top - 14 : 0;
   return (
     `<svg class="sprite" viewBox="0 0 48 56" aria-hidden="true">${body.feet ? FEET : ''}` +
-    `<g class="body">${body.shape}</g>${FACE}<g transform="translate(0 ${lift})">${extra.shape}</g></svg>`
+    `<g class="body">${body.shape}</g>${body.face ?? FACE}<g transform="translate(0 ${lift})">${extra.shape}</g></svg>`
   );
 }
 
 // Which paint each character of a pixel drawing stands for. The paints are
-// laid one over the other in this order.
-const PAINTS = { '#': 'px-body', c: 'px-body', o: 'px-dark', k: 'px-dark', w: 'px-white', y: 'px-gold' };
+// laid one over the other in this order. r and e are the robot's: its
+// beacon, and its eyes, which the style sheet moves.
+const PAINTS = {
+  '#': 'px-body',
+  c: 'px-body',
+  o: 'px-dark',
+  k: 'px-dark',
+  w: 'px-white',
+  e: 'px-eye',
+  y: 'px-gold',
+  r: 'px-beacon',
+};
 
 function pixelDrawing(look) {
   const body = entry('body', look.body).pixels;
   const extra = entry('extra', look.extra).pixels;
   const shift = extra.anchor ? body[extra.anchor] - (extra.anchor === 'top' ? 3 : 6) : 0;
-  const paths = { 'px-body': '', 'px-dark': '', 'px-white': '', 'px-gold': '' };
+  const paths = Object.fromEntries(Object.values(PAINTS).map((paint) => [paint, '']));
   const draw = (rows, from, left = 0) => {
     rows.forEach((line, row) => {
       [...line].forEach((mark, column) => {
@@ -360,8 +371,56 @@ const RESERVED_LISTS = {
   ],
 };
 
-/** What a number stands for in the list of a field: an open choice, or a reserved one. */
+// And the admin's, from 200 on: the server passes them on for the admin only,
+// not for those who hold a code. One shape, a small robot that runs the
+// place: the same family as the others, with an antenna whose light blinks,
+// a visor its eyes sweep, bolts for ears and two small arms. The style sheet
+// plays the beacon and the eyes, faster while the crowd dances.
+const ADMIN_ONLY = 200;
+const ADMIN_LISTS = {
+  style: [],
+  color: [],
+  body: [
+    {
+      name: 'Petit robot',
+      top: 16,
+      feet: true,
+      shape:
+        '<path class="line arm arm-l" d="M10 38q-5 .5-6.5 6"/><path class="line arm arm-r" d="M38 38q5 .5 6.5 6"/>' +
+        '<path class="line" d="M24 17V9"/><circle class="beacon" cx="24" cy="6.5" r="3.2"/>' +
+        '<rect class="solid" x="4.5" y="26" width="4.5" height="10" rx="2"/><rect class="solid" x="39" y="26" width="4.5" height="10" rx="2"/>' +
+        '<path d="M9 31a15 15 0 0 1 30 0v10a7 7 0 0 1-7 7H16a7 7 0 0 1-7-7z"/>',
+      face:
+        '<rect class="visor" x="12" y="24.5" width="24" height="10" rx="5"/>' +
+        '<g class="eyes"><g class="scan"><rect x="15.5" y="27.5" width="5.5" height="4" rx="2"/><rect x="27" y="27.5" width="5.5" height="4" rx="2"/></g></g>' +
+        '<path class="line" d="M19.5 40.5h9"/><path class="grille" d="M22.5 38.8v3.4M25.5 38.8v3.4"/>',
+      pixels: {
+        top: 2,
+        eye: 6,
+        rows: grid(`
+          .....rr.....
+          .....##.....
+          ...######...
+          ..########..
+          .##########.
+          ##oooooooo##
+          ##oeeooeeo##
+          ##oooooooo##
+          .##########.
+          .###oooo###.
+          .##########.
+          ###########.
+          ..##....##..
+          ..##....##..`).map((row, index) => (index === 11 ? '.##########.' : row)),
+      },
+    },
+  ],
+  extra: [],
+};
+
+/** What a number stands for in the list of a field: an open choice, a reserved one, or one of the admin's. */
 function entry(field, n) {
+  if (n >= ADMIN_ONLY) return ADMIN_LISTS[field][n - ADMIN_ONLY] ?? LISTS[field][0];
   return (n >= RESERVED ? RESERVED_LISTS[field][n - RESERVED] : LISTS[field][n]) ?? LISTS[field][0];
 }
 
@@ -390,15 +449,19 @@ function tidy(look) {
   const pick = (field) => {
     const n = look[field];
     if (!Number.isInteger(n) || n < 0) return 0;
+    if (n >= ADMIN_ONLY) return ADMIN_LISTS[field][n - ADMIN_ONLY] ? n : 0;
     if (n >= RESERVED) return RESERVED_LISTS[field][n - RESERVED] ? n : 0;
     return n % LISTS[field].length;
   };
   return { name: cleanName(look.name), style: pick('style'), color: pick('color'), body: pick('body'), extra: pick('extra') };
 }
 
-/** The same look without the reserved choices, for a browser that does not hold a code. */
-function open(look) {
-  const plain = (n) => (n >= RESERVED ? 0 : n);
+/**
+ * The same look without the choices reserved from `from` on: RESERVED for a
+ * browser that does not hold a code, ADMIN_ONLY for one that is not the admin.
+ */
+function open(look, from = RESERVED) {
+  const plain = (n) => (n >= from ? 0 : n);
   return { ...look, style: plain(look.style), color: plain(look.color), body: plain(look.body), extra: plain(look.extra) };
 }
 
@@ -421,8 +484,12 @@ function readSaved() {
 // Null until this browser has chosen.
 let mine = readSaved();
 let myKey = '';
-// Whether the server knows this browser as holding a code for the reserved choices.
+// Whether the server knows this browser as holding a code for the reserved choices,
+// and as the admin, for the admin's.
 let vip = false;
+let admin = false;
+// Set once this browser has been dressed as the robot, the first time it was the admin.
+const BOSS_KEY = 'sr_boss';
 let lastCrowd = { people: [], dancing: false };
 // What the page does when a look is saved, when a gift is picked for
 // someone, when one arrives for this browser, and when someone votes to send
@@ -434,10 +501,11 @@ export function avatarHeader() {
   return mine ? { 'x-avatar': encodeURIComponent(JSON.stringify(mine)) } : {};
 }
 
-/** This browser's look as the others get it: without the reserved choices unless it holds a code. */
+/** This browser's look as the others get it: without the reserved choices it is not entitled to. */
 function myLook() {
   const look = mine ?? defaultLook(myKey);
-  return vip ? look : open(look);
+  if (admin) return look;
+  return vip ? open(look, ADMIN_ONLY) : open(look);
 }
 
 // --- The crowd -----------------------------------------------------------------
@@ -476,6 +544,11 @@ const DEEDS = {
 };
 // What is heard with some of them.
 const DEED_SOUNDS = { add: 'applause', bump: 'whoosh', skip: 'trombone', jailed: 'siren' };
+// What floats up from the admin's, and from someone the admin lets out of jail.
+DEEDS.pass = ['⏭️'];
+DEEDS.clear = ['🧹'];
+DEEDS.freed = ['🔓', '🎉'];
+Object.assign(DEED_SOUNDS, { pass: 'scratch', clear: 'whoosh', freed: 'tada' });
 // Over the head of those who hold a code.
 const CROWN =
   '<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14V4l5.5 4.5L12 1l4.5 7.5L22 4v10z"/><circle cx="12" cy="10" r="1.6"/></svg>';
@@ -486,20 +559,22 @@ const HYPE = { people: 3, withinMs: 8000, restMs: 12_000 };
 let hypedAt = 0;
 
 /**
- * Draws the people present: [{ key, you, avatar, acts, jailed, jail }],
+ * Draws the people present: [{ key, you, avatar, vip, admin, acts, jailed, jail }],
  * `avatar` being a look or null, `acts` what their avatar did lately:
  * [{ at, kind, value, to }], `jailed` the seconds they still spend in jail
  * and `jail` where the vote to send them there stands.
  * They dance on the spot while `dancing` is true, and the one whose key is
  * `star` is in the spotlight: the track that is playing is theirs. `gifts`
  * are the emojis that can be sent to someone with a click on their character.
- * `holdsCode` is whether the server lets this browser wear the reserved choices.
+ * `holdsCode` is whether the server lets this browser wear the reserved choices,
+ * `runs` whether it knows this browser as the admin.
  * Returns true when someone else's avatar did something lately.
  */
-export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false } = {}) {
-  lastCrowd = { people, dancing, star, gifts, holdsCode };
+export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false, runs = false } = {}) {
+  lastCrowd = { people, dancing, star, gifts, holdsCode, runs };
   crowd.classList.toggle('dancing', dancing);
-  vip = holdsCode;
+  vip = holdsCode || runs;
+  admin = runs;
   if (vip) offerReserved();
 
   let lively = false;
@@ -518,6 +593,7 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
     dress(walker, lookOf(person), person.you);
     walker.node.classList.toggle('star', person.key === star);
     walker.node.classList.toggle('vip', Boolean(person.vip));
+    walker.node.classList.toggle('admin', Boolean(person.admin));
     wanted(walker, person.jailed > 0 ? null : person.jail);
     jail(walker, prisoners.indexOf(person));
 
@@ -540,12 +616,31 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
   // The floor got wider or narrower: everyone free walks on from where they are on every screen.
   if (widthChanged) for (const walker of walkers.values()) if (!walker.jailed) follow(walker);
   if (lively) cheerTogether(people);
+  if (admin && myKey) dressAsBoss();
 
   button.hidden = !people.some((person) => person.you);
   const mini = document.getElementById('avatar-mini');
   tint(mini, myLook());
   mini.innerHTML = drawing(myLook());
   return lively;
+}
+
+/**
+ * The first time this browser is the admin, its character becomes the robot,
+ * the rest of its look kept. Once only: the admin is free to change it after.
+ */
+function dressAsBoss() {
+  try {
+    if (localStorage.getItem(BOSS_KEY)) return;
+    mine = tidy({ ...(mine ?? defaultLook(myKey)), body: ADMIN_ONLY });
+    localStorage.setItem(STORE_KEY, JSON.stringify(mine));
+    localStorage.setItem(BOSS_KEY, '1');
+  } catch {
+    // Storage is blocked: the robot is not forced at every page view either.
+    return;
+  }
+  // The others see it with the next poll: do not wait for it.
+  setTimeout(() => on.changed());
 }
 
 /** Makes this browser's own character do something: see `perform`. */
@@ -880,23 +975,36 @@ const jailButton = document.getElementById('jail-vote');
 
 /**
  * Opens the choice of gifts by the pointer, with the vote to send them to
- * jail. The character walks on: the gift will find it.
+ * jail. The admin sends them there, or lets them out, without a vote; and
+ * nobody sends the admin there. The character walks on: the gift will find it.
  */
 function openPicker(walker, gifts, x, y) {
   const name = walker.look.name;
   const person = lastCrowd.people.find((one) => one.key === walker.key);
   const tally = person?.jail;
-  jailButton.disabled = Boolean(person?.jailed || tally?.voted);
-  jailButton.textContent = person?.jailed ? '🚔 En prison' : `🚔 Prison${tally ? ` ${tally.votes}/${tally.needed}` : ''}`;
-  jailButton.title = person?.jailed
-    ? 'Déjà en prison.'
-    : tally?.voted
-      ? 'Tu as déjà voté.'
-      : 'Voter pour l’envoyer 10 min en prison. Il faut plus de la moitié des personnes en ligne.';
-  jailButton.setAttribute('aria-label', `Voter pour envoyer ${name || 'cet avatar'} en prison`);
+  const who = name || 'cet avatar';
+  const freeing = admin && Boolean(person?.jailed);
+  jailButton.disabled = Boolean(person?.admin) || (!admin && Boolean(person?.jailed || tally?.voted));
+  if (person?.admin) {
+    jailButton.textContent = '🛡️ Intouchable';
+    jailButton.title = 'On n’envoie pas l’admin en prison.';
+    jailButton.setAttribute('aria-label', jailButton.title);
+  } else if (admin) {
+    jailButton.textContent = freeing ? '🔓 Libérer' : '🚔 Prison';
+    jailButton.title = freeing ? 'Le laisser sortir tout de suite.' : 'L’envoyer 10 min en prison, sans vote.';
+    jailButton.setAttribute('aria-label', freeing ? `Libérer ${who}` : `Envoyer ${who} en prison`);
+  } else {
+    jailButton.textContent = person?.jailed ? '🚔 En prison' : `🚔 Prison${tally ? ` ${tally.votes}/${tally.needed}` : ''}`;
+    jailButton.title = person?.jailed
+      ? 'Déjà en prison.'
+      : tally?.voted
+        ? 'Tu as déjà voté.'
+        : 'Voter pour l’envoyer 10 min en prison. Il faut plus de la moitié des personnes en ligne.';
+    jailButton.setAttribute('aria-label', `Voter pour envoyer ${who} en prison`);
+  }
   jailButton.onclick = () => {
     closePicker();
-    on.jail(walker.key);
+    on.jail(walker.key, freeing);
   };
   document.getElementById('gift-for').textContent = name ? `Pour ${name}` : 'Pour cet avatar';
   document.getElementById('gift-choices').replaceChildren(
@@ -944,12 +1052,15 @@ const nameInput = document.getElementById('avatar-name');
 const preview = document.getElementById('avatar-preview');
 let draft = null;
 
-/** One radio button for a choice, shown as a picture: `value` is its number in `field`. */
+/**
+ * One radio button for a choice, shown as a picture: `value` is its number in
+ * `field`. `reserved` is '', 'vip' for the code holders' or 'admin' for the admin's.
+ */
 function addChoice(field, value, reserved) {
   const choice = entry(field, value);
   const option = document.createElement('label');
-  option.className = reserved ? 'choice reserved' : 'choice';
-  option.title = reserved ? `${choice.name} (réservé)` : choice.name;
+  option.className = reserved ? `choice reserved ${reserved}` : 'choice';
+  option.title = reserved ? `${choice.name} (${reserved === 'admin' ? 'admin' : 'réservé'})` : choice.name;
   const input = document.createElement('input');
   input.type = 'radio';
   input.name = field;
@@ -963,11 +1074,20 @@ function addChoice(field, value, reserved) {
   document.getElementById(`avatar-${field}`).append(option);
 }
 
-/** Adds the reserved choices to the editor, the first time the server says this browser holds a code. */
+/**
+ * Adds the reserved choices to the editor, the first time the server says
+ * this browser holds a code, and the admin's the first time it is the admin.
+ */
 function offerReserved() {
-  if (form.querySelector('.choice.reserved')) return;
-  for (const [field, list] of Object.entries(RESERVED_LISTS)) {
-    list.forEach((_, index) => addChoice(field, RESERVED + index, true));
+  if (!form.querySelector('.choice.reserved')) {
+    for (const [field, list] of Object.entries(RESERVED_LISTS)) {
+      list.forEach((_, index) => addChoice(field, RESERVED + index, 'vip'));
+    }
+  }
+  if (admin && !form.querySelector('.choice.admin')) {
+    for (const [field, list] of Object.entries(ADMIN_LISTS)) {
+      list.forEach((_, index) => addChoice(field, ADMIN_ONLY + index, 'admin'));
+    }
   }
 }
 
@@ -998,11 +1118,12 @@ function openEditor() {
  * Wires the editor and the gifts. `handlers` is what the page does:
  * changed() once a new look has been saved, give(key, emoji) when a gift has
  * been picked for someone, gifted(name, emoji) when one arrives for this
- * browser, jail(key) when this browser votes to send someone to jail.
+ * browser, jail(key, free) when this browser votes to send someone to jail,
+ * or, as the admin, sends them there or lets them out (`free`).
  */
 export function setUpAvatars(handlers) {
   on = { ...on, ...handlers };
-  for (const [field, list] of Object.entries(LISTS)) list.forEach((_, index) => addChoice(field, index, false));
+  for (const [field, list] of Object.entries(LISTS)) list.forEach((_, index) => addChoice(field, index, ''));
 
   button.addEventListener('click', openEditor);
   document.getElementById('avatar-cancel').addEventListener('click', () => dialog.close());

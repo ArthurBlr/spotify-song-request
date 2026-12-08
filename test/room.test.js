@@ -100,6 +100,14 @@ test('an avatar is a short name and three choices, whatever was sent', () => {
   assert.equal(cleanAvatar({ color: 50 }, true).color, 0);
 });
 
+test('from 200 on, a choice is the admin’s: a code holder does not get it, the admin gets both', () => {
+  const boss = { name: '', style: 0, color: 100, body: 200, extra: 0 };
+  assert.deepEqual(cleanAvatar(boss), { ...boss, color: 0, body: 0 });
+  assert.deepEqual(cleanAvatar(boss, true), { ...boss, body: 0 });
+  assert.deepEqual(cleanAvatar(boss, false, true), boss);
+  assert.equal(cleanAvatar({ body: 232 }, true, true).body, 0);
+});
+
 test('people are listed with their avatar for as long as they stay', () => {
   const look = cleanAvatar({ name: 'A', color: 1 });
   markPresent('a', 0);

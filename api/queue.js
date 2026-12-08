@@ -8,7 +8,9 @@
 //   come. `requester` is who asked for the track that is playing. `can` lists what an avatar may
 //   be made to do, and the sounds of the mixing desk for a browser that holds a code. `journal`
 //   is who did what, the latest first. `jailed` is the seconds this browser still has to spend
-//   in jail. `turn` counts the tracks that have started: the page changes its scenery each time
+//   in jail. `vip` is whether this browser holds a code. `admin` is there, true, for the browser
+//   that runs the page; when one has just shown an admin code that did not count, `adminRefused`
+//   says why: 'wrong', or 'wait' after too many wrong ones. Neither is there for anyone else. `turn` counts the tracks that have started: the page changes its scenery each time
 //   it goes up. The `image` of a track is the address of its cover on this server (/api/cover).
 //   `playlists` are the playlists people brought, the latest first: { id, name, source, count,
 //   image, by, on }, `on` for the one that plays in the background. The tracks it lined up, six
@@ -24,6 +26,12 @@
 // POST /api/queue { drop: <id> }      -> takes a playlist away: code holders only
 // POST /api/queue { jail: <key> }     -> this browser's vote to send someone present to jail
 // POST /api/queue { sound: "airhorn" } -> a sound of the mixing desk, for everyone to hear: code holders only
+// The admin only (anyone else is answered as if these fields were not there):
+// POST /api/queue { pass: <uri> }     -> skips the track that is playing at once, without a vote
+// POST /api/queue { bump: <uri> }     -> moves any waiting track to the head of the queue
+// POST /api/queue { clear: true }     -> takes every request out of the queue
+// POST /api/queue { arrest: <key> }   -> sends someone present to jail at once, without a vote
+// POST /api/queue { release: <key> }  -> lets someone out of jail
 // POST /api/queue { react: "🔥" }     -> this browser's avatar does it, for everyone to see. Also
 //                                        { move: "spin" }, { say: "Encore !" }, and
 //                                        { gift: "👏", to: <key> } for someone else present.
@@ -31,13 +39,23 @@
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
 import { getConfig, missingSettings } from '../lib/config.js';
 import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
-import { checkAccess, cooldownCookie, cooldownRemaining, identify, rateLimit, soundUrl, vipOf } from '../lib/guard.js';
+import {
+  adminOf,
+  checkAccess,
+  cooldownCookie,
+  cooldownRemaining,
+  identify,
+  rateLimit,
+  soundUrl,
+  vipOf,
+} from '../lib/guard.js';
 import { clientIp, fail, json } from '../lib/http.js';
 import { describeFailure, getTrack, playerFailure, TRACK_URI } from '../lib/lavalink.js';
 import {
   endIfOver,
   enqueue,
   onAir,
+  promote,
   putOn,
   queued,
   setPaused,
@@ -46,6 +64,7 @@ import {
   upNext,
   withdraw,
   withdrawBackground,
+  withdrawRequests,
 } from '../lib/lineup.js';
 import { drawNext, forget, inBackground, isDrawing, keep, launch, missed, played, playlists, stop } from '../lib/playlists.js';
 import {
@@ -64,6 +83,8 @@ import {
   presentPeople,
   REACTIONS,
   SAYINGS,
+  sendToJail,
+  setFree,
   skipTally,
   SOUNDBOARD,
   voteToJail,
@@ -152,11 +173,11 @@ function stuckMessage() {
  * The avatar a browser sends along with every poll, in a header. It is kept
  * in the browser: the server only passes it on, so it survives a restart.
  */
-function sentAvatar(request, vip) {
+function sentAvatar(request, vip, admin) {
   const sent = request.headers.get('x-avatar');
   if (!sent || sent.length > 600) return null;
   try {
-    return cleanAvatar(JSON.parse(decodeURIComponent(sent)), vip);
+    return cleanAvatar(JSON.parse(decodeURIComponent(sent)), vip, admin);
   } catch {
     return null;
   }
@@ -170,10 +191,28 @@ function withCookie(response, ...cookies) {
   return response;
 }
 
-/** Writes down in the journal what a visitor did: `text` follows their name. */
+/**
+ * Writes down in the journal what a visitor did: `text` follows their name.
+ * What the admin does carries the mark of the admin, for everyone to see.
+ */
 function log(visitor, text) {
-  if (visitor.id) note(visitor.id, text);
+  if (visitor.id) note(visitor.id, text, Date.now(), Boolean(visitor.admin));
   else note(null, `Quelqu’un ${text}`);
+}
+
+const WINDOW_MS = 10 * 60_000;
+
+/**
+ * Counts one more `action` of a visitor against its limit, `limit` per
+ * address in ten minutes: 0 when it may go on. The admin is counted apart,
+ * per browser and with ten times as many: at a host a whole office shares
+ * one address, and the others must not use up the admin's share. The limit
+ * itself stays, for it protects the server.
+ */
+function overLimit(request, visitor, action, limit) {
+  return visitor.admin
+    ? rateLimit(`${action}:admin:${visitor.id}`, limit * 10, WINDOW_MS)
+    : rateLimit(`${action}:${clientIp(request)}`, limit, WINDOW_MS);
 }
 
 /** The name of someone for the journal. */
@@ -191,18 +230,21 @@ export function GET(request) {
   if (denied) return denied;
 
   const visitor = identify(request, cfg);
-  const { vip, cookie: vipCookie } = vipOf(request, cfg, visitor.id);
+  const { admin, cookie: adminCookie, refused } = adminOf(request, cfg, visitor.id);
+  const shown = vipOf(request, cfg, visitor.id);
+  // The admin holds every code.
+  const vip = shown.vip || admin;
   // A page that is not on screen still asks, to follow the music: it does
   // not count as someone present.
   if (request.headers.get('x-away') !== '1') {
     markPresent(visitor.id);
-    wear(visitor.id, sentAvatar(request, vip), vip);
+    wear(visitor.id, sentAvatar(request, vip, admin), vip, admin);
   }
   step();
   const playing = onAir();
   const requesterOf = (request) => (request?.by ? personOf(request.by, visitor.id, request.avatar) : null);
   // A browser reads the cover of a track from this server, not from YouTube (lib/covers.js).
-  const shown = ({ uri, track, playlist }) => ({
+  const shownTrack = ({ uri, track, playlist }) => ({
     ...track,
     ...(track.image && { image: coverUrl(uri) }),
     ...(playlist && { playlist: playlist.name }),
@@ -210,11 +252,11 @@ export function GET(request) {
   const background = inBackground();
   return withCookie(
     json({
-      playing: playing ? { ...shown(playing), stream: soundUrl(playing.uri, cfg) } : null,
+      playing: playing ? { ...shownTrack(playing), stream: soundUrl(playing.uri, cfg) } : null,
       progress: playing ? { ms: playing.ms, paused: playing.paused } : null,
       requester: requesterOf(playing),
       next: queued().map((request, index) => ({
-        ...shown(request),
+        ...shownTrack(request),
         requester: requesterOf(request),
         // The browsers fetch the sound of the next track while this one plays.
         ...(index === 0 && soundOf(request.uri) && { stream: soundUrl(request.uri, cfg) }),
@@ -239,12 +281,16 @@ export function GET(request) {
       journal: journalOf(visitor.id).slice(0, JOURNAL_SHOWN),
       jailed: visitor.id ? jailedFor(visitor.id) : 0,
       vip,
+      // Only for the admin, or a browser that just showed an admin code: the others get what they always did.
+      ...(admin && { admin: true }),
+      ...(refused && { adminRefused: refused }),
       turn: turns(),
       // The clock the avatars walk to, for them to be at the same spot on every screen.
       now: Date.now(),
     }),
     visitor.cookie,
-    vipCookie,
+    shown.cookie,
+    adminCookie,
   );
 }
 
@@ -259,10 +305,12 @@ export async function POST(request) {
   }
   const body = await request.json().catch(() => null);
   const visitor = identify(request, cfg);
+  // Each action of the admin is checked here, from the cookie: never on the word of the page.
+  visitor.admin = adminOf(request, cfg, visitor.id).admin;
   const send = (response) => withCookie(response, visitor.cookie);
 
-  // In jail: they see the page, and do nothing on it.
-  const jailed = visitor.id ? jailedFor(visitor.id) : 0;
+  // In jail: they see the page, and do nothing on it. The admin is never there.
+  const jailed = visitor.id && !visitor.admin ? jailedFor(visitor.id) : 0;
   if (jailed) {
     return send(fail(403, 'jailed', `Tu es en prison : encore ${minutes(jailed)} sans rien toucher.`, { jailed }));
   }
@@ -275,6 +323,15 @@ export async function POST(request) {
   if (body?.drop !== undefined) return send(dropPlaylist(request, cfg, visitor, body.drop));
   if (body?.jail !== undefined) return send(jailVote(visitor, body.jail));
   if (body?.sound !== undefined) return send(soundOff(request, cfg, visitor, body.sound));
+  // Taken for the admin only: anyone else goes on as if these were not there.
+  for (const [field, run] of Object.entries(visitor.admin ? ADMIN_ACTIONS : {})) {
+    if (body?.[field] === undefined) continue;
+    if (rateLimit(`admin:${visitor.id}`, 300, WINDOW_MS)) {
+      return send(fail(429, 'rate_limited', 'Doucement, chef : réessaie dans quelques minutes.'));
+    }
+    markPresent(visitor.id);
+    return send(run(visitor, body[field]));
+  }
   for (const [field, kind] of [['react', 'emoji'], ['move', 'move'], ['say', 'say'], ['gift', 'gift']]) {
     if (body?.[field] !== undefined) return send(showOff(visitor, kind, body[field], body.to));
   }
@@ -287,13 +344,14 @@ export async function POST(request) {
 async function addTrack(request, cfg, visitor, uri) {
   if (typeof uri !== 'string' || !TRACK_URI.test(uri)) return fail(400, 'bad_request', 'Titre invalide.');
 
-  const cooldown = cooldownRemaining(request, cfg);
+  // The admin does not wait between two requests.
+  const cooldown = visitor.admin ? 0 : cooldownRemaining(request, cfg);
   if (cooldown) {
     return fail(429, 'cooldown', `Doucement : prochaine demande possible dans ${cooldown} s.`, {
       retryAfter: cooldown,
     });
   }
-  const wait = rateLimit(`request:${clientIp(request)}`, 30, 10 * 60_000);
+  const wait = overLimit(request, visitor, 'request', 30);
   if (wait) {
     return fail(429, 'rate_limited', 'Beaucoup de demandes en ce moment, réessaie dans quelques minutes.', {
       retryAfter: wait,
@@ -318,8 +376,9 @@ async function addTrack(request, cfg, visitor, uri) {
     const moved = outcome === 'moved';
     act(visitor.id, 'did', moved ? 'bump' : 'add');
     log(visitor, moved ? `a remonté « ${track.name} » en tête de la file` : `a ajouté « ${track.name} »`);
-    const response = json({ ok: true, moved, cooldown: cfg.cooldownSeconds });
-    if (cfg.cooldownSeconds) response.headers.append('set-cookie', cooldownCookie(request, cfg));
+    const waits = visitor.admin ? 0 : cfg.cooldownSeconds;
+    const response = json({ ok: true, moved, cooldown: waits });
+    if (waits) response.headers.append('set-cookie', cooldownCookie(request, cfg));
     return response;
   } catch (err) {
     return playerFailure(err);
@@ -329,7 +388,7 @@ async function addTrack(request, cfg, visitor, uri) {
 /** Takes a track out of the queue of the page. Anyone may: the journal says who did. */
 function removeTrack(request, visitor, uri) {
   if (typeof uri !== 'string' || !TRACK_URI.test(uri)) return fail(400, 'bad_request', 'Titre invalide.');
-  if (rateLimit(`remove:${clientIp(request)}`, 30, 10 * 60_000)) {
+  if (overLimit(request, visitor, 'remove', 30)) {
     return fail(429, 'rate_limited', 'Beaucoup de titres retirés en ce moment, réessaie dans quelques minutes.');
   }
   markPresent(visitor.id);
@@ -346,7 +405,7 @@ function removeTrack(request, visitor, uri) {
 /** Pauses the music for everyone, or starts it again: anyone may, at once. */
 function pauseOrPlay(request, visitor, paused) {
   if (typeof paused !== 'boolean') return fail(400, 'bad_request', 'Requête invalide.');
-  if (rateLimit(`pause:${clientIp(request)}`, 30, 10 * 60_000)) {
+  if (overLimit(request, visitor, 'pause', 30)) {
     return fail(429, 'rate_limited', 'Beaucoup de pauses en ce moment, réessaie dans quelques minutes.');
   }
 
@@ -362,7 +421,7 @@ function pauseOrPlay(request, visitor, paused) {
 /** Reads a playlist or an album from its link, and keeps it for everyone to launch. */
 async function addPlaylist(request, visitor, link) {
   if (typeof link !== 'string' || !link.trim() || link.length > 500) return fail(400, 'bad_request', 'Lien invalide.');
-  if (rateLimit(`playlist:${clientIp(request)}`, 20, 10 * 60_000)) {
+  if (overLimit(request, visitor, 'playlist', 20)) {
     return fail(429, 'rate_limited', 'Beaucoup de playlists ajoutées en ce moment, réessaie dans quelques minutes.');
   }
   markPresent(visitor.id);
@@ -391,7 +450,7 @@ async function addPlaylist(request, visitor, link) {
  */
 function launchOrStop(request, visitor, id) {
   if (id !== null && typeof id !== 'string') return fail(400, 'bad_request', 'Requête invalide.');
-  if (rateLimit(`launch:${clientIp(request)}`, 20, 10 * 60_000)) {
+  if (overLimit(request, visitor, 'launch', 20)) {
     return fail(429, 'rate_limited', 'Beaucoup de playlists lancées en ce moment, réessaie dans quelques minutes.');
   }
   markPresent(visitor.id);
@@ -411,9 +470,9 @@ function launchOrStop(request, visitor, id) {
   return json({ ok: true, name: playlist.name });
 }
 
-/** Takes a playlist away: for those who hold a code only. */
+/** Takes a playlist away: for those who hold a code, and the admin, only. */
 function dropPlaylist(request, cfg, visitor, id) {
-  if (!vipOf(request, cfg, visitor.id).vip) {
+  if (!visitor.admin && !vipOf(request, cfg, visitor.id).vip) {
     return fail(403, 'vip_only', 'Supprimer une playlist est réservé à ceux qui ont un code.');
   }
   if (typeof id !== 'string') return fail(400, 'bad_request', 'Requête invalide.');
@@ -439,6 +498,7 @@ function jailVote(visitor, key) {
   const { outcome, id, tally } = voteToJail(visitor.id, key);
   if (outcome === 'unknown') return fail(404, 'unknown_person', "Cette personne n'est plus sur la page.");
   if (outcome === 'self') return fail(400, 'bad_request', 'Pas de vote contre soi-même.');
+  if (outcome === 'admin') return fail(403, 'untouchable', 'On n’envoie pas l’admin en prison.');
   if (outcome === 'jailed') return fail(409, 'already_jailed', 'Cette personne est déjà en prison.');
 
   const name = nameOf(id);
@@ -452,9 +512,9 @@ function jailVote(visitor, key) {
   return json({ jailed: outcome === 'sent', name, vote: tally });
 }
 
-/** A sound of the mixing desk, for everyone to hear: for those who hold a code only. */
+/** A sound of the mixing desk, for everyone to hear: for those who hold a code, and the admin, only. */
 function soundOff(request, cfg, visitor, sound) {
-  if (!vipOf(request, cfg, visitor.id).vip) return fail(403, 'vip_only', 'La table de mixage est réservée.');
+  if (!visitor.admin && !vipOf(request, cfg, visitor.id).vip) return fail(403, 'vip_only', 'La table de mixage est réservée.');
   if (rateLimit(`sound:${visitor.id}`, 10, 10_000)) return fail(429, 'rate_limited', 'Doucement sur la table de mixage.');
   markPresent(visitor.id);
   if (!act(visitor.id, 'sound', sound)) return fail(400, 'bad_request', 'Son inconnu.');
@@ -492,3 +552,76 @@ function voteSkip(request, visitor, uri) {
   step();
   return json({ skipped: true, present: presentCount(), skip: null });
 }
+
+// --- The admin -----------------------------------------------------------------
+// What only the admin may do. POST has checked, from the cookie, that the
+// visitor is the admin before any of these runs.
+
+/** Skips the track that is playing at once, without a vote. `uri` is the one the admin saw playing. */
+function passNow(visitor, uri) {
+  if (typeof uri !== 'string' || !TRACK_URI.test(uri)) return fail(400, 'bad_request', 'Titre invalide.');
+  step();
+  const playing = onAir();
+  // Not the track that followed, should it have started in the meantime.
+  if (playing?.uri !== uri) return fail(409, 'track_changed', "Ce titre n'est plus en cours de lecture.");
+  closeVote();
+  takeOff();
+  act(visitor.id, 'did', 'pass');
+  log(visitor, `a passé « ${playing.track.name} »`);
+  step();
+  return json({ skipped: true, name: playing.track.name });
+}
+
+/** Moves any waiting track to the head of the queue, whoever asked for it. */
+function bumpTrack(visitor, uri) {
+  if (typeof uri !== 'string' || !TRACK_URI.test(uri)) return fail(400, 'bad_request', 'Titre invalide.');
+  const avatar = personOf(visitor.id, visitor.id).avatar;
+  const moved = promote(uri, { by: visitor.id, avatar });
+  if (!moved) return fail(409, 'not_queued', "Ce titre n'est plus dans la file d'attente.");
+  act(visitor.id, 'did', 'bump');
+  const whose = moved.by && moved.by !== visitor.id ? `, demandé par ${nameOf(moved.by, moved.avatar)}` : '';
+  log(visitor, `a remonté « ${moved.track.name} » en tête de la file${whose}`);
+  step();
+  return json({ ok: true, name: moved.track.name });
+}
+
+/** Takes every request out of the queue. What the playlist in the background lines up stays. */
+function clearQueue(visitor, really) {
+  if (really !== true) return fail(400, 'bad_request', 'Requête invalide.');
+  const gone = withdrawRequests();
+  if (!gone.length) return fail(409, 'queue_empty', 'La file est déjà vide.');
+  act(visitor.id, 'did', 'clear');
+  log(visitor, `a vidé la file (${gone.length} ${gone.length > 1 ? 'titres' : 'titre'})`);
+  step();
+  return json({ ok: true, count: gone.length });
+}
+
+/** Sends someone present to jail at once, without a vote. */
+function arrest(visitor, key) {
+  if (typeof key !== 'string' || !key) return fail(400, 'bad_request', 'Requête invalide.');
+  const { outcome, id } = sendToJail(visitor.id, key);
+  if (outcome === 'unknown') return fail(404, 'unknown_person', "Cette personne n'est plus sur la page.");
+  if (outcome === 'self') return fail(400, 'bad_request', 'Pas de prison pour soi-même.');
+  if (outcome === 'admin') return fail(403, 'untouchable', 'On n’envoie pas l’admin en prison.');
+  if (outcome === 'jailed') return fail(409, 'already_jailed', 'Cette personne est déjà en prison.');
+  const name = nameOf(id);
+  act(visitor.id, 'did', 'jail');
+  // Everyone sees, and hears, them taken away.
+  act(id, 'did', 'jailed');
+  log(visitor, `a envoyé ${name} en prison pour ${JAIL_MS / 60_000} min`);
+  return json({ jailed: true, name });
+}
+
+/** Lets someone out of jail before their time. */
+function release(visitor, key) {
+  if (typeof key !== 'string' || !key) return fail(400, 'bad_request', 'Requête invalide.');
+  const { outcome, id } = setFree(key);
+  if (outcome === 'unknown') return fail(404, 'unknown_person', "Cette personne n'est plus sur la page.");
+  if (outcome === 'free') return fail(409, 'not_jailed', "Cette personne n'est pas en prison.");
+  const name = nameOf(id);
+  act(id, 'did', 'freed');
+  log(visitor, `a libéré ${name}`);
+  return json({ freed: true, name });
+}
+
+const ADMIN_ACTIONS = { pass: passNow, bump: bumpTrack, clear: clearQueue, arrest, release };

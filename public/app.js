@@ -39,6 +39,9 @@ let accessCode = storage.get('sr_code');
 // stands for it.
 let vipCode = storage.get('sr_vip');
 let vipKnown = false;
+// The same for the admin code: shown until the server answers with its own cookie.
+let adminCode = storage.get('sr_admin');
+let adminKnown = false;
 let currentView = null;
 let playingUri = null;
 // Whether someone here asked for the track that is playing: the crowd claps when it ends.
@@ -62,10 +65,19 @@ let playlistsShown = '';
 
 // A shared link can carry the code: https://…/?code=XXXX
 // A private one can also carry the code that unlocks the reserved avatar choices: &vip=YYYY
+// and the owner's, the admin code: &admin=ZZZZ
 {
   const params = new URLSearchParams(location.search);
   const fromLink = params.get('code');
   const vipFromLink = params.get('vip');
+  const adminFromLink = params.get('admin');
+  if (adminFromLink) {
+    adminCode = adminFromLink;
+    storage.set('sr_admin', adminFromLink);
+    params.delete('admin');
+    const rest = params.toString();
+    history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : ''));
+  }
   if (fromLink) {
     accessCode = fromLink;
     storage.set('sr_code', fromLink);
@@ -173,8 +185,11 @@ function clock(at) {
 
 // --- Rendering ---------------------------------------------------------------
 
-/** A track: with `button`, a button to request it; with `removable`, one to take it out of the queue. */
-function trackRow(track, { button = false, removable = false, tag = 'li' } = {}) {
+/**
+ * A track: with `button`, a button to request it; with `removable`, one to take
+ * it out of the queue; with `bumpable`, the admin's, to move it to the head.
+ */
+function trackRow(track, { button = false, removable = false, bumpable = false, tag = 'li' } = {}) {
   const row = el(tag, 'track');
 
   // The results of a search show no cover: they change at each letter typed,
@@ -207,6 +222,7 @@ function trackRow(track, { button = false, removable = false, tag = 'li' } = {})
     add.addEventListener('click', () => requestTrack(track, add));
     row.append(add);
   }
+  if (bumpable) row.append(bumpButton(track));
   if (removable) {
     const remove = el('button', 'remove', '✕');
     remove.type = 'button';
@@ -358,7 +374,7 @@ function roadSigns(tracks) {
 
 /** The requests, in the order they will play; `stuck` says why the next one does not come, when it does not. */
 function renderNext(tracks, stuck = '') {
-  $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: true })));
+  $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: true, bumpable: adminKnown })));
   $('next-empty').hidden = tracks.length > 0;
   $('stuck').hidden = !stuck;
   $('stuck').textContent = stuck ? `Le prochain titre attend : ${stuck}` : '';
@@ -410,10 +426,13 @@ function renderPlaylists(lists = []) {
   );
 }
 
-/** Who did what, the latest first: [{ at, who, text }], `who` being null for what nobody in particular did. */
+/**
+ * Who did what, the latest first: [{ at, who, text, admin }], `who` being null
+ * for what nobody in particular did, and `admin` true for what the admin did.
+ */
 function renderJournal(lines = []) {
   $('journal').replaceChildren(
-    ...lines.map(({ at, who, text }) => {
+    ...lines.map(({ at, who, text, admin }) => {
       const line = el('li', 'line');
       line.append(el('time', 'when', clock(at)));
       const what = el('span', 'what');
@@ -422,7 +441,9 @@ function renderJournal(lines = []) {
         const by = el('span', 'actor', name);
         by.prepend(portrait(who));
         by.style.color = by.firstChild.style.color;
-        what.append(by, ` ${text}`);
+        what.append(by);
+        if (admin) what.append(' ', adminMark());
+        what.append(` ${text}`);
       } else {
         what.append(text);
       }
@@ -686,10 +707,12 @@ async function refreshQueue() {
   const away = document.visibilityState !== 'visible';
   try {
     const proving = Boolean(vipCode) && !vipKnown;
+    const provingAdmin = Boolean(adminCode) && !adminKnown;
     const data = await api('/api/queue', {
       headers: {
         ...avatarHeader(),
         ...(proving && { 'x-vip': encodeURIComponent(vipCode) }),
+        ...(provingAdmin && { 'x-admin': encodeURIComponent(adminCode) }),
         ...(away && { 'x-away': '1' }),
       },
     });
@@ -699,6 +722,15 @@ async function refreshQueue() {
       vipCode = '';
       storage.set('sr_vip', '');
     }
+    const wasAdmin = adminKnown;
+    adminKnown = data.admin === true;
+    if (provingAdmin && !adminKnown) {
+      adminCode = '';
+      storage.set('sr_admin', '');
+      if (data.adminRefused === 'wrong') toast('Ce code admin n’est pas le bon.', 'error');
+      if (data.adminRefused === 'wait') toast('Trop de codes admin essayés d’ici : réessaie dans quelques minutes.', 'error');
+    }
+    if (adminKnown && !wasAdmin && provingAdmin) toast('Mode admin : tu as la main sur la page.');
     show('main');
     // A track someone asked for has played to its end: the crowd claps. Not when it was skipped.
     const uri = data.playing?.uri ?? null;
@@ -711,7 +743,7 @@ async function refreshQueue() {
     // They dance while the music plays and stop when it is paused. Whoever asked for the track is in the spotlight.
     const dancing = Boolean(data.playing) && !data.progress?.paused;
     setMusic(dancing);
-    const crowd = { dancing, star: data.requester?.key, gifts: data.can.give, holdsCode: data.vip };
+    const crowd = { dancing, star: data.requester?.key, gifts: data.can.give, holdsCode: data.vip, runs: adminKnown };
     syncClock(data.now);
     if (renderCrowd(data.people, crowd)) stayLively();
     loading = data.loading;
@@ -727,6 +759,7 @@ async function refreshQueue() {
     renderExpressions(data.can);
     renderSkip(data.skip);
     renderPause(data.pause);
+    renderAdmin(adminKnown ? data : null);
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
   } catch (err) {
     if (handleGate(err)) return;
@@ -752,6 +785,7 @@ async function refreshQueue() {
     renderExpressions();
     renderSkip(null);
     renderPause(null);
+    renderAdmin(null);
   }
 }
 
@@ -914,8 +948,15 @@ async function dropPlaylist(list, button) {
   refreshQueue();
 }
 
-/** A vote to send the person whose key is `key` to jail. */
-async function voteJail(key) {
+/**
+ * A vote to send the person whose key is `key` to jail. The admin sends them
+ * there at once instead, or lets them out when `free`.
+ */
+async function voteJail(key, free = false) {
+  if (adminKnown) {
+    jailOrFree(key, free);
+    return;
+  }
   try {
     const data = await api('/api/queue', {
       method: 'POST',
@@ -989,6 +1030,173 @@ async function requestTrack(track, button) {
     toast(err.message, 'error');
   }
 }
+
+// --- The admin -------------------------------------------------------------------
+// Shown only to the browser the server knows as the admin, from its cookie;
+// the server checks each of these actions again. A card of its own (a tab on a
+// phone), a button to move any request to the head in the queue, and the mark
+// of the admin in the journal.
+
+/** The small mark that tells, in the journal, what the admin did. */
+function adminMark() {
+  const mark = el('span', 'admin-mark', 'admin');
+  mark.title = 'Fait par l’admin';
+  return mark;
+}
+
+/** In the queue, for the admin: moves a request to the head, whoever asked for it. */
+function bumpButton(track) {
+  const bump = el('button', 'bump', '⤒');
+  bump.type = 'button';
+  bump.title = 'Remonter en tête';
+  bump.setAttribute('aria-label', `Remonter ${track.name} en tête de la file`);
+  bump.addEventListener('click', () => adminAction({ bump: track.uri }, bump, () => {
+    actAsMe('did', 'bump');
+    return `« ${track.name} » remonte en tête.`;
+  }));
+  return bump;
+}
+
+/** What the admin card shows, to leave the list of people alone when a poll brings the same. */
+let adminShown = '';
+
+/** The state of the page as the admin card shows it: `data` is a poll, or null for anyone else. */
+function renderAdmin(data) {
+  const on = Boolean(data);
+  const card = $('pane-admin');
+  card.hidden = !on;
+  $('admin-tab').hidden = !on;
+  document.body.classList.toggle('admin-mode', on);
+  if (!on) {
+    if ($('panes').dataset.tab === 'admin') selectTab('search');
+    adminShown = '';
+    return;
+  }
+
+  const requests = data.next.filter((track) => !track.playlist).length;
+  const background = data.playlists.find((list) => list.on);
+  $('admin-pass').disabled = !data.playing;
+  $('admin-clear').disabled = requests === 0;
+  $('admin-stop').disabled = !background;
+  $('admin-pass').dataset.uri = data.playing?.uri ?? '';
+  $('admin-clear').dataset.count = String(requests);
+  $('admin-now').textContent = data.playing ? `« ${data.playing.name} »` : 'rien';
+  $('admin-queue').textContent = requests ? `${requests} ${requests > 1 ? 'titres demandés' : 'titre demandé'}` : 'file vide';
+  $('admin-list').textContent = background ? `« ${background.name} » en fond` : 'aucune playlist';
+
+  const shown = JSON.stringify(data.people.map(({ key, you, avatar, admin, jailed }) => [key, you, avatar, admin, Math.ceil(jailed / 60)]));
+  if (shown === adminShown) return;
+  adminShown = shown;
+  $('admin-count').textContent = String(data.people.length);
+  $('admin-people').replaceChildren(...data.people.map(personRow));
+}
+
+/** One person online, in the admin card: their avatar, their name, and the way to jail or out. */
+function personRow(person) {
+  const row = el('li', 'person');
+  row.classList.toggle('jailed', person.jailed > 0);
+  row.classList.toggle('boss', Boolean(person.admin));
+  const picture = portrait(person);
+  row.style.color = picture.style.color;
+  const name = person.avatar?.name || 'Anonyme';
+  const meta = el('span', 'person-meta');
+  meta.append(el('span', 'person-name', person.you ? `${name} (toi)` : name));
+  const state = person.admin
+    ? 'admin'
+    : person.jailed > 0
+      ? `en prison · ${Math.ceil(person.jailed / 60)} min`
+      : person.jail
+        ? `🚔 ${person.jail.votes}/${person.jail.needed}`
+        : 'en ligne';
+  meta.append(el('span', 'person-state', state));
+  row.append(picture, meta);
+  if (!person.you && !person.admin) {
+    const jailed = person.jailed > 0;
+    const button = el('button', jailed ? 'person-jail free' : 'person-jail', jailed ? 'Libérer' : 'Prison');
+    button.type = 'button';
+    button.setAttribute('aria-label', jailed ? `Libérer ${name}` : `Envoyer ${name} en prison`);
+    button.addEventListener('click', () => jailOrFree(person.key, jailed, button));
+    row.append(button);
+  }
+  return row;
+}
+
+/**
+ * Sends `body` as the admin: `done(data)` says what to toast once it is done.
+ * `button` waits meanwhile, when there is one.
+ */
+async function adminAction(body, button, done) {
+  if (button) button.disabled = true;
+  try {
+    const data = await api('/api/queue', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    toast(done(data));
+    stayLively();
+  } catch (err) {
+    if (handleGate(err)) return;
+    toast(err.message, 'error');
+  } finally {
+    if (button) button.disabled = false;
+  }
+  refreshQueue();
+}
+
+function jailOrFree(key, free, button) {
+  adminAction(free ? { release: key } : { arrest: key }, button, (data) => {
+    if (!free) actAsMe('did', 'jail');
+    return free ? `${data.name} est libre.` : `${data.name} part en prison pour 10 min.`;
+  });
+}
+
+// The page's own way of asking before what cannot be undone.
+const confirmDialog = $('confirm-dialog');
+
+/** Asks `question`, with `yes` on the button that goes ahead: a promise of true or false. */
+function confirmAction(title, question, yes) {
+  $('confirm-title').textContent = title;
+  $('confirm-text').textContent = question;
+  $('confirm-yes').textContent = yes;
+  confirmDialog.returnValue = '';
+  confirmDialog.showModal();
+  return new Promise((resolve) => {
+    confirmDialog.addEventListener('close', () => resolve(confirmDialog.returnValue === 'yes'), { once: true });
+  });
+}
+
+$('admin-pass').addEventListener('click', (event) => {
+  const uri = event.currentTarget.dataset.uri;
+  if (!uri) return;
+  adminAction({ pass: uri }, event.currentTarget, (data) => {
+    actAsMe('did', 'pass');
+    return `« ${data.name} » est passé.`;
+  });
+});
+
+$('admin-clear').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const count = Number(button.dataset.count);
+  const titles = `${count} ${count > 1 ? 'titres demandés' : 'titre demandé'}`;
+  const sure = await confirmAction(
+    'Vider la file',
+    `Les ${titles} sortent de la file, pour tout le monde. La playlist en fond, s’il y en a une, continue.`,
+    'Vider',
+  );
+  if (!sure) return;
+  adminAction({ clear: true }, button, (data) => {
+    actAsMe('did', 'clear');
+    return `File vidée : ${data.count} ${data.count > 1 ? 'titres retirés' : 'titre retiré'}.`;
+  });
+});
+
+$('admin-stop').addEventListener('click', (event) => {
+  adminAction({ launch: null }, event.currentTarget, (data) => {
+    actAsMe('did', 'pause');
+    return `« ${data.name} » s’arrête après ce titre.`;
+  });
+});
 
 // --- Wiring ------------------------------------------------------------------
 

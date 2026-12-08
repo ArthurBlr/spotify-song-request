@@ -230,8 +230,8 @@ setInterval(queue.tick, 1000).unref();
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0));
 
 // Who did what, as the journal of the page shows it.
-onNote(({ at, key, name, text }) => {
+onNote(({ at, key, name, text, admin }) => {
   const time = new Date(at).toLocaleTimeString('fr-FR');
-  const who = key ? `${name || `Anonyme ${key.slice(0, 4)}`} ` : '';
+  const who = key ? `${name || `Anonyme ${key.slice(0, 4)}`} ${admin ? '[admin] ' : ''}` : '';
   console.log(`[${time}] ${who}${text}`);
 });

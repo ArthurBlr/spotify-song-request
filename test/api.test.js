@@ -1518,3 +1518,304 @@ test('someone in jail neither brings nor launches a playlist', async () => {
     assert.equal((await res.json()).error, 'jailed');
   }
 });
+
+// --- The admin -------------------------------------------------------------------
+
+const ADMIN_CODE = 'la clé du chef';
+const hashOf = (code) => createHash('sha256').update(code).digest('hex');
+/** A poll that shows the admin code, the way the page does after /?admin=…, with a look. */
+const asAdmin = (look = {}, code = ADMIN_CODE) => ({
+  headers: { 'x-admin': encodeURIComponent(code), ...wearing(look).headers },
+});
+const doing = (body) => ({ method: 'POST', body });
+
+/** The names of the track that plays and of those that wait. */
+const heldSeen = async () => {
+  const state = await seen();
+  return [state.playing, ...state.next].filter(Boolean).map((track) => track.name);
+};
+
+// No admin unless a test sets one.
+beforeEach(() => {
+  delete process.env.ADMIN_CODE_HASHES;
+});
+
+/** A browser that has shown the admin code once: from then on its cookie stands for it. */
+async function admin(name = 'Arthur') {
+  process.env.ADMIN_CODE_HASHES = hashOf(ADMIN_CODE);
+  const open = browser();
+  const state = await seen(open, asAdmin({ name }));
+  assert.equal(state.admin, true);
+  return open;
+}
+
+test('the admin code is shown once, a wrong one counts for nothing, and taking its hash off ends it', async () => {
+  process.env.ADMIN_CODE_HASHES = `${hashOf('un autre code')}, ${hashOf(ADMIN_CODE).toUpperCase()}`;
+  // Neither a code holder's code nor a wrong one.
+  process.env.VIP_CODE_HASHES = hashOf('vip');
+  const arthur = browser();
+
+  const wrong = await arthur(queue, '/api/queue', asAdmin({}, 'vip'));
+  const refused = await wrong.json();
+  assert.equal(refused.admin, undefined);
+  assert.equal(refused.adminRefused, 'wrong');
+  assert.equal(cookieOf(wrong, 'sr_admin'), undefined);
+
+  const shown = await arthur(queue, '/api/queue', asAdmin({ name: 'Arthur' }));
+  assert.match(
+    shown.headers.getSetCookie().find((line) => line.startsWith('sr_admin=')),
+    /^sr_admin=[0-9a-f]{16}\.[\w-]+; Path=\/; Max-Age=15552000; HttpOnly; SameSite=Lax; Secure$/,
+  );
+  const granted = await shown.json();
+  assert.equal(granted.admin, true);
+  assert.equal(granted.adminRefused, undefined);
+  // The admin holds every code: the crown, the mixing desk, and everyone sees it is the admin.
+  assert.equal(granted.vip, true);
+  assert.ok(granted.can.sound.includes('airhorn'));
+  assert.deepEqual(granted.people.map(({ vip, admin }) => ({ vip, admin })), [{ vip: true, admin: true }]);
+  // The others see who runs the page; they themselves read as they always did.
+  const bob = browser();
+  const seenByBob = await seen(bob);
+  assert.equal(seenByBob.admin, undefined);
+  assert.deepEqual(seenByBob.people.map((person) => 'admin' in person), [true, false]);
+
+  // The cookie stands for the code from then on, for this browser only.
+  const later = await arthur(queue, '/api/queue');
+  assert.equal(cookieOf(later, 'sr_admin'), undefined);
+  assert.equal((await later.json()).admin, true);
+  const mallory = await queue(call('/api/queue'));
+  const copied = `${cookieOf(mallory, 'sr_id')}; ${cookieOf(shown, 'sr_admin')}`;
+  assert.equal((await (await queue(call('/api/queue', { headers: { cookie: copied } }))).json()).admin, undefined);
+
+  // The page cannot claim it: only the cookie counts, checked at every action. For
+  // anyone else, the admin's fields are not there: the body is read as it always was.
+  await arthur(post, '/api/queue', add(uri(7)));
+  for (const body of [{ pass: uri(1) }, { bump: uri(7) }, { clear: true }, { arrest: 'x' }, { release: 'x' }, { admin: true }]) {
+    for (const open of [bob, (handler, path, options) => handler(call(path, { ...options, headers: { cookie: copied } }))]) {
+      const res = await open(post, '/api/queue', doing(body));
+      assert.deepEqual([res.status, await res.json()], [400, { error: 'bad_request', message: 'Vote invalide.' }], JSON.stringify(body));
+    }
+  }
+  assert.deepEqual(await heldSeen(), ['Titre 7']);
+
+  // Taking the hash off the list takes the power away at once.
+  process.env.ADMIN_CODE_HASHES = hashOf('un autre code');
+  assert.equal((await (await arthur(queue, '/api/queue')).json()).admin, undefined);
+  const gone = await arthur(post, '/api/queue', doing({ clear: true }));
+  assert.equal(gone.status, 400);
+  assert.deepEqual(await heldSeen(), ['Titre 7']);
+  delete process.env.VIP_CODE_HASHES;
+});
+
+test('an address that shows wrong admin codes is not listened to for a while', async (t) => {
+  const clock = stopClock(t);
+  process.env.ADMIN_CODE_HASHES = hashOf(ADMIN_CODE);
+  const mallory = browser();
+  for (let i = 0; i < 5; i += 1) {
+    assert.equal((await seen(mallory, asAdmin({}, `essai ${i}`))).adminRefused, 'wrong');
+  }
+  // Even the right code is not looked at now, from this address.
+  const blocked = await seen(mallory, asAdmin());
+  assert.equal(blocked.admin, undefined);
+  assert.equal(blocked.adminRefused, 'wait');
+  // A poll without a code is not held up.
+  assert.equal((await seen(mallory)).adminRefused, undefined);
+
+  clock.tick(10 * 60_000);
+  assert.equal((await seen(mallory, asAdmin())).admin, true);
+});
+
+test('the admin skips at once, moves any request to the head, takes any out, and empties the queue', async () => {
+  process.env.COOLDOWN_SECONDS = '0';
+  const arthur = await admin();
+  const bob = browser();
+  await seen(bob, wearing({ name: 'Bob' }));
+  await playing(1, bob);
+  for (const n of [7, 8, 9]) await bob(post, '/api/queue', add(uri(n)));
+  await arrived();
+
+  // Bob cannot skip at once.
+  assert.equal((await bob(post, '/api/queue', doing({ pass: uri(1) }))).status, 400);
+  assert.equal((await seen(bob)).playing.uri, uri(1));
+
+  // Any request to the head.
+  const bumped = await arthur(post, '/api/queue', doing({ bump: uri(9) }));
+  assert.deepEqual(await bumped.json(), { ok: true, name: 'Titre 9' });
+  assert.deepEqual(await lineupSeen(), ['Titre 9', 'Titre 7', 'Titre 8']);
+  assert.equal((await arthur(post, '/api/queue', doing({ bump: uri(2) }))).status, 409);
+  assert.equal((await arthur(post, '/api/queue', doing({ bump: 'youtube:nope' }))).status, 400);
+
+  // Any request out.
+  assert.equal((await arthur(post, '/api/queue', remove(uri(7)))).status, 200);
+  assert.deepEqual(await lineupSeen(), ['Titre 9', 'Titre 8']);
+
+  // The track that plays, at once and without a vote: the next one starts.
+  assert.equal((await arthur(post, '/api/queue', doing({ pass: uri(2) }))).status, 409);
+  const passed = await arthur(post, '/api/queue', doing({ pass: uri(1) }));
+  assert.deepEqual(await passed.json(), { skipped: true, name: 'Titre 1' });
+  await arrived();
+  const after = await seen(bob);
+  assert.equal(after.playing.uri, uri(9));
+  assert.deepEqual(after.next.map((track) => track.name), ['Titre 8']);
+
+  // Then the whole queue; once empty, there is nothing more to empty.
+  await bob(post, '/api/queue', add(uri(10)));
+  const cleared = await arthur(post, '/api/queue', doing({ clear: true }));
+  assert.deepEqual(await cleared.json(), { ok: true, count: 2 });
+  assert.deepEqual(await lineupSeen(), []);
+  assert.equal((await seen(bob)).playing.uri, uri(9));
+  assert.equal((await arthur(post, '/api/queue', doing({ clear: true }))).status, 409);
+  assert.equal((await arthur(post, '/api/queue', doing({ clear: 'yes' }))).status, 400);
+
+  // Each goes to the journal, under the admin's name and mark, for everyone to see.
+  const { journal } = await seen(bob);
+  const byAdmin = journal.filter((line) => line.admin);
+  assert.deepEqual(
+    byAdmin.map(({ who, text }) => `${who.name}: ${text}`),
+    [
+      'Arthur: a vidé la file (2 titres)',
+      'Arthur: a passé « Titre 1 »',
+      'Arthur: a retiré « Titre 7 », demandé par Bob',
+      'Arthur: a remonté « Titre 9 » en tête de la file, demandé par Bob',
+    ],
+  );
+  assert.ok(journal.filter((line) => line.who?.name === 'Bob').every((line) => !('admin' in line)));
+  // And their avatar shows it.
+  const deeds = (await seen(bob)).people.find((person) => person.admin).acts.map(({ value }) => value);
+  assert.deepEqual(deeds.slice(-4), ['bump', 'remove', 'pass', 'clear']);
+});
+
+test('the admin has no wait between requests, and runs the playlists', async () => {
+  lavalink.playlist = youtubeList('Soirée', [21, 22, 23]);
+  const arthur = await admin();
+  for (const n of [7, 8, 9]) {
+    const res = await arthur(post, '/api/queue', add(uri(n)));
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).cooldown, 0);
+    assert.equal(cookieOf(res, 'sr_last'), undefined);
+  }
+  assert.equal((await seen(arthur)).cooldown, 0);
+
+  // A playlist someone launched: the admin moves one of its tracks to the head, stops it, then deletes it.
+  const bob = browser();
+  const id = await brought(YT_LIST, bob);
+  await bob(post, '/api/queue', launch(id));
+  await arrived();
+  const lined = (await seen(bob)).next.find((track) => track.playlist);
+  await arthur(post, '/api/queue', doing({ bump: lined.uri }));
+  const head = (await seen(bob)).next[0];
+  // It is the admin's request now: it goes before every other one.
+  assert.equal(head.uri, lined.uri);
+  assert.equal(head.playlist, undefined);
+  assert.equal(head.requester.name, 'Arthur');
+
+  assert.equal((await arthur(post, '/api/queue', launch(null))).status, 200);
+  assert.deepEqual((await seen(bob)).playlists.map((one) => one.on), [false]);
+  // No code holder's code needed: the admin holds them all.
+  assert.deepEqual(await (await arthur(post, '/api/queue', drop(id))).json(), { ok: true, name: 'Soirée' });
+  const { journal, playlists } = await seen(bob);
+  assert.deepEqual(playlists, []);
+  assert.deepEqual(
+    journal.slice(0, 2).map(({ text, admin }) => [text, admin]),
+    [
+      ['a supprimé la playlist « Soirée »', true],
+      ['a arrêté la playlist « Soirée »', true],
+    ],
+  );
+});
+
+test('the admin sends to jail and lets out without a vote, and is never jailed', async () => {
+  const arthur = await admin();
+  const [bob, chloe] = [browser(), browser()];
+  await seen(bob, wearing({ name: 'Bob' }));
+  const people = (await seen(chloe, wearing({ name: 'Chloé' }))).people;
+  const keyOf = (name) => people.find((person) => person.avatar?.name === name).key;
+
+  // One word from the admin is enough.
+  const sent = await arthur(post, '/api/queue', doing({ arrest: keyOf('Bob') }));
+  assert.deepEqual(await sent.json(), { jailed: true, name: 'Bob' });
+  const inside = await seen(bob);
+  assert.ok(inside.jailed > 590);
+  assert.equal((await bob(post, '/api/queue', add(uri(7)))).status, 403);
+  assert.deepEqual(inside.people.find((person) => person.you).acts.map(({ value }) => value), ['jailed']);
+  assert.equal((await arthur(post, '/api/queue', doing({ arrest: keyOf('Bob') }))).status, 409);
+  assert.equal((await arthur(post, '/api/queue', doing({ arrest: 'nobody' }))).status, 404);
+
+  // And to let them out.
+  const freed = await arthur(post, '/api/queue', doing({ release: keyOf('Bob') }));
+  assert.deepEqual(await freed.json(), { freed: true, name: 'Bob' });
+  assert.equal((await seen(bob)).jailed, 0);
+  assert.equal((await bob(post, '/api/queue', doing({ react: '🔥' }))).status, 200);
+  assert.equal((await arthur(post, '/api/queue', doing({ release: keyOf('Bob') }))).status, 409);
+
+  const { journal } = await seen(chloe);
+  assert.deepEqual(journal.slice(0, 2).map(({ who, text, admin }) => [who.name, text, admin]), [
+    ['Arthur', 'a libéré Bob', true],
+    ['Arthur', 'a envoyé Bob en prison pour 10 min', true],
+  ]);
+
+  // Nobody sends the admin there: not by a vote, not another admin, not oneself.
+  const arthurKey = (await seen(arthur)).people.find((person) => person.you).key;
+  const vote = await bob(post, '/api/queue', { method: 'POST', body: { jail: arthurKey } });
+  assert.equal(vote.status, 403);
+  assert.equal((await vote.json()).error, 'untouchable');
+  assert.equal((await arthur(post, '/api/queue', doing({ arrest: arthurKey }))).status, 400);
+  const other = browser();
+  await seen(other, asAdmin({ name: 'Zoé' }));
+  assert.equal((await other(post, '/api/queue', doing({ arrest: arthurKey }))).status, 403);
+
+  // Someone in jail who shows the admin code is out at once.
+  await bob(post, '/api/queue', { method: 'POST', body: { jail: keyOf('Chloé') } });
+  await arthur(post, '/api/queue', doing({ arrest: keyOf('Chloé') }));
+  assert.ok((await seen(chloe)).jailed > 0);
+  assert.equal((await seen(chloe, asAdmin({ name: 'Chloé' }))).jailed, 0);
+  assert.equal((await chloe(post, '/api/queue', doing({ react: '🔥' }))).status, 200);
+});
+
+test('the robot is for the admin only: neither the others nor the code holders get it', async () => {
+  process.env.VIP_CODE_HASHES = hashOf('vip');
+  const robot = { name: 'R', style: 1, color: 2, body: 200, extra: 0 };
+  const lookOf = async (open, options) => (await seen(open, options)).people.find((person) => person.you).avatar;
+
+  assert.equal((await lookOf(browser(), wearing(robot))).body, 0);
+  const vip = browser();
+  const crowned = { headers: { 'x-vip': encodeURIComponent('vip'), ...wearing({ ...robot, color: 100 }).headers } };
+  assert.deepEqual(await lookOf(vip, crowned), { ...robot, color: 100, body: 0 });
+  // A wrong admin code changes nothing either.
+  process.env.ADMIN_CODE_HASHES = hashOf(ADMIN_CODE);
+  assert.equal((await lookOf(browser(), asAdmin(robot, 'faux'))).body, 0);
+
+  const arthur = await admin();
+  assert.deepEqual(await lookOf(arthur, wearing(robot)), robot);
+  // The admin also wears the code holders' choices.
+  assert.equal((await lookOf(arthur, wearing({ ...robot, extra: 100 }))).extra, 100);
+  delete process.env.VIP_CODE_HASHES;
+});
+
+test('with no admin code set, the page answers exactly as it did, whatever a browser shows', async () => {
+  process.env.COOLDOWN_SECONDS = '0';
+  const fields = ['playing', 'progress', 'requester', 'next', 'playlists', 'loading', 'stuck', 'cooldown', 'present',
+    'people', 'can', 'skip', 'pause', 'journal', 'jailed', 'vip', 'turn', 'now'];
+  const person = ['key', 'you', 'avatar', 'vip', 'acts', 'jailed', 'jail'];
+  for (const hashes of [undefined, '', ' , pas-une-empreinte']) {
+    if (hashes === undefined) delete process.env.ADMIN_CODE_HASHES;
+    else process.env.ADMIN_CODE_HASHES = hashes;
+    const open = browser();
+    // /?admin=… does nothing: the code is not looked at, no cookie, nothing more in the answer.
+    const res = await open(queue, '/api/queue', asAdmin({ name: 'Arthur', body: 200 }));
+    assert.equal(cookieOf(res, 'sr_admin'), undefined);
+    const state = await res.json();
+    assert.deepEqual(Object.keys(state), fields);
+    assert.ok(state.people.every((one) => JSON.stringify(Object.keys(one)) === JSON.stringify(person)));
+    assert.equal(state.people.find((one) => one.you).avatar.body, 0);
+    // The admin's fields are read as they always were: not a vote.
+    await open(post, '/api/queue', add(uri(7)));
+    const res2 = await open(post, '/api/queue', { method: 'POST', body: { clear: true }, headers: asAdmin().headers });
+    assert.equal(res2.status, 400);
+    assert.deepEqual(await heldSeen(), ['Titre 7']);
+    resetLineup();
+  }
+  // Wrong codes shown then were not counted against the address.
+  process.env.ADMIN_CODE_HASHES = hashOf(ADMIN_CODE);
+  assert.equal((await seen(browser(), asAdmin())).admin, true);
+});

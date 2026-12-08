@@ -681,9 +681,36 @@
       <button type="button" data-tab="search" aria-pressed="true">Ajouter un titre</button>
       <button type="button" data-tab="playlists" aria-pressed="false">Playlists</button>
       <button type="button" data-tab="queue" aria-pressed="false">File d’attente</button>
+      <!-- For the admin only: the page shows it once the server knows them as such. -->
+      <button id="admin-tab" type="button" data-tab="admin" aria-pressed="false" hidden>Admin</button>
     </div>
 
     <div id="panes" class="panes" data-tab="search">
+      <!-- The admin's controls: nothing here goes through a vote. Hidden for everyone else,
+           and every action is checked again by the server. -->
+      <section id="pane-admin" class="card pane" aria-labelledby="admin-title" hidden>
+        <h2 id="admin-title" class="eyebrow">Admin</h2>
+        <div class="admin-grid">
+          <div class="admin-controls">
+            <p class="admin-lead">Tu as la main : rien ne passe par un vote.</p>
+            <div class="admin-actions">
+              <button id="admin-pass" class="admin-button" type="button">⏭ Passer maintenant</button>
+              <button id="admin-clear" class="admin-button" type="button">🧹 Vider la file</button>
+              <button id="admin-stop" class="admin-button" type="button">■ Arrêter la playlist</button>
+            </div>
+            <dl class="admin-state">
+              <div><dt>En cours</dt><dd id="admin-now"></dd></div>
+              <div><dt>File</dt><dd id="admin-queue"></dd></div>
+              <div><dt>Fond</dt><dd id="admin-list"></dd></div>
+            </dl>
+          </div>
+          <div class="admin-crowd">
+            <h3 class="eyebrow sub">En ligne <span id="admin-count" class="admin-count"></span></h3>
+            <ul id="admin-people" class="people" aria-label="Personnes en ligne"></ul>
+          </div>
+        </div>
+      </section>
+
       <section id="pane-search" class="card pane" aria-labelledby="search-title">
         <h2 id="search-title" class="eyebrow">Ajouter un titre</h2>
         <form id="search-form" role="search">
@@ -765,6 +792,18 @@
     <div class="row">
       <button id="avatar-cancel" class="ghost" type="button">Annuler</button>
       <button class="button" type="submit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- The page's own way of asking before what cannot be undone (the admin's emptying of the queue). -->
+<dialog id="confirm-dialog" class="card dialog confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title" class="eyebrow"></h2>
+    <p id="confirm-text" class="confirm-text"></p>
+    <div class="row">
+      <button class="ghost" type="submit" value="no">Annuler</button>
+      <button id="confirm-yes" class="admin-button" type="submit" value="yes"></button>
     </div>
   </form>
 </dialog>

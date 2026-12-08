@@ -22,6 +22,7 @@ services:
       ACCESS_CODE: ${ACCESS_CODE:-}
       COOLDOWN_SECONDS: ${COOLDOWN_SECONDS:-3}
       VIP_CODE_HASHES: ${VIP_CODE_HASHES:-}
+      ADMIN_CODE_HASHES: ${ADMIN_CODE_HASHES:-}
       SECRET: ${SECRET:-}
     depends_on:
       - lavalink
