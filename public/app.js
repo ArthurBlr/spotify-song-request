@@ -83,6 +83,9 @@ let playingRequested = false;
 // Where the track was when the server last said: { ms, paused, at, total, uri }.
 let progress = null;
 let endTimer = 0;
+// How much of the progress bar is lit, as a share, and how wide the bar is, in pixels.
+let fillShare = 0;
+let barWidth = 0;
 // The sound of the first track is on its way: the music starts any moment.
 let loading = false;
 let livelyUntil = 0;
@@ -513,13 +516,8 @@ function renderProgress(state, track) {
   setText($('progress-end'), duration(total));
   setAttr($('progress-bar'), 'aria-valuemax', String(Math.round(total / 1000)));
   // A new track starts from the left at once, instead of sliding back there.
-  const fill = $('progress-fill');
-  if (!sameTrack) fill.style.transition = 'none';
-  tickProgress();
-  if (!sameTrack) {
-    void fill.offsetWidth;
-    fill.style.transition = '';
-  }
+  if (sameTrack) tickProgress();
+  else jumpFill(tickProgress);
 
   // The track changes when it ends: do not wait for the next poll to learn which one
   // follows. Off screen too when this browser plays the music.
@@ -536,10 +534,39 @@ function tickProgress() {
   const ms = Math.max(0, Math.min(progress.total, progress.ms + (progress.paused ? 0 : Date.now() - progress.at)));
   const elapsed = duration(Math.floor(ms / 1000) * 1000);
   setText($('progress-now'), elapsed);
-  const width = `${(ms / progress.total) * 100}%`;
-  if ($('progress-fill').style.width !== width) $('progress-fill').style.width = width;
+  fillShare = ms / progress.total;
+  placeFill();
   setAttr($('progress-bar'), 'aria-valuenow', String(Math.floor(ms / 1000)));
   setAttr($('progress-bar'), 'aria-valuetext', `${elapsed} sur ${duration(progress.total)}`);
+}
+
+/**
+ * Says to the fill of the progress bar where its end goes, as style.css wants
+ * it: in pixels, and as shares of the bar for what it stretches. The fill is
+ * never shorter than its round end, 6px.
+ */
+function placeFill() {
+  if (barWidth <= 6) return;
+  const fill = $('progress-fill');
+  // On a whole pixel of the screen, where the browser drew the end of a box.
+  const dpr = window.devicePixelRatio || 1;
+  const end = Math.max(6, Math.round(fillShare * barWidth * dpr) / dpr);
+  const set = (name, value) => {
+    if (fill.style.getPropertyValue(name) !== value) fill.style.setProperty(name, value);
+  };
+  set('--fill-x', `${end.toFixed(2)}px`);
+  set('--fill-s', (end / barWidth).toFixed(5));
+  set('--fill-m', Math.max(0.001, (end - 6) / (barWidth - 6)).toFixed(5));
+}
+
+/** Runs `move`, which moves the fill, without the glide: the fill is there at once. */
+function jumpFill(move) {
+  const fill = $('progress-fill');
+  fill.style.setProperty('--fill-glide', '0s');
+  move();
+  // The browser takes the new place before the glide comes back.
+  void getComputedStyle(fill).opacity;
+  fill.style.removeProperty('--fill-glide');
 }
 
 /** What the billboards along the road say about the requests that wait: [[label, words]]. */
@@ -2051,6 +2078,13 @@ $('code-form').addEventListener('submit', (event) => {
 });
 
 setInterval(tickProgress, 1000);
+// The bar changes width with the window, and when it moves into the ident of
+// scenery mode and back: the fill is put again at the same share, at once.
+new ResizeObserver(([entry]) => {
+  if (entry.contentRect.width === barWidth) return;
+  barWidth = entry.contentRect.width;
+  jumpFill(placeFill);
+}).observe($('progress-bar'));
 
 // Keep "now playing" and the people fresh while the page is on screen, and
 // the music in step with the server while this browser plays it.

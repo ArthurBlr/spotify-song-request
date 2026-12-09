@@ -40,6 +40,10 @@
     linear-gradient(#210a47, #0a0617);
 
   scrollbar-color: var(--pink) var(--bg);
+  /* The color behind everything, here rather than on the body: Safari would
+     paint a body's background over the scenery, on a sheet of its own as large
+     as the document (see .app). The screen looks the same. */
+  background: var(--bg);
 }
 
 * {
@@ -48,7 +52,6 @@
 
 body {
   margin: 0;
-  background: var(--bg);
   color: var(--text);
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -76,21 +79,45 @@ body {
    The scene behind the page is in scenery.css. */
 
 /* An old screen: faint scanlines over the page. They fade out before the
-   floor: the lines that move there would flicker as they cross them. */
+   floor: the lines that move there would flicker as they cross them. Two
+   strips, so that only the one that fades needs a mask: the browser keeps a
+   copy of each as large as the strip, and of its mask. The lines are counted
+   from the bottom of the screen in both, as their drawing reaches down there. */
+:root::before,
 :root::after {
   content: "";
   position: fixed;
   pointer-events: none;
   z-index: 50;
-  inset: 0;
-  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.13) 0 1px, transparent 1px 3px);
-  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--horizon) - 140px), transparent calc(100% - var(--horizon)));
-  mask-image: linear-gradient(#000 calc(100% - var(--horizon) - 140px), transparent calc(100% - var(--horizon)));
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.13) 0 1px, transparent 1px 3px) 0 0 / 100% calc(100% + var(--under)) no-repeat;
+}
+
+/* The lines in full, down to where they start to fade. */
+:root::before {
+  --under: calc(var(--horizon) + 140px);
+  top: 0;
+  bottom: var(--under);
+}
+
+/* The lines that fade, over the 140px above the floor. */
+:root::after {
+  --under: var(--horizon);
+  bottom: var(--under);
+  height: 140px;
+  -webkit-mask-image: linear-gradient(#000, transparent);
+  mask-image: linear-gradient(#000, transparent);
 }
 
 /* --- Page and header --------------------------------------------------------- */
 
+/* Positioned, the page is drawn over the scenery on a sheet of its own, as wide
+   as its column. Otherwise Safari draws it on the root's, as wide as the screen
+   and as tall as the document, and keeps that twice. It still sets no stacking:
+   the chat dock and the chips that are over the crowd stay over it. */
 .app {
+  position: relative;
   max-width: 560px;
   margin: 0 auto;
   /* At the end of the page, the floor and its horizon are clear of the cards. */
@@ -1003,8 +1030,8 @@ a:focus-visible {
   color: var(--muted);
 }
 
-/* How far into the track the player is: the script moves the fill every
-   second, and the transition makes it glide. */
+/* How far into the track the player is: the script moves the end of the tube
+   every second, and the transitions make it glide. */
 .progress {
   display: flex;
   align-items: center;
@@ -1035,29 +1062,81 @@ a:focus-visible {
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
+/* The tube is as long as the bar, and only stretched and moved: the browser
+   does that on its own, where a change of width would lay out and paint the
+   page again at each frame. app.js says where its end is, in pixels (--fill-x,
+   at least 6px: a round dot), and as shares of the bar (--fill-s for the
+   tube, --fill-m for the strip of its glow). */
 .fill {
   position: relative;
-  width: 0;
-  min-width: 6px;
   height: 100%;
-  background: linear-gradient(90deg, var(--pink), var(--cyan));
   border-radius: inherit;
-  box-shadow: 0 0 10px rgb(var(--cyan-rgb) / 0.6);
-  transition: width 1s linear;
+}
+
+.fill-glow::before,
+.fill-glow::after,
+.fill-tube::before,
+.fill::after {
+  content: "";
+  position: absolute;
+  /* A new track starts from the left at once: app.js sets 0s for that moment. */
+  transition: transform var(--fill-glide, 1s) linear;
+}
+
+/* The glow of the tube: its shape, blurred (as box-shadow: 0 0 10px rgb(cyan / 0.6)
+   would draw it), made of a dot at the start, a strip stretched from the middle
+   of that dot to the middle of the one at the end, and the dot at the end. */
+.fill-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 3px at 3px 50%, var(--cyan) 100%, transparent 0);
+  filter: blur(5px) opacity(0.6);
+}
+
+.fill-glow::before {
+  inset: 0 3px;
+  background: var(--cyan);
+  transform-origin: 0 0;
+  transform: scaleX(var(--fill-m, 0));
+}
+
+.fill-glow::after {
+  top: 0;
+  left: -6px;
+  width: 6px;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--cyan);
+  transform: translateX(var(--fill-x, 6px));
+}
+
+/* The tube: its gradient goes from one end to the other at any length. The bar
+   rounds its start; the lit end covers its square end. */
+.fill-tube {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.fill-tube::before {
+  inset: 0;
+  background: linear-gradient(90deg, var(--pink), var(--cyan));
+  transform-origin: 0 0;
+  transform: scaleX(var(--fill-s, 0));
 }
 
 /* The lit end of the tube. */
 .fill::after {
-  content: "";
-  position: absolute;
   top: 50%;
-  right: -4px;
+  left: -6px;
   width: 10px;
   height: 10px;
   margin-top: -5px;
   border-radius: 50%;
   background: #eafffd;
   box-shadow: 0 0 8px var(--cyan), 0 0 16px var(--cyan);
+  transform: translateX(var(--fill-x, 6px));
 }
 
 /* Paused: the bar dims, the equalizer and the cover stop. */
@@ -2371,7 +2450,6 @@ code {
    ident floats in the free sky, between the line of the chips and the top of the
    city: the floor, and a strip of 200px above it. */
 :root[data-scene="on"] .app {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100svh;
