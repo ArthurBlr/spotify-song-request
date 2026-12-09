@@ -3,6 +3,7 @@ import {
   applaud,
   avatarHeader,
   hasName,
+  lookKey,
   myPortrait,
   nameMe,
   plainName,
@@ -206,6 +207,64 @@ function el(tag, className, text) {
   return node;
 }
 
+// The page asks for the room every few seconds, and most answers say what it
+// already shows. What it shows is written again only where it changed: every
+// node made for nothing is memory that Safari gives back late, and a node
+// left in place keeps its focus, its hover and its animations.
+
+/** Writes `text` in `node` when it says something else, in the text node already there when there is one. */
+function setText(node, text) {
+  const only = node.firstChild;
+  if (text && only && only === node.lastChild && only.nodeType === Node.TEXT_NODE) {
+    if (only.data !== text) only.data = text;
+  } else if (node.textContent !== text) {
+    node.textContent = text;
+  }
+}
+
+/** Sets an attribute when its value changes. */
+function setAttr(node, name, value) {
+  if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+}
+
+// What each child of a list stands for, as `keep` put it there.
+const keyOfNode = new WeakMap();
+
+/**
+ * Makes `list` show `items` in their order, one child each: a child whose key,
+ * `keyOf(item)`, is still there stays as it is, and only new keys get a child
+ * of their own, made by `make(item)`. The key says everything the child shows:
+ * a child that would show something else gets another key, and is made again.
+ */
+function keep(list, items, keyOf, make) {
+  // The same key twice, as the same track asked for twice, makes two children.
+  const seen = new Map();
+  const keys = items.map((item) => {
+    const key = keyOf(item);
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    return n > 1 ? `${key}\u0000${n}` : key;
+  });
+  const children = [...list.children];
+  if (children.length === keys.length && children.every((child, i) => keyOfNode.get(child) === keys[i])) return;
+  const kept = new Map();
+  for (const child of children) {
+    const key = keyOfNode.get(child);
+    if (key !== undefined && keys.includes(key) && !kept.has(key)) kept.set(key, child);
+    else child.remove();
+  }
+  keys.forEach((key, i) => {
+    let node = kept.get(key);
+    if (!node) {
+      node = make(items[i]);
+      keyOfNode.set(node, key);
+    }
+    // Only what is out of its place moves: the others are not touched.
+    const here = list.children[i] ?? null;
+    if (here !== node) list.insertBefore(node, here);
+  });
+}
+
 function show(name) {
   currentView = name;
   for (const [key, node] of Object.entries(views)) node.hidden = key !== name;
@@ -268,9 +327,12 @@ function duration(ms) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
+// One formatter for every time shown: toLocaleTimeString would make one each time.
+const CLOCK = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
 /** The time of day of a moment, as 14:05. */
 function clock(at) {
-  return new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return CLOCK.format(new Date(at));
 }
 
 // --- Rendering ---------------------------------------------------------------
@@ -324,6 +386,17 @@ function trackRow(track, { button = false, removable = false, bumpable = false, 
   return row;
 }
 
+/** What a picture of someone and their name show: their look as this page draws it, their names. */
+function whoKey(who) {
+  // The first name shows in the admin's own view only: a change of view draws the row again.
+  return [who.name ?? '', Boolean(who.you), asAdmin() ? (who.real ?? '') : '', lookKey(who)];
+}
+
+/** What a row shows of a track: its cover, its words, and who asked for it or the playlist it comes from. */
+function trackKey(track) {
+  return [track.uri, track.name, track.artists ?? '', track.image ?? '', track.playlist ?? '', track.requester ? whoKey(track.requester) : null];
+}
+
 /** The name to show for whoever asked for a track: { name, you }. */
 function askerName(requester) {
   return requester.you ? 'toi' : requester.name;
@@ -363,20 +436,20 @@ function equalizer() {
 /** `requester` is who asked for the track, { key, name, you, avatar }, or null when nobody here did. */
 function renderNow(track, errorMessage, requester) {
   const box = $('now');
+  const idle = loading
+    ? 'Ça arrive : le premier titre se charge…'
+    : guestNow
+      ? 'Rien pour l’instant : la musique reprend dès que quelqu’un demande un titre.'
+      : 'Rien pour l’instant. Demande un titre pour lancer la musique.';
+  // Drawn again only when what it shows changes: not at each poll.
+  const shown = errorMessage ? ['error', errorMessage] : !track ? ['idle', idle] : ['track', trackKey(track), requester && whoKey(requester)];
+  const key = JSON.stringify(shown);
+  if (box.dataset.shown === key) return;
+  box.dataset.shown = key;
   if (errorMessage) {
     box.replaceChildren(el('p', 'error', errorMessage));
   } else if (!track) {
-    box.replaceChildren(
-      el(
-        'p',
-        '',
-        loading
-          ? 'Ça arrive : le premier titre se charge…'
-          : guestNow
-            ? 'Rien pour l’instant : la musique reprend dès que quelqu’un demande un titre.'
-            : 'Rien pour l’instant. Demande un titre pour lancer la musique.',
-      ),
-    );
+    box.replaceChildren(el('p', '', idle));
   } else {
     const row = trackRow(track, { tag: 'div' });
     row.querySelector('.meta').prepend(equalizer());
@@ -399,7 +472,7 @@ function renderIdent(track, errorMessage, requester, paused = false) {
   const box = $('ident');
   const state = !track ? 'off' : paused ? 'paused' : 'on';
   box.dataset.state = state;
-  $('ident-state').textContent = { on: 'À l’antenne', paused: 'En pause', off: 'Hors antenne' }[state];
+  setText($('ident-state'), { on: 'À l’antenne', paused: 'En pause', off: 'Hors antenne' }[state]);
 
   const [title, line] = track
     ? [track.name, track.artists]
@@ -437,8 +510,8 @@ function renderProgress(state, track) {
   document.querySelector('.now').classList.toggle('paused', Boolean(progress?.paused));
   if (!progress) return;
 
-  $('progress-end').textContent = duration(total);
-  $('progress-bar').setAttribute('aria-valuemax', String(Math.round(total / 1000)));
+  setText($('progress-end'), duration(total));
+  setAttr($('progress-bar'), 'aria-valuemax', String(Math.round(total / 1000)));
   // A new track starts from the left at once, instead of sliding back there.
   const fill = $('progress-fill');
   if (!sameTrack) fill.style.transition = 'none';
@@ -462,10 +535,11 @@ function tickProgress() {
   // Under zero in the moment before a track starts.
   const ms = Math.max(0, Math.min(progress.total, progress.ms + (progress.paused ? 0 : Date.now() - progress.at)));
   const elapsed = duration(Math.floor(ms / 1000) * 1000);
-  $('progress-now').textContent = elapsed;
-  $('progress-fill').style.width = `${(ms / progress.total) * 100}%`;
-  $('progress-bar').setAttribute('aria-valuenow', String(Math.floor(ms / 1000)));
-  $('progress-bar').setAttribute('aria-valuetext', `${elapsed} sur ${duration(progress.total)}`);
+  setText($('progress-now'), elapsed);
+  const width = `${(ms / progress.total) * 100}%`;
+  if ($('progress-fill').style.width !== width) $('progress-fill').style.width = width;
+  setAttr($('progress-bar'), 'aria-valuenow', String(Math.floor(ms / 1000)));
+  setAttr($('progress-bar'), 'aria-valuetext', `${elapsed} sur ${duration(progress.total)}`);
 }
 
 /** What the billboards along the road say about the requests that wait: [[label, words]]. */
@@ -481,10 +555,16 @@ function roadSigns(tracks) {
 
 /** The requests, in the order they will play; `stuck` says why the next one does not come, when it does not. */
 function renderNext(tracks, stuck = '') {
-  $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: !guestNow, bumpable: asAdmin() })));
+  const options = { removable: !guestNow, bumpable: asAdmin() };
+  keep(
+    $('next'),
+    tracks,
+    (track) => JSON.stringify([trackKey(track), options.removable, options.bumpable]),
+    (track) => trackRow(track, options),
+  );
   $('next-empty').hidden = tracks.length > 0;
   $('stuck').hidden = !stuck;
-  $('stuck').textContent = stuck ? `Le prochain titre attend : ${stuck}` : '';
+  setText($('stuck'), stuck ? `Le prochain titre attend : ${stuck}` : '');
 }
 
 const SOURCES = { youtube: 'YouTube', deezer: 'Deezer', spotify: 'Spotify', apple: 'Apple Music' };
@@ -540,8 +620,11 @@ function renderPlaylists(lists = []) {
  * for what nobody in particular did, and `admin` true for what the admin did.
  */
 function renderJournal(lines = []) {
-  $('journal').replaceChildren(
-    ...lines.map(({ at, who, text, admin }) => {
+  keep(
+    $('journal'),
+    lines,
+    ({ at, who, text, admin }) => JSON.stringify([at, who && whoKey(who), text, Boolean(admin)]),
+    ({ at, who, text, admin }) => {
       const line = el('li', 'line');
       line.append(el('time', 'when', clock(at)));
       const what = el('span', 'what');
@@ -560,7 +643,7 @@ function renderJournal(lines = []) {
       }
       line.append(what);
       return line;
-    }),
+    },
   );
   $('journal-empty').hidden = lines.length > 0;
 }
@@ -574,7 +657,7 @@ function renderJail(seconds) {
   $('jail-banner').hidden = !jailed || guestNow;
   if (jailed) {
     const minutes = Math.ceil(seconds / 60);
-    $('jail-banner').textContent = `🚔 Les autres t’ont envoyé en prison : encore ${minutes} min. Tu vois tout, tu ne touches à rien.`;
+    setText($('jail-banner'), `🚔 Les autres t’ont envoyé en prison : encore ${minutes} min. Tu vois tout, tu ne touches à rien.`);
   }
 }
 
@@ -587,7 +670,7 @@ function renderPresent(count, guests = 0) {
   node.hidden = !(count > 0) && !(guests > 0);
   const people = count > 1 ? `${count} personnes en ligne` : count === 1 ? '1 personne en ligne' : '';
   const watching = guests > 0 ? `${guests} ${guests > 1 ? 'invités' : 'invité'}` : '';
-  node.textContent = people && watching ? `${people} + ${watching}` : people || watching;
+  setText(node, people && watching ? `${people} + ${watching}` : people || watching);
   node.title = watching ? 'Les invités regardent et écoutent, sans lien personnel : ils ne peuvent rien faire.' : '';
 }
 
@@ -651,9 +734,10 @@ function renderSkip(skip) {
   const count = `${skip.votes} ${skip.votes > 1 ? 'votes' : 'vote'} sur ${skip.needed}`;
   button.disabled = skip.voted;
   button.classList.toggle('voted', skip.voted);
-  button.textContent = `${skip.voted ? 'Voté' : 'Passer'} · ${skip.votes}/${skip.needed}`;
+  setText(button, `${skip.voted ? 'Voté' : 'Passer'} · ${skip.votes}/${skip.needed}`);
   button.title = 'Le titre est passé dès que plus de la moitié des personnes en ligne ont voté.';
-  button.setAttribute(
+  setAttr(
+    button,
     'aria-label',
     skip.voted ? `Tu as voté pour passer ce titre : ${count}` : `Voter pour passer ce titre : ${count}`,
   );
@@ -664,21 +748,21 @@ function renderPause(state) {
   pause = state ?? null;
   $('pause').hidden = !pause || guestNow;
   if (!pause) return;
-  $('pause').textContent = pause.paused ? '▶ Reprendre' : '⏸ Pause';
-  $('pause').setAttribute('aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
+  setText($('pause'), pause.paused ? '▶ Reprendre' : '⏸ Pause');
+  setAttr($('pause'), 'aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
 }
 
 /** The music in this browser: the button that turns it on or off, and its volume. */
 function renderListening() {
   const { on, blocked, volume, adjustable } = listening();
   const button = $('listen');
-  button.textContent = on ? '🔇 Couper' : '▶ Écouter';
+  setText(button, on ? '🔇 Couper' : '▶ Écouter');
   button.classList.toggle('call', !on);
   button.title = blocked ? 'Ton navigateur attend un clic pour lancer le son.' : '';
-  button.setAttribute('aria-label', on ? 'Couper la musique dans ce navigateur' : 'Écouter la musique dans ce navigateur');
+  setAttr(button, 'aria-label', on ? 'Couper la musique dans ce navigateur' : 'Écouter la musique dans ce navigateur');
   // On an iPhone the buttons of the phone set the volume: the page's would do nothing.
   $('volume').hidden = !on || !adjustable;
-  $('volume-level').textContent = `${volume} %`;
+  setText($('volume-level'), `${volume} %`);
   $('volume-down').disabled = volume <= 0;
   $('volume-up').disabled = volume >= 100;
 }
@@ -764,7 +848,8 @@ function updateSoundWait() {
   const pads = $('pads');
   pads.style.setProperty('--rest', left ? (left / (soundUntil - soundFrom)).toFixed(3) : '0');
   pads.classList.toggle('resting', left > 0);
-  for (const pad of pads.children) pad.disabled = left > 0 || soundSending || jailedNow || guestNow;
+  const off = left > 0 || soundSending || jailedNow || guestNow;
+  for (const pad of pads.children) if (pad.disabled !== off) pad.disabled = off;
   const seconds = Math.ceil(left / 1000);
   let hint = 'Un appui, et toute la salle l’entend.';
   if (guestNow) hint = 'En invité, tu entends la boîte sans en jouer : il faut ton lien personnel.';
@@ -772,7 +857,7 @@ function updateSoundWait() {
   else if (left && soundWhy === 'room') hint = `Assez de bruit pour l’instant : prochain son dans ${seconds} s.`;
   else if (left) hint = `Prochain son possible dans ${seconds} s.`;
   else if (vipKnown) hint += ' Avec ton code, pas d’attente entre deux sons.';
-  $('sound-wait').textContent = hint;
+  setText($('sound-wait'), hint);
 }
 
 /**
@@ -862,7 +947,7 @@ function updateCooldown() {
   const active = left > 0;
   if (!active) clearInterval(cooldownTimer);
   $('cooldown').hidden = !active;
-  $('cooldown').textContent = active ? `Prochaine demande possible dans ${left} s.` : '';
+  setText($('cooldown'), active ? `Prochaine demande possible dans ${left} s.` : '');
   for (const button of document.querySelectorAll('.add:not(.done):not(.busy)')) {
     button.disabled = active;
   }
@@ -1402,18 +1487,21 @@ function renderAdmin(data) {
   $('admin-stop').disabled = !background;
   $('admin-pass').dataset.uri = data.playing?.uri ?? '';
   $('admin-clear').dataset.count = String(requests);
-  $('admin-now').textContent = data.playing ? `« ${data.playing.name} »` : 'rien';
-  $('admin-queue').textContent = requests ? `${requests} ${requests > 1 ? 'titres demandés' : 'titre demandé'}` : 'file vide';
-  $('admin-list').textContent = background ? `« ${background.name} » en fond` : 'aucune playlist';
+  setText($('admin-now'), data.playing ? `« ${data.playing.name} »` : 'rien');
+  setText($('admin-queue'), requests ? `${requests} ${requests > 1 ? 'titres demandés' : 'titre demandé'}` : 'file vide');
+  setText($('admin-list'), background ? `« ${background.name} » en fond` : 'aucune playlist');
   // Whether the room comes back after a restart of the server: kept in Redis, or in memory only.
-  $('admin-backup').textContent = BACKUP[data.backup] ?? 'désactivée';
+  setText($('admin-backup'), BACKUP[data.backup] ?? 'désactivée');
   // Who may act: everyone, or only those with a personal link (lib/people.js).
   roomMode = data.mode === 'invite' ? 'invite' : 'open';
-  $('admin-access').textContent =
-    roomMode === 'invite' ? `sur invitation${data.guests ? ` · ${data.guests} ${data.guests > 1 ? 'invités' : 'invité'}` : ''}` : 'ouvert à tous';
+  setText(
+    $('admin-access'),
+    roomMode === 'invite' ? `sur invitation${data.guests ? ` · ${data.guests} ${data.guests > 1 ? 'invités' : 'invité'}` : ''}` : 'ouvert à tous',
+  );
   $('admin-access').classList.toggle('invite', roomMode === 'invite');
-  $('admin-mode').textContent = roomMode === 'invite' ? '🔓 Rouvrir à tous' : '🔒 Sur invitation';
-  $('admin-mode').setAttribute(
+  setText($('admin-mode'), roomMode === 'invite' ? '🔓 Rouvrir à tous' : '🔒 Sur invitation');
+  setAttr(
+    $('admin-mode'),
     'aria-label',
     roomMode === 'invite'
       ? 'Rouvrir la salle à tous, avec ou sans lien'
@@ -1910,8 +1998,8 @@ $('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
 function renderView() {
   const button = $('view-button');
   button.hidden = !adminKnown;
-  button.setAttribute('aria-pressed', String(classicView));
-  button.lastChild.textContent = classicView ? 'Vue admin' : 'Vue classique';
+  setAttr(button, 'aria-pressed', String(classicView));
+  setText(button.lastChild, classicView ? 'Vue admin' : 'Vue classique');
   button.title = classicView ? 'Retrouver tes commandes d’admin' : 'Voir la page comme tout le monde';
 }
 
