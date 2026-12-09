@@ -1,14 +1,6 @@
 /* The look: a club at 2 am. Glowing tubes, and a sun setting over a grid.
    All of it is drawn here and in scenery.css: no image and no font to download. */
 
-/* Registered so that it can be animated: the angle of the light that runs
-   around the "now playing" card. */
-@property --neon-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 :root {
   color-scheme: dark;
 
@@ -817,6 +809,8 @@ a:focus-visible {
 
 /* --- Now playing: the sign of the club. A light runs around its edge. -------- */
 
+/* Its lights are each drawn once, then only turned, scaled or faded: the
+   browser does that on its own, without painting the page again at each frame. */
 .now {
   position: relative;
   padding: 22px;
@@ -827,24 +821,37 @@ a:focus-visible {
   box-shadow: 0 0 34px rgb(var(--pink-rgb) / 0.35), 0 0 80px rgb(120 60 255 / 0.2);
 }
 
-/* The light is a ring: a turning gradient, with its middle masked out. */
-.now::before {
-  content: "";
+/* The light is a ring: a gradient that turns, seen through a mask that leaves
+   only the edge. It is a query container, for the gradient to know its size,
+   and it cuts what turns past it, which would otherwise widen the page. */
+.now-light {
   position: absolute;
   inset: -1.5px;
   padding: 2px;
+  overflow: clip;
   border-radius: inherit;
   pointer-events: none;
-  background: conic-gradient(from var(--neon-angle), var(--pink), #ffd6ec, var(--cyan), #7c4dff, var(--pink));
+  container-type: size;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
+}
+
+/* A square around the middle of the ring, as wide as its diagonal, so that
+   it covers the whole edge at any angle. A browser without hypot() or the
+   units of a container takes a box twice the size of the ring instead. */
+.now-light::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  inset: calc(50% - hypot(50cqw + 2px, 50cqh + 2px));
+  background: conic-gradient(var(--pink), #ffd6ec, var(--cyan), #7c4dff, var(--pink));
   animation: neon-orbit 6s linear infinite;
 }
 
 @keyframes neon-orbit {
-  to { --neon-angle: 360deg; }
+  to { transform: rotate(1turn); }
 }
 
 /* The volume and the skip button sit next to the track, or under it when space is short. */
@@ -861,20 +868,52 @@ a:focus-visible {
 }
 
 .now .track {
+  /* The side of the cover, which its glow follows. */
+  --cover: 100px;
+  position: relative;
+  /* For the glow of the cover to go under the cover and the text, and no further. */
+  isolation: isolate;
   gap: 20px;
   padding: 0;
 }
 
+/* What comes after the track is painted over its glow, as it was when the
+   glow was the cover's own shadow. */
+.now :is(.music, .actions, .progress) {
+  position: relative;
+}
+
 .now .cover {
-  width: 100px;
-  height: 100px;
+  width: var(--cover);
+  height: var(--cover);
+  border-radius: 16px;
+}
+
+/* The tube around the cover beats. Its two states are drawn on two boxes
+   under the cover: the tube at rest, and over it the tube at its brightest,
+   which fades in and out. As it adds to the first, its halo is wider and
+   fainter than the one it stands for (0 0 46px var(--pink)). */
+.now .track::before,
+.now .track::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(50% - var(--cover) / 2);
+  left: 0;
+  width: var(--cover);
+  height: var(--cover);
   border-radius: 16px;
   box-shadow: 0 0 0 2px var(--pink), 0 0 26px rgb(var(--pink-rgb) / 0.7);
+}
+
+.now .track::after {
+  box-shadow: 0 0 0 2px #ffd6ec, 0 0 64px rgb(var(--pink-rgb) / 0.52);
+  opacity: 0;
   animation: neon-beat 1.4s ease-in-out infinite;
 }
 
 @keyframes neon-beat {
-  50% { box-shadow: 0 0 0 2px #ffd6ec, 0 0 46px var(--pink); }
+  50% { opacity: 1; }
 }
 
 .now .title {
@@ -922,31 +961,39 @@ a:focus-visible {
   width: 18px;
 }
 
-/* Equalizer above the title, and before the state of the ident: five bars,
-   drawn as backgrounds. */
-.now .meta::before,
-.ident-state::before {
-  content: "";
-  display: block;
+/* Equalizer above the title, and before the state of the ident: five bars
+   that grow from the bottom. Each bar is only scaled; the glow is a filter
+   on the row of bars, so it follows them. */
+.eq {
+  display: flex;
+  gap: 4px;
   width: 43px;
   height: 20px;
   margin-bottom: 10px;
-  background:
-    linear-gradient(var(--cyan), var(--cyan)) 0 100% / 5px 40% no-repeat,
-    linear-gradient(var(--cyan), var(--cyan)) 9px 100% / 5px 90% no-repeat,
-    linear-gradient(var(--cyan), var(--cyan)) 18px 100% / 5px 60% no-repeat,
-    linear-gradient(var(--cyan), var(--cyan)) 27px 100% / 5px 100% no-repeat,
-    linear-gradient(var(--cyan), var(--cyan)) 36px 100% / 5px 50% no-repeat;
   filter: drop-shadow(0 0 5px var(--cyan));
-  animation: neon-eq 0.9s ease-in-out infinite alternate;
 }
 
-@keyframes neon-eq {
-  0% { background-size: 5px 40%, 5px 90%, 5px 60%, 5px 100%, 5px 50%; }
-  33% { background-size: 5px 100%, 5px 35%, 5px 85%, 5px 45%, 5px 90%; }
-  66% { background-size: 5px 55%, 5px 75%, 5px 30%, 5px 80%, 5px 35%; }
-  100% { background-size: 5px 85%, 5px 50%, 5px 100%, 5px 30%, 5px 70%; }
+.eq i {
+  flex: none;
+  width: 5px;
+  background: var(--cyan);
+  transform-origin: 50% 100%;
+  animation: 0.9s ease-in-out infinite alternate;
 }
+
+/* Each bar has its own steps, as shares of the height of the row: written out,
+   as keyframes that read variables cost more at each frame. */
+.eq i:nth-child(1) { transform: scaleY(0.4); animation-name: neon-eq-1; }
+.eq i:nth-child(2) { transform: scaleY(0.9); animation-name: neon-eq-2; }
+.eq i:nth-child(3) { transform: scaleY(0.6); animation-name: neon-eq-3; }
+.eq i:nth-child(4) { transform: scaleY(1); animation-name: neon-eq-4; }
+.eq i:nth-child(5) { transform: scaleY(0.5); animation-name: neon-eq-5; }
+
+@keyframes neon-eq-1 { 33% { transform: scaleY(1); } 66% { transform: scaleY(0.55); } 100% { transform: scaleY(0.85); } }
+@keyframes neon-eq-2 { 33% { transform: scaleY(0.35); } 66% { transform: scaleY(0.75); } 100% { transform: scaleY(0.5); } }
+@keyframes neon-eq-3 { 33% { transform: scaleY(0.85); } 66% { transform: scaleY(0.3); } 100% { transform: scaleY(1); } }
+@keyframes neon-eq-4 { 33% { transform: scaleY(0.45); } 66% { transform: scaleY(0.8); } 100% { transform: scaleY(0.3); } }
+@keyframes neon-eq-5 { 33% { transform: scaleY(0.9); } 66% { transform: scaleY(0.35); } 100% { transform: scaleY(0.7); } }
 
 /* Shown instead of a track: nothing is playing, or the page is not set up. */
 .now p {
@@ -1019,13 +1066,17 @@ a:focus-visible {
   opacity: 0.55;
 }
 
-.now.paused .meta::before,
-.ident[data-state="paused"] .ident-state::before {
+.now.paused .eq,
+.ident[data-state="paused"] .eq {
   opacity: 0.45;
+}
+
+.now.paused .eq i,
+.ident[data-state="paused"] .eq i {
   animation-play-state: paused;
 }
 
-.now.paused .cover {
+.now.paused .track::after {
   animation: none;
 }
 
@@ -1527,12 +1578,8 @@ a:focus-visible {
   }
 
   .now .track {
+    --cover: 80px;
     gap: 14px;
-  }
-
-  .now .cover {
-    width: 80px;
-    height: 80px;
   }
 
   .now .title {
@@ -2365,13 +2412,13 @@ code {
   animation: ident-rise 0.4s ease-out 0.1s backwards;
 }
 
-.ident-state::before {
+.ident-state .eq {
   flex: none;
   margin: 0;
 }
 
-.ident[data-state="off"] .ident-state::before {
-  content: none;
+.ident[data-state="off"] .eq {
+  display: none;
 }
 
 /* The title is the sign of the station: a tube of white light in a pink halo.

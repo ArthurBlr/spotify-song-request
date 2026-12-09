@@ -725,7 +725,7 @@
   <!-- Shown in scenery mode, in place of the sign: what plays, written on the sky like
        the ident of a radio station. The progress bar of the page moves here with it. -->
   <section id="ident" class="ident" data-state="off" aria-labelledby="ident-state" hidden>
-    <h2 id="ident-state" class="ident-state"></h2>
+    <h2 class="ident-state"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="ident-state"></span></h2>
     <div id="ident-track"></div>
   </section>
 
@@ -754,6 +754,8 @@
     <p id="guest-banner" class="guest-banner" role="status" hidden><span class="guest-eye" aria-hidden="true"></span><span class="guest-text"></span></p>
 
     <section class="card now" aria-labelledby="now-title">
+      <!-- The light that runs around the card. -->
+      <span class="now-light" aria-hidden="true"></span>
       <h2 id="now-title" class="eyebrow">En cours de lecture</h2>
       <div class="now-row">
         <div id="now"></div>
