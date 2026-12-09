@@ -194,6 +194,16 @@ Quelques règles évitent les abus :
 - La file compte 50 titres demandés au plus.
 - La page garde 30 playlists au plus, et les 500 premiers titres de chacune. Spotify n'en donne que 100, Apple Music 300.
 
+## Les paroles
+
+Quand elles existent, les paroles du titre en cours s'affichent ligne à ligne, au rythme de la musique : sous l'artiste dans la carte du titre, et en plus grand en mode **Décor**. Rien ne s'affiche pendant une intro ou un passage sans chant. **Options › Paroles** les masque ou les remet ; le choix reste dans le navigateur.
+
+- Elles viennent de [LRCLIB](https://lrclib.net), un service gratuit et collaboratif, sans compte. Le serveur de la page lui envoie le titre, l'artiste et la durée du morceau, rien d'autre, une fois par titre, et garde la réponse en mémoire (les 100 derniers titres). Les « (Official Video) », « (Remastered 2011) », « feat. … » des titres YouTube sont retirés avant de chercher.
+- Seules les paroles synchronisées d'un enregistrement de même durée, à 2 secondes près, sont retenues : pour une autre version, la page préfère ne rien afficher.
+- Toutes les chansons n'en ont pas : beaucoup manquent chez LRCLIB, ou n'y ont pas de version synchronisée, et un clip plus long que le morceau n'en aura pas. Quand la version YouTube diffère un peu de celle de LRCLIB, les lignes peuvent arriver avec un léger décalage.
+- LRCLIB est un service tiers, sans garantie : lent ou en panne, il ne retarde ni la file ni la musique, la page n'affiche simplement pas de paroles, et le serveur ne redemande pas ce titre avant 10 minutes.
+- `LYRICS=off` coupe la fonction (voir « Réglages »).
+
 ## Quand la musique ne démarre plus
 
 YouTube change régulièrement sa façon de servir le son, et la lecture casse alors pour tous les outils de ce genre : compte une panne toutes les quatre à huit semaines. La page affiche « Le prochain titre attend : YouTube ne laisse pas lire ce titre pour l'instant », et retire de la file un titre refusé deux fois.
@@ -231,6 +241,8 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | `SECRET` | Signe les cookies et les adresses du son. Vide : il change à chaque redémarrage, et chaque visiteur redevient alors un inconnu | au hasard |
 | `REDIS_URL` | La base Redis où garder la salle d'un redémarrage à l'autre, comme `redis://:MOT_DE_PASSE@hôte:6379` (voir « Garder la salle d'un redémarrage à l'autre »). Vide : tout reste en mémoire | vide |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_PASSWORD`, `REDIS_DB` | Les mêmes, un par un : à la place de `REDIS_URL`, ou pour en remplacer un morceau | vide, `6379`, vide, vide, `0` |
+| `LYRICS` | `off` coupe les paroles (voir « Les paroles ») : la page n'en montre plus, et le serveur ne demande plus rien à LRCLIB | activées |
+| `LRCLIB_URL` | L'adresse du service de paroles, pour en prendre un autre qui répond comme LRCLIB | `https://lrclib.net` |
 
 ## Dépannage
 
@@ -250,13 +262,13 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | Élément | Contenu |
 | --- | --- |
 | `public/` | La page : HTML, CSS et JavaScript sans framework. `player.js` joue le son et le garde calé sur le serveur |
-| `api/` | Une fonction par route : `search`, `queue`, `stream`, `cover`, `events`, `secret`, `people`. `queue` prend aussi les demandes, les retraits, les votes, la pause, les playlists, les sons de la boîte et les messages du chat ; `stream` sert le son, `cover` les pochettes, `events` prévient les pages que quelque chose s'est passé, `people` sert à l'admin les liens personnels et l'activité |
-| `lib/` | Appels à Lavalink, file d'attente et titre en cours, playlists et lecture de leurs liens, contrôle du code d'accès, des liens et des limites, personnes et activité (`people.js`), sauvegarde dans Redis (`store.js`, `redis.js`, `snapshots.js`) |
+| `api/` | Une fonction par route : `search`, `queue`, `stream`, `cover`, `lyrics`, `events`, `secret`, `people`. `queue` prend aussi les demandes, les retraits, les votes, la pause, les playlists, les sons de la boîte et les messages du chat ; `stream` sert le son, `cover` les pochettes, `lyrics` les paroles du titre en cours, `events` prévient les pages que quelque chose s'est passé, `people` sert à l'admin les liens personnels et l'activité |
+| `lib/` | Appels à Lavalink, file d'attente et titre en cours, paroles (`lyrics.js`), playlists et lecture de leurs liens, contrôle du code d'accès, des liens et des limites, personnes et activité (`people.js`), sauvegarde dans Redis (`store.js`, `redis.js`, `snapshots.js`) |
 | `local-server.js` | Le serveur de la page |
 | `update.js` | Lancé par `npm start` juste avant : récupère la dernière version |
 | `Dockerfile`, `lavalink/`, `cipher/` | Les trois images |
 | `compose.yaml` | Les trois conteneurs sur ton ordinateur, lancés par `npm start` |
-| `test/` | Tests, lancés par `npm test`. Ils simulent Lavalink et ne demandent ni Docker ni réseau |
+| `test/` | Tests, lancés par `npm test`. Ils simulent Lavalink et LRCLIB, et ne demandent ni Docker ni réseau |
 
 - La page n'a aucune dépendance à installer. Les bruitages sont fabriqués par le navigateur (Web Audio) : aucun fichier son.
 - Le serveur est le lecteur que tout le monde suit : il sait quel titre passe et où en est la musique, et chaque navigateur joue ce titre à cet endroit. Un titre démarre deux secondes après avoir été lancé, pour que chacun en entende la première note. Rien ne sort du serveur lui-même.

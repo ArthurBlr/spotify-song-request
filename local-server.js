@@ -20,6 +20,7 @@ import { brotliCompress, brotliCompressSync, constants, gzip, gzipSync } from 'n
 
 import * as cover from './api/cover.js';
 import * as events from './api/events.js';
+import * as lyrics from './api/lyrics.js';
 import * as people from './api/people.js';
 import * as queue from './api/queue.js';
 import * as search from './api/search.js';
@@ -199,7 +200,7 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
-const routes = new Map(Object.entries({ cover, events, people, queue, search, secret, stream }));
+const routes = new Map(Object.entries({ cover, events, lyrics, people, queue, search, secret, stream }));
 
 /**
  * Address the per-IP limits count for. At a host every connection comes from

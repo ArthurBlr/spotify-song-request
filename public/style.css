@@ -245,12 +245,14 @@ body {
 /* Scenery mode, on or off: a sun going down. Lit while the mode is on, with a
    cross that says where the way back is. */
 .chip.scene,
-.chip.view {
+.chip.view,
+.chip.lyrics-toggle {
   padding: 5px 12px 5px 9px;
 }
 
 .chip.scene svg,
-.chip.view svg {
+.chip.view svg,
+.chip.lyrics-toggle svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -260,7 +262,8 @@ body {
 }
 
 .chip.scene[aria-pressed="true"],
-.chip.view[aria-pressed="true"] {
+.chip.view[aria-pressed="true"],
+.chip.lyrics-toggle[aria-pressed="true"] {
   color: #fff;
   background: rgb(var(--pink-rgb) / 0.3);
   border-color: var(--pink);
@@ -963,6 +966,29 @@ a:focus-visible {
   font-family: var(--mono);
   color: var(--cyan);
   text-shadow: 0 0 8px rgb(var(--cyan-rgb) / 0.5);
+}
+
+/* The line being sung, under the artist, like a karaoke subtitle: two lines at
+   most, cut at the end of the second. Its two lines are kept while the track
+   has lyrics, so the card keeps its height from one line to the next and while
+   the singing pauses. lyrics.js only changes its text, and fades it in.
+   What is cut is hidden, and the glow with it: a little room above and on the
+   sides, taken back by the margins, and a glow that stays within the lines. */
+.now .lyric {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  height: 2.6em;
+  margin: calc(8px - 0.25em) -0.4em 0;
+  padding: 0.25em 0.4em 0;
+  font: italic 700 1.2rem/1.3 var(--display);
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: #fff4fa;
+  text-shadow: 0 0 2px rgb(255 255 255 / 0.5), 0 0 8px rgb(var(--pink-rgb) / 0.8);
 }
 
 /* Who asked for the track, under the artist. */
@@ -2622,6 +2648,29 @@ code {
 
 .ident .by .mini {
   width: 1.7em;
+}
+
+/* The line being sung, bigger than on the card: a subtitle under the artist, in
+   white with a cyan halo, two lines at most. Its place is kept while the track
+   has lyrics, so the title stays put from one line to the next. As on the card,
+   the room around it and a short glow keep the halo from being cut. */
+.ident-lyric {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  max-width: 44rem;
+  height: 2.6em;
+  margin: 0.4em -0.5em 0;
+  padding: 0.25em 0.5em 0;
+  font: italic 700 clamp(1.2rem, 2.3vw, 2.5rem)/1.3 var(--display);
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: #fff;
+  text-shadow: 0 0 2px #fff, 0 0 10px rgb(var(--cyan-rgb) / 0.85), 0 0 3px var(--bg), 0 0 8px rgb(10 6 23 / 0.8);
+  animation: ident-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.6s backwards;
 }
 
 .ident .progress {

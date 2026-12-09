@@ -712,6 +712,10 @@
         <button id="journal-button" class="chip" type="button" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Journal
         </button>
+        <!-- The words of the track as it plays, shown or hidden in this browser (lyrics.js). -->
+        <button id="lyrics-button" class="chip lyrics-toggle" type="button" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Paroles
+        </button>
         <!-- For the admin only: the page shows it once the server knows them as such. -->
         <button id="admin-button" class="chip" type="button" aria-haspopup="dialog" hidden>Admin</button>
         <!-- For the admin only: looks at the page as everyone sees it, and back (app.js, renderView). -->
