@@ -280,7 +280,7 @@ function card(person, now) {
     item.append(tracks);
   }
   // How many links they hold, and what happens once they hold as many as they may.
-  const most = last?.linksMax ?? 5;
+  const most = last?.linksMax ?? 10;
   const full = person.links >= most;
   const links = el('p', full ? 'person-links full' : 'person-links');
   links.append(el('span', 'person-tracks-label', 'Liens '));

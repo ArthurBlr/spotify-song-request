@@ -24,6 +24,7 @@ import {
   dumpPeople,
   hashCode,
   HISTORY_MAX,
+  LINKS_MAX,
   newCode,
   record,
   resetPeople,
@@ -364,7 +365,7 @@ test('one more link leaves the others working, and the browsers in, up to five l
   assert.equal((await doing(phone, { add: uri(7) })).status, 200);
   assert.equal((await doing(computer, { chat: 'Salut' })).status, 200);
   let seen = await view(boss);
-  assert.equal(seen.linksMax, 5);
+  assert.equal(seen.linksMax, LINKS_MAX);
   assert.deepEqual(
     seen.people.map(({ name, links, browsers }) => ({ name, links, browsers })),
     [{ name: 'Jordan', links: 2, browsers: 3 }],
@@ -374,20 +375,20 @@ test('one more link leaves the others working, and the browsers in, up to five l
   // No code is ever shown again.
   assert.doesNotMatch(JSON.stringify(seen), new RegExp(`${jordan.code}|${second}`));
 
-  // Five at most: the sixth is refused, and changes nothing.
+  // Ten at most: the eleventh is refused, and changes nothing.
   const codes = [jordan.code, second];
-  for (let n = 3; n <= 5; n += 1) {
+  for (let n = 3; n <= LINKS_MAX; n += 1) {
     const added = await manage(boss, { link: jordan.id });
     assert.equal(added.person.links, n);
     codes.push(codeOf(added.link));
   }
-  const sixth = await manage(boss, { link: jordan.id });
-  assert.deepEqual(sixth, {
+  const eleventh = await manage(boss, { link: jordan.id });
+  assert.deepEqual(eleventh, {
     status: 409,
     error: 'links_full',
-    message: '5 liens au plus par personne : pour en donner un autre, remplace ses liens.',
+    message: '10 liens au plus par personne : pour en donner un autre, remplace ses liens.',
   });
-  assert.equal((await view(boss)).people[0].links, 5);
+  assert.equal((await view(boss)).people[0].links, LINKS_MAX);
   for (const code of codes) assert.deepEqual((await opening(browser('Jojo'), code)).me, { name: 'Jordan' });
   assert.equal((await poll(computer)).me.name, 'Jordan');
 
@@ -399,7 +400,7 @@ test('one more link leaves the others working, and the browsers in, up to five l
   assert.equal((await manage(boss, { link: 'nobody' })).status, 404);
   assert.equal((await manage(boss, { link: 42 })).status, 400);
   seen = await view(boss);
-  assert.equal(seen.people[0].links, 5);
+  assert.equal(seen.people[0].links, LINKS_MAX);
 });
 
 test('replacing the links ends all of them, and the browsers that came in with any', async () => {
