@@ -63,6 +63,14 @@ let changed = () => {};
 
 deck.volume = volume / 100;
 
+// On an iPhone or an iPad the volume is the device's own, under its buttons: a page cannot set
+// it, and reads 1 whatever it set. There, the page offers no volume of its own.
+const adjustable = (() => {
+  const probe = new Audio();
+  probe.volume = 0.5;
+  return probe.volume !== 1;
+})();
+
 /** How far into the track the music is right now, going by the server. */
 function position() {
   return said.paused ? said.ms : said.ms + (performance.now() - said.at);
@@ -172,9 +180,9 @@ export function turnVolume(direction) {
   changed();
 }
 
-/** Where the music stands in this browser: { on, blocked, volume }. */
+/** Where the music stands in this browser: { on, blocked, volume, adjustable }, `adjustable` false where only the device sets the volume. */
 export function listening() {
-  return { on: wanted && !blocked, blocked: wanted && blocked, volume };
+  return { on: wanted && !blocked, blocked: wanted && blocked, volume, adjustable };
 }
 
 /** `onChange` is called whenever what `listening` says has changed. */

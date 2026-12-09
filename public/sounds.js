@@ -565,5 +565,7 @@ export function setUpSounds(button) {
     play('whoosh');
   });
   show();
-  for (const type of ['pointerdown', 'keydown']) addEventListener(type, wake, { capture: true, passive: true });
+  // A finger's pointerdown does not count as a use of the page, a mouse's does: on a phone, the
+  // sounds wake when the finger lifts (touchend), or with the click that follows.
+  for (const type of ['pointerdown', 'keydown', 'touchend', 'click']) addEventListener(type, wake, { capture: true, passive: true });
 }
