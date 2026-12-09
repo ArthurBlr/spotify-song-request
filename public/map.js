@@ -55,7 +55,9 @@ const HIGH = 640;
 const WALL = [[380, 150], [520, 92], [720, 98], [850, 190], [880, 360], [820, 520], [640, 585], [430, 575], [365, 430], [350, 280]];
 
 const $ = (id) => document.getElementById(id);
-const narrow = matchMedia('(max-width: 619.98px)');
+// A phone, upright or on its side: too low a screen leaves the sheet so small that its pins cover
+// each other, and the places are then picked from the list. The same query as in map.css.
+const narrow = matchMedia('(max-width: 619.98px), (max-height: 499.98px)');
 let dialog = null;
 let leave = null; // posts a trip: a promise of whether the room left
 let waitUntil = 0; // when the map may take the room somewhere again

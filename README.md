@@ -148,7 +148,7 @@ Seul l'admin le voit, dans **Accès et activité**. Les autres, et les personnes
 
 - Demande un titre : la musique démarre. Quand la file est vide, c'est le silence jusqu'à la prochaine demande, sauf si une playlist joue en fond (voir plus bas).
 - Le bouton **▶ Écouter** fait sortir la musique dans ton navigateur, au même endroit du titre que chez les autres. Il faut appuyer une fois : les navigateurs ne laissent pas une page faire du bruit toute seule. Le choix est retenu pour la prochaine visite. **🔇 Couper** l'arrête chez toi seulement.
-- Les boutons **−** et **+** règlent le volume de ton navigateur, pas celui des autres.
+- Les boutons **−** et **+** règlent le volume de ton navigateur, pas celui des autres. Sur iPhone et iPad, la page ne les montre pas : le volume s'y règle avec les boutons de l'appareil.
 - Partage le lien avec le code. Le navigateur de chacun le retient après la première visite. Tu peux aussi donner l'adresse et le code séparément.
 - Dans la recherche, on peut taper un titre, un artiste, ou coller un lien YouTube. Les directs et les titres de plus de 12 minutes sont laissés de côté.
 - Sous le titre en cours, une barre montre où en est la lecture. La page passe au titre suivant dès que celui-ci se termine.

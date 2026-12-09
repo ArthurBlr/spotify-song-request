@@ -654,13 +654,14 @@ function renderPause(state) {
 
 /** The music in this browser: the button that turns it on or off, and its volume. */
 function renderListening() {
-  const { on, blocked, volume } = listening();
+  const { on, blocked, volume, adjustable } = listening();
   const button = $('listen');
   button.textContent = on ? '🔇 Couper' : '▶ Écouter';
   button.classList.toggle('call', !on);
   button.title = blocked ? 'Ton navigateur attend un clic pour lancer le son.' : '';
   button.setAttribute('aria-label', on ? 'Couper la musique dans ce navigateur' : 'Écouter la musique dans ce navigateur');
-  $('volume').hidden = !on;
+  // On an iPhone the buttons of the phone set the volume: the page's would do nothing.
+  $('volume').hidden = !on || !adjustable;
   $('volume-level').textContent = `${volume} %`;
   $('volume-down').disabled = volume <= 0;
   $('volume-up').disabled = volume >= 100;
