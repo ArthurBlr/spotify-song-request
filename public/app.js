@@ -1741,20 +1741,24 @@ function chatToEnd() {
 function chatLine({ id, at, who, text, admin }) {
   const line = el('li', who.you ? 'chat-line mine' : 'chat-line');
   line.dataset.id = String(id);
-  line.append(el('time', 'when', clock(at)));
-  const body = el('p', 'chat-body');
-  const by = el('span', 'actor', who.name || 'Anonyme');
-  by.prepend(portrait(who));
-  by.style.color = by.firstChild.style.color;
-  if (who.you) by.append(el('span', 'sr-only', ' (toi)'));
-  body.append(by);
+  // The author's character, then a bubble under their name and the time.
+  const face = portrait(who);
+  const avatar = el('span', 'chat-avatar');
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.style.color = face.style.color;
+  avatar.append(face);
+  const main = el('div', 'chat-main');
+  const meta = el('p', 'chat-meta');
+  const by = el('span', who.you ? 'actor sr-only' : 'actor', who.name || 'Anonyme');
+  by.style.color = face.style.color;
+  if (who.you) by.append(' (toi)');
+  meta.append(by);
   const real = realName(who);
-  if (real) body.append(real);
-  if (admin) body.append(' ', adminMark());
-  const sep = el('span', 'chat-sep', ' › ');
-  sep.setAttribute('aria-hidden', 'true');
-  body.append(sep, el('span', 'chat-text', text));
-  line.append(body);
+  if (real && !who.you) meta.append(real);
+  if (admin) meta.append(adminMark());
+  meta.append(el('time', 'when', clock(at)));
+  main.append(meta, el('p', 'chat-bubble', text));
+  line.append(avatar, main);
   if (adminKnown) {
     const erase = el('button', 'chat-erase', '✕');
     erase.type = 'button';

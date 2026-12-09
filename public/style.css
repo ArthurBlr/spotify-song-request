@@ -3113,47 +3113,85 @@ code {
   pointer-events: none;
 }
 
-.chat-line {
+/* A message: the author's character, and a bubble under their name and the time.
+   One's own go to the right, in the green of the chat, without a name. */
+.chat-list {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
   gap: 10px;
-  padding: 3px 8px;
-  border-radius: 10px;
 }
 
-.chat-line .when {
+.chat-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.chat-avatar {
   flex: none;
-  font-size: 0.72rem;
+  display: block;
+  width: 26px;
+}
+
+.chat-avatar .mini {
+  width: 26px;
+}
+
+.chat-main {
+  min-width: 0;
+  max-width: calc(100% - 34px);
+}
+
+.chat-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 3px 12px;
+  font: 700 0.75rem var(--mono);
+}
+
+.chat-meta .when {
+  font-weight: 400;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.chat-body {
-  flex: 1;
-  min-width: 0;
+.chat-bubble {
   margin: 0;
+  padding: 7px 12px;
+  font: 0.85rem/1.45 var(--mono);
+  color: var(--text);
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 14px 14px 14px 4px;
   overflow-wrap: anywhere;
 }
 
-.chat-body .actor {
-  font-weight: 700;
-}
-
-.chat-sep {
-  color: var(--muted);
-}
-
-.chat-body .actor .mini {
-  display: inline-block;
-  width: 15px;
-  margin-right: 4px;
-  vertical-align: -3px;
-}
-
-/* One's own: lit from the side, in the green of the chat. */
 .chat-line.mine {
-  background: linear-gradient(90deg, rgb(var(--chat-rgb) / 0.12), rgb(var(--chat-rgb) / 0.03));
-  box-shadow: inset 2px 0 0 var(--chat);
+  flex-direction: row-reverse;
+  align-self: flex-end;
+  max-width: 88%;
+}
+
+.chat-line.mine .chat-avatar {
+  display: none;
+}
+
+.chat-line.mine .chat-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: none;
+}
+
+.chat-line.mine .chat-meta {
+  margin: 0 12px 3px 0;
+}
+
+.chat-line.mine .chat-bubble {
+  background: rgb(var(--chat-rgb) / 0.16);
+  border-color: rgb(var(--chat-rgb) / 0.5);
+  border-radius: 14px 14px 4px 14px;
 }
 
 /* For the admin only: a discreet cross that takes a message out, for everyone. */
