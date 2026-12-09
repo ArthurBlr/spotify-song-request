@@ -27,6 +27,15 @@ const app = new PIXI.Application();
 // No collection of idle textures: once their images are let go (?free), they could not come back.
 await app.init({ width: W, height: H, resolution: devicePixelRatio, autoDensity: true, antialias: false, background: 0x0a0617, preference: 'webgl', textureGCActive: false });
 document.body.append(app.canvas);
+// A window of another size shows the whole view, scaled to fit and centred. At 1920 × 1080
+// nothing is set: the canvas is measured as it is.
+function fit() {
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  app.canvas.style.transformOrigin = '0 0';
+  app.canvas.style.transform = k === 1 ? '' : `translate(${(innerWidth - W * k) / 2}px, ${(innerHeight - H * k) / 2}px) scale(${k})`;
+}
+fit();
+addEventListener('resize', fit);
 if (params.get('fps')) app.ticker.maxFPS = Number(params.get('fps'));
 
 const DIR = '/pixi/roof/';
