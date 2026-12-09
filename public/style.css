@@ -4309,7 +4309,9 @@ code {
   .fold {
     display: grid;
     place-items: center;
-    z-index: 3;
+    /* Above the chat, which keeps the z-index (6) of its floating form, and which a grid
+       item honours even when it is not positioned: below it, the handle hid behind the card. */
+    z-index: 7;
     width: 16px;
     height: 64px;
     margin: 0;
