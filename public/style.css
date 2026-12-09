@@ -3804,9 +3804,8 @@ code {
 /* The help under the field: small, and gone once there is a playlist to show. */
 .playlist-help {
   margin: 14px 0 0;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   line-height: 1.55;
-  opacity: 0.8;
 }
 
 #pane-search:has(#playlists > li) .playlist-help {
