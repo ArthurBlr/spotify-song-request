@@ -4034,6 +4034,14 @@ code {
     margin-inline: 20px;
   }
 
+  /* The music card does not stretch with the free room: it stays centred between the
+     columns, at a width that follows the window up to a cap. */
+  #view-main > .now {
+    justify-self: center;
+    box-sizing: border-box;
+    width: min(100% - 40px, clamp(560px, 46vw, 860px));
+  }
+
   /* Against the edge: no side border, no rounding on that side. */
   #pane-search,
   #pane-playlists,
