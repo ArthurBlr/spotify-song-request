@@ -3794,6 +3794,13 @@ code {
   }
 }
 
+/* Three columns: the card has no title of its own, the field says what it takes. */
+@media (min-width: 1200px) {
+  #search-title {
+    display: none;
+  }
+}
+
 /* The help under the field: small, and gone once there is a playlist to show. */
 .playlist-help {
   margin-top: 10px;

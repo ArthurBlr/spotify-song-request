@@ -649,7 +649,7 @@ function renderGuest(guest, lost = '') {
   if (guest === was) return;
   // What a guest finds instead of a field: why it is off.
   const fields = [
-    ['q', 'Titre, artiste ou lien de playlist', 'Avec ton lien personnel'],
+    ['q', 'Titre, artiste ou lien', 'Avec ton lien personnel'],
     ['chat-input', 'Écris à la salle…', 'Avec ton lien personnel'],
   ];
   for (const [id, usual, off] of fields) {
