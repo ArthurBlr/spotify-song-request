@@ -1864,7 +1864,9 @@ function renderChat(chat) {
 function chatInSight() {
   if (narrow.matches) return $('panes').dataset.tab === 'chat';
   // The grid of a wide screen has the chat in the card of the queue, when its tab is picked.
-  if (gridded.matches) return $('view-main').dataset.right === 'chat';
+  if (gridded.matches) {
+    return $('view-main').dataset.right === 'chat' && !('foldRight' in $('view-main').dataset);
+  }
   return $('view-main').dataset.chat === 'open';
 }
 
@@ -2078,6 +2080,29 @@ for (const tab of document.querySelectorAll('.right-tabs button')) {
       if (finePointer.matches) $('chat-input').focus();
     }
   });
+}
+
+// Three columns: each side card folds away to its edge; the choice is kept in this browser.
+for (const side of ['left', 'right']) {
+  const key = `sr_fold_${side}`;
+  const attr = side === 'left' ? 'foldLeft' : 'foldRight';
+  const handle = $(`fold-${side}`);
+  const panes = (side === 'left' ? ['pane-search', 'pane-playlists'] : ['pane-queue', 'pane-chat']).map($);
+  const fold = (folded) => {
+    if (folded) $('view-main').dataset[attr] = '';
+    else delete $('view-main').dataset[attr];
+    handle.setAttribute('aria-expanded', String(!folded));
+    handle.setAttribute('aria-label', `${folded ? 'Déplier' : 'Replier'} la colonne de ${side === 'left' ? 'gauche' : 'droite'}`);
+    for (const pane of panes) pane.inert = folded && gridded.matches;
+    if (!folded && side === 'right' && $('view-main').dataset.right === 'chat') readChat();
+  };
+  fold(storage.get(key) === '1');
+  handle.addEventListener('click', () => {
+    const folded = !(attr in $('view-main').dataset);
+    storage.set(key, folded ? '1' : '0');
+    fold(folded);
+  });
+  gridded.addEventListener('change', () => fold(attr in $('view-main').dataset));
 }
 
 // The admin's card opens in a dialog, from the menu at the top.

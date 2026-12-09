@@ -4002,3 +4002,155 @@ code {
 #menu-button {
   order: 1;
 }
+
+/* Three columns: the side cards sit against the edges of the window, and fold away to a
+   handle. The page is as wide as the window; only the header keeps a margin. */
+.fold {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .app:has(#view-main:not([hidden])) {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .app:has(#view-main:not([hidden])) .top {
+    padding-inline: 20px;
+  }
+
+  #view-main {
+    --col: clamp(280px, 24vw, 380px);
+    --peek: 30px;
+    grid-template-columns: var(--col-left, var(--col)) minmax(0, 1fr) var(--col-right, var(--col));
+    transition: grid-template-columns 0.25s ease;
+    overflow-x: clip;
+  }
+
+  #view-main[data-fold-left] {
+    --col-left: var(--peek);
+  }
+
+  #view-main[data-fold-right] {
+    --col-right: var(--peek);
+  }
+
+  /* The banners and the middle keep clear of the edges. */
+  #view-main > .jail-banner,
+  #view-main > .guest-banner {
+    margin-inline: 20px;
+  }
+
+  /* Against the edge: no side border, no rounding on that side. */
+  #pane-search,
+  #pane-playlists,
+  #pane-chat,
+  #pane-queue {
+    width: var(--col);
+    box-sizing: border-box;
+    transition: transform 0.25s ease;
+  }
+
+  #pane-search,
+  #pane-playlists {
+    justify-self: start;
+    border-left-width: 0;
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+
+  #view-main #pane-chat,
+  #pane-queue {
+    justify-self: end;
+    border-right-width: 0;
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+
+  /* Folded: the card slides out of the window and its handle stays. */
+  #view-main[data-fold-left] :is(#pane-search, #pane-playlists) {
+    transform: translateX(calc(var(--peek) - var(--col)));
+  }
+
+  #view-main[data-fold-right] :is(#pane-queue, #pane-chat) {
+    transform: translateX(calc(var(--col) - var(--peek)));
+  }
+
+  .fold {
+    display: grid;
+    place-items: center;
+    z-index: 3;
+    width: 16px;
+    height: 64px;
+    margin: 0;
+    padding: 0;
+    color: var(--muted, currentColor);
+    background: var(--panel);
+    border: 1.5px solid rgb(var(--pink-rgb) / 0.75);
+    cursor: pointer;
+    align-self: center;
+  }
+
+  .fold svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.25s ease;
+  }
+
+  .fold:hover,
+  .fold:focus-visible {
+    color: var(--text, #fff);
+  }
+
+  /* Open: a tab on the inner edge of the card, in the gap. */
+  .fold-left {
+    grid-area: search;
+    justify-self: end;
+    margin-right: -16px;
+    border-left-width: 0;
+    border-radius: 0 10px 10px 0;
+  }
+
+  .fold-right {
+    grid-area: queue;
+    justify-self: start;
+    margin-left: -16px;
+    border-right-width: 0;
+    border-color: rgb(var(--cyan-rgb) / 0.75);
+    border-radius: 10px 0 0 10px;
+  }
+
+  /* Folded: the handle is the whole strip and looks like the edge of the card it stands for. */
+  #view-main[data-fold-left] .fold-left,
+  #view-main[data-fold-right] .fold-right {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    align-self: stretch;
+    border-width: 1.5px;
+    box-shadow:
+      0 0 24px rgb(var(--pink-rgb) / 0.3),
+      inset 0 0 26px rgb(var(--pink-rgb) / 0.08);
+  }
+
+  #view-main[data-fold-left] .fold-left {
+    border-left-width: 0;
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+
+  #view-main[data-fold-right] .fold-right {
+    border-right-width: 0;
+    border-radius: var(--radius) 0 0 var(--radius);
+    box-shadow:
+      0 0 24px rgb(var(--cyan-rgb) / 0.26),
+      inset 0 0 26px rgb(var(--cyan-rgb) / 0.08);
+  }
+
+  #view-main[data-fold-left] .fold-left svg,
+  #view-main[data-fold-right] .fold-right svg {
+    transform: rotate(180deg);
+  }
+}

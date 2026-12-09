@@ -720,6 +720,14 @@
     <!-- In the mode « sur invitation », to a browser without a personal link: it watches and listens. -->
     <p id="guest-banner" class="guest-banner" role="status" hidden><span class="guest-eye" aria-hidden="true"></span><span class="guest-text"></span></p>
 
+    <!-- Three columns: the side cards fold away to their edge; these are their handles. -->
+    <button id="fold-left" class="fold fold-left" type="button" aria-expanded="true" aria-controls="pane-search pane-playlists" aria-label="Replier la colonne de gauche">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button id="fold-right" class="fold fold-right" type="button" aria-expanded="true" aria-controls="pane-queue pane-chat" aria-label="Replier la colonne de droite">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+
     <section class="card now" aria-labelledby="now-title">
       <h2 id="now-title" class="sr-only">En cours de lecture</h2>
       <div class="now-row">
