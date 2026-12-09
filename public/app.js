@@ -2160,6 +2160,14 @@ setUpAvatars({
 
 setUpSounds();
 setUpScenery();
+// A trial: …/?pixi draws the rooftop with PixiJS, in one canvas (pixi/roof.js), for the rest of
+// the session; …/?pixi=off stops it, &fps=30 caps its frame rate. Without it, none of it loads.
+try {
+  const asked = new URLSearchParams(location.search);
+  if (asked.has('pixi')) sessionStorage.setItem('sr_pixi', asked.get('pixi') === 'off' ? '' : asked.get('fps') || 'on');
+  const pixi = sessionStorage.getItem('sr_pixi');
+  if (pixi) import('./pixi/roof.js').then((roof) => roof.follow({ fps: Number(pixi) || 0 }));
+} catch {}
 setUpMap(travelTo);
 setUpSecret({ api, toast });
 $('map-button').addEventListener('click', openMap);
