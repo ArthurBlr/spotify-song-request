@@ -665,8 +665,8 @@
       </p>
     </div>
     <div class="who">
-      <button id="menu-button" class="chip menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
-      <div id="menu" class="menu" role="group" aria-label="Menu">
+      <button id="menu-button" class="chip menu-button" type="button" aria-expanded="false" aria-controls="menu">Options</button>
+      <div id="menu" class="menu" role="group" aria-label="Options">
         <button id="avatar-button" class="chip" type="button" hidden>
           <span id="avatar-mini" class="mini"></span>Mon avatar
         </button>
@@ -726,16 +726,15 @@
         <div id="now"></div>
         <!-- The music plays in each browser that asks for it, at its own volume. -->
         <div class="music">
-          <button id="listen" class="ghost" type="button"></button>
+          <button id="listen" class="ghost icon" type="button"></button>
           <div id="volume" class="volume" role="group" aria-label="Volume" hidden>
-            <button id="volume-down" class="step" type="button" aria-label="Baisser le volume">−</button>
-            <span id="volume-level" class="level"></span>
-            <button id="volume-up" class="step" type="button" aria-label="Monter le volume">+</button>
+            <input id="volume-slider" class="slider" type="range" min="0" max="100" step="5" value="60" aria-label="Volume">
+            <output id="volume-level" class="level" for="volume-slider"></output>
           </div>
         </div>
         <div class="actions">
-          <button id="pause" class="ghost" type="button" hidden></button>
-          <button id="skip" class="ghost" type="button" hidden></button>
+          <button id="pause" class="ghost icon" type="button" hidden></button>
+          <button id="skip" class="ghost icon" type="button" hidden></button>
         </div>
       </div>
       <div id="progress" class="progress" hidden>

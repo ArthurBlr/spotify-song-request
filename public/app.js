@@ -13,7 +13,7 @@ import {
   syncClock,
 } from './avatars.js';
 import { openMap, renderMap, setUpMap } from './map.js';
-import { listening, setUpPlayer, toggleListening, tune, turnVolume } from './player.js';
+import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
 import { setUpSecret } from './secret.js';
 import { BOARD, setUpSounds } from './sounds.js';
@@ -680,6 +680,15 @@ function realName(who) {
   return mark;
 }
 
+// The icons of the player's buttons, drawn here: the labels stay in aria-label and the tooltip.
+const ICONS = {
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM17 5h2.5v14H17z"/></svg>',
+  loud: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="line" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>',
+  muted: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="line" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+};
+
 /** `skip` is the vote on the track that is playing: { votes, needed, voted }, or null. */
 function renderSkip(skip) {
   const button = $('skip');
@@ -689,8 +698,8 @@ function renderSkip(skip) {
   const count = `${skip.votes} ${skip.votes > 1 ? 'votes' : 'vote'} sur ${skip.needed}`;
   button.disabled = skip.voted;
   button.classList.toggle('voted', skip.voted);
-  button.textContent = `${skip.voted ? 'Voté' : 'Passer'} · ${skip.votes}/${skip.needed}`;
-  button.title = 'Le titre est passé dès que plus de la moitié des personnes en ligne ont voté.';
+  button.innerHTML = `${ICONS.next}<span class="votes">${Number(skip.votes)}/${Number(skip.needed)}</span>`;
+  button.title = `${skip.voted ? 'Tu as voté pour passer' : 'Passer le titre'} : le titre est passé dès que plus de la moitié des personnes en ligne ont voté.`;
   button.setAttribute(
     'aria-label',
     skip.voted ? `Tu as voté pour passer ce titre : ${count}` : `Voter pour passer ce titre : ${count}`,
@@ -702,7 +711,8 @@ function renderPause(state) {
   pause = state ?? null;
   $('pause').hidden = !pause || guestNow;
   if (!pause) return;
-  $('pause').textContent = pause.paused ? '▶ Reprendre' : '⏸ Pause';
+  $('pause').innerHTML = pause.paused ? ICONS.play : ICONS.pause;
+  $('pause').title = pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause';
   $('pause').setAttribute('aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
 }
 
@@ -710,14 +720,19 @@ function renderPause(state) {
 function renderListening() {
   const { on, blocked, volume } = listening();
   const button = $('listen');
-  button.textContent = on ? '🔇 Couper' : '▶ Écouter';
+  button.innerHTML = on ? ICONS.loud : ICONS.muted;
   button.classList.toggle('call', !on);
-  button.title = blocked ? 'Ton navigateur attend un clic pour lancer le son.' : '';
+  button.title = blocked
+    ? 'Ton navigateur attend un clic pour lancer le son.'
+    : on
+      ? 'Couper la musique dans ce navigateur'
+      : 'Écouter la musique dans ce navigateur';
   button.setAttribute('aria-label', on ? 'Couper la musique dans ce navigateur' : 'Écouter la musique dans ce navigateur');
   $('volume').hidden = !on;
   $('volume-level').textContent = `${volume} %`;
-  $('volume-down').disabled = volume <= 0;
-  $('volume-up').disabled = volume >= 100;
+  $('volume-slider').value = String(volume);
+  $('volume-slider').style.setProperty('--v', `${volume}%`);
+  $('volume-slider').setAttribute('aria-valuetext', `${volume} %`);
 }
 
 // The dance moves this page has a button for, among those the server knows.
@@ -2043,8 +2058,7 @@ document.addEventListener('pointermove', () => idle(sceneOn), { passive: true })
 $('skip').addEventListener('click', voteSkip);
 $('pause').addEventListener('click', togglePause);
 $('listen').addEventListener('click', toggleListening);
-$('volume-down').addEventListener('click', () => turnVolume('down'));
-$('volume-up').addEventListener('click', () => turnVolume('up'));
+$('volume-slider').addEventListener('input', (event) => setVolume(event.target.value));
 setUpPlayer(renderListening);
 
 for (const tab of document.querySelectorAll('.tabs button')) {

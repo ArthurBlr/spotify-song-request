@@ -8,7 +8,6 @@
 
 const STORE_ON = 'sr_listen';
 const STORE_VOLUME = 'sr_volume';
-const VOLUME_STEP = 10;
 // Further than this from where the server says the music is, the sound jumps there.
 const DRIFT_MS = 1500;
 // Once the sound has started, it is set right to within this: getting it took a moment.
@@ -164,9 +163,9 @@ export function toggleListening() {
   changed();
 }
 
-/** One step down or up for the volume of this browser. */
-export function turnVolume(direction) {
-  volume = Math.max(0, Math.min(100, volume + (direction === 'up' ? VOLUME_STEP : -VOLUME_STEP)));
+/** Sets the volume of this browser, from 0 to 100. */
+export function setVolume(level) {
+  volume = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
   deck.volume = volume / 100;
   save(STORE_VOLUME, String(volume));
   changed();
