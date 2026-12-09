@@ -657,23 +657,27 @@
 
 <main class="app">
   <header class="top">
-    <div>
+    <div class="title-row">
       <h1>Demande un titre</h1>
-    </div>
-    <div class="who">
       <p id="present" class="present" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4a8 8 0 0 1 16 0v4M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
         <span id="present-count" aria-hidden="true"></span><span id="present-label" class="sr-only"></span>
       </p>
-      <button id="avatar-button" class="chip" type="button" hidden>
-        <span id="avatar-mini" class="mini"></span>Mon avatar
-      </button>
-      <!-- What everyone did, in a dialog: it is no longer on the page. -->
-      <button id="journal-button" class="chip" type="button" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Journal
-      </button>
-      <!-- Shown only where the browser offers to install the page as an app. -->
-      <button id="install-button" class="chip install" type="button" hidden>Installer l’app</button>
+    </div>
+    <div class="who">
+      <button id="menu-button" class="chip menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+      <div id="menu" class="menu" role="group" aria-label="Menu">
+        <button id="avatar-button" class="chip" type="button" hidden>
+          <span id="avatar-mini" class="mini"></span>Mon avatar
+        </button>
+        <button id="journal-button" class="chip" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Journal
+        </button>
+        <!-- For the admin only: the page shows it once the server knows them as such. -->
+        <button id="admin-button" class="chip" type="button" aria-haspopup="dialog" hidden>Admin</button>
+        <!-- Shown only where the browser offers to install the page as an app. -->
+        <button id="install-button" class="chip install" type="button" hidden>Installer l’app</button>
+      </div>
       <!-- Scenery mode: puts the cards away and leaves the scene, the crowd and what plays. -->
       <button id="scene-button" class="chip scene" type="button" aria-label="Mode décor" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0 1 14 0M2 14h20M6 18h12M9.5 22h5"/></svg>Décor
@@ -767,42 +771,9 @@
       <button type="button" data-tab="sounds" aria-pressed="false">Sons</button>
       <!-- A dot lights up on it when someone writes while another tab is on screen. -->
       <button id="chat-tab" type="button" data-tab="chat" aria-pressed="false">Chat<span id="chat-dot" class="tab-dot" hidden></span></button>
-      <!-- For the admin only: the page shows it once the server knows them as such. -->
-      <button id="admin-tab" type="button" data-tab="admin" aria-pressed="false" hidden>Admin</button>
     </div>
 
     <div id="panes" class="panes" data-tab="search">
-      <!-- The admin's controls: nothing here goes through a vote. Hidden for everyone else,
-           and every action is checked again by the server. -->
-      <section id="pane-admin" class="card pane" aria-labelledby="admin-title" hidden>
-        <h2 id="admin-title" class="eyebrow">Admin</h2>
-        <div class="admin-grid">
-          <div class="admin-controls">
-            <p class="admin-lead">Tu as la main : rien ne passe par un vote.</p>
-            <div class="admin-actions">
-              <button id="admin-pass" class="admin-button" type="button">⏭ Passer maintenant</button>
-              <button id="admin-clear" class="admin-button" type="button">🧹 Vider la file</button>
-              <button id="admin-stop" class="admin-button" type="button">■ Arrêter la playlist</button>
-            </div>
-            <dl class="admin-state">
-              <div><dt>En cours</dt><dd id="admin-now"></dd></div>
-              <div><dt>File</dt><dd id="admin-queue"></dd></div>
-              <div><dt>Fond</dt><dd id="admin-list"></dd></div>
-              <div><dt>Sauvegarde</dt><dd id="admin-backup"></dd></div>
-              <div><dt>Accès</dt><dd id="admin-access"></dd></div>
-            </dl>
-            <!-- Personal links: who has one and what they do (people.js), and who may act. -->
-            <div class="admin-actions admin-links">
-              <button id="admin-people-open" class="admin-button" type="button" aria-haspopup="dialog">👥 Accès et activité</button>
-              <button id="admin-mode" class="admin-button" type="button"></button>
-            </div>
-          </div>
-          <div class="admin-crowd">
-            <h3 class="eyebrow sub">En ligne <span id="admin-count" class="admin-count"></span></h3>
-            <ul id="admin-people" class="people" aria-label="Personnes en ligne"></ul>
-          </div>
-        </div>
-      </section>
 
       <section id="pane-search" class="card pane" aria-labelledby="search-title">
         <h2 id="search-title" class="eyebrow">Ajouter un titre</h2>
@@ -900,6 +871,42 @@
   <div id="gift-choices" class="gift-choices"></div>
   <button id="jail-vote" class="jail-vote" type="button"></button>
 </div>
+
+<!-- The admin's controls, opened from the menu at the top: nothing here goes through a vote. -->
+<dialog id="admin-dialog" class="dialog admin-dialog" aria-label="Admin">
+  <button id="admin-close" class="map-close" type="button" aria-label="Fermer l’admin">✕</button>
+  <!-- The admin's controls: nothing here goes through a vote. Hidden for everyone else,
+       and every action is checked again by the server. -->
+  <section id="pane-admin" class="card pane" aria-labelledby="admin-title" hidden>
+    <h2 id="admin-title" class="eyebrow">Admin</h2>
+    <div class="admin-grid">
+      <div class="admin-controls">
+        <p class="admin-lead">Tu as la main : rien ne passe par un vote.</p>
+        <div class="admin-actions">
+          <button id="admin-pass" class="admin-button" type="button">⏭ Passer maintenant</button>
+          <button id="admin-clear" class="admin-button" type="button">🧹 Vider la file</button>
+          <button id="admin-stop" class="admin-button" type="button">■ Arrêter la playlist</button>
+        </div>
+        <dl class="admin-state">
+          <div><dt>En cours</dt><dd id="admin-now"></dd></div>
+          <div><dt>File</dt><dd id="admin-queue"></dd></div>
+          <div><dt>Fond</dt><dd id="admin-list"></dd></div>
+          <div><dt>Sauvegarde</dt><dd id="admin-backup"></dd></div>
+          <div><dt>Accès</dt><dd id="admin-access"></dd></div>
+        </dl>
+        <!-- Personal links: who has one and what they do (people.js), and who may act. -->
+        <div class="admin-actions admin-links">
+          <button id="admin-people-open" class="admin-button" type="button" aria-haspopup="dialog">👥 Accès et activité</button>
+          <button id="admin-mode" class="admin-button" type="button"></button>
+        </div>
+      </div>
+      <div class="admin-crowd">
+        <h3 class="eyebrow sub">En ligne <span id="admin-count" class="admin-count"></span></h3>
+        <ul id="admin-people" class="people" aria-label="Personnes en ligne"></ul>
+      </div>
+    </div>
+  </section>
+</dialog>
 
 <!-- Who did what, the latest first. -->
 <dialog id="journal-dialog" class="card dialog journal-dialog" aria-labelledby="journal-title">

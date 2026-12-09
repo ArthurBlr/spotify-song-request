@@ -211,6 +211,7 @@ function show(name) {
   $('map-button').hidden = name !== 'main';
   if (name !== 'main' && $('map-dialog').open) $('map-dialog').close();
   if (name !== 'main' && $('journal-dialog').open) $('journal-dialog').close();
+  if (name !== 'main' && $('admin-dialog').open) $('admin-dialog').close();
   setScene(sceneWanted && name === 'main');
   if (name !== 'main') {
     renderPresent(0);
@@ -1424,10 +1425,10 @@ function renderAdmin(data) {
   const on = Boolean(data);
   const card = $('pane-admin');
   card.hidden = !on;
-  $('admin-tab').hidden = !on;
+  $('admin-button').hidden = !on;
+  if (!on && $('admin-dialog').open) $('admin-dialog').close();
   document.body.classList.toggle('admin-mode', on);
   if (!on) {
-    if ($('panes').dataset.tab === 'admin') selectTab('search');
     adminShown = '';
     return;
   }
@@ -1688,6 +1689,7 @@ const POPS = [
   { button: $('pop-move'), panel: $('moves') },
   { button: $('pop-say'), panel: $('says') },
   { button: $('pop-sound'), panel: $('pane-sounds') },
+  { button: $('menu-button'), panel: $('menu') },
 ];
 
 let soundFlash = 0;
@@ -1721,6 +1723,10 @@ function openPop(pop) {
 for (const pop of POPS) {
   pop.button.addEventListener('click', () => (pop.panel.classList.contains('open') ? closePops() : openPop(pop)));
 }
+// A choice in the menu puts it away.
+$('menu').addEventListener('click', (event) => {
+  if (event.target.closest('button')) closePops();
+});
 document.addEventListener('pointerdown', (event) => {
   if (!POPS.some((pop) => pop.panel.contains(event.target) || pop.button.contains(event.target))) closePops();
 });
@@ -2018,7 +2024,7 @@ $('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
 document.addEventListener(
   'keydown',
   (event) => {
-    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !journalDialog.open) {
+    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !journalDialog.open && !adminDialog.open && !POPS.some((pop) => pop.panel.classList.contains('open'))) {
       chooseScene(false);
     }
   },
@@ -2060,7 +2066,15 @@ for (const tab of document.querySelectorAll('.right-tabs button')) {
   });
 }
 
-// The journal opens in a dialog, from the chip at the top.
+// The admin's card opens in a dialog, from the menu at the top.
+const adminDialog = $('admin-dialog');
+$('admin-button').addEventListener('click', () => adminDialog.showModal());
+$('admin-close').addEventListener('click', () => adminDialog.close());
+adminDialog.addEventListener('click', (event) => {
+  if (event.target === adminDialog) adminDialog.close();
+});
+
+// The journal opens in a dialog, from the menu at the top.
 const journalDialog = $('journal-dialog');
 $('journal-button').addEventListener('click', () => journalDialog.showModal());
 $('journal-close').addEventListener('click', () => journalDialog.close());

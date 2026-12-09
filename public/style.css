@@ -2330,7 +2330,7 @@ code {
   margin: 0;
 }
 
-:root[data-scene="on"] :is(.top h1, #avatar-button, #journal-button, #view-main) {
+:root[data-scene="on"] :is(.top h1, #menu-button, #view-main) {
   display: none;
 }
 
@@ -2514,7 +2514,7 @@ code {
   animation: neon-out 0.45s linear both;
 }
 
-:root[data-scene-shift="off"] :is(#avatar-button, #journal-button) {
+:root[data-scene-shift="off"] :is(#menu-button) {
   animation: ident-rise 0.3s ease-in reverse both;
 }
 
@@ -3902,4 +3902,70 @@ code {
     height: auto;
     min-height: 0;
   }
+}
+
+/* The count of listeners sits right after the title. */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+/* The menu at the top: avatar, journal, admin and the install of the app. */
+.menu-button::after {
+  content: "▾";
+  margin-left: 6px;
+}
+
+.menu-button[aria-expanded="true"] {
+  background: rgb(var(--pink-rgb) / 0.16);
+  box-shadow: 0 0 12px rgb(var(--pink-rgb) / 0.4);
+}
+
+.menu {
+  display: none;
+}
+
+.menu.open {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: fixed;
+  z-index: 30;
+  min-width: 190px;
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.65);
+}
+
+.menu .chip {
+  justify-content: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* The admin's card, in a dialog of its own. */
+.dialog.admin-dialog {
+  width: min(1040px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+
+.admin-dialog .pane {
+  max-height: calc(100vh - 32px);
+  margin: 0;
+  overflow-y: auto;
+}
+
+.admin-dialog .map-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
 }
