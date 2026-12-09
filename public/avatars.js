@@ -760,6 +760,8 @@ function arrive(key) {
   tag.className = 'tag';
   const figure = document.createElement('span');
   figure.className = 'figure';
+  // Every pointer goes through to what is under it: see `walkerAt`.
+  figure.style.pointerEvents = 'none';
   node.append(crown, wanted, tag, figure);
 
   const walker = { key, node, tag, figure, wanted, look: null, shown: '', heard: 0, x: 0, y: 0, timer: 0, jailed: false };
@@ -1105,14 +1107,95 @@ function openPicker(walker, gifts, x, y) {
   pickerTimer = setTimeout(closePicker, 6000);
 }
 
-crowd.addEventListener('click', (event) => {
-  const node = event.target.closest('.walker');
-  const walker = [...walkers.values()].find((one) => one.node === node);
-  const gifts = lastCrowd.gifts ?? [];
-  if (!walker || walker.key === myKey || !gifts.length) return;
-  event.stopPropagation();
-  openPicker(walker, gifts, event.clientX, event.clientY);
-});
+// The characters walk over the page, its buttons included: a press always goes
+// to what is under them, and only where that is no control does it reach the
+// character on top there, if any. Someone else's character then opens the
+// choice of gifts; the click that follows the press is kept from the page.
+const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role="button"], [role="tab"], [contenteditable]:not([contenteditable="false"])';
+const TAP_SLOP = 10; // how far a press may move and still be a tap, in pixels
+const TAP_MS = 800; // and how long it may last
+let press = null;
+let keepClickUntil = 0;
+
+/**
+ * The character of someone else drawn on top at this point of the screen, if
+ * any: the figures take the pointer for as long as the browser looks (style.css
+ * lets others' figures take it, but not from someone in jail).
+ */
+function walkerAt(x, y) {
+  const all = [...walkers.values()];
+  for (const one of all) one.figure.style.pointerEvents = '';
+  const hit = document.elementFromPoint(x, y);
+  for (const one of all) one.figure.style.pointerEvents = 'none';
+  const node = hit?.closest('.walker');
+  return node ? (all.find((one) => one.node === node && one.key !== myKey) ?? null) : null;
+}
+
+/** Whether a press at this point, on `target`, is for a character rather than for the page. */
+function pressedWalker(target, x, y) {
+  if (!(target instanceof Element) || target.closest(CONTROLS)) return null;
+  return walkerAt(x, y);
+}
+
+addEventListener(
+  'pointerdown',
+  (event) => {
+    keepClickUntil = 0;
+    press = event.isPrimary && event.button === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() } : null;
+  },
+  true,
+);
+addEventListener('pointercancel', () => (press = null), true);
+addEventListener(
+  'pointerup',
+  (event) => {
+    const down = press;
+    press = null;
+    if (!down || down.id !== event.pointerId || performance.now() - down.at > TAP_MS) return;
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > TAP_SLOP) return;
+    const walker = pressedWalker(event.target, event.clientX, event.clientY);
+    if (!walker) return;
+    // As a click on the character itself did: it does not reach the page under it.
+    keepClickUntil = performance.now() + 700;
+    const gifts = lastCrowd.gifts ?? [];
+    if (gifts.length) openPicker(walker, gifts, event.clientX, event.clientY);
+  },
+  true,
+);
+addEventListener(
+  'click',
+  (event) => {
+    if (!keepClickUntil) return;
+    const kept = performance.now() <= keepClickUntil;
+    keepClickUntil = 0;
+    if (!kept) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  },
+  true,
+);
+
+// A mouse over someone else's character, where a click would reach it, shows a hand.
+let hover = null;
+let hoverFrame = 0;
+addEventListener(
+  'pointermove',
+  (event) => {
+    if (event.pointerType !== 'mouse') return;
+    hover = event;
+    hoverFrame ||= requestAnimationFrame(() => {
+      hoverFrame = 0;
+      const { target, clientX: x, clientY: y } = hover;
+      // The figures stay near the floor: no need to look for them higher up.
+      const near = walkers.size && y > crowd.getBoundingClientRect().top - 80;
+      const over = Boolean(near && pressedWalker(target, x, y));
+      document.documentElement.style.cursor = over ? 'pointer' : '';
+    });
+  },
+  { capture: true, passive: true },
+);
+document.documentElement.addEventListener('mouseleave', () => (document.documentElement.style.cursor = ''));
+
 document.addEventListener('click', (event) => {
   if (!picker.hidden && !picker.contains(event.target)) closePicker();
 });

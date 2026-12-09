@@ -1626,7 +1626,8 @@ $('admin-mode').addEventListener('click', async (event) => {
 const CHAT_MAX = 200;
 // A message is said in a bubble by its author's character, cut to this length.
 const BUBBLE_MAX = 40;
-const narrow = matchMedia('(max-width: 859.98px)');
+// The tabs of a phone, upright or on its side: the same query as style.css.
+const narrow = matchMedia('(max-width: 859.98px), (max-height: 499.98px)');
 // The dock of the chat, open or closed: this browser's choice.
 const CHAT_DOCK_KEY = 'sr_chat';
 // Wide enough for the open dock to stand beside the page without covering it.

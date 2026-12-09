@@ -1389,7 +1389,10 @@ a:focus-visible {
   vertical-align: -3px;
 }
 
-@media (max-width: 859.98px) {
+/* The tabs: on a narrow screen, and on one too low for the cards side by side,
+   such as a phone held sideways. app.js asks the same; map.css stops at the
+   same height. */
+@media (max-width: 859.98px), (max-height: 499.98px) {
   .panes:not([data-tab="search"]) #pane-search,
   .panes:not([data-tab="playlists"]) #pane-playlists,
   .panes:not([data-tab="queue"]) #pane-queue,
@@ -1400,7 +1403,7 @@ a:focus-visible {
   }
 }
 
-@media (min-width: 860px) {
+@media (min-width: 860px) and (min-height: 500px) {
   :root {
     --sun-x: calc(50% + 500px + max(0px, (50vw - 500px) / 2));
   }
@@ -2593,7 +2596,7 @@ code {
 
 /* The column of the page is the one it has with its cards, from the first
    moment: a screen left in this mode opens on it before the server answers. */
-@media (min-width: 860px) {
+@media (min-width: 860px) and (min-height: 500px) {
   :root[data-scene="on"] .app {
     max-width: 1000px;
   }
@@ -2603,7 +2606,7 @@ code {
   }
 }
 
-@media (max-width: 859.98px) {
+@media (max-width: 859.98px), (max-height: 499.98px) {
   /* No room for the count of people beside the state of the station. */
   :root[data-scene="on"] .present {
     display: none;
@@ -2936,7 +2939,7 @@ code {
   }
 }
 
-@media (max-width: 859.98px) {
+@media (max-width: 859.98px), (max-height: 499.98px) {
   .panes:not([data-tab="admin"]) #pane-admin {
     display: none;
   }
@@ -2944,7 +2947,7 @@ code {
 
 /* On a wide screen the card runs across the page, under "now playing" and
    over the other cards. */
-@media (min-width: 860px) {
+@media (min-width: 860px) and (min-height: 500px) {
   #view-main:has(#pane-admin:not([hidden])) {
     grid-template-rows: auto auto auto auto auto 1fr;
     grid-template-areas:
@@ -3226,7 +3229,7 @@ code {
 }
 
 /* A phone shows the chat alone: it takes more of the screen. */
-@media (max-width: 859.98px) {
+@media (max-width: 859.98px), (max-height: 499.98px) {
   .chat-list {
     height: clamp(220px, 48vh, 420px);
   }
@@ -3276,7 +3279,7 @@ code {
   box-shadow: 0 0 10px 1px rgb(var(--chat-rgb) / 0.7);
 }
 
-@media (min-width: 860px) {
+@media (min-width: 860px) and (min-height: 500px) {
   .chat-chip {
     position: fixed;
     z-index: 6;
