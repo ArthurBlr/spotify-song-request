@@ -467,6 +467,7 @@ function roadSigns(tracks) {
 function renderNext(tracks, stuck = '') {
   $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: !guestNow, bumpable: adminKnown })));
   $('next-empty').hidden = tracks.length > 0;
+  $('queue-count').textContent = tracks.length ? ` · ${tracks.length}` : '';
   $('stuck').hidden = !stuck;
   $('stuck').textContent = stuck ? `Le prochain titre attend : ${stuck}` : '';
 }
@@ -1621,6 +1622,8 @@ const CHAT_MAX = 200;
 // A message is said in a bubble by its author's character, cut to this length.
 const BUBBLE_MAX = 40;
 const narrow = matchMedia('(max-width: 859.98px)');
+// Where the cards stand in three columns, the chat among them: style.css, "Three columns".
+const gridded = matchMedia('(min-width: 1200px)');
 // The dock of the chat, open or closed: this browser's choice.
 const CHAT_DOCK_KEY = 'sr_chat';
 // Wide enough for the open dock to stand beside the page without covering it.
@@ -1720,7 +1723,9 @@ function renderChat(chat) {
 
 /** Whether the messages are on screen: behind their tab on a phone, in their open dock on a wide screen. */
 function chatInSight() {
-  return narrow.matches ? $('panes').dataset.tab === 'chat' : $('view-main').dataset.chat === 'open';
+  if (narrow.matches) return $('panes').dataset.tab === 'chat';
+  // The grid of a wide screen has the chat in its place, always on screen.
+  return gridded.matches || $('view-main').dataset.chat === 'open';
 }
 
 /**
@@ -1912,6 +1917,17 @@ setUpPlayer(renderListening);
 
 for (const tab of document.querySelectorAll('.tabs button')) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+}
+
+// Three columns: the queue and the journal share one card, which of them shows is set here.
+$('pane-queue').dataset.view = 'queue';
+for (const tab of document.querySelectorAll('#queue-tabs button')) {
+  tab.addEventListener('click', () => {
+    $('pane-queue').dataset.view = tab.dataset.view;
+    for (const other of document.querySelectorAll('#queue-tabs button')) {
+      other.setAttribute('aria-pressed', String(other === tab));
+    }
+  });
 }
 
 $('code-form').addEventListener('submit', (event) => {

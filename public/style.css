@@ -3375,3 +3375,147 @@ code {
     transition: none !important;
   }
 }
+
+/* --- Three columns: from 1200px, every card stands in its place --------------------
+   Search and playlists on the left, what plays and the soundboard in the middle,
+   the queue (or the journal) and the chat on the right. The cards of a row are as
+   tall as its tallest one. Those that can grow without end (the results, the queue,
+   the playlists) scroll inside their card instead of pushing the others down:
+   `contain: size` takes their content out of the height of the row. Below 1200px
+   nothing here applies, and the page keeps its two columns and its chat dock. */
+
+.subtabs {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .app:has(#view-main:not([hidden])) {
+    max-width: 1440px;
+  }
+
+  .top {
+    margin-bottom: 18px;
+  }
+
+  .top h1 {
+    font-size: 2.6rem;
+  }
+
+  #view-main,
+  #view-main:has(#pane-admin:not([hidden])) {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "jail jail jail"
+      "search now queue"
+      "playlists sounds chat";
+    align-items: stretch;
+  }
+
+  #view-main:has(#pane-admin:not([hidden])) {
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas:
+      "jail jail jail"
+      "admin admin admin"
+      "search now queue"
+      "playlists sounds chat";
+  }
+
+  #pane-search,
+  #pane-playlists,
+  #pane-queue {
+    contain: size;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  /* What plays: a larger cover and title, the track on a line of its own. */
+  .now .cover {
+    width: 150px;
+    height: 150px;
+  }
+
+  .now .title {
+    font-size: 2.6rem;
+  }
+
+  #now {
+    flex-basis: 100%;
+  }
+
+  .now .progress {
+    margin-top: 12px;
+  }
+
+  .now .reactions {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+
+  .now .sayings {
+    flex-wrap: wrap;
+  }
+
+  /* The queue and the journal take turns in their card. */
+  .subtabs {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 12px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  .subtabs button {
+    flex: 1;
+    padding: 7px 12px;
+    font-family: var(--display);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .subtabs button[aria-pressed="true"] {
+    color: #fff;
+    background: rgb(var(--cyan-rgb) / 0.12);
+    box-shadow: inset 0 0 0 1.5px var(--cyan);
+  }
+
+  #queue-title,
+  #journal-title {
+    display: none;
+  }
+
+  #pane-queue[data-view="queue"] #journal,
+  #pane-queue[data-view="queue"] #journal-empty,
+  #pane-queue[data-view="journal"] #next,
+  #pane-queue[data-view="journal"] #next-empty,
+  #pane-queue[data-view="journal"] #stuck {
+    display: none;
+  }
+
+  /* The chat is a card of the grid, always on screen: no chip, no dock. */
+  .chip.chat-chip {
+    display: none;
+  }
+
+  #pane-chat,
+  #view-main:not([data-chat="open"]) #pane-chat {
+    grid-area: chat;
+    position: static;
+    display: block;
+    width: auto;
+    margin: 0 0 16px;
+  }
+
+  .chat-list {
+    height: clamp(120px, calc(100vh - 700px), 220px);
+  }
+}

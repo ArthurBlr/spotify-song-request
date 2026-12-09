@@ -837,11 +837,16 @@
 
       <section id="pane-queue" class="card pane" aria-labelledby="queue-title">
         <h2 id="queue-title" class="eyebrow">File d’attente</h2>
+        <!-- Wide screens only: the queue and the journal share the card, one at a time. -->
+        <div id="queue-tabs" class="subtabs" role="group" aria-label="File d’attente ou journal">
+          <button type="button" data-view="queue" aria-pressed="true">File d’attente<span id="queue-count"></span></button>
+          <button type="button" data-view="journal" aria-pressed="false">Journal</button>
+        </div>
         <ul id="next" class="tracks compact" aria-label="Titres demandés"></ul>
         <p id="next-empty" class="empty">Aucun titre demandé.</p>
         <p id="stuck" class="error" hidden></p>
 
-        <h3 class="eyebrow sub">Journal</h3>
+        <h3 id="journal-title" class="eyebrow sub">Journal</h3>
         <ol id="journal" class="journal" aria-label="Qui a fait quoi"></ol>
         <p id="journal-empty" class="empty">Rien pour l’instant.</p>
       </section>
