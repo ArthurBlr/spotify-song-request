@@ -2351,7 +2351,7 @@ code {
   margin: 0;
 }
 
-:root[data-scene="on"] :is(.top h1, #menu-button, #view-main) {
+:root[data-scene="on"] :is(.top h1, #menu-button, #view-main, .present) {
   display: none;
 }
 
@@ -2619,13 +2619,6 @@ code {
 
   .ident {
     margin-left: max(0px, 13vw + 84px - max(0px, (100vw - 1000px) / 2));
-  }
-}
-
-@media (max-width: 859.98px) {
-  /* No room for the count of people beside the state of the station. */
-  :root[data-scene="on"] .present {
-    display: none;
   }
 }
 
