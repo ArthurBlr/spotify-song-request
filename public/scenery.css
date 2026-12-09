@@ -485,16 +485,15 @@
    the clip of the new place, the clip of the old one and the tube of light all
    read it. Animated each on its own they drift apart, since a browser may draw
    a clip and a position on two threads; scenery.js sets `sweep` for the time
-   of the change. */
+   of the change, and animates --edge on each layer of the scene with the same
+   clock, so that they stay together.
+   It does not inherit: animated on the scene, an inherited number made the
+   browser work out the style of every element in it at each frame, and the
+   whole page stuttered while the tube crossed. */
 @property --edge {
   syntax: "<length-percentage>";
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
-}
-.scenery.sweep { animation: scene-edge var(--sweep) var(--ease) both; }
-@keyframes scene-edge {
-  from { --edge: -120px; }
-  to { --edge: calc(100% + 120px); }
 }
 .scenery .set.enter { z-index: 2; clip-path: inset(-100vh calc(100% - var(--edge)) 0 0); }
 .scenery.sweep > .set.on:not(.enter) { clip-path: inset(-100vh 0 0 var(--edge)); }
