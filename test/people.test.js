@@ -5,7 +5,7 @@
 // test/fake-redis.js: no player, no network.
 
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { afterEach, beforeEach, test } from 'node:test';
 
 import { GET as viewPeople, POST as changePeople } from '../api/people.js';
@@ -42,6 +42,7 @@ const ORIGIN = 'https://songs.example';
 const LAVALINK = 'http://lavalink.test:2333';
 const CODE = 'sésame 42';
 const ADMIN_CODE = 'la clé du chef';
+const VIP_CODE = 'carré or';
 const hashOf = (text) => createHash('sha256').update(text).digest('hex');
 // The cook's question in the tests: never his real one.
 const QUIZ = [{ question: 'Quel instrument ?', hashes: [hashOf('ocarina')] }];
@@ -224,7 +225,7 @@ test('a code is random, easy to read and to paste, and only its hash is kept', (
   const { outcome, person, code: given } = addPerson('  Jordan  ');
   assert.equal(outcome, 'added');
   assert.equal(person.name, 'Jordan');
-  assert.equal(person.hash, hashCode(given));
+  assert.deepEqual(person.links.map(({ hash }) => hash), [hashCode(given)]);
   const kept = JSON.stringify(dumpPeople());
   assert.doesNotMatch(kept, new RegExp(given));
   assert.doesNotMatch(kept, new RegExp(given.replaceAll('-', '')));
@@ -338,21 +339,94 @@ test('access taken away ends at the next request of every browser of that person
   assert.equal((await doing(phone, { react: '🔥' })).status, 200);
 });
 
-test('a new link ends the old one, and the browsers that came in with it', async () => {
+test('one more link leaves the others working, and the browsers in, up to five links', async () => {
   const boss = await admin();
   const jordan = await person(boss, 'Jordan');
   const computer = browser('Jojo');
   await opening(computer, jordan.code);
+  await manage(boss, { mode: 'invite' });
+
+  // A second device, or a lost message: one more link, shown once.
+  const more = await manage(boss, { link: jordan.id });
+  assert.equal(more.status, 200);
+  assert.deepEqual([more.person.name, more.person.links], ['Jordan', 2]);
+  const second = codeOf(more.link);
+  assert.notEqual(second, jordan.code);
+  assert.equal(new URL(more.link).searchParams.get('code'), CODE);
+  // The browser already in stays in, and the first link still opens.
+  const still = await poll(computer);
+  assert.deepEqual([still.me, still.linkLost, still.guest], [{ name: 'Jordan' }, undefined, undefined]);
+  const phone = browser('Jojo');
+  assert.deepEqual((await opening(phone, second)).me, { name: 'Jordan' });
+  assert.deepEqual((await opening(browser('Jojo'), jordan.code)).me, { name: 'Jordan' });
+
+  // Whichever link a browser came in with, what it does is Jordan's.
+  assert.equal((await doing(phone, { add: uri(7) })).status, 200);
+  assert.equal((await doing(computer, { chat: 'Salut' })).status, 200);
+  let seen = await view(boss);
+  assert.equal(seen.linksMax, 5);
+  assert.deepEqual(
+    seen.people.map(({ name, links, browsers }) => ({ name, links, browsers })),
+    [{ name: 'Jordan', links: 2, browsers: 3 }],
+  );
+  assert.deepEqual([seen.people[0].today.asked, seen.people[0].today.messages], [1, 1]);
+  assert.equal(seen.activity.find((entry) => entry.kind === 'add').person, jordan.id);
+  // No code is ever shown again.
+  assert.doesNotMatch(JSON.stringify(seen), new RegExp(`${jordan.code}|${second}`));
+
+  // Five at most: the sixth is refused, and changes nothing.
+  const codes = [jordan.code, second];
+  for (let n = 3; n <= 5; n += 1) {
+    const added = await manage(boss, { link: jordan.id });
+    assert.equal(added.person.links, n);
+    codes.push(codeOf(added.link));
+  }
+  const sixth = await manage(boss, { link: jordan.id });
+  assert.deepEqual(sixth, {
+    status: 409,
+    error: 'links_full',
+    message: '5 liens au plus par personne : pour en donner un autre, remplace ses liens.',
+  });
+  assert.equal((await view(boss)).people[0].links, 5);
+  for (const code of codes) assert.deepEqual((await opening(browser('Jojo'), code)).me, { name: 'Jordan' });
+  assert.equal((await poll(computer)).me.name, 'Jordan');
+
+  // Nobody else gives links: the route is not there for them, nor for Jordan.
+  for (const open of [computer, browser('Sam')]) {
+    const res = await open(changePeople, '/api/people', { method: 'POST', body: { link: jordan.id } });
+    assert.equal(res.status, 404);
+  }
+  assert.equal((await manage(boss, { link: 'nobody' })).status, 404);
+  assert.equal((await manage(boss, { link: 42 })).status, 400);
+  seen = await view(boss);
+  assert.equal(seen.people[0].links, 5);
+});
+
+test('replacing the links ends all of them, and the browsers that came in with any', async () => {
+  const boss = await admin();
+  const jordan = await person(boss, 'Jordan');
+  const computer = browser('Jojo');
+  await opening(computer, jordan.code);
+  const second = codeOf((await manage(boss, { link: jordan.id })).link);
+  const phone = browser('Jojo');
+  await opening(phone, second);
 
   const renewed = await manage(boss, { renew: jordan.id });
   assert.equal(renewed.status, 200);
+  assert.equal(renewed.person.links, 1);
   const fresh = codeOf(renewed.link);
   assert.notEqual(fresh, jordan.code);
   assert.equal((await opening(browser(), jordan.code)).linkRefused, 'wrong');
-  const lost = await poll(computer);
-  assert.equal(lost.me, undefined);
-  assert.equal(lost.linkLost, 'gone');
-  assert.equal((await view(boss)).people[0].browsers, 0);
+  assert.equal((await opening(browser(), second)).linkRefused, 'wrong');
+  for (const open of [computer, phone]) {
+    const lost = await poll(open);
+    assert.equal(lost.me, undefined);
+    assert.equal(lost.linkLost, 'gone');
+  }
+  assert.deepEqual(
+    (await view(boss)).people.map(({ links, browsers }) => [links, browsers]),
+    [[1, 0]],
+  );
   // The new one works, on the same browser.
   assert.deepEqual((await opening(computer, fresh)).me, { name: 'Jordan' });
   assert.equal((await view(boss)).people[0].browsers, 1);
@@ -516,7 +590,50 @@ test('the switch to « sur invitation » is the admin’s, and leaves the room o
   assert.deepEqual(await manage(boss, { mode: 'open' }), { status: 200, mode: 'open', changed: false });
   const seen = await view(boss);
   // What the confirmation says: who has a link, and who is here without one.
-  assert.deepEqual(seen.present, { total: 3, linked: 1, unlinked: 1, guests: 0 });
+  assert.deepEqual(seen.present, { total: 3, linked: 1, unlinked: 1, vips: 0, guests: 0 });
+});
+
+test('« sur invitation », a VIP code counts as an invitation: its holder does everything, unnamed, and is no guest', async (t) => {
+  process.env.VIP_CODE_HASHES = hashOf(VIP_CODE);
+  t.after(() => delete process.env.VIP_CODE_HASHES);
+  const boss = await admin();
+  const jordan = await person(boss, 'Jordan');
+  const linked = browser('Jojo');
+  await opening(linked, jordan.code);
+  // The code is shown once, as the page does with &vip=…; the cookie stands for it from then on.
+  const vip = browser('Vic');
+  assert.equal((await poll(vip, { 'x-vip': encodeURIComponent(VIP_CODE) })).vip, true);
+  const gus = browser('Gus');
+  await poll(gus);
+
+  await manage(boss, { mode: 'invite' });
+  // Gus steps out at once; Vic stays in the room, before their page even asks again.
+  const meanwhile = await poll(linked);
+  assert.equal(meanwhile.present, 3);
+  assert.deepEqual(meanwhile.people.map((one) => one.avatar?.name).sort(), ['Arthur', 'Jojo', 'Vic']);
+
+  const state = await poll(vip);
+  assert.equal(state.guest, undefined);
+  assert.equal(state.vip, true);
+  assert.equal(state.me, undefined);
+  assert.equal(state.people.find((one) => one.you).vip, true);
+  for (const body of [{ add: uri(7) }, { react: '🔥' }, { chat: 'Salut' }, { sound: 'ding' }, { travel: 'temple' }]) {
+    assert.equal((await doing(vip, body)).status, 200, JSON.stringify(body));
+  }
+  assert.equal((await vip(cook, '/api/secret')).status, 200);
+  assert.equal((await vip(search, '/api/search?q=abc')).status, 200);
+  // Gus, with neither, is the only guest.
+  assert.equal((await poll(gus)).guest, true);
+  assert.equal((await doing(gus, { react: '🔥' })).status, 403);
+  assert.equal((await poll(vip)).guests, 1);
+
+  // The admin sees one VIP without a link among those here; what Vic does is under their pseudo, nobody's name.
+  const seen = await view(boss);
+  assert.deepEqual(seen.present, { total: 3, linked: 1, unlinked: 1, vips: 1, guests: 1 });
+  const asked = seen.activity.find((entry) => entry.kind === 'add');
+  assert.deepEqual([asked.person, asked.name, asked.guest], [null, 'Vic', undefined]);
+  assert.equal(seen.people[0].today.asked, 0);
+  assert.ok(seen.activity.filter((entry) => entry.name === 'Vic').every((entry) => entry.person === null && !entry.guest));
 });
 
 // --- Names ---------------------------------------------------------------------------------------
@@ -713,6 +830,80 @@ test('the people, the mode, the links and the history come back after a restart,
   assert.deepEqual(after.activity.slice(-before.activity.length), before.activity);
 });
 
+test('a snapshot of the first version, one code per person, comes back: the link opens, and the browsers in stay in', async (t) => {
+  const redis = await fakeRedis();
+  t.after(() => redis.close());
+  process.env.SECRET = 'the secret of the version before';
+  const sign = (value) => createHmac('sha256', process.env.SECRET).update(value).digest('base64url');
+  // What the version before wrote: Jordan and his one code, a browser that came in with it, his counts.
+  const code = newCode();
+  const hash = hashCode(code);
+  const now = Date.now();
+  const visitor = 'aVisitorOfBefore';
+  redis.data.set(
+    'sr:people',
+    JSON.stringify({
+      v: 1,
+      mode: 'invite',
+      people: [{ id: 'jordan1', name: 'Jordan', hash, created: now - 86_400_000, revoked: null, lastSeen: now - 60_000 }],
+      bound: [[visitor, { person: 'jordan1', at: now - 60_000, code: hash.slice(0, 12) }]],
+      tallies: [['jordan1', [[dayOf(now), { asked: 2, skips: 0, messages: 3, sounds: 0, reactions: 1, online: 0 }]]]],
+    }),
+  );
+  assert.equal(await startStore(SNAPSHOTS, { settings: redis.settings, log: () => {}, gatherMs: 10 }), true);
+
+  // That browser holds the cookies the version before gave it: it is still Jordan, and acts.
+  const before = browser('Jojo');
+  before.jar.set('sr_id', `${visitor}.${sign(`visitor:${visitor}`)}`);
+  before.jar.set('sr_person', `jordan1.${sign(`sr_person:${visitor}:jordan1:${hash}`)}`);
+  const state = await poll(before);
+  assert.deepEqual([state.me, state.guest, state.linkLost], [{ name: 'Jordan' }, undefined, undefined]);
+  assert.equal((await doing(before, { react: '🔥' })).status, 200);
+  // His one link still opens, and anyone else is a guest.
+  assert.deepEqual((await opening(browser('Jo'), code)).me, { name: 'Jordan' });
+  assert.equal((await poll(browser('Gus'))).guest, true);
+
+  const boss = await admin();
+  let seen = await view(boss);
+  assert.equal(seen.mode, 'invite');
+  assert.deepEqual(
+    seen.people.map(({ id, name, links, browsers, today }) => [id, name, links, browsers, today.asked, today.messages]),
+    [['jordan1', 'Jordan', 1, 2, 2, 3]],
+  );
+  // One more link from now on leaves him in as well.
+  assert.equal((await manage(boss, { link: 'jordan1' })).person.links, 2);
+  assert.deepEqual((await poll(before)).me, { name: 'Jordan' });
+  seen = await view(boss);
+  assert.equal(seen.people[0].links, 2);
+
+  // Written back in the new shape: the old hash is his seal and his first link, and no code is in it.
+  assert.equal(await flushStore(), true);
+  const kept = JSON.parse(redis.data.get('sr:people'));
+  assert.equal(kept.v, 2);
+  assert.equal(kept.people[0].seal, hash);
+  assert.deepEqual(kept.people[0].links.map((link) => link.hash)[0], hash);
+  assert.equal(kept.people[0].links.length, 2);
+  assert.equal('hash' in kept.people[0], false);
+  assert.doesNotMatch(redis.data.get('sr:people'), new RegExp(code.replaceAll('-', '-?')));
+  // And it reads back as it was written.
+  resetPeople();
+  assert.equal(restorePeople(kept), true);
+  assert.deepEqual(dumpPeople().people, kept.people);
+});
+
+test('a snapshot that is neither version, or that mixes them, is left aside', () => {
+  const hex = 'a'.repeat(64);
+  const person = { id: 'p', name: 'P', created: 1, revoked: null, lastSeen: null };
+  const room = { mode: 'open', bound: [], tallies: [] };
+  assert.equal(restorePeople({ v: 3, ...room, people: [] }), false);
+  assert.equal(restorePeople({ v: 2, ...room, people: [{ ...person, hash: hex }] }), false);
+  assert.equal(restorePeople({ v: 1, ...room, people: [{ ...person, seal: hex, links: [{ hash: hex, created: 1 }] }] }), false);
+  assert.equal(restorePeople({ v: 2, ...room, people: [{ ...person, seal: hex, links: [{ hash: 'nope', created: 1 }] }] }), false);
+  assert.equal(dumpPeople(), null);
+  assert.equal(restorePeople({ v: 2, ...room, people: [{ ...person, seal: hex, links: [{ hash: hex, created: 1 }] }] }), true);
+  assert.equal(dumpPeople().people[0].links.length, 1);
+});
+
 test('a room that never used links writes nothing more to Redis than before', async (t) => {
   const redis = await fakeRedis();
   t.after(() => redis.close());
@@ -751,5 +942,5 @@ test('until the people are back from Redis, the room stays open, links wait, and
   await until(() => status().state === 'active', 8000);
   assert.equal((await poll(anne)).guest, true);
   assert.deepEqual((await opening(browser('Jo'), code)).me, { name: 'Jordan' });
-  assert.equal(restorePeople({ v: 2 }), false);
+  assert.equal(restorePeople({ v: 3 }), false);
 });

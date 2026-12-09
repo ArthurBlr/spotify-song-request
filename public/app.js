@@ -1397,7 +1397,9 @@ function renderAdmin(data) {
   $('admin-mode').textContent = roomMode === 'invite' ? '🔓 Rouvrir à tous' : '🔒 Sur invitation';
   $('admin-mode').setAttribute(
     'aria-label',
-    roomMode === 'invite' ? 'Rouvrir la salle à tous, avec ou sans lien' : 'Passer la salle sur invitation : seuls les liens personnels agissent',
+    roomMode === 'invite'
+      ? 'Rouvrir la salle à tous, avec ou sans lien'
+      : 'Passer la salle sur invitation : seuls les liens personnels et les codes VIP agissent',
   );
 
   const shown = JSON.stringify(data.people.map(({ key, you, avatar, admin, jailed, real }) => [key, you, avatar, admin, Math.ceil(jailed / 60), real]));
@@ -1547,7 +1549,7 @@ $('admin-stop').addEventListener('click', (event) => {
 // between the two modes stays here, in the card, behind a question that says
 // who it would leave watching.
 
-// The mode the server last said: 'open', anyone does everything; 'invite', only those with a link.
+// The mode the server last said: 'open', anyone does everything; 'invite', only those with a link or a VIP code.
 let roomMode = 'open';
 let peopleDialog = null;
 
@@ -1574,16 +1576,19 @@ function switchQuestion(next, view) {
   }
   const linked = view.people.filter((one) => !one.revoked);
   const opened = linked.filter((one) => one.lastSeen).length;
-  const without = view.present.unlinked;
+  // A VIP code counts as an invitation: those who hold one keep their hand.
+  const vips = view.present.vips ?? 0;
+  const without = view.present.unlinked - vips;
   const holders = linked.length
     ? `${linked.length} ${linked.length > 1 ? 'personnes ont' : 'personne a'} un lien, dont ${opened} ${opened > 1 ? 'l’ont' : 'l’a'} déjà ouvert.`
-    : 'Personne n’a encore de lien : tout le monde, sauf toi, passera en invité.';
+    : 'Personne n’a encore de lien : tout le monde, sauf toi et les codes VIP, passera en invité.';
   const here = without
-    ? `En ce moment, ${without} ${without > 1 ? 'personnes en ligne n’en ont pas : elles passeront' : 'personne en ligne n’en a pas : elle passera'} en invité.`
-    : 'En ce moment, personne en ligne n’est sans lien.';
+    ? `En ce moment, ${without} ${without > 1 ? 'personnes en ligne n’ont ni lien ni code VIP : elles passeront' : 'personne en ligne n’a ni lien ni code VIP : elle passera'} en invité.`
+    : 'En ce moment, personne en ligne n’est sans lien ni code VIP.';
+  const kept = vips ? `\n${vips} ${vips > 1 ? 'personnes ont un code VIP sans lien : elles gardent' : 'personne a un code VIP sans lien : elle garde'} la main.` : '';
   return [
     'Passer sur invitation',
-    `Seuls les navigateurs entrés avec un lien personnel, et toi, pourront demander, voter, écrire ou jouer des sons. Les autres verront et entendront tout, sans rien toucher.\n\n${holders}\n${here}`,
+    `Seuls les navigateurs entrés avec un lien personnel ou un code VIP, et toi, pourront demander, voter, écrire ou jouer des sons. Les autres verront et entendront tout, sans rien toucher.\n\n${holders}\n${here}${kept}`,
     'Passer sur invitation',
   ];
 }
@@ -1603,7 +1608,7 @@ $('admin-mode').addEventListener('click', async (event) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ mode: next }),
     });
-    toast(next === 'invite' ? 'La salle est sur invitation : sans lien, on regarde.' : 'La salle est de nouveau ouverte à tous.');
+    toast(next === 'invite' ? 'La salle est sur invitation : sans lien ni code VIP, on regarde.' : 'La salle est de nouveau ouverte à tous.');
   } catch (err) {
     if (!handleGate(err)) toast(err.message, 'error');
   } finally {

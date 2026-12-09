@@ -7,10 +7,11 @@
 // The answers are checked here and never leave the server (lib/secret.js). What is
 // open is open to one browser: nobody else is told, and nothing goes to the journal.
 // Only the admin's history notes, now and then, that someone went down (lib/people.js).
-// In the mode « sur invitation », a guest gets 403 `guest`: no question, no back room.
+// In the mode « sur invitation », a guest gets 403 `guest`: no question, no back room. A VIP
+// code counts as an invitation.
 
 import { getConfig } from '../lib/config.js';
-import { adminHeld, checkAccess, identify, linkOf, rateLimit } from '../lib/guard.js';
+import { adminHeld, checkAccess, identify, linkOf, rateLimit, vipOf } from '../lib/guard.js';
 import { clientIp, fail, json } from '../lib/http.js';
 import { DIRECTORY, GUEST_MESSAGE, inviteOnly, wentDown } from '../lib/people.js';
 import { jailedFor, personOf } from '../lib/room.js';
@@ -64,8 +65,10 @@ function whoAsks(request) {
   if (!visitor.id) return { denied: fail(429, 'rate_limited', 'Le cuistot a trop de monde : repasse dans un instant.') };
   visitor.admin = adminHeld(request, cfg, visitor.id);
   visitor.person = linkOf(request, cfg, visitor.id, null, DIRECTORY).person?.id ?? null;
-  // A guest only watches: the cook has nothing for them.
-  if (!visitor.admin && !visitor.person && inviteOnly()) return { denied: send(fail(403, 'guest', GUEST_MESSAGE)) };
+  // A guest only watches: the cook has nothing for them. A VIP code counts as an invitation.
+  if (!visitor.admin && !visitor.person && inviteOnly() && !vipOf(request, cfg, visitor.id).vip) {
+    return { denied: send(fail(403, 'guest', GUEST_MESSAGE)) };
+  }
   // In jail, at the noodle counter, is at the washing-up: no question from there.
   const jailed = jailedFor(visitor.id);
   if (jailed) {

@@ -32,7 +32,7 @@
 //   of a link once, in x-key, and `linkRefused` says why it did not count ('wrong', 'wait',
 //   'revoked', 'later'), `linkLost` why the link this browser came in with no longer does
 //   ('revoked', 'gone'). In the mode « sur invitation », `guest` is there, true, for a browser
-//   with neither a link nor the admin's cookie: it sees and hears, and does nothing; it is not
+//   with neither a link, nor a VIP code, nor the admin's cookie: it sees and hears, and does nothing; it is not
 //   among `people` nor counted in `present`, and `guests` counts them apart, when there are
 //   some. The admin gets the `mode`, 'open' or 'invite', and the first name, `real`, of whoever
 //   came in with a link, next to their pseudo in `people`, `journal` and `chat`. None of these
@@ -330,8 +330,9 @@ export function GET(request) {
   // A personal link, shown once or held in a cookie (lib/people.js).
   const link = linkOf(request, cfg, visitor.id, request.headers.get('x-key'), DIRECTORY);
   if (link.person) bind(visitor.id, link.person);
-  // In the mode « sur invitation », whoever has neither a link nor the admin's cookie only watches.
-  const guest = !admin && !link.person && inviteOnly();
+  // In the mode « sur invitation », whoever has neither a link, nor a VIP code (it counts as an
+  // invitation), nor the admin's cookie only watches.
+  const guest = !vip && !link.person && inviteOnly();
   // A page that is not on screen still asks, to follow the music: it does
   // not count as someone present.
   const away = request.headers.get('x-away') === '1';
@@ -443,8 +444,11 @@ export async function POST(request) {
   if (link.person) bind(visitor.id, link.person);
   const send = (response) => withCookie(response, visitor.cookie);
 
-  // In the mode « sur invitation », a guest watches and listens, and does nothing else.
-  if (!visitor.admin && !visitor.person && inviteOnly()) return send(fail(403, 'guest', GUEST_MESSAGE));
+  // In the mode « sur invitation », a guest watches and listens, and does nothing else. A VIP
+  // code counts as an invitation.
+  if (!visitor.admin && !visitor.person && inviteOnly() && !vipOf(request, cfg, visitor.id).vip) {
+    return send(fail(403, 'guest', GUEST_MESSAGE));
+  }
 
   // In jail: they see the page, and do nothing on it. The admin is never there.
   const jailed = visitor.id && !visitor.admin ? jailedFor(visitor.id) : 0;
