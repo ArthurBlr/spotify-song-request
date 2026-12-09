@@ -375,17 +375,23 @@ function renderNow(track, errorMessage, requester) {
   if (errorMessage) {
     box.replaceChildren(el('p', 'error', errorMessage));
   } else if (!track) {
-    box.replaceChildren(
+    // The same shape as a track, in grey, so that the card keeps its height and its places.
+    const row = el('div', 'track idle');
+    const meta = el('div', 'meta');
+    meta.append(
+      el('span', 'title', loading ? 'Chargement…' : 'Rien en cours'),
       el(
-        'p',
-        '',
+        'span',
+        'artist',
         loading
-          ? 'Ça arrive : le premier titre se charge…'
+          ? 'Ça arrive : le premier titre se charge.'
           : guestNow
-            ? 'Rien pour l’instant : la musique reprend dès que quelqu’un demande un titre.'
-            : 'Rien pour l’instant. Demande un titre pour lancer la musique.',
+            ? 'La musique reprend dès que quelqu’un demande un titre.'
+            : 'Demande un titre pour lancer la musique.',
       ),
     );
+    row.append(el('div', 'cover'), meta);
+    box.replaceChildren(row);
   } else {
     const row = trackRow(track, { tag: 'div' });
     if (requester) {
@@ -441,9 +447,18 @@ function renderProgress(state, track) {
   const total = track?.durationMs ?? 0;
   const sameTrack = progress?.uri === track?.uri;
   progress = state && total > 0 ? { ...state, at: Date.now(), total, uri: track.uri } : null;
-  $('progress').hidden = !progress;
+  // With no track the bar stays, empty, so that the card does not change height; scenery mode drops it.
+  $('progress').classList.toggle('idle', !progress);
+  $('progress').hidden = !progress && document.documentElement.dataset.scene === 'on';
   document.querySelector('.now').classList.toggle('paused', Boolean(progress?.paused));
-  if (!progress) return;
+  if (!progress) {
+    $('progress-now').textContent = '–:––';
+    $('progress-end').textContent = '–:––';
+    $('progress-fill').style.width = '0%';
+    $('progress-bar').setAttribute('aria-valuenow', '0');
+    $('progress-bar').setAttribute('aria-valuetext', 'Aucun titre');
+    return;
+  }
 
   $('progress-end').textContent = duration(total);
   $('progress-bar').setAttribute('aria-valuemax', String(Math.round(total / 1000)));

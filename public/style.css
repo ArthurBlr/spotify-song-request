@@ -909,6 +909,41 @@ a:focus-visible {
   100% { background-size: 5px 85%, 5px 50%, 5px 100%, 5px 30%, 5px 70%; }
 }
 
+/* Nothing is playing: the track in grey, in the same places as a real one. */
+.now .track.idle .cover {
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: 0 0 0 1.5px var(--border);
+  animation: none;
+}
+
+.now .track.idle .cover::before {
+  content: "♪";
+  font-size: 2.4rem;
+  color: var(--muted);
+}
+
+.now .track.idle .title {
+  color: var(--muted);
+  text-shadow: none;
+}
+
+.now .track.idle .artist {
+  color: var(--muted);
+  text-shadow: none;
+}
+
+.now .track.idle .meta::before {
+  opacity: 0.3;
+  filter: none;
+  animation: none;
+}
+
+.progress.idle {
+  opacity: 0.45;
+}
+
 /* Shown instead of a track: nothing is playing, or the page is not set up. */
 .now p {
   margin: 0;
