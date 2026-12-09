@@ -591,7 +591,7 @@ const DEEDS = {
   jailed: ['🚨'],
 };
 // What is heard with some of them.
-const DEED_SOUNDS = { add: 'applause', bump: 'whoosh', skip: 'trombone', jailed: 'siren' };
+const DEED_SOUNDS = { bump: 'whoosh', skip: 'trombone', jailed: 'siren' };
 // What floats up from the admin's, and from someone the admin lets out of jail.
 DEEDS.pass = ['⏭️'];
 DEEDS.clear = ['🧹'];

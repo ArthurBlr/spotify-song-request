@@ -1,4 +1,4 @@
-// Sound effects for what happens on the page: applause for a new request, a
+// Sound effects for what happens on the page: a
 // siren when someone is taken to jail, a sad trombone for a vote to skip, a
 // whoosh for a track moved to the head, an air horn when the crowd is on fire.
 // Most of them, and a few more, are also on the soundboard, where anyone
@@ -10,7 +10,7 @@
 
 const STORE_KEY = 'sr_sounds';
 const LOUDNESS = 0.35;
-// The same sound does not start again within this time: a burst of requests makes one round of applause.
+// The same sound does not start again within this time: a burst of the same deed makes one sound.
 const REST_MS = 1500;
 
 let context = null;
