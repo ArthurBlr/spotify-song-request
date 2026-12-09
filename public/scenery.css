@@ -67,15 +67,18 @@
 /* The stars, over the tint of every place: the few that the glow of the city
    lets through, two depths, <i>, each a tile of its own size so that they
    never line up, fading out well above the horizon and twinkling each at its
-   own pace. */
+   own pace. Each depth is a layer of its own, and in Safari its mask another
+   one as large: they stop where the fade has taken the stars, at 68% of the
+   height of the sky, and the fade is drawn over that height (15% of the sky
+   is 22% of it). */
 .scenery .vault { inset: 0 0 calc(var(--horizon) + 80px); transition: opacity 2.2s ease; animation: scene-appear 3.2s ease-out backwards; }
 .scenery .vault > * { position: absolute; }
 .scenery .vault i {
-  inset: 0;
+  inset: 0 0 32%;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='610' height='470'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23fff' stroke-width='1.6' stroke-opacity='0.8' d='M147 342h.01M150 398h.01M435 170h.01M304 106h.01M34 405h.01M43 78h.01M303 301h.01M93 394h.01M289 183h.01M531 40h.01M594 168h.01M456 283h.01M364 223h.01M594 210h.01M173 372h.01M116 192h.01M592 114h.01M541 134h.01'/%3E%3Cpath stroke='%23bfe9ff' stroke-width='1.7' stroke-opacity='0.85' d='M286 141h.01M538 250h.01M240 280h.01M475 137h.01M64 215h.01M95 169h.01M5 313h.01M151 144h.01'/%3E%3Cpath stroke='%23ffd6ec' stroke-width='1.7' stroke-opacity='0.85' d='M345 332h.01M91 111h.01M59 265h.01M556 441h.01M96 212h.01M52 293h.01M482 351h.01'/%3E%3Cpath stroke='%23fff1b8' stroke-width='1.8' stroke-opacity='0.9' d='M170 265h.01M566 31h.01M416 417h.01M29 266h.01M126 455h.01'/%3E%3C/g%3E%3C/svg%3E") 60px 20px / 610px 470px;
   opacity: 0.7;
-  -webkit-mask-image: linear-gradient(#000 15%, transparent 68%);
-  mask-image: linear-gradient(#000 15%, transparent 68%);
+  -webkit-mask-image: linear-gradient(#000 22.06%, transparent);
+  mask-image: linear-gradient(#000 22.06%, transparent);
   animation: scene-twinkle 3.7s ease-in-out -2s infinite alternate;
 }
 .scenery .vault i + i { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='830' height='590'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23fff' stroke-width='2.3' stroke-opacity='0.95' d='M200 6h.01M248 565h.01M592 355h.01M655 568h.01M478 28h.01M354 129h.01'/%3E%3Cpath stroke='%23bfe9ff' stroke-width='2.5' stroke-opacity='0.95' d='M356 294h.01M689 145h.01M770 256h.01'/%3E%3Cpath stroke='%23ffe9a8' stroke-width='2.5' stroke-opacity='0.95' d='M639 434h.01M48 29h.01'/%3E%3C/g%3E%3C/svg%3E") 140px 50px / 830px 590px; animation-duration: 7.1s; animation-delay: -5s; }
@@ -471,6 +474,38 @@
 :root:is([data-place="sea"], [data-place="space"], [data-place="desert"]) .scenery .city b,
 :root:is([data-place="sea"], [data-place="space"]) .scenery .city i,
 :root[data-place="space"] .scenery .city u { animation-play-state: paused; }
+
+/* What a place keeps out of sight is not drawn at all: the stars where the sky
+   is shut out or bare of them, the sun where it has sunk below the floor, the
+   city where it has sunk under it too, the smog where there is no sky. Paused
+   or at an opacity of 0, they would still be layers of the compositor, about
+   130 MB in Safari on a large screen. Each goes once it has faded or sunk out
+   of sight (the transition of `visibility` keeps it visible until then) and
+   comes back at once. A mask is a layer of its own in Safari, which `hidden`
+   does not take away: the stars and the city are also shrunk to nothing.
+   The places are in :where(), so that these rules weigh no more than those
+   they follow and `.opening` still takes their transitions away. */
+:where(:root:is([data-place="grid"], [data-place="ski"], [data-place="space"], [data-indoor])) .scenery .vault {
+  visibility: hidden;
+  transition: opacity 2.2s ease, visibility 2.2s;
+}
+:where(:root:is([data-place="grid"], [data-place="ski"], [data-place="space"], [data-indoor])) .scenery .vault i {
+  bottom: 100%;
+  transition: bottom 0s 2.2s;
+}
+:where(:root:is([data-place="street"], [data-place="roof"], [data-place="space"], [data-place="desert"], [data-place="ski"], [data-place="temple"], [data-indoor])) .scenery .sun {
+  visibility: hidden;
+  transition: transform 2.4s var(--ease), visibility 2.4s;
+}
+:where(:root:is([data-place="space"], [data-place="temple"], [data-indoor])) .scenery .city {
+  visibility: hidden;
+  height: 0;
+  transition: transform 2.4s var(--ease), --far 2.2s ease, --mist 2.2s ease, --bare 2.4s var(--ease), visibility 2.4s, height 0s 2.4s;
+}
+:where(:root:is([data-place="space"], [data-indoor])) .scenery .smog {
+  visibility: hidden;
+  transition: transform 2.4s var(--ease), opacity 2.2s ease, visibility 2.2s;
+}
 
 /* One set per place. Each holds its floor (the bottom 200px) and what stands on it. */
 .scenery .set { left: 0; right: 0; bottom: 0; height: 460px; visibility: hidden; }
@@ -3807,8 +3842,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 .scenery .pitfloor .bays { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 1040'%3E%3Cpath fill='%23d8d0f024' d='M148 0h4v1040h-4z'/%3E%3Cpath fill='%23ffe06629' d='M0 948h300v5H0z'/%3E%3Cpath fill='%2305020c40' d='M90 700q40-10 70 4-30 14-70-4zM210 900q30-8 60 2-30 10-60-2z'/%3E%3C/svg%3E") 50% 0 / 300px 100%; }
 .scenery [data-set="pit"] .puddles { left: calc(50% - 800px); bottom: 0px; width: 1600px; height: 70px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 70'%3E%3Cdefs%3E%3ClinearGradient id='pk' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff4fa3e6'/%3E%3Cstop offset='1' stop-color='%23ff4fa300'/%3E%3C/linearGradient%3E%3ClinearGradient id='cy' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233df0e0d9'/%3E%3Cstop offset='1' stop-color='%233df0e000'/%3E%3C/linearGradient%3E%3ClinearGradient id='wh' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff0dc99'/%3E%3Cstop offset='1' stop-color='%23fff0dc00'/%3E%3C/linearGradient%3E%3ClinearGradient id='ed' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23ff4fa3'/%3E%3Cstop offset='.5' stop-color='%23d9c8ff'/%3E%3Cstop offset='1' stop-color='%233df0e0'/%3E%3C/linearGradient%3E%3C/defs%3E%3CclipPath id='w'%3E%3Cellipse cx='240' cy='36' rx='130' ry='12'/%3E%3Cellipse cx='590' cy='22' rx='150' ry='9'/%3E%3Cellipse cx='1450' cy='46' rx='110' ry='11'/%3E%3C/clipPath%3E%3Cg fill='%2305020cb3'%3E%3Cellipse cx='240' cy='36' rx='130' ry='12'/%3E%3Cellipse cx='590' cy='22' rx='150' ry='9'/%3E%3Cellipse cx='1450' cy='46' rx='110' ry='11'/%3E%3C/g%3E%3Cg clip-path='url(%23w)'%3E%3Crect x='187' y='24' width='34' height='24' fill='url(%23pk)'/%3E%3Crect x='154' y='24' width='12' height='24' fill='url(%23wh)'/%3E%3Crect x='276' y='24' width='8' height='24' fill='url(%23wh)'/%3E%3Crect x='110' y='26' width='260' height='1.5' fill='url(%23ed)' fill-opacity='.85'/%3E%3Crect x='542' y='13' width='16' height='18' fill='url(%23wh)'/%3E%3Crect x='645' y='13' width='10' height='18' fill='url(%23wh)'/%3E%3Crect x='440' y='15' width='300' height='1.5' fill='url(%23ed)' fill-opacity='.85'/%3E%3Crect x='1381' y='35' width='30' height='22' fill='url(%23cy)'/%3E%3Crect x='1435' y='35' width='10' height='22' fill='url(%23wh)'/%3E%3Crect x='1340' y='37' width='220' height='1.5' fill='url(%23ed)' fill-opacity='.85'/%3E%3C/g%3E%3C/svg%3E"); }
 
-/* Two pillars nearer, either side of the ring, for a wide screen. */
-.scenery [data-set="pit"] .columns { inset: 0; }
+/* Two pillars nearer, either side of the ring, for a wide screen. The box
+   itself draws nothing (`display: contents`): over the floor, which is a layer,
+   Safari would make it one as large as the screen for the two of them, where
+   each pillar is now a layer of its own size. Likewise for the wings below. */
+.scenery [data-set="pit"] .columns { display: contents; }
 .scenery [data-set="pit"] .columns::before,
 .scenery [data-set="pit"] .columns::after { content: ""; position: absolute; }
 .scenery [data-set="pit"] .columns::before { left: calc(50% - 917px); bottom: 100px; width: 231px; height: 395px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 231 395'%3E%3Cdefs%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2320163a'/%3E%3Cstop offset='.6' stop-color='%2333264f'/%3E%3Cstop offset='1' stop-color='%2343305e'/%3E%3C/linearGradient%3E%3ClinearGradient id='t' x1='1' x2='0'%3E%3Cstop offset='0' stop-color='%23ff4fa380'/%3E%3Cstop offset='1' stop-color='%23ff4fa300'/%3E%3C/linearGradient%3E%3Cfilter id='g' x='-200%25' y='-10%25' width='500%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='4'/%3E%3C/filter%3E%3Cpattern id='hz' width='14' height='14' patternUnits='userSpaceOnUse' patternTransform='rotate(40)'%3E%3Cpath fill='%23140a24d9' d='M0 0h7v14H0z'/%3E%3C/pattern%3E%3CradialGradient id='p'%3E%3Cstop offset='0' stop-color='%23ff4fa359'/%3E%3Cstop offset='1' stop-color='%23ff4fa300'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='142' cy='348' rx='60' ry='12' fill='url(%23p)'/%3E%3Cpath fill='%23160e2c' d='M97 356L190 340L190 25L97 2z'/%3E%3Cpath fill='url(%23t)' d='M97 356L190 340L190 25L97 2z'/%3E%3Cpath fill='url(%23f)' d='M41 356L97 356L97 2L41 2z'/%3E%3Cpath fill='%23ffe06699' d='M41 356L97 356L97 295L41 295z'/%3E%3Cpath fill='url(%23hz)' d='M41 356L97 356L97 295L41 295z'/%3E%3Ccircle cx='69' cy='187' r='17' fill='%23e8e0f4d9'/%3E%3Ccircle cx='69' cy='187' r='14' fill='none' stroke='%232a1a48' stroke-width='2'/%3E%3Ctext x='69' y='193' font-family='sans-serif' font-size='18' font-weight='900' text-anchor='middle' fill='%232a1a48'%3EB7%3C/text%3E%3Cpath fill='none' stroke='%235a468099' stroke-width='1.5' d='M41 289L41 2'/%3E%3Cpath fill='none' stroke='%230e0820b3' stroke-width='1.2' d='M80 89L72 115L78 135'/%3E%3ClinearGradient id='ws' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2305020c80'/%3E%3Cstop offset='1' stop-color='%2305020c00'/%3E%3C/linearGradient%3E%3Crect x='73' y='2' width='14' height='160' fill='url(%23ws)'/%3E%3Cpath fill='none' stroke='%23ffe066b3' stroke-width='3' stroke-linecap='round' d='M55 254h28v-22h-28zm7-14h3m8 0h3m-8-8v-8'/%3E%3CradialGradient id='bu'%3E%3Cstop offset='0' stop-color='%23ffe2a88c'/%3E%3Cstop offset='1' stop-color='%23ffe2a800'/%3E%3C/radialGradient%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='1.5' d='M97 161q6 2 8 41'/%3E%3Ccircle cx='105' cy='206' r='34' fill='url(%23bu)'/%3E%3Ccircle cx='105' cy='206' r='3.5' fill='%23fff4d0'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='9' stroke-opacity='.7' filter='url(%23g)' d='M125 282L125 53'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' d='M125 282L125 53'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1.4' stroke-opacity='.9' d='M128 282L128 53'/%3E%3C/svg%3E"); }
@@ -3847,7 +3885,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 }
 
 /* What stands outside the ring, for a wide screen. */
-.scenery [data-set="pit"] .wings { inset: 0; }
+.scenery [data-set="pit"] .wings { display: contents; }
 .scenery [data-set="pit"] .wings::before,
 .scenery [data-set="pit"] .wings::after { content: ""; position: absolute; }
 .scenery [data-set="pit"] .wings::before { left: calc(50% - 1300px); bottom: 40px; width: 520px; height: 230px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 230'%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='3' d='M376 128C571 123 354 165 644 155'/%3E%3Cpath fill='%233a2c5c' d='M228 85L319 85L416 75L333 75z'/%3E%3Cpath fill='%231a1232' d='M319 138L416 123L416 75L319 85z'/%3E%3Cpath fill='%232a1f48' d='M228 138L319 138L319 85L228 85z'/%3E%3Cpath fill='%23ffe066b3' d='M228 130h92v-4h-92z'/%3E%3Crect x='282' y='95' width='27' height='18' fill='%230c0618'/%3E%3Crect x='288' y='98' width='16' height='5' fill='%233df0e0cc'/%3E%3Cpath fill='none' stroke='%231a1232' stroke-width='5' d='M315 79v-14'/%3E%3Cpath fill='%232a1a30' d='M110 175V119h40V175z'/%3E%3Cpath fill='none' stroke='%23120a18' stroke-width='2' d='M110 139h40M110 163h40'/%3E%3Cellipse cx='130' cy='119' rx='20' ry='6' fill='%23ff9a3c'/%3E%3Cpath fill='%23ff9a3c59' d='M110 119h40v16h-40z'/%3E%3Cg transform='translate(453 145)scale(0.98)' fill='%230b0618' color='%23ffd9a0'%3E%3Ccircle cy='-91' r='8'/%3E%3Cpath d='M-12-80q12-6 24 0q4 2 4 7l1 26-5 2-2 45h-9l-1-30-1 30h-9l-2-45-5-2 1-26q0-5 4-7z'/%3E%3Cpath fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' d='M-6-97q6-5 12 0M-11-79q11-5 22 0'/%3E%3C/g%3E%3Cpath fill='%233a2a40' d='M363 112H441v-5H363z'/%3E%3Cpath fill='none' stroke='%231a1028' stroke-width='2' d='M369 112L435 155M435 112L369 155'/%3E%3Cpath fill='%231a1028' d='M367 112v-18h22v18zM391 112v-14h18v14z'/%3E%3Cpath fill='%233df0e0d9' d='M369 96h18v12h-18z'/%3E%3Cpath fill='%23ff4fa3bf' d='M393 100h14v9h-14z'/%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='1.2' d='M371 105l3-4 3 2 3-5 3 3M395 107h3v-4h3v2h3'/%3E%3Cpath fill='%23efe8d0' d='M403 112l8-3 7 2-6 2zM413 111l7-4 4 3z'/%3E%3Cg transform='translate(497 148)scale(1.00)' fill='%230b0618' color='%23ffd9a0'%3E%3Ccircle cy='-91' r='8'/%3E%3Cpath d='M-12-80q12-6 24 0q4 2 4 7l1 26-5 2-2 45h-9l-1-30-1 30h-9l-2-45-5-2 1-26q0-5 4-7zM9-76l6-28 6 2-5 27zM13-112l3-9 4 8zM17-113l8-5 1 7z'/%3E%3Cpath fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' d='M-6-97q6-5 12 0M-11-79q11-5 22 0'/%3E%3C/g%3E%3Cpath fill='%23140c26' stroke='%232e2450' stroke-width='1' d='M204 191v-17a26 9 0 0 1 52 0v17a26 9 0 0 1 -52 0z'/%3E%3Cpath fill='%23140c26' stroke='%232e2450' stroke-width='1' d='M204 174v-17a26 9 0 0 1 52 0v17a26 9 0 0 1 -52 0z'/%3E%3Cpath fill='%23140c26' stroke='%232e2450' stroke-width='1' d='M204 156v-17a26 9 0 0 1 52 0v17a26 9 0 0 1 -52 0z'/%3E%3Cellipse cx='230' cy='139' rx='26' ry='9' fill='%231e1438' stroke='%234a3a70'/%3E%3Cellipse cx='230' cy='139' rx='13' ry='4.5' fill='%2307040f'/%3E%3Cpath fill='%232a1c3c' d='M248 213v-56h83v56z'/%3E%3Crect x='245' y='90' width='40' height='30' rx='2' fill='%2310202a' stroke='%233a2c5c' stroke-width='2'/%3E%3Ctext x='265' y='109' font-family='sans-serif' font-size='10' font-weight='700' text-anchor='middle' fill='%23f0eef8'%3ECOTES%3C/text%3E%3Crect x='292' y='90' width='40' height='30' rx='2' fill='%230a0610' stroke='%233a2c5c' stroke-width='2'/%3E%3Cpath fill='none' stroke='%235a4c80' stroke-width='1' d='M298 94l12 14-4 6 10 9'/%3E%3Crect x='245' y='123' width='40' height='30' rx='2' fill='%232a0f20' stroke='%233a2c5c' stroke-width='2'/%3E%3Ctext x='265' y='142' font-family='sans-serif' font-size='10' font-weight='700' text-anchor='middle' fill='%23ff8cc4'%3EROSE 3/1%3C/text%3E%3Crect x='292' y='123' width='40' height='30' rx='2' fill='%230c2624' stroke='%233a2c5c' stroke-width='2'/%3E%3Ctext x='312' y='142' font-family='sans-serif' font-size='10' font-weight='700' text-anchor='middle' fill='%238ff8ee'%3ECYAN 5/2%3C/text%3E%3C/svg%3E"); }
@@ -3916,18 +3954,25 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 .scenery [data-set="pit"] .ringback { left: calc(50% - 860px); bottom: 120px; width: 1720px; height: 160px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1720 160'%3E%3Cdefs%3E%3ClinearGradient id='m' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a2a60'/%3E%3Cstop offset='1' stop-color='%235a3f7e'/%3E%3C/linearGradient%3E%3ClinearGradient id='rope' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23ff4fa3'/%3E%3Cstop offset='.5' stop-color='%23d9c8ff'/%3E%3Cstop offset='1' stop-color='%233df0e0'/%3E%3C/linearGradient%3E%3CradialGradient id='pk' cx='.08' cy='.75' r='.4'%3E%3Cstop offset='0' stop-color='%23ff4fa399'/%3E%3Cstop offset='1' stop-color='%23ff4fa300'/%3E%3C/radialGradient%3E%3CradialGradient id='cy' cx='.92' cy='.75' r='.4'%3E%3Cstop offset='0' stop-color='%233df0e080'/%3E%3Cstop offset='1' stop-color='%233df0e000'/%3E%3C/radialGradient%3E%3Cfilter id='g' x='-20%25' y='-50%25' width='140%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='2.5'/%3E%3C/filter%3E%3C/defs%3E%3Cpath fill='url(%23m)' d='M26.6 151.2L1693.4 151.2L1267.1 71.2L452.9 71.2z'/%3E%3Cpath fill='url(%23pk)' d='M26.6 151.2L1693.4 151.2L1267.1 71.2L452.9 71.2z'/%3E%3Cpath fill='url(%23cy)' d='M26.6 151.2L1693.4 151.2L1267.1 71.2L452.9 71.2z'/%3E%3Cg fill='%231a0f302e'%3E%3Cellipse cx='561.7' cy='111.2' rx='53.7' ry='6.4'/%3E%3Cellipse cx='962.8' cy='95' rx='61.7' ry='7.4'/%3E%3Cellipse cx='793.7' cy='81.1' rx='30.9' ry='3.7'/%3E%3Cellipse cx='1251' cy='117.9' rx='50.4' ry='6.1'/%3E%3Cellipse cx='898.4' cy='119.6' rx='38.4' ry='4.6'/%3E%3C/g%3E%3CradialGradient id='sc'%3E%3Cstop offset='0' stop-color='%230a0410bf'/%3E%3Cstop offset='.6' stop-color='%232a0e1873'/%3E%3Cstop offset='1' stop-color='%232a0e1800'/%3E%3C/radialGradient%3E%3Cellipse cx='1009.1' cy='106.7' rx='62' ry='9' fill='url(%23sc)'/%3E%3Cpath fill='%2312081880' d='M633.7 99.9q15.6 -3 26 0q-2 3 -13 2.4q-10.4 1 -13 -2.4zM1112.6 89.6q10.799999999999999 -3 18 0q-2 3 -9 2.4q-7.2 1 -9 -2.4zM823.2 84.6q13.2 -3 22 0q-2 3 -11 2.4q-8.8 1 -11 -2.4z'/%3E%3Cpath fill='none' stroke='%231a0f30' stroke-width='2' d='M26.6 151.2L452.9 71.2L1267.1 71.2L1693.4 151.2'/%3E%3Cellipse cx='860' cy='97.4' rx='173.6' ry='24.4' fill='none' stroke='%23ffe06647' stroke-width='3'/%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='2' d='M860 93.9Q980 89.9 1338.9 84.6'/%3E%3Cellipse cx='860' cy='93.9' rx='20' ry='5' fill='%230a0518'/%3E%3Cellipse cx='860' cy='91.9' rx='13' ry='3' fill='%233df0e0cc'/%3E%3Cellipse cx='860' cy='91.9' rx='30' ry='9' fill='%233df0e024'/%3E%3Cpath fill='none' stroke='url(%23rope)' stroke-width='6' stroke-opacity='.5' filter='url(%23g)' d='M151.4 103.4L454.9 56.8L1265.1 56.8L1568.6 103.4M151.4 70.8L454.9 38.2L1265.1 38.2L1568.6 70.8M151.4 38.3L454.9 19.6L1265.1 19.6L1568.6 38.3'/%3E%3Cpath fill='none' stroke='url(%23rope)' stroke-width='2.2' stroke-linejoin='round' d='M151.4 103.4L454.9 56.8L1265.1 56.8L1568.6 103.4M151.4 70.8L454.9 38.2L1265.1 38.2L1568.6 70.8M151.4 38.3L454.9 19.6L1265.1 19.6L1568.6 38.3'/%3E%3Cpath fill='none' stroke='%23d8cfe4' stroke-width='3.4' stroke-dasharray='4 70' d='M151.4 103.4L454.9 56.8L1265.1 56.8L1568.6 103.4M151.4 70.8L454.9 38.2L1265.1 38.2L1568.6 70.8M151.4 38.3L454.9 19.6L1265.1 19.6L1568.6 38.3'/%3E%3Cpath fill='%23140c28' d='M450.4 75.4V13.4h9.1V75.4z'/%3E%3Crect x='448.5' y='13.4' width='12.7' height='58' rx='2' fill='%23e8e0ffd9'/%3E%3Cpath fill='%23140c28' d='M1260.6 75.4V13.4h9.1V75.4z'/%3E%3Crect x='1258.7' y='13.4' width='12.7' height='58' rx='2' fill='%23e8e0ffd9'/%3E%3C/svg%3E"); }
 /* The light of the cans through the haze, onto the canvas. */
 .scenery [data-set="pit"] .shafts { left: calc(50% - 920px); bottom: 120px; width: 1840px; height: 520px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1840 520'%3E%3Cdefs%3E%3ClinearGradient id='k' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff2dc6b'/%3E%3Cstop offset='.6' stop-color='%23ffe4cc21'/%3E%3Cstop offset='1' stop-color='%23ffd8c80d'/%3E%3C/linearGradient%3E%3CradialGradient id='p'%3E%3Cstop offset='0' stop-color='%23fff0dc8c'/%3E%3Cstop offset='.6' stop-color='%23ffd8c833'/%3E%3Cstop offset='1' stop-color='%23ffd8c800'/%3E%3C/radialGradient%3E%3CradialGradient id='h'%3E%3Cstop offset='0' stop-color='%23fff1d873'/%3E%3Cstop offset='1' stop-color='%23fff1d800'/%3E%3C/radialGradient%3E%3Cfilter id='f' x='-30%25' y='-10%25' width='160%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='6'/%3E%3C/filter%3E%3C/defs%3E%3Cpath fill='url(%23k)' filter='url(%23f)' d='M307.9 133.7L334.9 133.7L453.7 476.1L267.1 476.1z'/%3E%3Cellipse cx='360.4' cy='476.1' rx='116.6' ry='28' fill='url(%23p)'/%3E%3Cellipse cx='321.4' cy='133.7' rx='43.2' ry='21.2' fill='url(%23h)'/%3E%3Cellipse cx='321.4' cy='133.7' rx='16.8' ry='5.7' fill='%23fff6e0'/%3E%3Cpath fill='url(%23k)' filter='url(%23f)' d='M698.6 133.7L725.7 133.7L822.5 466.7L650.4 466.7z'/%3E%3Cellipse cx='736.5' cy='466.7' rx='107.5' ry='25.8' fill='url(%23p)'/%3E%3Cellipse cx='712.1' cy='133.7' rx='43.2' ry='21.2' fill='url(%23h)'/%3E%3Cellipse cx='712.1' cy='133.7' rx='16.8' ry='5.7' fill='%23fff6e0'/%3E%3Cpath fill='url(%23k)' filter='url(%23f)' d='M1114.3 133.7L1141.4 133.7L1189.6 466.7L1017.5 466.7z'/%3E%3Cellipse cx='1103.5' cy='466.7' rx='107.5' ry='25.8' fill='url(%23p)'/%3E%3Cellipse cx='1127.9' cy='133.7' rx='43.2' ry='21.2' fill='url(%23h)'/%3E%3Cellipse cx='1127.9' cy='133.7' rx='16.8' ry='5.7' fill='%23fff6e0'/%3E%3Cpath fill='url(%23k)' filter='url(%23f)' d='M1505.1 133.7L1532.1 133.7L1572.9 476.1L1386.3 476.1z'/%3E%3Cellipse cx='1479.6' cy='476.1' rx='116.6' ry='28' fill='url(%23p)'/%3E%3Cellipse cx='1518.6' cy='133.7' rx='43.2' ry='21.2' fill='url(%23h)'/%3E%3Cellipse cx='1518.6' cy='133.7' rx='16.8' ry='5.7' fill='%23fff6e0'/%3E%3Cpath fill='url(%23k)' filter='url(%23f)' d='M783.6 246.8L796.7 246.8L795.7 444.6L694.4 444.6z'/%3E%3Cellipse cx='745' cy='444.6' rx='63.3' ry='15.2' fill='url(%23p)'/%3E%3Cellipse cx='790.2' cy='246.8' rx='21.1' ry='10.3' fill='url(%23h)'/%3E%3Cellipse cx='790.2' cy='246.8' rx='8.2' ry='2.8' fill='%23fff6e0'/%3E%3Cpath fill='url(%23k)' filter='url(%23f)' d='M1043.3 246.8L1056.4 246.8L1145.6 444.6L1044.3 444.6z'/%3E%3Cellipse cx='1095' cy='444.6' rx='63.3' ry='15.2' fill='url(%23p)'/%3E%3Cellipse cx='1049.8' cy='246.8' rx='21.1' ry='10.3' fill='url(%23h)'/%3E%3Cellipse cx='1049.8' cy='246.8' rx='8.2' ry='2.8' fill='%23fff6e0'/%3E%3C/svg%3E"); transition: opacity 1.2s ease; }
-/* Smoke hanging in the light over the ring, drifting: a loop of 600px. */
+/* Smoke hanging in the light over the ring, drifting: a loop of 600px. It is
+   no more than a blur, so it is drawn at half its size and scaled up from its
+   foot: a fourth of the layer it moves on, for the same picture. */
 .scenery [data-set="pit"] .fumes {
   left: -600px;
-  right: 0;
   bottom: 330px;
-  height: 240px;
+  width: calc(50% + 300px);
+  height: 120px;
+  transform-origin: 0 100%;
+  transform: scale(2);
   background:
-    radial-gradient(closest-side, rgb(220 196 240 / 0.1), transparent) 0 40px / 600px 150px repeat-x,
-    radial-gradient(closest-side, rgb(255 216 200 / 0.09), transparent) 300px 80px / 600px 130px repeat-x;
+    radial-gradient(closest-side, rgb(220 196 240 / 0.1), transparent) 0 20px / 300px 75px repeat-x,
+    radial-gradient(closest-side, rgb(255 216 200 / 0.09), transparent) 150px 40px / 300px 65px repeat-x;
   animation: scene-pit-drift 120s linear infinite;
 }
-@keyframes scene-pit-drift { to { transform: translateX(600px); } }
+@keyframes scene-pit-drift {
+  from { transform: scale(2); }
+  to { transform: translateX(600px) scale(2); }
+}
 /* Dust in the light over each corner, drifting up. */
 .scenery [data-set="pit"] .motes {
   left: calc(50% - 653px);
