@@ -570,8 +570,8 @@ function renderJournal(lines = []) {
   const shown = JSON.stringify(lines);
   if (shown === journalShown) return;
   journalShown = shown;
-  $('journal').replaceChildren(
-    ...lines.map(({ at, who, text, admin }) => {
+  // The list is written twice: in its dialog, and in the card of the right column.
+  const write = () => lines.map(({ at, who, text, admin }) => {
       const line = el('li', 'line');
       line.append(el('time', 'when', clock(at)));
       const what = el('span', 'what');
@@ -590,9 +590,11 @@ function renderJournal(lines = []) {
       }
       line.append(what);
       return line;
-    }),
-  );
+    });
+  $('journal').replaceChildren(...write());
+  $('journal-side').replaceChildren(...write());
   $('journal-empty').hidden = lines.length > 0;
+  $('journal-side-empty').hidden = lines.length > 0;
 }
 
 /** `seconds` is how long this browser still has to spend in jail: 0 when free. */
@@ -2073,19 +2075,25 @@ for (const tab of document.querySelectorAll('.tabs button')) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));
 }
 
-// Three columns: the queue and the chat share one card, which of them shows is set here.
-$('view-main').dataset.right = 'queue';
-for (const tab of document.querySelectorAll('.right-tabs button')) {
-  tab.addEventListener('click', () => {
-    $('view-main').dataset.right = tab.dataset.right;
-    for (const other of document.querySelectorAll('.right-tabs button')) {
-      other.setAttribute('aria-pressed', String(other.dataset.right === tab.dataset.right));
-    }
-    if (tab.dataset.right === 'chat') {
-      readChat();
-      if (finePointer.matches) $('chat-input').focus();
-    }
-  });
+// Three columns: each side holds two cards that take turns. The search and the queue
+// on the left, the chat and the journal on the right; which of them shows is set here.
+function selectSide(side, name) {
+  const view = $('view-main');
+  view.dataset[side] = name;
+  for (const tab of document.querySelectorAll(`.${side}-tabs button`)) {
+    tab.setAttribute('aria-pressed', String(tab.dataset[side] === name));
+  }
+  if (side === 'right' && name === 'chat') {
+    readChat();
+    if (finePointer.matches) $('chat-input').focus();
+  }
+}
+$('view-main').dataset.left = 'search';
+$('view-main').dataset.right = 'chat';
+for (const side of ['left', 'right']) {
+  for (const tab of document.querySelectorAll(`.${side}-tabs button`)) {
+    tab.addEventListener('click', () => selectSide(side, tab.dataset[side]));
+  }
 }
 
 // Three columns: each side card folds away to its edge; the choice is kept in this browser.
@@ -2093,7 +2101,7 @@ for (const side of ['left', 'right']) {
   const key = `sr_fold_${side}`;
   const attr = side === 'left' ? 'foldLeft' : 'foldRight';
   const handle = $(`fold-${side}`);
-  const panes = (side === 'left' ? ['pane-search'] : ['pane-queue', 'pane-chat']).map($);
+  const panes = (side === 'left' ? ['pane-search', 'pane-queue'] : ['pane-chat', 'pane-journal']).map($);
   const fold = (folded) => {
     if (folded) $('view-main').dataset[attr] = '';
     else delete $('view-main').dataset[attr];
@@ -2121,7 +2129,12 @@ adminDialog.addEventListener('click', (event) => {
 
 // The journal opens in a dialog, from the menu at the top.
 const journalDialog = $('journal-dialog');
-$('journal-button').addEventListener('click', () => journalDialog.showModal());
+$('journal-button').addEventListener('click', () => {
+  // On three columns the journal has its card, in place of the chat.
+  if (!gridded.matches) return journalDialog.showModal();
+  if ('foldRight' in $('view-main').dataset) $('fold-right').click();
+  selectSide('right', 'journal');
+});
 $('journal-close').addEventListener('click', () => journalDialog.close());
 journalDialog.addEventListener('click', (event) => {
   if (event.target === journalDialog) journalDialog.close();

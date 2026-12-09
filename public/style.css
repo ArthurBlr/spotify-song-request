@@ -3466,6 +3466,10 @@ code {
   display: none;
 }
 
+#pane-journal {
+  display: none;
+}
+
 /* Below 1200px the menu buttons do not exist and the wrappers add no box. */
 .expr-bar,
 .say-group {
@@ -3546,7 +3550,7 @@ code {
     margin-top: 12px;
   }
 
-  /* The queue and the journal take turns in their card. */
+  /* Two cards take turns in each side column: a switch at the top of each. */
   .subtabs {
     display: flex;
     gap: 4px;
@@ -3578,12 +3582,8 @@ code {
   }
 
   #queue-title,
-  #chat-title {
-    display: none;
-  }
-
-  #view-main[data-right="queue"] #pane-chat,
-  #view-main[data-right="chat"] #pane-queue {
+  #chat-title,
+  #journal-side-title {
     display: none;
   }
 
@@ -3911,9 +3911,41 @@ code {
     margin: 0;
   }
 
-  #view-main[data-right="queue"] #pane-chat,
-  #view-main[data-right="chat"] #pane-queue {
+  /* The queue shares the left column with the search, the journal the right one with the chat. */
+  #pane-queue {
+    grid-area: search;
+  }
+
+  #view-main #pane-journal {
+    grid-area: queue;
+    position: static;
+    margin: 0;
+  }
+
+  #view-main[data-left="search"] #pane-queue,
+  #view-main[data-left="queue"] #pane-search,
+  #view-main[data-right="chat"] #pane-journal,
+  #view-main[data-right="journal"] #pane-chat {
     display: none;
+  }
+
+  #pane-journal {
+    contain: size;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #pane-journal .journal:empty {
+    display: none;
+  }
+
+  #pane-journal .journal {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    scrollbar-color: var(--border) transparent;
   }
 
   #pane-chat {
@@ -4065,33 +4097,35 @@ code {
   /* Against the edge: no side border, no rounding on that side. The chat names its
      view as well, to outweigh the `width: auto` it gets where it takes the queue's place. */
   #pane-search,
+  #pane-queue,
+  #pane-journal,
   #view-main #pane-chat,
-  #view-main:not([data-chat="open"]) #pane-chat,
-  #pane-queue {
+  #view-main:not([data-chat="open"]) #pane-chat {
     width: var(--col);
     box-sizing: border-box;
     transition: transform 0.25s ease;
   }
 
-  #pane-search {
+  #pane-search,
+  #view-main #pane-queue {
     justify-self: start;
     border-left-width: 0;
     border-radius: 0 var(--radius) var(--radius) 0;
   }
 
   #view-main #pane-chat,
-  #pane-queue {
+  #view-main #pane-journal {
     justify-self: end;
     border-right-width: 0;
     border-radius: var(--radius) 0 0 var(--radius);
   }
 
   /* Folded: the card slides out of the window and its handle stays. */
-  #view-main[data-fold-left] #pane-search {
+  #view-main[data-fold-left] :is(#pane-search, #pane-queue) {
     transform: translateX(calc(var(--peek) - var(--col)));
   }
 
-  #view-main[data-fold-right] :is(#pane-queue, #pane-chat) {
+  #view-main[data-fold-right] :is(#pane-chat, #pane-journal) {
     transform: translateX(calc(var(--col) - var(--peek)));
   }
 

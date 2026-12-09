@@ -721,10 +721,10 @@
     <p id="guest-banner" class="guest-banner" role="status" hidden><span class="guest-eye" aria-hidden="true"></span><span class="guest-text"></span></p>
 
     <!-- Three columns: the side cards fold away to their edge; these are their handles. -->
-    <button id="fold-left" class="fold fold-left" type="button" aria-expanded="true" aria-controls="pane-search" aria-label="Replier la colonne de gauche">
+    <button id="fold-left" class="fold fold-left" type="button" aria-expanded="true" aria-controls="pane-search pane-queue" aria-label="Replier la colonne de gauche">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
-    <button id="fold-right" class="fold fold-right" type="button" aria-expanded="true" aria-controls="pane-queue pane-chat" aria-label="Replier la colonne de droite">
+    <button id="fold-right" class="fold fold-right" type="button" aria-expanded="true" aria-controls="pane-chat pane-journal" aria-label="Replier la colonne de droite">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
     </button>
 
@@ -785,6 +785,11 @@
            Empty, the card lists the playlists; after a search, the results take its place. -->
       <section id="pane-search" class="card pane" data-view="playlists" aria-labelledby="search-title">
         <h2 id="search-title" class="eyebrow">Ajouter un titre ou une playlist</h2>
+        <!-- Wide screens only: the search and the queue share the left card, one at a time. -->
+        <div class="subtabs left-tabs" role="group" aria-label="Ajouter ou file d’attente">
+          <button type="button" data-left="search" aria-pressed="true">Ajouter</button>
+          <button type="button" data-left="queue" aria-pressed="false">File d’attente<span class="queue-count"></span></button>
+        </div>
         <form id="search-form" role="search">
           <label class="sr-only" for="q">Rechercher un titre, ou coller le lien d’une playlist</label>
           <input id="q" type="search" placeholder="Titre, artiste ou lien" autocomplete="off" enterkeyhint="search">
@@ -817,9 +822,10 @@
       </button>
       <section id="pane-chat" class="card pane" aria-labelledby="chat-title">
         <h2 id="chat-title" class="eyebrow">Chat</h2>
-        <div class="subtabs right-tabs" role="group" aria-label="File d’attente ou chat">
-          <button type="button" data-right="queue" aria-pressed="false">File d’attente<span class="queue-count"></span></button>
+        <!-- Wide screens only: the chat and the journal share the right card, one at a time. -->
+        <div class="subtabs right-tabs" role="group" aria-label="Chat ou journal">
           <button type="button" data-right="chat" aria-pressed="true">Chat</button>
+          <button type="button" data-right="journal" aria-pressed="false">Journal</button>
         </div>
         <div class="chat-box">
           <ol id="chat-list" class="chat-list" aria-label="Messages" aria-live="off" tabindex="0"></ol>
@@ -832,12 +838,22 @@
         </form>
       </section>
 
+      <!-- Wide screens only: who did what, in the right card, in place of the chat. -->
+      <section id="pane-journal" class="card pane" aria-labelledby="journal-side-title">
+        <h2 id="journal-side-title" class="eyebrow">Journal</h2>
+        <div class="subtabs right-tabs" role="group" aria-label="Chat ou journal">
+          <button type="button" data-right="chat" aria-pressed="false">Chat<span id="chat-tab-count" class="chat-count" hidden></span></button>
+          <button type="button" data-right="journal" aria-pressed="true">Journal</button>
+        </div>
+        <ol id="journal-side" class="journal" aria-label="Qui a fait quoi"></ol>
+        <p id="journal-side-empty" class="empty">Rien pour l’instant.</p>
+      </section>
+
       <section id="pane-queue" class="card pane" aria-labelledby="queue-title">
         <h2 id="queue-title" class="eyebrow">File d’attente</h2>
-        <!-- Wide screens only: the queue and the chat share the card, one at a time. -->
-        <div class="subtabs right-tabs" role="group" aria-label="File d’attente ou chat">
-          <button type="button" data-right="queue" aria-pressed="true">File d’attente<span class="queue-count"></span></button>
-          <button type="button" data-right="chat" aria-pressed="false">Chat<span id="chat-tab-count" class="chat-count" hidden></span></button>
+        <div class="subtabs left-tabs" role="group" aria-label="Ajouter ou file d’attente">
+          <button type="button" data-left="search" aria-pressed="false">Ajouter</button>
+          <button type="button" data-left="queue" aria-pressed="true">File d’attente<span class="queue-count"></span></button>
         </div>
         <ul id="next" class="tracks compact" aria-label="Titres demandés"></ul>
         <p id="next-empty" class="empty">Aucun titre demandé.</p>
