@@ -250,11 +250,25 @@ function toast(message, kind = 'ok') {
   node.textContent = message;
   node.className = kind === 'error' ? 'toast error' : 'toast';
   node.hidden = false;
+  // An error stays longer than a confirmation: it is more to read, and it is what one must act on.
+  hideToastIn(kind === 'error' ? TOAST_ERROR_MS : TOAST_MS);
+}
+
+const TOAST_MS = 4500;
+const TOAST_ERROR_MS = 8000;
+// What is left to a toast once the pointer has left it.
+const TOAST_AFTER_HOVER_MS = 2000;
+
+function hideToastIn(ms) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    node.hidden = true;
-  }, 4500);
+    $('toast').hidden = true;
+  }, ms);
 }
+
+// A toast under the pointer or the finger stays: one is reading it.
+$('toast').addEventListener('pointerenter', () => clearTimeout(toastTimer));
+$('toast').addEventListener('pointerleave', () => hideToastIn(TOAST_AFTER_HOVER_MS));
 
 function duration(ms) {
   const total = Math.round(ms / 1000);
@@ -1624,6 +1638,8 @@ const BUBBLE_MAX = 40;
 const narrow = matchMedia('(max-width: 859.98px)');
 // Where the cards stand in three columns, the chat among them: style.css, "Three columns".
 const gridded = matchMedia('(min-width: 1200px)');
+// A mouse or a trackpad: a computer, not a phone.
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 // The dock of the chat, open or closed: this browser's choice.
 const CHAT_DOCK_KEY = 'sr_chat';
 // Wide enough for the open dock to stand beside the page without covering it.
@@ -1803,6 +1819,8 @@ function askName(proposed = '') {
   $('name-preview').replaceChildren(myPortrait());
   $('name-error').hidden = true;
   $('name-input').removeAttribute('aria-invalid');
+  // Offered, and ticked, to whoever does not listen yet.
+  $('name-listen-row').hidden = listening().on;
   const name = plainName(proposed);
   if (name && !$('name-input').value) $('name-input').value = name;
   $('name-lead').textContent = name
@@ -1824,7 +1842,11 @@ $('name-form').addEventListener('submit', (event) => {
     return;
   }
   nameMe(name);
+  // This press is the gesture a browser asks for before it plays a sound.
+  if ($('name-listen').checked && !listening().on) toggleListening();
   nameDialog.close();
+  // On a computer, the search is next: the field is ready. A phone would open its keyboard.
+  if (finePointer.matches) $('q').focus();
   toast(`Bienvenue, ${name} !`);
 });
 // Escape does not close it, and should a browser close it all the same, it opens again.

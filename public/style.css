@@ -3365,6 +3365,29 @@ code {
   justify-content: flex-end;
 }
 
+/* The choice to listen, under the field. */
+.name-listen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 2px 0;
+  font: 0.82rem var(--mono);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.name-listen[hidden] {
+  display: none;
+}
+
+.name-dialog .name-listen input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--cyan);
+}
+
 /* --- For those who asked their system for less motion -------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
