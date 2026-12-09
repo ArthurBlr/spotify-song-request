@@ -250,11 +250,13 @@ body {
 
 /* Scenery mode, on or off: a sun going down. Lit while the mode is on, with a
    cross that says where the way back is. */
-.chip.scene {
+.chip.scene,
+.chip.view {
   padding: 5px 12px 5px 9px;
 }
 
-.chip.scene svg {
+.chip.scene svg,
+.chip.view svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -263,7 +265,8 @@ body {
   stroke-linecap: round;
 }
 
-.chip.scene[aria-pressed="true"] {
+.chip.scene[aria-pressed="true"],
+.chip.view[aria-pressed="true"] {
   color: #fff;
   background: rgb(var(--pink-rgb) / 0.3);
   border-color: var(--pink);

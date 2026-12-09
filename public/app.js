@@ -61,6 +61,13 @@ let vipKnown = false;
 // The same for the admin code: shown until the server answers with its own cookie.
 let adminCode = storage.get('sr_admin');
 let adminKnown = false;
+// The admin may look at the page as everyone sees it: nothing of theirs is drawn
+// (the card, the buttons on the queue and the chat, the first names), and their
+// clicks go the way of everyone's, until they switch back. Kept by this browser.
+const VIEW_KEY = 'sr_view';
+let classicView = storage.get(VIEW_KEY) === 'classic';
+/** Whether the page shows the admin's controls: the server knows them, and they did not put them away. */
+const asAdmin = () => adminKnown && !classicView;
 // And for the code of a personal link (/?k=…): shown until the server has said
 // whether it counts. The server then knows this browser by its cookie.
 let personCode = storage.get('sr_key');
@@ -465,7 +472,7 @@ function roadSigns(tracks) {
 
 /** The requests, in the order they will play; `stuck` says why the next one does not come, when it does not. */
 function renderNext(tracks, stuck = '') {
-  $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: !guestNow, bumpable: adminKnown })));
+  $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: !guestNow, bumpable: asAdmin() })));
   $('next-empty').hidden = tracks.length > 0;
   $('stuck').hidden = !stuck;
   $('stuck').textContent = stuck ? `Le prochain titre attend : ${stuck}` : '';
@@ -620,7 +627,7 @@ function renderGuest(guest, lost = '') {
 
 /** For the admin, the first name of someone who came in with a link, next to their pseudo. */
 function realName(who) {
-  if (!who?.real || who.real === who.name) return null;
+  if (!asAdmin() || !who?.real || who.real === who.name) return null;
   const mark = el('span', 'real-name', ` (${who.real})`);
   mark.title = 'Son prénom, que toi seul vois';
   return mark;
@@ -1024,13 +1031,13 @@ async function refreshQueue() {
     playingRequested = Boolean(data.requester);
     // Each new track takes the room to another place, and so does a trip on the map.
     travel(uri, data.turn, data.trip);
-    renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: adminKnown, guest: guestNow });
+    renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: asAdmin(), guest: guestNow });
     announce(roadSigns(data.next));
     // They dance while the music plays and stop when it is paused. Whoever asked for the track is in the spotlight.
     const dancing = Boolean(data.playing) && !data.progress?.paused;
     setMusic(dancing);
     // A guest's clicks on the characters send nothing: the server would refuse it.
-    const crowd = { dancing, star: data.requester?.key, gifts: guestNow ? [] : data.can.give, holdsCode: data.vip, runs: adminKnown };
+    const crowd = { dancing, star: data.requester?.key, gifts: guestNow ? [] : data.can.give, holdsCode: data.vip, runs: adminKnown, leads: asAdmin() };
     syncClock(data.now);
     if (renderCrowd(data.people, crowd)) stayLively();
     loading = data.loading;
@@ -1053,7 +1060,8 @@ async function refreshQueue() {
     holdSounds(data.soundWait);
     renderSkip(data.skip);
     renderPause(data.pause);
-    renderAdmin(adminKnown ? data : null);
+    renderAdmin(asAdmin() ? data : null);
+    renderView();
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
     // The first visit: a name before anything else, once the page knows which character is ours.
     // Someone who came with their personal link is offered the first name the admin gave them.
@@ -1255,7 +1263,7 @@ async function dropPlaylist(list, button) {
  * there at once instead, or lets them out when `free`.
  */
 async function voteJail(key, free = false) {
-  if (adminKnown) {
+  if (asAdmin()) {
     jailOrFree(key, free);
     return;
   }
@@ -1662,7 +1670,7 @@ function chatLine({ id, at, who, text, admin }) {
   sep.setAttribute('aria-hidden', 'true');
   body.append(sep, el('span', 'chat-text', text));
   line.append(body);
-  if (adminKnown) {
+  if (asAdmin()) {
     const erase = el('button', 'chat-erase', '✕');
     erase.type = 'button';
     erase.title = 'Effacer ce message';
@@ -1695,9 +1703,9 @@ function renderChat(chat) {
   fresh.sort((a, b) => a.id - b.id);
   for (const message of fresh) chatMessages.set(message.id, message);
   chatSince = Math.max(chatSince, ...chat.ids);
-  if (chatAsAdmin !== adminKnown || (fresh.length && fresh[0].id < latest)) {
+  if (chatAsAdmin !== asAdmin() || (fresh.length && fresh[0].id < latest)) {
     // The erase buttons come or go, or a message belongs before others: all of it is drawn again.
-    chatAsAdmin = adminKnown;
+    chatAsAdmin = asAdmin();
     list.replaceChildren(...[...chatMessages.values()].sort((a, b) => a.id - b.id).map(chatLine));
   } else {
     // Only the new ones are added, for a screen reader to read out only them.
@@ -1888,6 +1896,23 @@ $('map-button').addEventListener('click', openMap);
 // Should the setup or the code screen come up instead, `show` brings the page back.
 setScene(sceneWanted);
 $('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
+
+/** The admin's switch between their view and everyone's: shown to them only, lit while they look as everyone. */
+function renderView() {
+  const button = $('view-button');
+  button.hidden = !adminKnown;
+  button.setAttribute('aria-pressed', String(classicView));
+  button.lastChild.textContent = classicView ? 'Vue admin' : 'Vue classique';
+  button.title = classicView ? 'Retrouver tes commandes d’admin' : 'Voir la page comme tout le monde';
+}
+
+$('view-button').addEventListener('click', () => {
+  classicView = !classicView;
+  storage.set(VIEW_KEY, classicView ? 'classic' : '');
+  toast(classicView ? 'Vue classique : tu vois la page comme tout le monde.' : 'Vue admin : tes commandes sont de retour.');
+  renderView();
+  refreshQueue();
+});
 // The other ways out: Escape, and a click or a tap anywhere on the scene. Both
 // listen first, to leave alone what is open over the scene: a first Escape or a
 // click elsewhere only closes the choice of gifts.

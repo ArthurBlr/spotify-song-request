@@ -705,6 +705,10 @@
         <span id="avatar-mini" class="mini"></span>Mon avatar
       </button>
       <button id="sound-button" class="chip sound" type="button"></button>
+      <!-- For the admin only: looks at the page as everyone sees it, and back (app.js, renderView). -->
+      <button id="view-button" class="chip view" type="button" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span></span>
+      </button>
       <!-- Shown only where the browser offers to install the page as an app. -->
       <button id="install-button" class="chip install" type="button" hidden>Installer l’app</button>
       <!-- Scenery mode: puts the cards away and leaves the scene, the crowd and what plays. -->
