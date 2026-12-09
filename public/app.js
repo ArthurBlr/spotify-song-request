@@ -86,6 +86,10 @@ let cooldownTimer = 0;
 let searchTimer = 0;
 let searchAbort = null;
 let toastTimer = 0;
+// What the card of the track, the queue and the journal show, to leave them alone when a poll brings the same.
+let nowShown = '';
+let nextShown = '';
+let journalShown = '';
 // What the list of playlists shows, to leave it alone when a poll brings the same.
 let playlistsShown = '';
 // The soundboard rests from `soundFrom` until `soundUntil` (ms), because of this
@@ -361,6 +365,11 @@ function fromPlaylist(name) {
 
 /** `requester` is who asked for the track, { key, name, you, avatar }, or null when nobody here did. */
 function renderNow(track, errorMessage, requester) {
+  // The row is built again only when what it shows changes: built at each poll, it started
+  // the beat of the cover and the bars of the equaliser over, and the card flickered.
+  const shown = JSON.stringify([track, errorMessage, requester, guestNow, loading]);
+  if (shown === nowShown) return;
+  nowShown = shown;
   const box = $('now');
   if (errorMessage) {
     box.replaceChildren(el('p', 'error', errorMessage));
@@ -479,7 +488,12 @@ function roadSigns(tracks) {
 
 /** The requests, in the order they will play; `stuck` says why the next one does not come, when it does not. */
 function renderNext(tracks, stuck = '') {
-  $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: !guestNow, bumpable: adminKnown })));
+  // Left alone when a poll brings the same: the covers do not load again, and nothing blinks.
+  const shown = JSON.stringify([tracks, guestNow, adminKnown]);
+  if (shown !== nextShown) {
+    nextShown = shown;
+    $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: !guestNow, bumpable: adminKnown })));
+  }
   $('next-empty').hidden = tracks.length > 0;
   $('queue-count').textContent = tracks.length ? ` · ${tracks.length}` : '';
   $('stuck').hidden = !stuck;
@@ -539,6 +553,9 @@ function renderPlaylists(lists = []) {
  * for what nobody in particular did, and `admin` true for what the admin did.
  */
 function renderJournal(lines = []) {
+  const shown = JSON.stringify(lines);
+  if (shown === journalShown) return;
+  journalShown = shown;
   $('journal').replaceChildren(
     ...lines.map(({ at, who, text, admin }) => {
       const line = el('li', 'line');
