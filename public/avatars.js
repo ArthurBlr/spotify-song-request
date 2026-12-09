@@ -489,6 +489,8 @@ let myKey = '';
 // and as the admin, for the admin's.
 let vip = false;
 let admin = false;
+// Whether it acts as the admin on the others: not while the admin looks at the page as everyone does.
+let leading = false;
 // Set once this browser has been dressed as the robot, the first time it was the admin.
 const BOSS_KEY = 'sr_boss';
 let lastCrowd = { people: [], dancing: false };
@@ -620,14 +622,16 @@ const SOUND_GAP_MS = 1500;
  * `star` is in the spotlight: the track that is playing is theirs. `gifts`
  * are the emojis that can be sent to someone with a click on their character.
  * `holdsCode` is whether the server lets this browser wear the reserved choices,
- * `runs` whether it knows this browser as the admin.
+ * `runs` whether it knows this browser as the admin, and `leads` whether the
+ * admin's ways with the others are offered (not in the admin's classic view).
  * Returns true when someone else's avatar did something lately.
  */
-export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false, runs = false } = {}) {
-  lastCrowd = { people, dancing, star, gifts, holdsCode, runs };
+export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs } = {}) {
+  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads };
   crowd.classList.toggle('dancing', dancing);
   vip = holdsCode || runs;
   admin = runs;
+  leading = leads;
   if (vip) offerReserved();
 
   let lively = false;
@@ -1061,13 +1065,13 @@ function openPicker(walker, gifts, x, y) {
   const person = lastCrowd.people.find((one) => one.key === walker.key);
   const tally = person?.jail;
   const who = name || 'cet avatar';
-  const freeing = admin && Boolean(person?.jailed);
-  jailButton.disabled = Boolean(person?.admin) || (!admin && Boolean(person?.jailed || tally?.voted));
+  const freeing = leading && Boolean(person?.jailed);
+  jailButton.disabled = Boolean(person?.admin) || (!leading && Boolean(person?.jailed || tally?.voted));
   if (person?.admin) {
     jailButton.textContent = '🛡️ Intouchable';
     jailButton.title = 'On n’envoie pas l’admin en prison.';
     jailButton.setAttribute('aria-label', jailButton.title);
-  } else if (admin) {
+  } else if (leading) {
     jailButton.textContent = freeing ? '🔓 Libérer' : '🚔 Prison';
     jailButton.title = freeing ? 'Le laisser sortir tout de suite.' : 'L’envoyer 10 min en prison, sans vote.';
     jailButton.setAttribute('aria-label', freeing ? `Libérer ${who}` : `Envoyer ${who} en prison`);
