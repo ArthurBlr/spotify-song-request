@@ -4062,9 +4062,11 @@ code {
     width: min(100% - 40px, clamp(560px, 46vw, 860px));
   }
 
-  /* Against the edge: no side border, no rounding on that side. */
+  /* Against the edge: no side border, no rounding on that side. The chat names its
+     view as well, to outweigh the `width: auto` it gets where it takes the queue's place. */
   #pane-search,
-  #pane-chat,
+  #view-main #pane-chat,
+  #view-main:not([data-chat="open"]) #pane-chat,
   #pane-queue {
     width: var(--col);
     box-sizing: border-box;
