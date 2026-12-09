@@ -2,6 +2,7 @@ import {
   actAsMe,
   avatarHeader,
   hasName,
+  lookKey,
   myPortrait,
   nameMe,
   plainName,
@@ -61,6 +62,13 @@ let vipKnown = false;
 // The same for the admin code: shown until the server answers with its own cookie.
 let adminCode = storage.get('sr_admin');
 let adminKnown = false;
+// The admin may look at the page as everyone sees it: nothing of theirs is drawn
+// (the card, the buttons on the queue and the chat, the first names), and their
+// clicks go the way of everyone's, until they switch back. Kept by this browser.
+const VIEW_KEY = 'sr_view';
+let classicView = storage.get(VIEW_KEY) === 'classic';
+/** Whether the page shows the admin's controls: the server knows them, and they did not put them away. */
+const asAdmin = () => adminKnown && !classicView;
 // And for the code of a personal link (/?k=…): shown until the server has said
 // whether it counts. The server then knows this browser by its cookie.
 let personCode = storage.get('sr_key');
@@ -73,6 +81,9 @@ let playingUri = null;
 // Where the track was when the server last said: { ms, paused, at, total, uri }.
 let progress = null;
 let endTimer = 0;
+// How much of the progress bar is lit, as a share, and how wide the bar is, in pixels.
+let fillShare = 0;
+let barWidth = 0;
 // The sound of the first track is on its way: the music starts any moment.
 let loading = false;
 let livelyUntil = 0;
@@ -83,10 +94,6 @@ let cooldownUntil = 0;
 let cooldownTimer = 0;
 let searchAbort = null;
 let toastTimer = 0;
-// What the card of the track, the queue and the journal show, to leave them alone when a poll brings the same.
-let nowShown = '';
-let nextShown = '';
-let journalShown = '';
 // What the list of playlists shows, to leave it alone when a poll brings the same.
 let playlistsShown = '';
 // The soundboard rests from `soundFrom` until `soundUntil` (ms), because of this
@@ -200,6 +207,71 @@ function el(tag, className, text) {
   return node;
 }
 
+// The page asks for the room every few seconds, and most answers say what it
+// already shows. What it shows is written again only where it changed: every
+// node made for nothing is memory that Safari gives back late, and a node
+// left in place keeps its focus, its hover and its animations.
+
+/** Writes `text` in `node` when it says something else, in the text node already there when there is one. */
+function setText(node, text) {
+  const only = node.firstChild;
+  if (text && only && only === node.lastChild && only.nodeType === Node.TEXT_NODE) {
+    if (only.data !== text) only.data = text;
+  } else if (node.textContent !== text) {
+    node.textContent = text;
+  }
+}
+
+/** Sets the icon markup of a button when it changes: the same one is left in place. */
+function setIcon(node, html) {
+  if (node.dataset.icon === html) return;
+  node.dataset.icon = html;
+  node.innerHTML = html;
+}
+
+/** Sets an attribute when its value changes. */
+function setAttr(node, name, value) {
+  if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+}
+
+// What each child of a list stands for, as `keep` put it there.
+const keyOfNode = new WeakMap();
+
+/**
+ * Makes `list` show `items` in their order, one child each: a child whose key,
+ * `keyOf(item)`, is still there stays as it is, and only new keys get a child
+ * of their own, made by `make(item)`. The key says everything the child shows:
+ * a child that would show something else gets another key, and is made again.
+ */
+function keep(list, items, keyOf, make) {
+  // The same key twice, as the same track asked for twice, makes two children.
+  const seen = new Map();
+  const keys = items.map((item) => {
+    const key = keyOf(item);
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    return n > 1 ? `${key}\u0000${n}` : key;
+  });
+  const children = [...list.children];
+  if (children.length === keys.length && children.every((child, i) => keyOfNode.get(child) === keys[i])) return;
+  const kept = new Map();
+  for (const child of children) {
+    const key = keyOfNode.get(child);
+    if (key !== undefined && keys.includes(key) && !kept.has(key)) kept.set(key, child);
+    else child.remove();
+  }
+  keys.forEach((key, i) => {
+    let node = kept.get(key);
+    if (!node) {
+      node = make(items[i]);
+      keyOfNode.set(node, key);
+    }
+    // Only what is out of its place moves: the others are not touched.
+    const here = list.children[i] ?? null;
+    if (here !== node) list.insertBefore(node, here);
+  });
+}
+
 function show(name) {
   currentView = name;
   for (const [key, node] of Object.entries(views)) node.hidden = key !== name;
@@ -278,9 +350,12 @@ function duration(ms) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
+// One formatter for every time shown: toLocaleTimeString would make one each time.
+const CLOCK = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
 /** The time of day of a moment, as 14:05. */
 function clock(at) {
-  return new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return CLOCK.format(new Date(at));
 }
 
 // --- Rendering ---------------------------------------------------------------
@@ -334,6 +409,17 @@ function trackRow(track, { button = false, removable = false, bumpable = false, 
   return row;
 }
 
+/** What a picture of someone and their name show: their look as this page draws it, their names. */
+function whoKey(who) {
+  // The first name shows in the admin's own view only: a change of view draws the row again.
+  return [who.name ?? '', Boolean(who.you), asAdmin() ? (who.real ?? '') : '', lookKey(who)];
+}
+
+/** What a row shows of a track: its cover, its words, and who asked for it or the playlist it comes from. */
+function trackKey(track) {
+  return [track.uri, track.name, track.artists ?? '', track.image ?? '', track.playlist ?? '', track.requester ? whoKey(track.requester) : null];
+}
+
 /** The name to show for whoever asked for a track: { name, you }. */
 function askerName(requester) {
   return requester.you ? 'toi' : requester.name;
@@ -362,14 +448,27 @@ function fromPlaylist(name) {
   return chip;
 }
 
+/** The equalizer over the title: five bars that style.css moves. The ident has its own, in index.html. */
+function equalizer() {
+  const bars = el('span', 'eq');
+  bars.setAttribute('aria-hidden', 'true');
+  bars.append(...Array.from({ length: 5 }, () => el('i')));
+  return bars;
+}
+
 /** `requester` is who asked for the track, { key, name, you, avatar }, or null when nobody here did. */
 function renderNow(track, errorMessage, requester) {
-  // The row is built again only when what it shows changes: built at each poll, it started
-  // the beat of the cover and the bars of the equaliser over, and the card flickered.
-  const shown = JSON.stringify([track, errorMessage, requester, guestNow, loading]);
-  if (shown === nowShown) return;
-  nowShown = shown;
   const box = $('now');
+  const idle = loading
+    ? 'Ça arrive : le premier titre se charge…'
+    : guestNow
+      ? 'Rien pour l’instant : la musique reprend dès que quelqu’un demande un titre.'
+      : 'Rien pour l’instant. Demande un titre pour lancer la musique.';
+  // Drawn again only when what it shows changes: not at each poll.
+  const shown = errorMessage ? ['error', errorMessage] : !track ? ['idle', idle] : ['track', trackKey(track), requester && whoKey(requester)];
+  const key = JSON.stringify(shown);
+  if (box.dataset.shown === key) return;
+  box.dataset.shown = key;
   if (errorMessage) {
     box.replaceChildren(el('p', 'error', errorMessage));
   } else if (!track) {
@@ -392,6 +491,7 @@ function renderNow(track, errorMessage, requester) {
     box.replaceChildren(row);
   } else {
     const row = trackRow(track, { tag: 'div' });
+    row.querySelector('.meta').prepend(equalizer());
     if (requester) {
       const by = el('span', 'by', 'Ajouté par ');
       by.append(portrait(requester), askerName(requester));
@@ -411,7 +511,7 @@ function renderIdent(track, errorMessage, requester, paused = false) {
   const box = $('ident');
   const state = !track ? 'off' : paused ? 'paused' : 'on';
   box.dataset.state = state;
-  $('ident-state').textContent = { on: '', paused: 'En pause', off: 'Hors antenne' }[state];
+  setText($('ident-state'), { on: '', paused: 'En pause', off: 'Hors antenne' }[state]);
 
   const [title, line] = track
     ? [track.name, track.artists]
@@ -470,16 +570,11 @@ function renderProgress(state, track) {
     return;
   }
 
-  $('progress-end').textContent = duration(total);
-  $('progress-bar').setAttribute('aria-valuemax', String(Math.round(total / 1000)));
+  setText($('progress-end'), duration(total));
+  setAttr($('progress-bar'), 'aria-valuemax', String(Math.round(total / 1000)));
   // A new track starts from the left at once, instead of sliding back there.
-  const fill = $('progress-fill');
-  if (!sameTrack) fill.style.transition = 'none';
-  tickProgress();
-  if (!sameTrack) {
-    void fill.offsetWidth;
-    fill.style.transition = '';
-  }
+  if (sameTrack) tickProgress();
+  else jumpFill(tickProgress);
 
   // The track changes when it ends: do not wait for the next poll to learn which one
   // follows. Off screen too when this browser plays the music.
@@ -495,10 +590,40 @@ function tickProgress() {
   // Under zero in the moment before a track starts.
   const ms = Math.max(0, Math.min(progress.total, progress.ms + (progress.paused ? 0 : Date.now() - progress.at)));
   const elapsed = duration(Math.floor(ms / 1000) * 1000);
-  $('progress-now').textContent = elapsed;
-  $('progress-fill').style.width = `${(ms / progress.total) * 100}%`;
-  $('progress-bar').setAttribute('aria-valuenow', String(Math.floor(ms / 1000)));
-  $('progress-bar').setAttribute('aria-valuetext', `${elapsed} sur ${duration(progress.total)}`);
+  setText($('progress-now'), elapsed);
+  fillShare = ms / progress.total;
+  placeFill();
+  setAttr($('progress-bar'), 'aria-valuenow', String(Math.floor(ms / 1000)));
+  setAttr($('progress-bar'), 'aria-valuetext', `${elapsed} sur ${duration(progress.total)}`);
+}
+
+/**
+ * Says to the fill of the progress bar where its end goes, as style.css wants
+ * it: in pixels, and as shares of the bar for what it stretches. The fill is
+ * never shorter than its round end, 6px.
+ */
+function placeFill() {
+  if (barWidth <= 6) return;
+  const fill = $('progress-fill');
+  // On a whole pixel of the screen, where the browser drew the end of a box.
+  const dpr = window.devicePixelRatio || 1;
+  const end = Math.max(6, Math.round(fillShare * barWidth * dpr) / dpr);
+  const set = (name, value) => {
+    if (fill.style.getPropertyValue(name) !== value) fill.style.setProperty(name, value);
+  };
+  set('--fill-x', `${end.toFixed(2)}px`);
+  set('--fill-s', (end / barWidth).toFixed(5));
+  set('--fill-m', Math.max(0.001, (end - 6) / (barWidth - 6)).toFixed(5));
+}
+
+/** Runs `move`, which moves the fill, without the glide: the fill is there at once. */
+function jumpFill(move) {
+  const fill = $('progress-fill');
+  fill.style.setProperty('--fill-glide', '0s');
+  move();
+  // The browser takes the new place before the glide comes back.
+  void getComputedStyle(fill).opacity;
+  fill.style.removeProperty('--fill-glide');
 }
 
 /** What the billboards along the road say about the requests that wait: [[label, words]]. */
@@ -514,16 +639,17 @@ function roadSigns(tracks) {
 
 /** The requests, in the order they will play; `stuck` says why the next one does not come, when it does not. */
 function renderNext(tracks, stuck = '') {
-  // Left alone when a poll brings the same: the covers do not load again, and nothing blinks.
-  const shown = JSON.stringify([tracks, guestNow, adminKnown]);
-  if (shown !== nextShown) {
-    nextShown = shown;
-    $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: !guestNow, bumpable: adminKnown })));
-  }
+  const options = { removable: !guestNow, bumpable: asAdmin() };
+  keep(
+    $('next'),
+    tracks,
+    (track) => JSON.stringify([trackKey(track), options.removable, options.bumpable]),
+    (track) => trackRow(track, options),
+  );
   $('next-empty').hidden = tracks.length > 0;
   for (const node of document.querySelectorAll('.queue-count')) node.textContent = tracks.length ? ` · ${tracks.length}` : '';
   $('stuck').hidden = !stuck;
-  $('stuck').textContent = stuck ? `Le prochain titre attend : ${stuck}` : '';
+  setText($('stuck'), stuck ? `Le prochain titre attend : ${stuck}` : '');
 }
 
 const SOURCES = { youtube: 'YouTube', deezer: 'Deezer', spotify: 'Spotify', apple: 'Apple Music' };
@@ -579,11 +705,13 @@ function renderPlaylists(lists = []) {
  * for what nobody in particular did, and `admin` true for what the admin did.
  */
 function renderJournal(lines = []) {
-  const shown = JSON.stringify(lines);
-  if (shown === journalShown) return;
-  journalShown = shown;
   // The list is written twice: in its dialog, and in the card of the right column.
-  const write = () => lines.map(({ at, who, text, admin }) => {
+  for (const list of [$('journal'), $('journal-side')])
+    keep(
+      list,
+      lines,
+      ({ at, who, text, admin }) => JSON.stringify([at, who && whoKey(who), text, Boolean(admin)]),
+      ({ at, who, text, admin }) => {
       const line = el('li', 'line');
       line.append(el('time', 'when', clock(at)));
       const what = el('span', 'what');
@@ -602,9 +730,8 @@ function renderJournal(lines = []) {
       }
       line.append(what);
       return line;
-    });
-  $('journal').replaceChildren(...write());
-  $('journal-side').replaceChildren(...write());
+      },
+    );
   $('journal-empty').hidden = lines.length > 0;
   $('journal-side-empty').hidden = lines.length > 0;
 }
@@ -618,7 +745,7 @@ function renderJail(seconds) {
   $('jail-banner').hidden = !jailed || guestNow;
   if (jailed) {
     const minutes = Math.ceil(seconds / 60);
-    $('jail-banner').textContent = `🚔 Les autres t’ont envoyé en prison : encore ${minutes} min. Tu vois tout, tu ne touches à rien.`;
+    setText($('jail-banner'), `🚔 Les autres t’ont envoyé en prison : encore ${minutes} min. Tu vois tout, tu ne touches à rien.`);
   }
 }
 
@@ -633,8 +760,8 @@ function renderPresent(count, guests = 0) {
   const watching = guests > 0 ? `${guests} ${guests > 1 ? 'invités' : 'invité'}` : '';
   const said = people && watching ? `${people} + ${watching}` : people || watching;
   // A headphone and the number of listeners; the whole sentence is for screen readers and the tooltip.
-  $('present-count').textContent = guests > 0 ? `${count} + ${guests}` : String(count);
-  $('present-label').textContent = said;
+  setText($('present-count'), guests > 0 ? `${count} + ${guests}` : String(count));
+  setText($('present-label'), said);
   node.title = watching
     ? `${said}. Les invités regardent et écoutent, sans lien personnel : ils ne peuvent rien faire.`
     : said;
@@ -685,7 +812,7 @@ function renderGuest(guest, lost = '') {
 
 /** For the admin, the first name of someone who came in with a link, next to their pseudo. */
 function realName(who) {
-  if (!who?.real || who.real === who.name) return null;
+  if (!asAdmin() || !who?.real || who.real === who.name) return null;
   const mark = el('span', 'real-name', ` (${who.real})`);
   mark.title = 'Son prénom, que toi seul vois';
   return mark;
@@ -709,9 +836,10 @@ function renderSkip(skip) {
   const count = `${skip.votes} ${skip.votes > 1 ? 'votes' : 'vote'} sur ${skip.needed}`;
   button.disabled = skip.voted;
   button.classList.toggle('voted', skip.voted);
-  button.innerHTML = `${ICONS.next}<span class="votes">${Number(skip.votes)}/${Number(skip.needed)}</span>`;
+  setIcon(button, `${ICONS.next}<span class="votes">${Number(skip.votes)}/${Number(skip.needed)}</span>`);
   button.title = `${skip.voted ? 'Tu as voté pour passer' : 'Passer le titre'} : le titre est passé dès que plus de la moitié des personnes en ligne ont voté.`;
-  button.setAttribute(
+  setAttr(
+    button,
     'aria-label',
     skip.voted ? `Tu as voté pour passer ce titre : ${count}` : `Voter pour passer ce titre : ${count}`,
   );
@@ -722,28 +850,29 @@ function renderPause(state) {
   pause = state ?? null;
   $('pause').hidden = !pause || guestNow;
   if (!pause) return;
-  $('pause').innerHTML = pause.paused ? ICONS.play : ICONS.pause;
+  setIcon($('pause'), pause.paused ? ICONS.play : ICONS.pause);
   $('pause').title = pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause';
-  $('pause').setAttribute('aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
+  setAttr($('pause'), 'aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
 }
 
 /** The music in this browser: the button that turns it on or off, and its volume. */
 function renderListening() {
-  const { on, blocked, volume } = listening();
+  const { on, blocked, volume, adjustable } = listening();
   const button = $('listen');
-  button.innerHTML = on ? ICONS.loud : ICONS.muted;
+  setIcon(button, on ? ICONS.loud : ICONS.muted);
   button.classList.toggle('call', !on);
   button.title = blocked
     ? 'Ton navigateur attend un clic pour lancer le son.'
     : on
       ? 'Couper la musique dans ce navigateur'
       : 'Écouter la musique dans ce navigateur';
-  button.setAttribute('aria-label', on ? 'Couper la musique dans ce navigateur' : 'Écouter la musique dans ce navigateur');
-  $('volume').hidden = !on;
-  $('volume-level').textContent = `${volume} %`;
+  setAttr(button, 'aria-label', on ? 'Couper la musique dans ce navigateur' : 'Écouter la musique dans ce navigateur');
+  // On an iPhone the buttons of the phone set the volume: the page's would do nothing.
+  $('volume').hidden = !on || !adjustable;
+  setText($('volume-level'), `${volume} %`);
   $('volume-slider').value = String(volume);
   $('volume-slider').style.setProperty('--v', `${volume}%`);
-  $('volume-slider').setAttribute('aria-valuetext', `${volume} %`);
+  setAttr($('volume-slider'), 'aria-valuetext', `${volume} %`);
 }
 
 // The dance moves this page has a button for, among those the server knows.
@@ -827,7 +956,8 @@ function updateSoundWait() {
   const pads = $('pads');
   pads.style.setProperty('--rest', left ? (left / (soundUntil - soundFrom)).toFixed(3) : '0');
   pads.classList.toggle('resting', left > 0);
-  for (const pad of pads.children) pad.disabled = left > 0 || soundSending || jailedNow || guestNow;
+  const off = left > 0 || soundSending || jailedNow || guestNow;
+  for (const pad of pads.children) if (pad.disabled !== off) pad.disabled = off;
   const seconds = Math.ceil(left / 1000);
   let hint = 'Un appui, et toute la salle l’entend.';
   if (guestNow) hint = 'En invité, tu entends la boîte sans en jouer : il faut ton lien personnel.';
@@ -835,7 +965,7 @@ function updateSoundWait() {
   else if (left && soundWhy === 'room') hint = `Assez de bruit pour l’instant : prochain son dans ${seconds} s.`;
   else if (left) hint = `Prochain son possible dans ${seconds} s.`;
   else if (vipKnown) hint += ' Avec ton code, pas d’attente entre deux sons.';
-  $('sound-wait').textContent = hint;
+  setText($('sound-wait'), hint);
 }
 
 /**
@@ -927,7 +1057,7 @@ function updateCooldown() {
   const active = left > 0;
   if (!active) clearInterval(cooldownTimer);
   $('cooldown').hidden = !active;
-  $('cooldown').textContent = active ? `Prochaine demande possible dans ${left} s.` : '';
+  setText($('cooldown'), active ? `Prochaine demande possible dans ${left} s.` : '');
   for (const button of document.querySelectorAll('.add:not(.done):not(.busy)')) {
     button.disabled = active;
   }
@@ -1102,13 +1232,13 @@ async function refreshQueue() {
     playingUri = uri;
     // Each new track takes the room to another place, and so does a trip on the map.
     travel(uri, data.turn, data.trip);
-    renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: adminKnown, guest: guestNow });
+    renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: asAdmin(), guest: guestNow });
     announce(roadSigns(data.next));
     // They dance while the music plays and stop when it is paused. Whoever asked for the track is in the spotlight.
     const dancing = Boolean(data.playing) && !data.progress?.paused;
     setMusic(dancing);
     // A guest's clicks on the characters send nothing: the server would refuse it.
-    const crowd = { dancing, star: data.requester?.key, gifts: guestNow ? [] : data.can.give, holdsCode: data.vip, runs: adminKnown };
+    const crowd = { dancing, star: data.requester?.key, gifts: guestNow ? [] : data.can.give, holdsCode: data.vip, runs: adminKnown, leads: asAdmin() };
     syncClock(data.now);
     if (renderCrowd(data.people, crowd)) stayLively();
     loading = data.loading;
@@ -1131,7 +1261,8 @@ async function refreshQueue() {
     holdSounds(data.soundWait);
     renderSkip(data.skip);
     renderPause(data.pause);
-    renderAdmin(adminKnown ? data : null);
+    renderAdmin(asAdmin() ? data : null);
+    renderView();
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
     // The first visit: a name before anything else, once the page knows which character is ours.
     // Someone who came with their personal link is offered the first name the admin gave them.
@@ -1324,7 +1455,7 @@ async function dropPlaylist(list, button) {
  * there at once instead, or lets them out when `free`.
  */
 async function voteJail(key, free = false) {
-  if (adminKnown) {
+  if (asAdmin()) {
     jailOrFree(key, free);
     return;
   }
@@ -1475,20 +1606,25 @@ function renderAdmin(data) {
   $('admin-stop').disabled = !background;
   $('admin-pass').dataset.uri = data.playing?.uri ?? '';
   $('admin-clear').dataset.count = String(requests);
-  $('admin-now').textContent = data.playing ? `« ${data.playing.name} »` : 'rien';
-  $('admin-queue').textContent = requests ? `${requests} ${requests > 1 ? 'titres demandés' : 'titre demandé'}` : 'file vide';
-  $('admin-list').textContent = background ? `« ${background.name} » en fond` : 'aucune playlist';
+  setText($('admin-now'), data.playing ? `« ${data.playing.name} »` : 'rien');
+  setText($('admin-queue'), requests ? `${requests} ${requests > 1 ? 'titres demandés' : 'titre demandé'}` : 'file vide');
+  setText($('admin-list'), background ? `« ${background.name} » en fond` : 'aucune playlist');
   // Whether the room comes back after a restart of the server: kept in Redis, or in memory only.
-  $('admin-backup').textContent = BACKUP[data.backup] ?? 'désactivée';
+  setText($('admin-backup'), BACKUP[data.backup] ?? 'désactivée');
   // Who may act: everyone, or only those with a personal link (lib/people.js).
   roomMode = data.mode === 'invite' ? 'invite' : 'open';
-  $('admin-access').textContent =
-    roomMode === 'invite' ? `sur invitation${data.guests ? ` · ${data.guests} ${data.guests > 1 ? 'invités' : 'invité'}` : ''}` : 'ouvert à tous';
+  setText(
+    $('admin-access'),
+    roomMode === 'invite' ? `sur invitation${data.guests ? ` · ${data.guests} ${data.guests > 1 ? 'invités' : 'invité'}` : ''}` : 'ouvert à tous',
+  );
   $('admin-access').classList.toggle('invite', roomMode === 'invite');
-  $('admin-mode').textContent = roomMode === 'invite' ? '🔓 Rouvrir à tous' : '🔒 Sur invitation';
-  $('admin-mode').setAttribute(
+  setText($('admin-mode'), roomMode === 'invite' ? '🔓 Rouvrir à tous' : '🔒 Sur invitation');
+  setAttr(
+    $('admin-mode'),
     'aria-label',
-    roomMode === 'invite' ? 'Rouvrir la salle à tous, avec ou sans lien' : 'Passer la salle sur invitation : seuls les liens personnels agissent',
+    roomMode === 'invite'
+      ? 'Rouvrir la salle à tous, avec ou sans lien'
+      : 'Passer la salle sur invitation : seuls les liens personnels et les codes VIP agissent',
   );
 
   const shown = JSON.stringify(data.people.map(({ key, you, avatar, admin, jailed, real }) => [key, you, avatar, admin, Math.ceil(jailed / 60), real]));
@@ -1638,7 +1774,7 @@ $('admin-stop').addEventListener('click', (event) => {
 // between the two modes stays here, in the card, behind a question that says
 // who it would leave watching.
 
-// The mode the server last said: 'open', anyone does everything; 'invite', only those with a link.
+// The mode the server last said: 'open', anyone does everything; 'invite', only those with a link or a VIP code.
 let roomMode = 'open';
 let peopleDialog = null;
 
@@ -1665,16 +1801,19 @@ function switchQuestion(next, view) {
   }
   const linked = view.people.filter((one) => !one.revoked);
   const opened = linked.filter((one) => one.lastSeen).length;
-  const without = view.present.unlinked;
+  // A VIP code counts as an invitation: those who hold one keep their hand.
+  const vips = view.present.vips ?? 0;
+  const without = view.present.unlinked - vips;
   const holders = linked.length
     ? `${linked.length} ${linked.length > 1 ? 'personnes ont' : 'personne a'} un lien, dont ${opened} ${opened > 1 ? 'l’ont' : 'l’a'} déjà ouvert.`
-    : 'Personne n’a encore de lien : tout le monde, sauf toi, passera en invité.';
+    : 'Personne n’a encore de lien : tout le monde, sauf toi et les codes VIP, passera en invité.';
   const here = without
-    ? `En ce moment, ${without} ${without > 1 ? 'personnes en ligne n’en ont pas : elles passeront' : 'personne en ligne n’en a pas : elle passera'} en invité.`
-    : 'En ce moment, personne en ligne n’est sans lien.';
+    ? `En ce moment, ${without} ${without > 1 ? 'personnes en ligne n’ont ni lien ni code VIP : elles passeront' : 'personne en ligne n’a ni lien ni code VIP : elle passera'} en invité.`
+    : 'En ce moment, personne en ligne n’est sans lien ni code VIP.';
+  const kept = vips ? `\n${vips} ${vips > 1 ? 'personnes ont un code VIP sans lien : elles gardent' : 'personne a un code VIP sans lien : elle garde'} la main.` : '';
   return [
     'Passer sur invitation',
-    `Seuls les navigateurs entrés avec un lien personnel, et toi, pourront demander, voter, écrire ou jouer des sons. Les autres verront et entendront tout, sans rien toucher.\n\n${holders}\n${here}`,
+    `Seuls les navigateurs entrés avec un lien personnel ou un code VIP, et toi, pourront demander, voter, écrire ou jouer des sons. Les autres verront et entendront tout, sans rien toucher.\n\n${holders}\n${here}${kept}`,
     'Passer sur invitation',
   ];
 }
@@ -1694,7 +1833,7 @@ $('admin-mode').addEventListener('click', async (event) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ mode: next }),
     });
-    toast(next === 'invite' ? 'La salle est sur invitation : sans lien, on regarde.' : 'La salle est de nouveau ouverte à tous.');
+    toast(next === 'invite' ? 'La salle est sur invitation : sans lien ni code VIP, on regarde.' : 'La salle est de nouveau ouverte à tous.');
   } catch (err) {
     if (!handleGate(err)) toast(err.message, 'error');
   } finally {
@@ -1711,7 +1850,8 @@ $('admin-mode').addEventListener('click', async (event) => {
 const CHAT_MAX = 200;
 // A message is said in a bubble by its author's character, cut to this length.
 const BUBBLE_MAX = 40;
-const narrow = matchMedia('(max-width: 859.98px)');
+// The tabs of a phone, upright or on its side: the same query as style.css.
+const narrow = matchMedia('(max-width: 859.98px), (max-height: 499.98px)');
 // Where the cards stand in three columns, the chat among them: style.css, "Three columns".
 const gridded = matchMedia('(min-width: 1200px)');
 // A mouse or a trackpad: a computer, not a phone.
@@ -1815,7 +1955,7 @@ function chatLine({ id, at, who, text, admin }) {
   meta.append(el('time', 'when', clock(at)));
   main.append(meta, el('p', 'chat-bubble', text));
   line.append(avatar, main);
-  if (adminKnown) {
+  if (asAdmin()) {
     const erase = el('button', 'chat-erase', '✕');
     erase.type = 'button';
     erase.title = 'Effacer ce message';
@@ -1848,9 +1988,9 @@ function renderChat(chat) {
   fresh.sort((a, b) => a.id - b.id);
   for (const message of fresh) chatMessages.set(message.id, message);
   chatSince = Math.max(chatSince, ...chat.ids);
-  if (chatAsAdmin !== adminKnown || (fresh.length && fresh[0].id < latest)) {
+  if (chatAsAdmin !== asAdmin() || (fresh.length && fresh[0].id < latest)) {
     // The erase buttons come or go, or a message belongs before others: all of it is drawn again.
-    chatAsAdmin = adminKnown;
+    chatAsAdmin = asAdmin();
     list.replaceChildren(...[...chatMessages.values()].sort((a, b) => a.id - b.id).map(chatLine));
   } else {
     // Only the new ones are added, for a screen reader to read out only them.
@@ -2055,6 +2195,23 @@ $('map-button').addEventListener('click', openMap);
 // Should the setup or the code screen come up instead, `show` brings the page back.
 setScene(sceneWanted);
 $('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
+
+/** The admin's switch between their view and everyone's: shown to them only, lit while they look as everyone. */
+function renderView() {
+  const button = $('view-button');
+  button.hidden = !adminKnown;
+  setAttr(button, 'aria-pressed', String(classicView));
+  setText(button.lastChild, classicView ? 'Vue admin' : 'Vue classique');
+  button.title = classicView ? 'Retrouver tes commandes d’admin' : 'Voir la page comme tout le monde';
+}
+
+$('view-button').addEventListener('click', () => {
+  classicView = !classicView;
+  storage.set(VIEW_KEY, classicView ? 'classic' : '');
+  toast(classicView ? 'Vue classique : tu vois la page comme tout le monde.' : 'Vue admin : tes commandes sont de retour.');
+  renderView();
+  refreshQueue();
+});
 // The other ways out: Escape, and a click or a tap anywhere on the scene. Both
 // listen first, to leave alone what is open over the scene: a first Escape or a
 // click elsewhere only closes the choice of gifts.
@@ -2160,6 +2317,13 @@ $('code-form').addEventListener('submit', (event) => {
 });
 
 setInterval(tickProgress, 1000);
+// The bar changes width with the window, and when it moves into the ident of
+// scenery mode and back: the fill is put again at the same share, at once.
+new ResizeObserver(([entry]) => {
+  if (entry.contentRect.width === barWidth) return;
+  barWidth = entry.contentRect.width;
+  jumpFill(placeFill);
+}).observe($('progress-bar'));
 
 // Keep "now playing" and the people fresh while the page is on screen, and
 // the music in step with the server while this browser plays it.

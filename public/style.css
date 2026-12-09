@@ -1,14 +1,6 @@
 /* The look: a club at 2 am. Glowing tubes, and a sun setting over a grid.
    All of it is drawn here and in scenery.css: no image and no font to download. */
 
-/* Registered so that it can be animated: the angle of the light that runs
-   around the "now playing" card. */
-@property --neon-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 :root {
   color-scheme: dark;
 
@@ -48,6 +40,10 @@
     linear-gradient(#210a47, #0a0617);
 
   scrollbar-color: var(--pink) var(--bg);
+  /* The color behind everything, here rather than on the body: Safari would
+     paint a body's background over the scenery, on a sheet of its own as large
+     as the document (see .app). The screen looks the same. */
+  background: var(--bg);
 }
 
 * {
@@ -56,7 +52,6 @@
 
 body {
   margin: 0;
-  background: var(--bg);
   color: var(--text);
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -84,21 +79,45 @@ body {
    The scene behind the page is in scenery.css. */
 
 /* An old screen: faint scanlines over the page. They fade out before the
-   floor: the lines that move there would flicker as they cross them. */
+   floor: the lines that move there would flicker as they cross them. Two
+   strips, so that only the one that fades needs a mask: the browser keeps a
+   copy of each as large as the strip, and of its mask. The lines are counted
+   from the bottom of the screen in both, as their drawing reaches down there. */
+:root::before,
 :root::after {
   content: "";
   position: fixed;
   pointer-events: none;
   z-index: 50;
-  inset: 0;
-  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.13) 0 1px, transparent 1px 3px);
-  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--horizon) - 140px), transparent calc(100% - var(--horizon)));
-  mask-image: linear-gradient(#000 calc(100% - var(--horizon) - 140px), transparent calc(100% - var(--horizon)));
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.13) 0 1px, transparent 1px 3px) 0 0 / 100% calc(100% + var(--under)) no-repeat;
+}
+
+/* The lines in full, down to where they start to fade. */
+:root::before {
+  --under: calc(var(--horizon) + 140px);
+  top: 0;
+  bottom: var(--under);
+}
+
+/* The lines that fade, over the 140px above the floor. */
+:root::after {
+  --under: var(--horizon);
+  bottom: var(--under);
+  height: 140px;
+  -webkit-mask-image: linear-gradient(#000, transparent);
+  mask-image: linear-gradient(#000, transparent);
 }
 
 /* --- Page and header --------------------------------------------------------- */
 
+/* Positioned, the page is drawn over the scenery on a sheet of its own, as wide
+   as its column. Otherwise Safari draws it on the root's, as wide as the screen
+   and as tall as the document, and keeps that twice. It still sets no stacking:
+   the chat dock and the chips that are over the crowd stay over it. */
 .app {
+  position: relative;
   max-width: 560px;
   margin: 0 auto;
   /* At the end of the page, the floor and its horizon are clear of the cards. */
@@ -225,11 +244,13 @@ body {
 /* Sounds on or off, for this browser: an icon only. */
 /* Scenery mode, on or off: a sun going down. Lit while the mode is on, with a
    cross that says where the way back is. */
-.chip.scene {
+.chip.scene,
+.chip.view {
   padding: 5px 12px 5px 9px;
 }
 
-.chip.scene svg {
+.chip.scene svg,
+.chip.view svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -238,7 +259,8 @@ body {
   stroke-linecap: round;
 }
 
-.chip.scene[aria-pressed="true"] {
+.chip.scene[aria-pressed="true"],
+.chip.view[aria-pressed="true"] {
   color: #fff;
   background: rgb(var(--pink-rgb) / 0.3);
   border-color: var(--pink);
@@ -437,6 +459,17 @@ input:focus-visible {
   outline: none;
   border-color: var(--cyan);
   box-shadow: 0 0 0 3px rgb(var(--cyan-rgb) / 0.18), 0 0 22px rgb(var(--cyan-rgb) / 0.45);
+}
+
+/* On an iPhone, Safari zooms the whole page in when a field written smaller than 16px takes the
+   focus (the chat, a playlist link, a pseudo), and leaves it zoomed. Only iOS knows this property. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type]),
+  input[type="text"],
+  input[type="search"],
+  select {
+    font-size: max(16px, 1em) !important;
+  }
 }
 
 button:focus-visible,
@@ -807,6 +840,8 @@ a:focus-visible {
 
 /* --- Now playing: the sign of the club. A light runs around its edge. -------- */
 
+/* Its lights are each drawn once, then only turned, scaled or faded: the
+   browser does that on its own, without painting the page again at each frame. */
 .now {
   position: relative;
   padding: 22px;
@@ -817,24 +852,37 @@ a:focus-visible {
   box-shadow: 0 0 34px rgb(var(--pink-rgb) / 0.35), 0 0 80px rgb(120 60 255 / 0.2);
 }
 
-/* The light is a ring: a turning gradient, with its middle masked out. */
-.now::before {
-  content: "";
+/* The light is a ring: a gradient that turns, seen through a mask that leaves
+   only the edge. It is a query container, for the gradient to know its size,
+   and it cuts what turns past it, which would otherwise widen the page. */
+.now-light {
   position: absolute;
   inset: -1.5px;
   padding: 2px;
+  overflow: clip;
   border-radius: inherit;
   pointer-events: none;
-  background: conic-gradient(from var(--neon-angle), var(--pink), #ffd6ec, var(--cyan), #7c4dff, var(--pink));
+  container-type: size;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
+}
+
+/* A square around the middle of the ring, as wide as its diagonal, so that
+   it covers the whole edge at any angle. A browser without hypot() or the
+   units of a container takes a box twice the size of the ring instead. */
+.now-light::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  inset: calc(50% - hypot(50cqw + 2px, 50cqh + 2px));
+  background: conic-gradient(var(--pink), #ffd6ec, var(--cyan), #7c4dff, var(--pink));
   animation: neon-orbit 6s linear infinite;
 }
 
 @keyframes neon-orbit {
-  to { --neon-angle: 360deg; }
+  to { transform: rotate(1turn); }
 }
 
 /* The volume and the skip button sit next to the track, or under it when space is short. */
@@ -851,20 +899,52 @@ a:focus-visible {
 }
 
 .now .track {
+  /* The side of the cover, which its glow follows. */
+  --cover: 100px;
+  position: relative;
+  /* For the glow of the cover to go under the cover and the text, and no further. */
+  isolation: isolate;
   gap: 20px;
   padding: 0;
 }
 
+/* What comes after the track is painted over its glow, as it was when the
+   glow was the cover's own shadow. */
+.now :is(.music, .actions, .progress) {
+  position: relative;
+}
+
 .now .cover {
-  width: 100px;
-  height: 100px;
+  width: var(--cover);
+  height: var(--cover);
+  border-radius: 16px;
+}
+
+/* The tube around the cover beats. Its two states are drawn on two boxes
+   under the cover: the tube at rest, and over it the tube at its brightest,
+   which fades in and out. As it adds to the first, its halo is wider and
+   fainter than the one it stands for (0 0 46px var(--pink)). */
+.now .track::before,
+.now .track::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(50% - var(--cover) / 2);
+  left: 0;
+  width: var(--cover);
+  height: var(--cover);
   border-radius: 16px;
   box-shadow: 0 0 0 2px var(--pink), 0 0 26px rgb(var(--pink-rgb) / 0.7);
+}
+
+.now .track::after {
+  box-shadow: 0 0 0 2px #ffd6ec, 0 0 64px rgb(var(--pink-rgb) / 0.52);
+  opacity: 0;
   animation: neon-beat 1.4s ease-in-out infinite;
 }
 
 @keyframes neon-beat {
-  50% { box-shadow: 0 0 0 2px #ffd6ec, 0 0 46px var(--pink); }
+  50% { opacity: 1; }
 }
 
 .now .title {
@@ -912,30 +992,24 @@ a:focus-visible {
   width: 18px;
 }
 
-/* Equalizer above the title, and before the state of the ident: five bars,
-   drawn as backgrounds. */
-.now .meta::before,
-.ident-state::before {
-  content: "";
-  display: block;
+/* Equalizer above the title, and before the state of the ident: five bars
+   that grow from the bottom. Each bar is only scaled; the glow is a filter
+   on the row of bars, so it follows them. */
+.eq {
+  display: flex;
+  gap: 4px;
   width: 43px;
   height: 20px;
   margin-bottom: 10px;
-  background:
-    linear-gradient(var(--cyan), var(--cyan)) 0 100% / 5px 40% no-repeat,
-    linear-gradient(var(--cyan), var(--cyan)) 9px 100% / 5px 90% no-repeat,
-    linear-gradient(var(--cyan), var(--cyan)) 18px 100% / 5px 60% no-repeat,
-    linear-gradient(var(--cyan), var(--cyan)) 27px 100% / 5px 100% no-repeat,
-    linear-gradient(var(--cyan), var(--cyan)) 36px 100% / 5px 50% no-repeat;
   filter: drop-shadow(0 0 5px var(--cyan));
-  animation: neon-eq 0.9s ease-in-out infinite alternate;
 }
 
-@keyframes neon-eq {
-  0% { background-size: 5px 40%, 5px 90%, 5px 60%, 5px 100%, 5px 50%; }
-  33% { background-size: 5px 100%, 5px 35%, 5px 85%, 5px 45%, 5px 90%; }
-  66% { background-size: 5px 55%, 5px 75%, 5px 30%, 5px 80%, 5px 35%; }
-  100% { background-size: 5px 85%, 5px 50%, 5px 100%, 5px 30%, 5px 70%; }
+.eq i {
+  flex: none;
+  width: 5px;
+  background: var(--cyan);
+  transform-origin: 50% 100%;
+  animation: 0.9s ease-in-out infinite alternate;
 }
 
 /* Nothing is playing: the track in grey, in the same places as a real one. */
@@ -963,15 +1037,23 @@ a:focus-visible {
   text-shadow: none;
 }
 
-.now .track.idle .meta::before {
-  opacity: 0.3;
-  filter: none;
-  animation: none;
-}
-
 .progress.idle {
   opacity: 0.45;
 }
+
+/* Each bar has its own steps, as shares of the height of the row: written out,
+   as keyframes that read variables cost more at each frame. */
+.eq i:nth-child(1) { transform: scaleY(0.4); animation-name: neon-eq-1; }
+.eq i:nth-child(2) { transform: scaleY(0.9); animation-name: neon-eq-2; }
+.eq i:nth-child(3) { transform: scaleY(0.6); animation-name: neon-eq-3; }
+.eq i:nth-child(4) { transform: scaleY(1); animation-name: neon-eq-4; }
+.eq i:nth-child(5) { transform: scaleY(0.5); animation-name: neon-eq-5; }
+
+@keyframes neon-eq-1 { 33% { transform: scaleY(1); } 66% { transform: scaleY(0.55); } 100% { transform: scaleY(0.85); } }
+@keyframes neon-eq-2 { 33% { transform: scaleY(0.35); } 66% { transform: scaleY(0.75); } 100% { transform: scaleY(0.5); } }
+@keyframes neon-eq-3 { 33% { transform: scaleY(0.85); } 66% { transform: scaleY(0.3); } 100% { transform: scaleY(1); } }
+@keyframes neon-eq-4 { 33% { transform: scaleY(0.45); } 66% { transform: scaleY(0.8); } 100% { transform: scaleY(0.3); } }
+@keyframes neon-eq-5 { 33% { transform: scaleY(0.9); } 66% { transform: scaleY(0.35); } 100% { transform: scaleY(0.7); } }
 
 /* Shown instead of a track: nothing is playing, or the page is not set up. */
 .now p {
@@ -981,8 +1063,8 @@ a:focus-visible {
   color: var(--muted);
 }
 
-/* How far into the track the player is: the script moves the fill every
-   second, and the transition makes it glide. */
+/* How far into the track the player is: the script moves the end of the tube
+   every second, and the transitions make it glide. */
 .progress {
   display: flex;
   align-items: center;
@@ -1013,15 +1095,68 @@ a:focus-visible {
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
+/* The tube is as long as the bar, and only stretched and moved: the browser
+   does that on its own, where a change of width would lay out and paint the
+   page again at each frame. app.js says where its end is, in pixels (--fill-x,
+   at least 6px: a round dot), and as shares of the bar (--fill-s for the
+   tube, --fill-m for the strip of its glow). The end of the tube is square:
+   there is no lit dot on it. */
 .fill {
   position: relative;
-  width: 0;
-  min-width: 6px;
   height: 100%;
-  background: linear-gradient(90deg, var(--pink), var(--cyan));
   border-radius: inherit;
-  box-shadow: 0 0 10px rgb(var(--cyan-rgb) / 0.6);
-  transition: width 1s linear;
+}
+
+.fill-glow::before,
+.fill-glow::after,
+.fill-tube::before {
+  content: "";
+  position: absolute;
+  /* A new track starts from the left at once: app.js sets 0s for that moment. */
+  transition: transform var(--fill-glide, 1s) linear;
+}
+
+/* The glow of the tube: its shape, blurred (as box-shadow: 0 0 10px rgb(cyan / 0.6)
+   would draw it), made of a dot at the start, a strip stretched from the middle
+   of that dot to the middle of the one at the end, and the dot at the end. */
+.fill-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 3px at 3px 50%, var(--cyan) 100%, transparent 0);
+  filter: blur(5px) opacity(0.6);
+}
+
+.fill-glow::before {
+  inset: 0 3px;
+  background: var(--cyan);
+  transform-origin: 0 0;
+  transform: scaleX(var(--fill-m, 0));
+}
+
+.fill-glow::after {
+  top: 0;
+  left: -6px;
+  width: 6px;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--cyan);
+  transform: translateX(var(--fill-x, 6px));
+}
+
+/* The tube: its gradient goes from one end to the other at any length. The bar
+   rounds its start; the lit end covers its square end. */
+.fill-tube {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.fill-tube::before {
+  inset: 0;
+  background: linear-gradient(90deg, var(--pink), var(--cyan));
+  transform-origin: 0 0;
+  transform: scaleX(var(--fill-s, 0));
 }
 
 /* Paused: the bar dims, the equalizer and the cover stop. */
@@ -1030,13 +1165,17 @@ a:focus-visible {
   opacity: 0.55;
 }
 
-.now.paused .meta::before,
-.ident[data-state="paused"] .ident-state::before {
+.now.paused .eq,
+.ident[data-state="paused"] .eq {
   opacity: 0.45;
+}
+
+.now.paused .eq i,
+.ident[data-state="paused"] .eq i {
   animation-play-state: paused;
 }
 
-.now.paused .cover {
+.now.paused .track::after {
   animation: none;
 }
 
@@ -1397,7 +1536,10 @@ a:focus-visible {
   vertical-align: -3px;
 }
 
-@media (max-width: 859.98px) {
+/* The tabs: on a narrow screen, and on one too low for the cards side by side,
+   such as a phone held sideways. app.js asks the same; map.css stops at the
+   same height. */
+@media (max-width: 859.98px), (max-height: 499.98px) {
   .panes:not([data-tab="search"]) #pane-search,
   .panes:not([data-tab="queue"]) #pane-queue,
   .panes:not([data-tab="sounds"]) #pane-sounds,
@@ -1407,7 +1549,7 @@ a:focus-visible {
   }
 }
 
-@media (min-width: 860px) {
+@media (min-width: 860px) and (min-height: 500px) {
   :root {
     --sun-x: calc(50% + 500px + max(0px, (50vw - 500px) / 2));
   }
@@ -1523,12 +1665,8 @@ a:focus-visible {
   }
 
   .now .track {
+    --cover: 80px;
     gap: 14px;
-  }
-
-  .now .cover {
-    width: 80px;
-    height: 80px;
   }
 
   .now .title {
@@ -2319,7 +2457,6 @@ code {
    ident floats in the free sky, between the line of the chips and the top of the
    city: the floor, and a strip of 200px above it. */
 :root[data-scene="on"] .app {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100svh;
@@ -2405,13 +2542,13 @@ code {
   animation: ident-rise 0.4s ease-out 0.1s backwards;
 }
 
-.ident-state::before {
+.ident-state .eq {
   flex: none;
   margin: 0;
 }
 
-.ident[data-state="off"] .ident-state::before {
-  content: none;
+.ident[data-state="off"] .eq {
+  display: none;
 }
 
 /* The title is the sign of the station: a tube of white light in a pink halo.
@@ -2639,13 +2776,20 @@ code {
 
 /* The column of the page is the one it has with its cards, from the first
    moment: a screen left in this mode opens on it before the server answers. */
-@media (min-width: 860px) {
+@media (min-width: 860px) and (min-height: 500px) {
   :root[data-scene="on"] .app {
     max-width: 1000px;
   }
 
   .ident {
     margin-left: max(0px, 13vw + 84px - max(0px, (100vw - 1000px) / 2));
+  }
+}
+
+@media (max-width: 859.98px), (max-height: 499.98px) {
+  /* No room for the count of people beside the state of the station. */
+  :root[data-scene="on"] .present {
+    display: none;
   }
 }
 
@@ -2975,7 +3119,7 @@ code {
   }
 }
 
-@media (max-width: 859.98px) {
+@media (max-width: 859.98px), (max-height: 499.98px) {
   .panes:not([data-tab="admin"]) #pane-admin {
     display: none;
   }
@@ -2983,7 +3127,7 @@ code {
 
 /* On a wide screen the card runs across the page, under "now playing" and
    over the other cards. */
-@media (min-width: 860px) {
+@media (min-width: 860px) and (min-height: 500px) {
   #view-main:has(#pane-admin:not([hidden])) {
     grid-template-rows: auto auto auto auto 1fr;
     grid-template-areas:
@@ -3302,7 +3446,7 @@ code {
 }
 
 /* A phone shows the chat alone: it takes more of the screen. */
-@media (max-width: 859.98px) {
+@media (max-width: 859.98px), (max-height: 499.98px) {
   .chat-list {
     height: clamp(220px, 48vh, 420px);
   }
@@ -3352,7 +3496,7 @@ code {
   box-shadow: 0 0 10px 1px rgb(var(--chat-rgb) / 0.7);
 }
 
-@media (min-width: 860px) {
+@media (min-width: 860px) and (min-height: 500px) {
   .chat-chip {
     position: fixed;
     z-index: 6;
@@ -3402,6 +3546,7 @@ code {
 
 .name-dialog::backdrop {
   background: rgb(5 3 12 / 0.8);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
 

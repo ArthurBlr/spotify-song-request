@@ -192,12 +192,16 @@ function build() {
 
 /** The line at the top: who may act, and who is here. */
 function renderLead(data) {
-  const { total, linked, unlinked, guests } = data.present;
-  const mode = data.mode === 'invite' ? 'Sur invitation : seuls les liens personnels agissent' : 'Ouvert à tous : avec ou sans lien, chacun agit';
+  const { total, linked, unlinked, vips = 0, guests } = data.present;
+  const mode =
+    data.mode === 'invite'
+      ? 'Sur invitation : seuls les liens personnels et les codes VIP agissent'
+      : 'Ouvert à tous : avec ou sans lien, chacun agit';
   const here = [
     plural(total, 'personne en ligne', 'personnes en ligne'),
     `${linked} avec un lien`,
-    `${unlinked} sans lien`,
+    // A VIP code counts as an invitation: those who hold one act without a link.
+    `${unlinked} sans lien${vips ? ` dont ${vips} VIP` : ''}`,
     ...(guests ? [plural(guests, 'invité', 'invités')] : []),
   ].join(' · ');
   const lead = part('lead');
@@ -275,13 +279,24 @@ function card(person, now) {
     tracks.append(person.tracks.map(({ title }) => `« ${title} »`).join(' · '));
     item.append(tracks);
   }
+  // How many links they hold, and what happens once they hold as many as they may.
+  const most = last?.linksMax ?? 10;
+  const full = person.links >= most;
+  const links = el('p', full ? 'person-links full' : 'person-links');
+  links.append(el('span', 'person-tracks-label', 'Liens '));
+  links.append(full ? `${person.links} sur ${most}, le maximum : pour lui en donner un autre, remplace ses liens.` : `${person.links} sur ${most}`);
+  item.append(links);
+  const more = button('Ajouter un lien', 'person-action', `Donner un lien de plus à ${person.name} : ses autres liens marchent toujours`, () => addLink(person));
+  more.disabled = full;
+  if (full) more.title = `${most} liens au plus : « Remplacer ses liens » les annule tous et en donne un nouveau.`;
   const actions = el('div', 'person-actions');
   actions.append(
     button('Son activité', 'person-action', `Voir l’activité de ${person.name}`, () => {
       filter = person.id;
       load().then(() => part('activity').scrollIntoView({ block: 'start', behavior: 'smooth' }));
     }),
-    button('Nouveau lien', 'person-action', `Donner un nouveau lien à ${person.name}`, () => renew(person)),
+    more,
+    button('Remplacer ses liens', 'person-action replace', `Remplacer tous les liens de ${person.name} par un nouveau`, () => replace(person)),
     button('Renommer', 'person-action', `Renommer ${person.name}`, () => {
       renaming = person.id;
       render(last);
@@ -392,11 +407,20 @@ async function act(body, done) {
   await load();
 }
 
-/** The link of a person, shown this once, with a button to copy it. `renewed` when it replaces an older one. */
-function showLink(name, link, renewed) {
+// What the box of a link says it is, and what came of the others: for someone
+// just added, for one more link, and for a link that replaces all the others.
+const FRESH = {
+  added: ['Lien personnel de ', ''],
+  more: ['Un lien de plus pour ', ' Ses autres liens marchent toujours, et ses navigateurs déjà entrés restent entrés.'],
+  replaced: ['Nouveau lien pour ', ' Ses anciens liens ne marchent plus, et ses navigateurs déjà entrés doivent ouvrir celui-ci.'],
+};
+
+/** The link of a person, shown this once, with a button to copy it. `kind` is a key of FRESH. */
+function showLink(name, link, kind) {
+  const [heading, others] = FRESH[kind];
   const box = part('fresh');
   const title = el('p', 'fresh-title');
-  title.append(renewed ? 'Nouveau lien pour ' : 'Lien personnel de ', el('b', '', name));
+  title.append(heading, el('b', '', name));
   const field = el('input', 'fresh-link');
   field.type = 'text';
   field.readOnly = true;
@@ -419,8 +443,7 @@ function showLink(name, link, renewed) {
   const note = el(
     'p',
     'fresh-note',
-    `Il ne s’affichera plus : copie-le maintenant, et envoie-le à ${name} seulement. Qui l’ouvre entre à son nom.` +
-      (renewed ? ' L’ancien lien ne marche plus, et les navigateurs entrés avec doivent ouvrir celui-ci.' : ''),
+    `Il ne s’affichera plus : copie-le maintenant, et envoie-le à ${name} seulement. Qui l’ouvre entre à son nom.${others}`,
   );
   const done = button('C’est envoyé', 'ghost fresh-done', 'Fermer le lien', () => {
     box.hidden = true;
@@ -445,7 +468,7 @@ async function add() {
     const { person, link } = await send({ add: input.value });
     input.value = '';
     await load();
-    showLink(person.name, link, false);
+    showLink(person.name, link, 'added');
   } catch (err) {
     error.textContent = err.message;
     error.hidden = false;
@@ -453,17 +476,30 @@ async function add() {
   }
 }
 
-async function renew(person) {
+/** One more link, for another device or a lost message: nothing else changes, so nothing to confirm. */
+async function addLink(person) {
+  try {
+    const { link } = await send({ link: person.id });
+    await load();
+    showLink(person.name, link, 'more');
+  } catch (err) {
+    page.toast(err.message, 'error');
+  }
+}
+
+/** A new link in place of all the others, for a link that went round: every browser of theirs is out. */
+async function replace(person) {
+  const theirs = person.links > 1 ? `Ses ${person.links} liens ne marcheront plus` : 'Son lien actuel ne marchera plus';
   const sure = await page.confirm(
-    'Nouveau lien',
-    `${person.name} reçoit un nouveau lien. L’ancien ne marchera plus, et ses navigateurs déjà entrés devront ouvrir le nouveau.`,
-    'Nouveau lien',
+    `Remplacer les liens de ${person.name}`,
+    `${person.name} reçoit un nouveau lien. ${theirs}, et ses navigateurs déjà entrés devront ouvrir le nouveau. À faire si un lien a circulé : pour un appareil de plus, « Ajouter un lien » suffit.`,
+    'Remplacer',
   );
   if (!sure) return;
   try {
     const { link } = await send({ renew: person.id });
     await load();
-    showLink(person.name, link, true);
+    showLink(person.name, link, 'replaced');
   } catch (err) {
     page.toast(err.message, 'error');
   }
@@ -472,7 +508,7 @@ async function renew(person) {
 async function remove(person) {
   const sure = await page.confirm(
     `Supprimer ${person.name}`,
-    `Son lien ne marchera plus, et ses comptes s’effacent. Les lignes de l’activité restent jusqu’à leurs 30 jours, sans son prénom. Pour lui couper l’accès sans rien effacer, « Retirer l’accès » suffit.`,
+    `${person.links > 1 ? 'Ses liens ne marcheront plus' : 'Son lien ne marchera plus'}, et ses comptes s’effacent. Les lignes de l’activité restent jusqu’à leurs 30 jours, sans son prénom. Pour lui couper l’accès sans rien effacer, « Retirer l’accès » suffit.`,
     'Supprimer',
   );
   if (!sure) return;

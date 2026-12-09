@@ -198,6 +198,46 @@ async function goDown(sweep = true) {
   }
 }
 
+// --- His corner -------------------------------------------------------------------
+// Where the screen has no kitchen, he stands in the corner of the floor, over
+// the page (cook.css). He must not hide any of it: while the cards are behind
+// him he ducks below the edge of the screen, and comes back up where the floor
+// is clear, at the end of the page or beside a column too narrow to reach him.
+
+// A card may pass this far under him: its border and padding, no control.
+const CARD_EDGE = 16;
+
+/** Whether the page, its header or its cards, is behind the cook's button. */
+function crowded() {
+  const spot = button.getBoundingClientRect();
+  // Not at his counter, or not on this screen.
+  if (!spot.width) return false;
+  return [...document.querySelectorAll('.app > .top, #view-main')].some((node) => {
+    const box = node.getBoundingClientRect();
+    return box.width > 0 && spot.left < box.right - CARD_EDGE && spot.right > box.left + CARD_EDGE && spot.top < box.bottom && spot.bottom > box.top;
+  });
+}
+
+function watchCorner() {
+  let frame = 0;
+  const check = () => {
+    frame ||= requestAnimationFrame(() => {
+      frame = 0;
+      button.classList.toggle('aside', crowded());
+    });
+  };
+  addEventListener('scroll', check, { passive: true });
+  addEventListener('resize', check);
+  // The cards change height (a tab, results, the queue), the room goes elsewhere,
+  // the chat docks or the page goes into scenery mode.
+  const main = document.getElementById('view-main');
+  if (main) new ResizeObserver(check).observe(main);
+  const changes = new MutationObserver(check);
+  changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-place', 'data-scene'] });
+  if (main) changes.observe(main, { attributes: true, attributeFilter: ['data-chat', 'hidden'] });
+  check();
+}
+
 /**
  * Sets the cook up: `api` is the page's way of asking the server, with its
  * access code; `toast` its way of saying a word at the bottom of the screen.
@@ -219,6 +259,7 @@ export function setUpSecret(page) {
   button.appendChild(el('span', 'cook-hint', 'Psst…')).setAttribute('aria-hidden', 'true');
   button.addEventListener('click', talk);
   (document.getElementById('crowd') ?? document.body.lastElementChild).before(button);
+  watchCorner();
 
   // Escape closes his dialogue, and only that: scenery mode, which also listens
   // for it on the document, stays as it is.

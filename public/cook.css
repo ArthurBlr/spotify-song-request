@@ -69,39 +69,58 @@
 /* A narrow screen has no kitchen in its drawing (scenery.css keeps the middle
    of the room there): the cook stands at the end of his counter, in the corner
    of the floor across from the jail, and the crowd walks past him. */
-.cook-out { display: none; }
+.cook-out {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background:
+    /* a bowl on the pass, the neon under its lip, the counter and its end */
+    radial-gradient(9px 3px at 17px 62.5px, #f4e9dc 96%, transparent),
+    linear-gradient(#3df0e0, #3df0e0) 4px 66px / 80px 1.5px no-repeat,
+    linear-gradient(rgb(61 240 224 / 0.35), transparent) 4px 67px / 80px 9px no-repeat,
+    linear-gradient(#ff4fa3, #ff4fa3) 8px 76px / 76px 1.5px no-repeat,
+    linear-gradient(rgb(255 79 163 / 0.3), transparent) 8px 77px / 76px 12px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 11px, rgb(6 2 10 / 0.6) 11px 12px) 8px 78px / 76px 32px no-repeat,
+    linear-gradient(#3c2a44, #2a1a30) 4px 62px / 80px 6px no-repeat,
+    linear-gradient(#1e0f22, #110714) 8px 68px / 76px 42px no-repeat,
+    var(--cook-bust) 24px 2px / 56px 64px no-repeat;
+}
+/* While the cards of the page pass behind his corner (secret.js), he goes down
+   behind the edge of the screen, and is out of reach until he is back up. */
+.cook-out { transition: transform 0.35s ease; }
+/* His bowl steams. */
+.cook-out::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 30px;
+  width: 22px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 242 236 / 0.55), rgb(255 238 230 / 0.2) 55%, transparent);
+  animation: cook-steam 5s ease-out infinite;
+}
 @media (max-width: 1127px) {
   .cook-hit { left: auto; right: 0; bottom: 0; width: 84px; height: 110px; border-radius: 16px 0 0 0; }
   .cook-hit::before { inset: -8px 0 40px -8px; }
   .cook-hint { left: 12px; bottom: calc(100% - 6px); border-radius: 10px 10px 2px 10px; }
-  .cook-out {
-    position: absolute;
-    inset: 0;
-    display: block;
-    background:
-      /* a bowl on the pass, the neon under its lip, the counter and its end */
-      radial-gradient(9px 3px at 17px 62.5px, #f4e9dc 96%, transparent),
-      linear-gradient(#3df0e0, #3df0e0) 4px 66px / 80px 1.5px no-repeat,
-      linear-gradient(rgb(61 240 224 / 0.35), transparent) 4px 67px / 80px 9px no-repeat,
-      linear-gradient(#ff4fa3, #ff4fa3) 8px 76px / 76px 1.5px no-repeat,
-      linear-gradient(rgb(255 79 163 / 0.3), transparent) 8px 77px / 76px 12px no-repeat,
-      repeating-linear-gradient(90deg, transparent 0 11px, rgb(6 2 10 / 0.6) 11px 12px) 8px 78px / 76px 32px no-repeat,
-      linear-gradient(#3c2a44, #2a1a30) 4px 62px / 80px 6px no-repeat,
-      linear-gradient(#1e0f22, #110714) 8px 68px / 76px 42px no-repeat,
-      var(--cook-bust) 24px 2px / 56px 64px no-repeat;
-  }
-  /* His bowl steams. */
-  .cook-out::after {
-    content: "";
-    position: absolute;
-    left: 6px;
-    top: 30px;
-    width: 22px;
-    height: 30px;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(255 242 236 / 0.55), rgb(255 238 230 / 0.2) 55%, transparent);
-    animation: cook-steam 5s ease-out infinite;
-  }
+  .cook-out { display: block; }
+  .cook-hit.aside { visibility: hidden; transition: visibility 0s 0.35s; }
+  .cook-hit.aside .cook-out { transform: translateY(100%); }
+}
+/* On a laptop, the open dock of the chat (style.css: 16px from the left edge,
+   340px wide) covers his kitchen, which starts 580px left of the middle. He
+   leaves it for the same corner as on a narrow screen until the chat is
+   closed, or the screen is wide enough for both. A screen too low for the
+   cards side by side has its chat behind a tab (style.css): no dock there. */
+@media (min-width: 1128px) and (max-width: 1871.98px) and (min-height: 500px) {
+  :root:not([data-scene="on"]):has(#view-main[data-chat="open"]) .cook-hit { left: auto; right: 0; bottom: 0; width: 84px; height: 110px; border-radius: 16px 0 0 0; }
+  :root:not([data-scene="on"]):has(#view-main[data-chat="open"]) .cook-hit::before { inset: -8px 0 40px -8px; }
+  :root:not([data-scene="on"]):has(#view-main[data-chat="open"]) .cook-hint { left: 12px; bottom: calc(100% - 6px); border-radius: 10px 10px 2px 10px; }
+  :root:not([data-scene="on"]):has(#view-main[data-chat="open"]) .cook-out { display: block; }
+  :root:not([data-scene="on"]):has(#view-main[data-chat="open"]) .cook-hit.aside { visibility: hidden; transition: visibility 0s 0.35s; }
+  :root:not([data-scene="on"]):has(#view-main[data-chat="open"]) .cook-hit.aside .cook-out { transform: translateY(100%); }
+  :root:not([data-scene="on"]):has(#view-main[data-chat="open"]) .scenery .galley .cuistot { opacity: 0; }
 }
 @keyframes cook-steam {
   0% { transform: translateY(8px) scale(0.5, 0.6); opacity: 0; }
@@ -150,6 +169,15 @@
 .cook-dialog[data-state="wait"] .cook-tries { margin-top: 16px; padding: 10px 12px; color: var(--danger); background: var(--field); border-radius: 10px; font-variant-numeric: tabular-nums; }
 .cook-dialog .row { display: flex; gap: 10px; justify-content: flex-end; }
 .cook-dialog .row .ghost { margin-left: 0; }
+/* A phone on its side: the dialogue closes up, for his question and both
+   answers to fit without a scroll. */
+@media (max-height: 499.98px) {
+  .cook-dialog { padding: 14px 18px; }
+  .cook-face { width: 48px; height: 48px; background-size: 42px 48px, auto, auto; background-position: 50% 6px, 0 0, 0 0; }
+  .cook-question { margin: 10px 0; padding: 8px 14px; font-size: 1.1rem; }
+  .cook-tries { margin-top: 6px; }
+  .cook-dialog .row { margin-top: 10px; }
+}
 /* A wrong answer: he shakes his head. */
 .cook-dialog.wrong { animation: cook-no 0.4s ease-in-out; }
 .cook-dialog.wrong .cook-face { border-color: var(--danger); box-shadow: 0 0 14px rgb(255 154 138 / 0.5); }

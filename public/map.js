@@ -55,7 +55,9 @@ const HIGH = 640;
 const WALL = [[380, 150], [520, 92], [720, 98], [850, 190], [880, 360], [820, 520], [640, 585], [430, 575], [365, 430], [350, 280]];
 
 const $ = (id) => document.getElementById(id);
-const narrow = matchMedia('(max-width: 619.98px)');
+// A phone, upright or on its side: too low a screen leaves the sheet so small that its pins cover
+// each other, and the places are then picked from the list. The same query as in map.css.
+const narrow = matchMedia('(max-width: 619.98px), (max-height: 499.98px)');
 let dialog = null;
 let leave = null; // posts a trip: a promise of whether the room left
 let waitUntil = 0; // when the map may take the room somewhere again
@@ -348,7 +350,32 @@ export function openMap() {
   dialog.showModal();
   paint();
   const here = dialog.querySelector(`${narrow.matches ? '.map-list' : '.map-pins'} [data-spot="${placeShown()}"]`);
-  here?.focus();
+  if (!narrow.matches) {
+    here?.focus();
+    return;
+  }
+  // A phone opens it on the sheet, where the place shines, under the title and
+  // the way out (map.css keeps them in sight): not down the list, without them.
+  // The focus goes to the place in the list a frame later: Safari, which has
+  // just put it on the first button, would otherwise scroll down to it all the same.
+  showHere();
+  requestAnimationFrame(() => {
+    if (!dialog.open) return;
+    here?.focus({ preventScroll: true });
+    showHere();
+  });
+}
+
+/** Scrolls the map to its top, then just far enough for the pin of the current place to show under its head. */
+function showHere() {
+  dialog.scrollTop = 0;
+  const pin = dialog.querySelector(`.map-pins [data-spot="${placeShown()}"]`);
+  if (!pin) return;
+  const view = dialog.getBoundingClientRect();
+  const head = dialog.querySelector('.map-head').getBoundingClientRect();
+  const box = pin.getBoundingClientRect();
+  // Room for its « Ici » over it, and a little under it.
+  if (box.bottom + 12 > view.bottom) dialog.scrollTop = (box.top + box.bottom) / 2 - (head.bottom + view.bottom) / 2;
 }
 
 /**

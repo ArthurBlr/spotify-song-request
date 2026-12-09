@@ -489,6 +489,8 @@ let myKey = '';
 // and as the admin, for the admin's.
 let vip = false;
 let admin = false;
+// Whether it acts as the admin on the others: not while the admin looks at the page as everyone does.
+let leading = false;
 // Set once this browser has been dressed as the robot, the first time it was the admin.
 const BOSS_KEY = 'sr_boss';
 let lastCrowd = { people: [], dancing: false };
@@ -620,14 +622,16 @@ const SOUND_GAP_MS = 1500;
  * `star` is in the spotlight: the track that is playing is theirs. `gifts`
  * are the emojis that can be sent to someone with a click on their character.
  * `holdsCode` is whether the server lets this browser wear the reserved choices,
- * `runs` whether it knows this browser as the admin.
+ * `runs` whether it knows this browser as the admin, and `leads` whether the
+ * admin's ways with the others are offered (not in the admin's classic view).
  * Returns true when someone else's avatar did something lately.
  */
-export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false, runs = false } = {}) {
-  lastCrowd = { people, dancing, star, gifts, holdsCode, runs };
+export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs } = {}) {
+  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads };
   crowd.classList.toggle('dancing', dancing);
   vip = holdsCode || runs;
   admin = runs;
+  leading = leads;
   if (vip) offerReserved();
 
   let lively = false;
@@ -681,9 +685,15 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
   if (admin && myKey) dressAsBoss();
 
   button.hidden = !people.some((person) => person.you);
+  // Drawn again only when this browser's look changes, not at each poll.
   const mini = document.getElementById('avatar-mini');
-  tint(mini, myLook());
-  mini.innerHTML = drawing(myLook());
+  const look = myLook();
+  const shown = JSON.stringify(look);
+  if (mini.dataset.shown !== shown) {
+    mini.dataset.shown = shown;
+    tint(mini, look);
+    mini.innerHTML = drawing(look);
+  }
   return lively;
 }
 
@@ -727,6 +737,14 @@ function lookOf(person) {
   return person.avatar ? tidy(person.avatar) : defaultLook(person.key);
 }
 
+/**
+ * What `portrait(person)` would draw, as a string: the same for two people who
+ * look the same here. A picture drawn for one key can stay for as long as it holds.
+ */
+export function lookKey(person) {
+  return JSON.stringify(lookOf(person));
+}
+
 /** A small picture of the character of a person, { key, you, avatar }, in their colour. */
 export function portrait(person) {
   const look = lookOf(person);
@@ -752,6 +770,8 @@ function arrive(key) {
   tag.className = 'tag';
   const figure = document.createElement('span');
   figure.className = 'figure';
+  // Every pointer goes through to what is under it: see `walkerAt`.
+  figure.style.pointerEvents = 'none';
   node.append(crown, wanted, tag, figure);
 
   const walker = { key, node, tag, figure, wanted, look: null, shown: '', heard: 0, x: 0, y: 0, timer: 0, jailed: false };
@@ -782,8 +802,9 @@ function jail(walker, slot) {
 
 /** Over the head of someone the others vote to send to jail: how many votes, out of how many needed. */
 function wanted(walker, tally) {
-  walker.wanted.hidden = !tally;
-  if (tally) walker.wanted.textContent = `🚔 ${tally.votes}/${tally.needed}`;
+  if (walker.wanted.hidden !== !tally) walker.wanted.hidden = !tally;
+  const words = tally && `🚔 ${tally.votes}/${tally.needed}`;
+  if (words && walker.wanted.textContent !== words) walker.wanted.textContent = words;
 }
 
 function dress(walker, look, you) {
@@ -1051,13 +1072,13 @@ function openPicker(walker, gifts, x, y) {
   const person = lastCrowd.people.find((one) => one.key === walker.key);
   const tally = person?.jail;
   const who = name || 'cet avatar';
-  const freeing = admin && Boolean(person?.jailed);
-  jailButton.disabled = Boolean(person?.admin) || (!admin && Boolean(person?.jailed || tally?.voted));
+  const freeing = leading && Boolean(person?.jailed);
+  jailButton.disabled = Boolean(person?.admin) || (!leading && Boolean(person?.jailed || tally?.voted));
   if (person?.admin) {
     jailButton.textContent = '🛡️ Intouchable';
     jailButton.title = 'On n’envoie pas l’admin en prison.';
     jailButton.setAttribute('aria-label', jailButton.title);
-  } else if (admin) {
+  } else if (leading) {
     jailButton.textContent = freeing ? '🔓 Libérer' : '🚔 Prison';
     jailButton.title = freeing ? 'Le laisser sortir tout de suite.' : 'L’envoyer 10 min en prison, sans vote.';
     jailButton.setAttribute('aria-label', freeing ? `Libérer ${who}` : `Envoyer ${who} en prison`);
@@ -1097,14 +1118,95 @@ function openPicker(walker, gifts, x, y) {
   pickerTimer = setTimeout(closePicker, 6000);
 }
 
-crowd.addEventListener('click', (event) => {
-  const node = event.target.closest('.walker');
-  const walker = [...walkers.values()].find((one) => one.node === node);
-  const gifts = lastCrowd.gifts ?? [];
-  if (!walker || walker.key === myKey || !gifts.length) return;
-  event.stopPropagation();
-  openPicker(walker, gifts, event.clientX, event.clientY);
-});
+// The characters walk over the page, its buttons included: a press always goes
+// to what is under them, and only where that is no control does it reach the
+// character on top there, if any. Someone else's character then opens the
+// choice of gifts; the click that follows the press is kept from the page.
+const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role="button"], [role="tab"], [contenteditable]:not([contenteditable="false"])';
+const TAP_SLOP = 10; // how far a press may move and still be a tap, in pixels
+const TAP_MS = 800; // and how long it may last
+let press = null;
+let keepClickUntil = 0;
+
+/**
+ * The character of someone else drawn on top at this point of the screen, if
+ * any: the figures take the pointer for as long as the browser looks (style.css
+ * lets others' figures take it, but not from someone in jail).
+ */
+function walkerAt(x, y) {
+  const all = [...walkers.values()];
+  for (const one of all) one.figure.style.pointerEvents = '';
+  const hit = document.elementFromPoint(x, y);
+  for (const one of all) one.figure.style.pointerEvents = 'none';
+  const node = hit?.closest('.walker');
+  return node ? (all.find((one) => one.node === node && one.key !== myKey) ?? null) : null;
+}
+
+/** Whether a press at this point, on `target`, is for a character rather than for the page. */
+function pressedWalker(target, x, y) {
+  if (!(target instanceof Element) || target.closest(CONTROLS)) return null;
+  return walkerAt(x, y);
+}
+
+addEventListener(
+  'pointerdown',
+  (event) => {
+    keepClickUntil = 0;
+    press = event.isPrimary && event.button === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() } : null;
+  },
+  true,
+);
+addEventListener('pointercancel', () => (press = null), true);
+addEventListener(
+  'pointerup',
+  (event) => {
+    const down = press;
+    press = null;
+    if (!down || down.id !== event.pointerId || performance.now() - down.at > TAP_MS) return;
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > TAP_SLOP) return;
+    const walker = pressedWalker(event.target, event.clientX, event.clientY);
+    if (!walker) return;
+    // As a click on the character itself did: it does not reach the page under it.
+    keepClickUntil = performance.now() + 700;
+    const gifts = lastCrowd.gifts ?? [];
+    if (gifts.length) openPicker(walker, gifts, event.clientX, event.clientY);
+  },
+  true,
+);
+addEventListener(
+  'click',
+  (event) => {
+    if (!keepClickUntil) return;
+    const kept = performance.now() <= keepClickUntil;
+    keepClickUntil = 0;
+    if (!kept) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  },
+  true,
+);
+
+// A mouse over someone else's character, where a click would reach it, shows a hand.
+let hover = null;
+let hoverFrame = 0;
+addEventListener(
+  'pointermove',
+  (event) => {
+    if (event.pointerType !== 'mouse') return;
+    hover = event;
+    hoverFrame ||= requestAnimationFrame(() => {
+      hoverFrame = 0;
+      const { target, clientX: x, clientY: y } = hover;
+      // The figures stay near the floor: no need to look for them higher up.
+      const near = walkers.size && y > crowd.getBoundingClientRect().top - 80;
+      const over = Boolean(near && pressedWalker(target, x, y));
+      document.documentElement.style.cursor = over ? 'pointer' : '';
+    });
+  },
+  { capture: true, passive: true },
+);
+document.documentElement.addEventListener('mouseleave', () => (document.documentElement.style.cursor = ''));
+
 document.addEventListener('click', (event) => {
   if (!picker.hidden && !picker.contains(event.target)) closePicker();
 });
