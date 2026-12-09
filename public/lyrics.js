@@ -1,5 +1,5 @@
-// The words of the track as it plays: the line being sung, under the artist on
-// the card, and bigger on the sky in scenery mode. They come from
+// The words of the track as it plays: the line being sung, under the progress
+// bar it follows, on the card and on the sky in scenery mode. They come from
 // /api/lyrics, asked once per track, as [[ms, words]]; nothing shows for a track
 // without them, in a pause of the singing, or when the server goes without.
 //
@@ -39,10 +39,9 @@ function line(className) {
   return node;
 }
 
-// Under the artist, on the card and on the sky of scenery mode: app.js puts them
-// in each track it draws, and they keep their words from one drawing to the next.
-const cardLine = line('lyric');
-const identLine = line('ident-lyric');
+// The page has one line, as it has one progress bar: app.js keeps it right under the
+// bar, on the card or on the sky of scenery mode.
+const lyric = line('lyric');
 
 function saved() {
   try {
@@ -52,14 +51,9 @@ function saved() {
   }
 }
 
-/** The line of the card, for app.js to put under the artist of the track it shows. */
-export function nowLyric() {
-  return cardLine;
-}
-
-/** The same in scenery mode, under the artist written on the sky. */
-export function identLyric() {
-  return identLine;
+/** The line, for app.js to put under the progress bar wherever the bar goes. */
+export function lyricLine() {
+  return lyric;
 }
 
 /** Wires the lyrics to the page: `api` is the page's way to ask the server, `button` the choice in the menu. */
@@ -118,9 +112,7 @@ async function fetchLyrics(uri) {
 function place() {
   clearTimeout(timer);
   const on = Boolean(shown && lines && clock);
-  for (const node of [cardLine, identLine]) {
-    if (node.hidden === on) node.hidden = !on;
-  }
+  if (lyric.hidden === on) lyric.hidden = !on;
   if (!on) {
     write('');
     return;
@@ -138,16 +130,12 @@ function place() {
   if (changes.length) timer = setTimeout(place, Math.min(...changes) - at + 15);
 }
 
-/** Writes `text` on both lines when it changes, and fades it in where it is on screen. */
+/** Writes `text` on the line when it changes, and fades it in. */
 function write(text) {
   if (text === written) return;
   written = text;
-  const scene = document.documentElement.dataset.scene === 'on';
-  for (const node of [cardLine, identLine]) {
-    node.firstChild.data = text;
-    const seen = !node.hidden && (node === identLine) === scene;
-    if (text && seen && !lessMotion.matches && document.visibilityState === 'visible') {
-      node.animate({ opacity: [0, 1] }, { duration: FADE_MS, easing: 'ease-out' });
-    }
+  lyric.firstChild.data = text;
+  if (text && !lyric.hidden && !lessMotion.matches && document.visibilityState === 'visible') {
+    lyric.animate({ opacity: [0, 1] }, { duration: FADE_MS, easing: 'ease-out' });
   }
 }

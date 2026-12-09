@@ -196,7 +196,7 @@ Quelques règles évitent les abus :
 
 ## Les paroles
 
-Quand elles existent, les paroles du titre en cours s'affichent ligne à ligne, au rythme de la musique : sous l'artiste dans la carte du titre, et en plus grand en mode **Décor**. Rien ne s'affiche pendant une intro ou un passage sans chant. **Options › Paroles** les masque ou les remet ; le choix reste dans le navigateur.
+Quand elles existent, les paroles du titre en cours s'affichent ligne à ligne, au rythme de la musique : sous la barre de progression, dans la carte du titre comme en mode **Décor**. Rien ne s'affiche pendant une intro ou un passage sans chant. **Options › Paroles** les masque ou les remet ; le choix reste dans le navigateur.
 
 - Elles viennent de [LRCLIB](https://lrclib.net), un service gratuit et collaboratif, sans compte. Le serveur de la page lui envoie le titre, l'artiste et la durée du morceau, rien d'autre, une fois par titre, et garde la réponse en mémoire (les 100 derniers titres). Les « (Official Video) », « (Remastered 2011) », « feat. … » des titres YouTube sont retirés avant de chercher.
 - Seules les paroles synchronisées d'un enregistrement de même durée, à 2 secondes près, sont retenues : pour une autre version, la page préfère ne rien afficher.

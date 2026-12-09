@@ -968,27 +968,39 @@ a:focus-visible {
   text-shadow: 0 0 8px rgb(var(--cyan-rgb) / 0.5);
 }
 
-/* The line being sung, under the artist, like a karaoke subtitle: two lines at
-   most, cut at the end of the second. Its two lines are kept while the track
-   has lyrics, so the card keeps its height from one line to the next and while
-   the singing pauses. lyrics.js only changes its text, and fades it in.
-   What is cut is hidden, and the glow with it: a little room above and on the
-   sides, taken back by the margins, and a glow that stays within the lines. */
+/* The line being sung, right under the progress bar it follows: a subtitle across
+   the card, in the type of the page, quieter than the title. One line where the card is
+   wide, two at most elsewhere; its place is kept while the track has lyrics, so nothing
+   under it moves from one line to the next. lyrics.js only changes its text, and fades
+   it in. */
+.lyric {
+  overflow: hidden;
+  margin: 0;
+  font: 600 0.95rem/1.4 var(--mono);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: #e9fbff;
+}
+
 .now .lyric {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  overflow: hidden;
-  height: 2.6em;
-  margin: calc(8px - 0.25em) -0.4em 0;
-  padding: 0.25em 0.4em 0;
-  font: italic 700 1.2rem/1.3 var(--display);
-  letter-spacing: 0.01em;
-  text-wrap: balance;
-  overflow-wrap: break-word;
-  color: #fff4fa;
-  text-shadow: 0 0 2px rgb(255 255 255 / 0.5), 0 0 8px rgb(var(--pink-rgb) / 0.8);
+  height: 2.8em;
+  margin-top: 12px;
+  text-align: center;
+  text-shadow: 0 0 10px rgb(var(--cyan-rgb) / 0.5);
+}
+
+@media (min-width: 1200px) {
+  .now .lyric {
+    display: block;
+    height: 1.4em;
+    font-size: 1rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }
 
 /* Who asked for the track, under the artist. */
@@ -2650,27 +2662,19 @@ code {
   width: 1.7em;
 }
 
-/* The line being sung, bigger than on the card: a subtitle under the artist, in
-   white with a cyan halo, two lines at most. Its place is kept while the track
-   has lyrics, so the title stays put from one line to the next. As on the card,
-   the room around it and a short glow keep the halo from being cut. */
-.ident-lyric {
+/* In scenery mode the line follows the bar onto the sky: bigger, at the left like the
+   rest of the sign, inked to stay readable over the scene. */
+.ident .lyric {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  overflow: hidden;
   max-width: 44rem;
-  height: 2.6em;
-  margin: 0.4em -0.5em 0;
-  padding: 0.25em 0.5em 0;
-  font: italic 700 clamp(1.2rem, 2.3vw, 2.5rem)/1.3 var(--display);
-  letter-spacing: 0.01em;
-  text-wrap: balance;
-  overflow-wrap: break-word;
+  height: 2.8em;
+  margin-top: clamp(12px, 1.4vw, 20px);
+  font-size: clamp(1rem, 1.5vw, 1.55rem);
   color: #fff;
-  text-shadow: 0 0 2px #fff, 0 0 10px rgb(var(--cyan-rgb) / 0.85), 0 0 3px var(--bg), 0 0 8px rgb(10 6 23 / 0.8);
-  animation: ident-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.6s backwards;
+  text-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.6), var(--ident-ink);
 }
 
 .ident .progress {

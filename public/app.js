@@ -13,7 +13,7 @@ import {
   syncClock,
 } from './avatars.js';
 import { isPlaylistLink } from './links.js';
-import { followLyrics, identLyric, nowLyric, setUpLyrics } from './lyrics.js';
+import { followLyrics, lyricLine, setUpLyrics } from './lyrics.js';
 import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
@@ -493,8 +493,6 @@ function renderNow(track, errorMessage, requester) {
   } else {
     const row = trackRow(track, { tag: 'div' });
     row.querySelector('.meta').prepend(equalizer());
-    // The line being sung, under the artist: lyrics.js writes it, and hides it when there is none.
-    row.querySelector('.artist').after(nowLyric());
     if (requester) {
       const by = el('span', 'by', 'Ajouté par ');
       by.append(portrait(requester), askerName(requester));
@@ -543,8 +541,6 @@ function renderIdent(track, errorMessage, requester, paused = false) {
   sign.classList.toggle('long', title.length > 20);
   sign.classList.toggle('longer', title.length > 44);
   const lines = [sign, el('p', track ? 'ident-artist' : 'ident-note', line)];
-  // The line being sung, as a subtitle under the artist: lyrics.js writes it.
-  if (track) lines.push(identLyric());
   if (track && requester) {
     const by = el('p', 'by', 'Demandé par ');
     by.append(portrait(requester), askerName(requester));
@@ -1106,12 +1102,13 @@ function markFold() {
 function arrange(on) {
   document.documentElement.dataset.scene = on ? 'on' : 'off';
   $('ident').hidden = !on;
-  // The page has one progress bar: it goes where the track is shown.
+  // The page has one progress bar, and one line of lyrics under it (lyrics.js): they go
+  // where the track is shown.
   if (on) {
-    $('ident-body').append($('progress'));
+    $('ident-body').append($('progress'), lyricLine());
     scrollTo(0, 0);
   } else {
-    document.querySelector('.now-row').after($('progress'));
+    document.querySelector('.now-row').after($('progress'), lyricLine());
   }
 }
 
@@ -2170,6 +2167,7 @@ setUpScenery();
 setUpMap(travelTo);
 setUpSecret({ api, toast });
 setUpLyrics({ api, button: $('lyrics-button') });
+$('progress').after(lyricLine());
 $('map-button').addEventListener('click', openMap);
 
 // A screen left in scenery mode comes back in it, without showing the page first.
