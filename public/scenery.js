@@ -25,6 +25,7 @@ let place = null; // where the page is, as an index in PLACES
 let trackShown = null; // the track the place was chosen for
 let settling = null;
 let finish = null; // ends the sweep that is on its way, when there is one
+let edges = []; // the animations of --edge, one per layer of the scene, for the time of a sweep
 let fading = 0; // puts away the tints that have faded out
 let pinned = false; // ?place=street in the address keeps the page in one place
 let lap = 0; // how many times the room has been round the places: every other time, it is later in the day
@@ -502,6 +503,8 @@ function show(index, sweep) {
     going?.classList.remove('going');
     coming?.classList.remove('coming');
     scenery.classList.remove('sweep');
+    for (const edge of edges) edge.cancel();
+    edges = [];
     // The road of the grid only runs while the grid is on screen.
     if (leftGrid) stopRoad();
   };
@@ -518,6 +521,15 @@ function show(index, sweep) {
   going?.classList.add('going');
   coming?.classList.add('coming');
   scenery.classList.add('sweep');
+  // The edge crosses the scene on every layer that reads it, each with its own copy of
+  // the number, all on the same clock: -120px to 120px past the right (scenery.css).
+  const ease = getComputedStyle(scenery).getPropertyValue('--ease').trim();
+  edges = [...scenery.children].map((layer) =>
+    layer.animate(
+      { '--edge': ['-120px', 'calc(100% + 120px)'] },
+      { duration: SWEEP_MS, easing: ease || 'ease-in-out', fill: 'both' },
+    ),
+  );
   settling = setTimeout(finish, SWEEP_MS);
 }
 

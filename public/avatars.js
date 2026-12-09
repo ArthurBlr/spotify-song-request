@@ -593,7 +593,7 @@ const DEEDS = {
   jailed: ['🚨'],
 };
 // What is heard with some of them.
-const DEED_SOUNDS = { add: 'applause', bump: 'whoosh', skip: 'trombone', jailed: 'siren' };
+const DEED_SOUNDS = { bump: 'whoosh', skip: 'trombone', jailed: 'siren' };
 // What floats up from the admin's, and from someone the admin lets out of jail.
 DEEDS.pass = ['⏭️'];
 DEEDS.clear = ['🧹'];
@@ -729,14 +729,6 @@ function playInTurn(sounds) {
 export function actAsMe(kind, value, to) {
   const walker = walkers.get(myKey);
   if (walker) perform(walker, { kind, value, to });
-}
-
-/** The whole crowd claps: a track someone asked for has just ended. */
-export function applaud() {
-  play('applause');
-  for (const walker of walkers.values()) {
-    setTimeout(() => cheer(walker, ['👏']), Math.random() * 700);
-  }
 }
 
 /** The look of a person, { key, you, avatar }: ours, theirs, or the one drawn for those who have not chosen. */
