@@ -2342,7 +2342,20 @@ code {
   /* The size of the title: clamp(phone, share of the screen, wall screen). */
   --ident-size: clamp(2.6rem, min(7vw, 12vh), 8.5rem);
   /* Under each small line, for the bright things of the sky that pass behind. */
-  --ident-ink: 0 0 3px var(--bg), 0 0 9px var(--bg);
+  --ident-ink: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 14px var(--bg);
+  position: relative;
+  isolation: isolate;
+}
+
+/* A dark veil behind the sign, fading out at its edges: the text keeps its
+   contrast over the bridge and the sky without darkening the rest of the scene. */
+.ident::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12% -14% -12% -8%;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side at 45% 50%, rgb(10 6 23 / 0.62), rgb(10 6 23 / 0.4) 55%, transparent);
 }
 
 /* The state of the station: an equalizer while it plays, still when it is paused. */
@@ -2426,7 +2439,7 @@ code {
   max-width: 34rem;
   margin: 1.1em 0 0;
   font: clamp(0.85rem, 1.1vw, 1.1rem)/1.5 var(--mono);
-  color: var(--muted);
+  color: var(--text);
   text-shadow: var(--ident-ink);
   animation: ident-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.55s backwards;
 }
