@@ -8,7 +8,7 @@
 // fetch any picture.
 
 import { coverOf } from '../lib/covers.js';
-import { fail, requestUrl } from '../lib/http.js';
+import { fail, heldBytes, requestUrl } from '../lib/http.js';
 import { onAir, queued } from '../lib/lineup.js';
 import { playlistOf } from '../lib/playlists.js';
 
@@ -20,7 +20,7 @@ export async function GET(request) {
     : [onAir(), ...queued()].find((one) => one?.uri === uri)?.track.image;
   const cover = image ? await coverOf(image) : null;
   if (!cover) return fail(404, 'no_cover', 'Pas de pochette ici.');
-  return new Response(cover.bytes, {
+  return heldBytes(cover.bytes, {
     headers: {
       'content-type': cover.type,
       'content-length': String(cover.bytes.length),

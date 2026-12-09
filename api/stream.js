@@ -6,12 +6,14 @@
 // those two sounds are here, so this cannot be used to fetch any video.
 //
 // A browser asks for the part of the file it needs (Range), which is how it
-// starts in the middle of a track.
+// starts in the middle of a track. The bytes go out from the sound kept in
+// memory, without a copy per request (heldBytes): a listener that reads
+// slowly holds nothing more than a reference.
 
 import { soundOf } from '../lib/audio.js';
 import { getConfig } from '../lib/config.js';
 import { soundAllowed } from '../lib/guard.js';
-import { fail, requestUrl } from '../lib/http.js';
+import { fail, heldBytes, requestUrl } from '../lib/http.js';
 
 /**
  * The bytes a Range header asks for, as [first, last]; null when there is no
@@ -45,9 +47,9 @@ export function GET(request) {
   };
   const range = rangeOf(request.headers.get('range'), size);
   if (range === false) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
-  if (!range) return new Response(sound.bytes, { headers: { ...headers, 'content-length': String(size) } });
+  if (!range) return heldBytes(sound.bytes, { headers: { ...headers, 'content-length': String(size) } });
   const [first, last] = range;
-  return new Response(sound.bytes.subarray(first, last + 1), {
+  return heldBytes(sound.bytes.subarray(first, last + 1), {
     status: 206,
     headers: { ...headers, 'content-range': `bytes ${first}-${last}/${size}`, 'content-length': String(last - first + 1) },
   });
