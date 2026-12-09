@@ -4404,20 +4404,29 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    of the window, and the dark toward you. */
 .scenery .tint.noodles { background: linear-gradient(to top, #1c0b1e 518px, #0b0510 518px); }
 :root[data-place="noodles"] .scenery .tint.noodles { opacity: 1; }
+/* It lies over the ceiling, which is a layer of the compositor, so it is a
+   layer too, as large as the screen (about 32 MB in Safari on a large
+   screen). Nothing in it is sharp: it is drawn at half the size, every length
+   halved, and scaled up twice from its top left corner, for a fourth of that. */
 .scenery .tint.noodles::after {
   content: "";
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 50%;
+  height: 50%;
+  transform-origin: 0 0;
+  transform: scale(2);
   background:
-    linear-gradient(to top, transparent 505px, rgb(110 50 150 / 0.2) 545px, rgb(70 30 110 / 0.1) 680px, transparent 860px),
-    linear-gradient(to top, transparent 600px, rgb(6 2 12 / 0.45) 1050px, rgb(6 2 12 / 0.75) 1700px),
-    radial-gradient(ellipse 240px 130px at calc(50% - 225px) calc(100% - 630px), rgb(255 96 64 / 0.22), transparent),
-    radial-gradient(ellipse 240px 130px at calc(50% + 50px) calc(100% - 630px), rgb(255 96 64 / 0.22), transparent),
-    radial-gradient(ellipse 240px 130px at calc(50% + 325px) calc(100% - 630px), rgb(255 96 64 / 0.22), transparent),
-    radial-gradient(ellipse 240px 130px at calc(50% + 600px) calc(100% - 630px), rgb(255 96 64 / 0.22), transparent),
-    radial-gradient(ellipse 240px 130px at calc(50% + 875px) calc(100% - 630px), rgb(255 96 64 / 0.22), transparent),
-    radial-gradient(ellipse 240px 130px at calc(50% + 1150px) calc(100% - 630px), rgb(255 96 64 / 0.22), transparent),
-    radial-gradient(ellipse 560px 280px at 100% calc(100% - 560px), rgb(150 96 255 / 0.12), transparent);
+    linear-gradient(to top, transparent 252.5px, rgb(110 50 150 / 0.2) 272.5px, rgb(70 30 110 / 0.1) 340px, transparent 430px),
+    linear-gradient(to top, transparent 300px, rgb(6 2 12 / 0.45) 525px, rgb(6 2 12 / 0.75) 850px),
+    radial-gradient(ellipse 120px 65px at calc(50% - 112.5px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 25px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 162.5px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 300px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 437.5px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 575px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 280px 140px at 100% calc(100% - 280px), rgb(150 96 255 / 0.12), transparent);
 }
 .scenery .coffers {
   position: absolute;
@@ -4450,6 +4459,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* The floor: dark planks that take the light of the lanterns, the kitchen,
    the aquarium and the window, darker toward you for the crowd that walks there. */
 .scenery .lames { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='480' viewBox='0 0 120 480'%3E%3Crect width='60' height='480' fill='%232a1420'/%3E%3Crect x='60' width='60' height='480' fill='%2324101b'/%3E%3Cpath fill='none' stroke='%2343222e' stroke-opacity='.5' d='M14 0Q19 120 15 240T17 480M38 0Q34 160 39 320T37 480M76 0Q81 140 77 260T79 480M101 0Q97 100 102 240T100 480'/%3E%3Cpath stroke='%234c2834' stroke-opacity='.6' d='M2.5 0V480M62.5 0V480'/%3E%3Cpath stroke='%230c0408' stroke-width='1.6' d='M.8 0V480M60.8 0V480M0 .8H60M0 240.8H60M60 120.8H120M60 360.8H120'/%3E%3C/svg%3E") 50% 100% / 120px 480px; }
+/* The light on the boards, and the dark toward you over it, are drawn over
+   the tilted floor: each of them, as wide as the screen, would be a layer of
+   its own in Safari. In one box that makes a stacking context, they share one. */
+.scenery .lueurs { inset: 0; isolation: isolate; }
+.scenery .lueurs > * { position: absolute; }
 .scenery .flaques {
   inset: 0;
   background:
@@ -4487,7 +4501,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
     linear-gradient(rgb(var(--cyan-rgb) / 0.18), transparent 70px) right 24px top 14px / calc(50% - 454px) 70px no-repeat;
   transition: opacity 1.2s ease;
 }
-.scenery .parquet::after {
+.scenery .lueurs::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -4497,7 +4511,13 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* The back wall: the banquette, three tables with a lamp each and a chair
    turned to them, a round window of carved wood lit from behind, shelves of
    teapots; under it, a tile of lacquered wainscot and plaster. The lanterns
-   light it where they hang. */
+   light it where they hang.
+   It stands over the floor, which is a layer of the compositor: each of its
+   drawings as wide as the screen, which follow, would be one more (about
+   11 MB apiece in Safari on a large screen). In one box that makes a stacking
+   context, .backwall, they share one. */
+.scenery .backwall { inset: 0; isolation: isolate; }
+.scenery .backwall > * { position: absolute; }
 .scenery .dining {
   left: 0;
   right: 0;
@@ -7876,16 +7896,21 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    lights the car from below, the wall behind and the floor, and sparks fall
    from it and bounce. Every few seams the car is finished: the robot folds
    away, the lift brings the car down, its lamps come on, and it goes back up
-   for the next. All of it starts once the robot has woken (1.8s). */
+   for the next. All of it starts once the robot has woken (1.8s).
+   The glow of the arc flickers, so it is a layer of its own: having nothing
+   sharp, it is drawn at half its size, 1100px by 600px, and scaled up twice
+   (Safari keeps a layer at the size it is drawn, 10 MB at full size). */
 .scenery .hoist::before {
   content: "";
   position: absolute;
   left: -120px;
   top: 28px;
-  width: 1100px;
-  height: 600px;
+  width: 550px;
+  height: 300px;
+  transform-origin: 0 0;
+  transform: scale(2);
   background:
-    radial-gradient(320px 36px at 550px 484px, rgb(120 255 240 / 0.42), transparent),
+    radial-gradient(160px 18px at 275px 242px, rgb(120 255 240 / 0.42), transparent),
     radial-gradient(closest-side, rgb(61 240 224 / 0.26), rgb(61 240 224 / 0.08) 45%, transparent);
   animation: scene-garage-glow 72s linear 1.8s infinite backwards;
 }
@@ -8393,8 +8418,14 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   transition: visibility 0s linear var(--sweep);
 }
 :root[data-place="gamehall"] .scenery .tint.gamehall > * { visibility: visible; transition-delay: 0s; }
+/* The ceiling and the walls are drawn over the traffic and the hologram,
+   which move: each of them, as large as the screen, would be a layer of its
+   own (about 32 MB apiece in Safari on a large screen). In one box that makes
+   a stacking context, they share one. */
+.scenery .tint.gamehall .hallshell { inset: 0; isolation: isolate; }
 .scenery .tint.gamehall s,
 .scenery .tint.gamehall u {
+  position: absolute;
   left: 50%;
   bottom: 0;
   width: 2600px;
@@ -8402,8 +8433,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   margin-left: -1300px;
 }
 .scenery .tint.gamehall s { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1700' viewBox='0 0 2600 1700'%3E%3Cdefs%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop stop-color='%2304020a'/%3E%3Cstop offset='.6' stop-color='%230a061c'/%3E%3Cstop offset='1' stop-color='%23171036'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23d8f4ff' stop-opacity='.09'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpattern id='b' width='620' height='37.4' patternUnits='userSpaceOnUse' x='160' y='955.3'%3E%3Ctext x='310' y='23.7' text-anchor='middle' font-size='14' font-family='Arial Narrow,Helvetica,sans-serif' font-weight='700' letter-spacing='6' fill='%238f84c4' fill-opacity='.5'%3ESECTEUR 9 · ÉTAGE 88%3C/text%3E%3Cpath fill='%23ffe066' fill-opacity='.5' d='M0 17.7h40v2H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='url(%23c)' d='M-40 899.9L983.5 1293.1L2640 1293.1L2640 -40L-40 -40z'/%3E%3Cpath fill='%2306030e' d='M1040.9 1299L1040.9 1293.1L-40 785.9L-40 816.6zM1187.3 1299L1187.3 1293.1L-40 -30.4L-40 40.1zM1333.6 1299L1333.6 1293.1L1702.3 -40L1722.9 -40zM1480 1299L1480 1293.1L2640 509.5L2640 553.7zM1626.4 1299L1626.4 1293.1L2640 915.5L2640 939.9zM1772.7 1299L1772.7 1293.1L2640 1070.1L2640 1086.9zM1919.1 1299L1919.1 1293.1L2640 1151.5L2640 1164.4zM2065.5 1299L2065.5 1293.1L2640 1201.9L2640 1212.2zM2211.9 1299L2211.9 1293.1L2640 1236L2640 1244.7zM2358.2 1299L2358.2 1293.1L2640 1260.7L2640 1268.3zM2504.6 1299L2504.6 1293.1L2640 1279.5L2640 1286.1z'/%3E%3Cpath fill='%23140e32' d='M1033 1299L1040.9 1299L-40 816.6L-40 834.3zM1179.3 1299L1187.3 1299L-40 40.1L-40 130.3zM1325.7 1299L1333.6 1299L1722.9 -40L1623.4 -40zM1472.1 1299L1480 1299L2640 553.7L2640 514.1zM1618.5 1299L1626.4 1299L2640 939.9L2640 928.1zM1764.8 1299L1772.7 1299L2640 1086.9L2640 1081.3zM1911.2 1299L1919.1 1299L2640 1164.4L2640 1161.1zM2057.6 1299L2065.5 1299L2640 1212.2L2640 1210.1zM2204 1299L2211.9 1299L2640 1244.7L2640 1243.3zM2350.3 1299L2358.2 1299L2640 1268.3L2640 1267.2zM2496.7 1299L2504.6 1299L2640 1286.1L2640 1285.2z'/%3E%3Cpath fill='%2305030c' d='M1069.8 1303L1075.3 1303L-40 748.6L-40 764.6zM1232 1303L1237.5 1303L486 -40L413.8 -40zM1362.5 1303L1368 1303L2186.2 -40L2114 -40zM1524.7 1303L1530.2 1303L2640 764.6L2640 748.6zM1686.9 1303L1692.4 1303L2640 1033.3L2640 1027.8zM1849.1 1303L1854.6 1303L2640 1144.8L2640 1142.1z'/%3E%3Cpath fill='%23120c2e' d='M952.5 1292.1L2640 1292.1L2640 1289L943.8 1289zM892.8 1271L2640 1271L2640 1266.7L880.8 1266.7zM808.2 1241.1L2640 1241.1L2640 1234.9L790.5 1234.9zM679.2 1195.6L2640 1195.6L2640 1185.6L650.8 1185.6zM505.5 1134.3L2640 1134.3L2640 1117.7L458.4 1117.7zM197 1025.4L2640 1025.4L2640 992.6L104.2 992.6zM-40 778.3L2640 778.3L2640 685.8L-40 685.8z'/%3E%3Cpath fill='%2308051a' d='M943.8 1289L2640 1289L2640 1277.9L943.8 1277.9zM880.8 1266.7L2640 1266.7L2640 1253.6L880.8 1253.6zM790.5 1234.9L2640 1234.9L2640 1219L790.5 1219zM650.8 1185.6L2640 1185.6L2640 1165.3L650.8 1165.3zM458.4 1117.7L2640 1117.7L2640 1091.4L458.4 1091.4zM104.2 992.6L2640 992.6L2640 955.3L104.2 955.3zM-40 685.8L2640 685.8L2640 621.2L-40 621.2z'/%3E%3Cpath fill='none' stroke='%233a2c80' stroke-width='1.5' d='M943.8 1289L2640 1289M880.8 1266.7L2640 1266.7M790.5 1234.9L2640 1234.9M650.8 1185.6L2640 1185.6M458.4 1117.7L2640 1117.7M104.2 992.6L2640 992.6M-40 685.8L2640 685.8'/%3E%3Cpath fill='url(%23b)' d='M0 955.3H2600v37.4H0z'/%3E%3Cpath fill='%232a2060' d='M1050.8 1314.9L1094.3 1314.9L-40 764.4L-40 878z'/%3E%3Cpath fill='%233a2e80' d='M1059.5 1314.9L1085.6 1314.9L-40 790.8L-40 858.5z'/%3E%3Cpath fill='%235a4aa8' d='M1069.3 1314.9L1075.8 1314.9L-40 818.1L-40 834.9z'/%3E%3Cpath fill='none' stroke='%230a0618' stroke-width='3' d='M1046.2 1313.1L1090.6 1313.1M1031.6 1307.2L1078.5 1307.2M1015.2 1300.6L1065 1300.6M996.7 1293.2L1049.7 1293.2M975.6 1284.8L1032.2 1284.8M951.3 1275L1012.2 1275M923.1 1263.7L988.9 1263.7M890 1250.5L961.5 1250.5M850.4 1234.6L928.9 1234.6M802.4 1215.4L889.3 1215.4M742.9 1191.6L840.2 1191.6M667.3 1161.3L777.7 1161.3M567.9 1121.4L695.7 1121.4M431.4 1066.8L583.1 1066.8M232.4 987.1L418.8 987.1M-40 860L157 860'/%3E%3Cpath fill='%232a2060' d='M1580.9 1314.9L1632.3 1314.9L2640 1012.1L2640 938.4z'/%3E%3Cpath fill='%233a2e80' d='M1591.2 1314.9L1622 1314.9L2640 999.3L2640 955.3z'/%3E%3Cpath fill='%235a4aa8' d='M1602.7 1314.9L1610.5 1314.9L2640 983.8L2640 972.8z'/%3E%3Cpath fill='none' stroke='%230a0618' stroke-width='3' d='M1586 1313.1L1638.3 1313.1M1602.4 1307.2L1657.8 1307.2M1620.9 1300.6L1679.7 1300.6M1641.8 1293.2L1704.4 1293.2M1665.6 1284.8L1732.6 1284.8M1693 1275L1764.9 1275M1724.7 1263.7L1802.5 1263.7M1762.1 1250.5L1846.7 1250.5M1806.7 1234.6L1899.5 1234.6M1860.8 1215.4L1963.5 1215.4M1927.8 1191.6L2042.8 1191.6M2013.1 1161.3L2143.6 1161.3M2125.1 1121.4L2276.2 1121.4M2278.9 1066.8L2458.1 1066.8M2503.1 987.1L2640 987.1'/%3E%3Cpath fill='%230a0618' d='M840 1262.4L2640 1262.4L2640 1268.1L857.2 1268.1z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.6' d='M842.4 1263.5L2640 1263.5L2640 1264.1L844.1 1264.1z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.6' d='M846.5 1264.8L2640 1264.8L2640 1265.2L847.6 1265.2z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.6' d='M849.9 1266L2640 1266L2640 1266.4L851.1 1266.4z'/%3E%3Cpath fill='%238f6bff' fill-opacity='.6' d='M853.3 1267.1L2640 1267.1L2640 1267.8L855.6 1267.8z'/%3E%3Cpath fill='%230a0618' d='M563.2 1170.8L2640 1170.8L2640 1185.1L606.4 1185.1z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.6' d='M569.3 1173.2L2640 1173.2L2640 1174.7L573.8 1174.7z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.6' d='M579.7 1176.7L2640 1176.7L2640 1177.6L582.6 1177.6z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.6' d='M588.3 1179.5L2640 1179.5L2640 1180.5L591.2 1180.5z'/%3E%3Cpath fill='%238f6bff' fill-opacity='.6' d='M596.8 1182.3L2640 1182.3L2640 1184.2L602.3 1184.2z'/%3E%3Cpath fill='%230c0720' d='M-40 1653.6L983.5 1471.1L983.5 1449.4L-40 1561.5zM-40 925L983.5 1299L983.5 1293.1L-40 899.9z'/%3E%3Cpath fill='%230e0926' d='M-40 1184.6L983.5 1360.4L983.5 1356.4L-40 1167.9zM950.5 1453L954.6 1452.6L954.6 1288.5L950.5 1287zM912.3 1457.2L917.3 1456.6L917.3 1274.9L912.3 1273zM864.8 1462.4L871.1 1461.7L871.1 1258L864.8 1255.7zM804 1469L812.2 1468.1L812.2 1236.4L804 1233.5zM746 1475.4L756.2 1474.3L756.2 1216L746 1212.3zM672.6 1483.4L685.6 1482L685.6 1190.2L672.6 1185.4zM576.7 1493.9L594 1492.1L594 1156.7L576.7 1150.4zM446.3 1508.2L470.2 1505.6L470.2 1111.5L446.3 1102.7zM258.5 1528.8L293.9 1524.9L293.9 1047L258.5 1034.1zM-35.3 1561L22.4 1554.7L22.4 947.8L-35.3 926.7z'/%3E%3Cpath fill='none' stroke='%235a46b0' stroke-opacity='.7' stroke-width='1.5' d='M954.6 1452.6L954.6 1288.5M917.3 1456.6L917.3 1274.9M871.1 1461.7L871.1 1258M812.2 1468.1L812.2 1236.4M756.2 1474.3L756.2 1216M685.6 1482L685.6 1190.2M594 1492.1L594 1156.7M470.2 1505.6L470.2 1111.5M293.9 1524.9L293.9 1047M22.4 1554.7L22.4 947.8M-40 1561.5L983.5 1449.4M-40 925L983.5 1299'/%3E%3Cpath fill='%233df0e0' fill-opacity='.03' d='M-40 1561.5L983.5 1449.4L983.5 1299L-40 925z'/%3E%3Cpath fill='url(%23g)' d='M40.5 1552.7L291 1525.2L-40 1008.1L-40 1453.7zM563.2 1495.4L606.4 1490.7L477.9 1114.3L416.6 1091.9z'/%3E%3Cpath fill='%230a0618' d='M983.5 1471.1L2640 1471.1L2640 1403.9L983.5 1403.9zM983.5 1299L2640 1299L2640 1293.1L983.5 1293.1z'/%3E%3Cpath fill='%230c0822' d='M983.5 1352.5L2640 1352.5L2640 1349.3L983.5 1349.3zM1021.1 1403.9L1025.1 1403.9L1025.1 1299L1021.1 1299zM1060.7 1403.9L1064.6 1403.9L1064.6 1299L1060.7 1299zM1100.2 1403.9L1104.2 1403.9L1104.2 1299L1100.2 1299zM1139.8 1403.9L1143.7 1403.9L1143.7 1299L1139.8 1299zM1179.3 1403.9L1183.3 1403.9L1183.3 1299L1179.3 1299zM1218.9 1403.9L1222.9 1403.9L1222.9 1299L1218.9 1299zM1258.5 1403.9L1262.4 1403.9L1262.4 1299L1258.5 1299zM1298 1403.9L1302 1403.9L1302 1299L1298 1299zM1337.6 1403.9L1341.5 1403.9L1341.5 1299L1337.6 1299zM1377.1 1403.9L1381.1 1403.9L1381.1 1299L1377.1 1299zM1416.7 1403.9L1420.7 1403.9L1420.7 1299L1416.7 1299zM1456.3 1403.9L1460.2 1403.9L1460.2 1299L1456.3 1299zM1495.8 1403.9L1499.8 1403.9L1499.8 1299L1495.8 1299zM1535.4 1403.9L1539.3 1403.9L1539.3 1299L1535.4 1299zM1574.9 1403.9L1578.9 1403.9L1578.9 1299L1574.9 1299zM1614.5 1403.9L1618.5 1403.9L1618.5 1299L1614.5 1299zM1693.6 1403.9L1697.6 1403.9L1697.6 1299L1693.6 1299zM1772.7 1403.9L1776.7 1403.9L1776.7 1299L1772.7 1299zM1851.9 1403.9L1855.8 1403.9L1855.8 1299L1851.9 1299zM1931 1403.9L1934.9 1403.9L1934.9 1299L1931 1299zM2010.1 1403.9L2014.1 1403.9L2014.1 1299L2010.1 1299zM2089.2 1403.9L2093.2 1403.9L2093.2 1299L2089.2 1299zM2168.4 1403.9L2172.3 1403.9L2172.3 1299L2168.4 1299zM2247.5 1403.9L2251.4 1403.9L2251.4 1299L2247.5 1299zM2326.6 1403.9L2330.6 1403.9L2330.6 1299L2326.6 1299zM2405.7 1403.9L2409.7 1403.9L2409.7 1299L2405.7 1299zM2484.8 1403.9L2488.8 1403.9L2488.8 1299L2484.8 1299zM2564 1403.9L2567.9 1403.9L2567.9 1299L2564 1299z'/%3E%3Cpath fill='%233a2c80' d='M983.5 1299.8L2640 1299.8L2640 1299L983.5 1299z'/%3E%3Cpath fill='%2308051a' d='M983.5 1471.1L989.4 1471.1L989.4 1293.1L983.5 1293.1z'/%3E%3C/svg%3E"); }
-.scenery .tint.gamehall u { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1700' viewBox='0 0 2600 1700'%3E%3Cdefs%3E%3CclipPath id='k'%3E%3Cpath d='M-40 899.9L983.5 1293.1L2640 1293.1L2640 -40L-40 -40z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23k)'%3E%3Cpath fill='%23c8b4ff' fill-opacity='.08' d='M1065.8 1303.2L1079.3 1303.2L634.1 1078.4L593.5 1078.4zM1228 1303.2L1241.5 1303.2L1123.4 1078.4L1082.8 1078.4zM1358.5 1303.2L1372 1303.2L1517.2 1078.4L1476.6 1078.4zM1520.7 1303.2L1534.2 1303.2L2006.5 1078.4L1965.9 1078.4zM1682.9 1303.2L1696.4 1303.2L2495.8 1078.4L2455.2 1078.4zM1845.1 1303.2L1858.6 1303.2L2640 1147.2L2640 1140.6z'/%3E%3Cpath fill='%23e4dcff' fill-opacity='.85' d='M827.6 617.5L839 617.5L751.6 466.4L738.1 466.4zM1761 617.5L1772.4 617.5L1861.9 466.4L1848.4 466.4zM391.6 971L397.9 971L99.9 824.4L91.5 824.4zM1037.1 971L1043.4 971L958.6 824.4L950.2 824.4zM1556.6 971L1562.9 971L1649.8 824.4L1641.4 824.4zM2202.1 971L2208.4 971L2508.5 824.4L2500.1 824.4zM670.6 1107.3L675 1107.3L545.2 1043.4L539.9 1043.4zM1117.8 1107.3L1122.2 1107.3L1085.3 1043.4L1080 1043.4zM1477.8 1107.3L1482.2 1107.3L1520 1043.4L1514.7 1043.4zM1925 1107.3L1929.4 1107.3L2060.1 1043.4L2054.8 1043.4zM2372.2 1107.3L2376.5 1107.3L2600.2 1043.4L2594.9 1043.4zM818.5 1179.5L821.9 1179.5L749.4 1143.9L745.6 1143.9zM1160.7 1179.5L1164 1179.5L1143.4 1143.9L1139.5 1143.9zM1436 1179.5L1439.3 1179.5L1460.5 1143.9L1456.6 1143.9zM1778.1 1179.5L1781.5 1179.5L1854.4 1143.9L1850.6 1143.9zM2120.2 1179.5L2123.6 1179.5L2248.4 1143.9L2244.5 1143.9zM2462.3 1179.5L2465.7 1179.5L2640 1144.4L2640 1143.9L2638.5 1143.9zM924.4 1231.3L927.1 1231.3L866.7 1201.6L863.7 1201.6zM1191.3 1231.3L1193.9 1231.3L1176.7 1201.6L1173.7 1201.6zM1406.1 1231.3L1408.7 1231.3L1426.3 1201.6L1423.3 1201.6zM1672.9 1231.3L1675.6 1231.3L1736.3 1201.6L1733.3 1201.6zM1939.8 1231.3L1942.4 1231.3L2046.4 1201.6L2043.4 1201.6zM2206.7 1231.3L2209.3 1231.3L2356.4 1201.6L2353.4 1201.6zM992.2 1264.3L994.3 1264.3L954.9 1244.9L952.5 1244.9zM1210.9 1264.3L1213 1264.3L1201.8 1244.9L1199.4 1244.9zM1387 1264.3L1389.1 1264.3L1400.6 1244.9L1398.2 1244.9zM1605.7 1264.3L1607.8 1264.3L1647.5 1244.9L1645.1 1244.9zM1824.4 1264.3L1826.6 1264.3L1894.5 1244.9L1892.1 1244.9zM2043.2 1264.3L2045.3 1264.3L2141.4 1244.9L2139 1244.9zM1039.2 1287.3L1041 1287.3L1013.3 1273.7L1011.3 1273.7zM1224.5 1287.3L1226.3 1287.3L1218.4 1273.7L1216.4 1273.7zM1373.7 1287.3L1375.5 1287.3L1383.6 1273.7L1381.6 1273.7zM1559 1287.3L1560.8 1287.3L1588.7 1273.7L1586.7 1273.7zM1744.3 1287.3L1746.1 1287.3L1793.9 1273.7L1791.9 1273.7zM1929.7 1287.3L1931.5 1287.3L1999.1 1273.7L1997.1 1273.7zM1066.5 1300.7L1068.2 1300.7L1054.7 1294.1L1053 1294.1zM1232.4 1300.7L1234 1300.7L1230.2 1294.1L1228.5 1294.1zM1366 1300.7L1367.6 1300.7L1371.5 1294.1L1369.8 1294.1zM1531.8 1300.7L1533.5 1300.7L1547 1294.1L1545.3 1294.1zM1697.7 1300.7L1699.4 1300.7L1722.5 1294.1L1720.8 1294.1zM1863.6 1300.7L1865.3 1300.7L1898 1294.1L1896.3 1294.1z'/%3E%3C/g%3E%3Cpath fill='%233df0e0' fill-opacity='.2' d='M983.5 1299.4L995.4 1299.4L-40 907.7L-40 926.7z'/%3E%3Cpath fill='%23c4fff8' d='M984.3 1299.4L986.3 1299.4L-40 922.4L-40 925.5z'/%3E%3C/svg%3E"); transition: opacity 1.6s ease, visibility 0s linear var(--sweep); }
-:root[data-place="gamehall"] .scenery .tint.gamehall u { transition-delay: 0s; }
+.scenery .tint.gamehall u { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1700' viewBox='0 0 2600 1700'%3E%3Cdefs%3E%3CclipPath id='k'%3E%3Cpath d='M-40 899.9L983.5 1293.1L2640 1293.1L2640 -40L-40 -40z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23k)'%3E%3Cpath fill='%23c8b4ff' fill-opacity='.08' d='M1065.8 1303.2L1079.3 1303.2L634.1 1078.4L593.5 1078.4zM1228 1303.2L1241.5 1303.2L1123.4 1078.4L1082.8 1078.4zM1358.5 1303.2L1372 1303.2L1517.2 1078.4L1476.6 1078.4zM1520.7 1303.2L1534.2 1303.2L2006.5 1078.4L1965.9 1078.4zM1682.9 1303.2L1696.4 1303.2L2495.8 1078.4L2455.2 1078.4zM1845.1 1303.2L1858.6 1303.2L2640 1147.2L2640 1140.6z'/%3E%3Cpath fill='%23e4dcff' fill-opacity='.85' d='M827.6 617.5L839 617.5L751.6 466.4L738.1 466.4zM1761 617.5L1772.4 617.5L1861.9 466.4L1848.4 466.4zM391.6 971L397.9 971L99.9 824.4L91.5 824.4zM1037.1 971L1043.4 971L958.6 824.4L950.2 824.4zM1556.6 971L1562.9 971L1649.8 824.4L1641.4 824.4zM2202.1 971L2208.4 971L2508.5 824.4L2500.1 824.4zM670.6 1107.3L675 1107.3L545.2 1043.4L539.9 1043.4zM1117.8 1107.3L1122.2 1107.3L1085.3 1043.4L1080 1043.4zM1477.8 1107.3L1482.2 1107.3L1520 1043.4L1514.7 1043.4zM1925 1107.3L1929.4 1107.3L2060.1 1043.4L2054.8 1043.4zM2372.2 1107.3L2376.5 1107.3L2600.2 1043.4L2594.9 1043.4zM818.5 1179.5L821.9 1179.5L749.4 1143.9L745.6 1143.9zM1160.7 1179.5L1164 1179.5L1143.4 1143.9L1139.5 1143.9zM1436 1179.5L1439.3 1179.5L1460.5 1143.9L1456.6 1143.9zM1778.1 1179.5L1781.5 1179.5L1854.4 1143.9L1850.6 1143.9zM2120.2 1179.5L2123.6 1179.5L2248.4 1143.9L2244.5 1143.9zM2462.3 1179.5L2465.7 1179.5L2640 1144.4L2640 1143.9L2638.5 1143.9zM924.4 1231.3L927.1 1231.3L866.7 1201.6L863.7 1201.6zM1191.3 1231.3L1193.9 1231.3L1176.7 1201.6L1173.7 1201.6zM1406.1 1231.3L1408.7 1231.3L1426.3 1201.6L1423.3 1201.6zM1672.9 1231.3L1675.6 1231.3L1736.3 1201.6L1733.3 1201.6zM1939.8 1231.3L1942.4 1231.3L2046.4 1201.6L2043.4 1201.6zM2206.7 1231.3L2209.3 1231.3L2356.4 1201.6L2353.4 1201.6zM992.2 1264.3L994.3 1264.3L954.9 1244.9L952.5 1244.9zM1210.9 1264.3L1213 1264.3L1201.8 1244.9L1199.4 1244.9zM1387 1264.3L1389.1 1264.3L1400.6 1244.9L1398.2 1244.9zM1605.7 1264.3L1607.8 1264.3L1647.5 1244.9L1645.1 1244.9zM1824.4 1264.3L1826.6 1264.3L1894.5 1244.9L1892.1 1244.9zM2043.2 1264.3L2045.3 1264.3L2141.4 1244.9L2139 1244.9zM1039.2 1287.3L1041 1287.3L1013.3 1273.7L1011.3 1273.7zM1224.5 1287.3L1226.3 1287.3L1218.4 1273.7L1216.4 1273.7zM1373.7 1287.3L1375.5 1287.3L1383.6 1273.7L1381.6 1273.7zM1559 1287.3L1560.8 1287.3L1588.7 1273.7L1586.7 1273.7zM1744.3 1287.3L1746.1 1287.3L1793.9 1273.7L1791.9 1273.7zM1929.7 1287.3L1931.5 1287.3L1999.1 1273.7L1997.1 1273.7zM1066.5 1300.7L1068.2 1300.7L1054.7 1294.1L1053 1294.1zM1232.4 1300.7L1234 1300.7L1230.2 1294.1L1228.5 1294.1zM1366 1300.7L1367.6 1300.7L1371.5 1294.1L1369.8 1294.1zM1531.8 1300.7L1533.5 1300.7L1547 1294.1L1545.3 1294.1zM1697.7 1300.7L1699.4 1300.7L1722.5 1294.1L1720.8 1294.1zM1863.6 1300.7L1865.3 1300.7L1898 1294.1L1896.3 1294.1z'/%3E%3C/g%3E%3Cpath fill='%233df0e0' fill-opacity='.2' d='M983.5 1299.4L995.4 1299.4L-40 907.7L-40 926.7z'/%3E%3Cpath fill='%23c4fff8' d='M984.3 1299.4L986.3 1299.4L-40 922.4L-40 925.5z'/%3E%3C/svg%3E"); transition: opacity 1.6s ease; }
 /* The traffic: lights two by two, in lanes that go opposite ways and pass
    behind the near tower. */
 .scenery .tint.gamehall i {
