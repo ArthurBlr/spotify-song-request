@@ -3426,7 +3426,7 @@ code {
 
   #view-main,
   #view-main:has(#pane-admin:not([hidden])) {
-    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-columns: clamp(280px, 24vw, 380px) minmax(0, 1fr) clamp(280px, 24vw, 380px);
     grid-template-rows: auto auto auto;
     grid-template-areas:
       "jail jail jail"
@@ -3455,12 +3455,23 @@ code {
 
   /* What plays: a larger cover and title, the track on a line of its own. */
   .now .cover {
-    width: 150px;
-    height: 150px;
+    width: 120px;
+    height: 120px;
   }
 
   .now .title {
-    font-size: 2.6rem;
+    font-size: 2.3rem;
+  }
+
+  /* The soundboard in two rows of seven, so that the bottom row stays low. */
+  .pads {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  /* The button that draws the next place (on the computer that runs the page) goes back
+     in the row of chips: the margin where scenery.css puts it is taken by the page here. */
+  .who .next-place {
+    position: static;
   }
 
   #now {
@@ -3524,6 +3535,14 @@ code {
     display: none;
   }
 
+  /* Up to 1600px the side columns are narrow: the queue keeps the avatar of whoever asked,
+     and its name goes to the tooltip, so that the titles have room. */
+  @media (max-width: 1599.98px) {
+    #pane-queue .asker-name {
+      display: none;
+    }
+  }
+
   /* The chat is a card of the grid, always on screen: no chip, no dock. */
   .chip.chat-chip {
     display: none;
@@ -3539,6 +3558,6 @@ code {
   }
 
   .chat-list {
-    height: clamp(120px, calc(100vh - 700px), 220px);
+    height: clamp(100px, calc(100vh - 780px), 160px);
   }
 }
