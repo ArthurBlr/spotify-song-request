@@ -1079,6 +1079,12 @@ a:focus-visible {
   opacity: 0.45;
 }
 
+/* No track, no fill: hidden here, since app.js places it with transforms and a width
+   it would set to nothing would keep it away from the next track too. */
+.progress.idle .fill {
+  visibility: hidden;
+}
+
 /* Each bar has its own steps, as shares of the height of the row: written out,
    as keyframes that read variables cost more at each frame. */
 .eq i:nth-child(1) { transform: scaleY(0.4); animation-name: neon-eq-1; }

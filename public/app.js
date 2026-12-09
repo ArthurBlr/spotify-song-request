@@ -565,7 +565,6 @@ function renderProgress(state, track) {
   if (!progress) {
     $('progress-now').textContent = '–:––';
     $('progress-end').textContent = '–:––';
-    $('progress-fill').style.width = '0%';
     $('progress-bar').setAttribute('aria-valuenow', '0');
     $('progress-bar').setAttribute('aria-valuetext', 'Aucun titre');
     return;
