@@ -56,6 +56,9 @@ async function mount() {
     }
     scene = made;
     document.getElementById('scenery').after(made.app.canvas);
+    // The music or the window may have changed while it was on its way.
+    made.setMusic(root.dataset.music === 'on');
+    made.resize();
     made.app.render();
     root.classList.add('pixi-on');
     window.__frames = () => made.frames;
@@ -241,8 +244,14 @@ class Roof {
   }
 
   async build(W, H) {
+    const mine = (this.builds = (this.builds ?? 0) + 1);
     const stage = await makeStage(this, W, H);
-    if (!this.app) return stage.destroy();
+    // Gone, or overtaken by a later size: these planes are not needed.
+    if (!this.app || mine !== this.builds) {
+      stage.letGo();
+      stage.destroy();
+      return;
+    }
     const old = this.stage;
     this.stage = stage;
     this.app.stage.addChild(stage.container);
