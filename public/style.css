@@ -2345,6 +2345,38 @@ code {
   --ident-ink: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 14px var(--bg);
   position: relative;
   isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 40px);
+}
+
+.ident-body {
+  min-width: 0;
+}
+
+/* The cover stands beside the title, about as high as the block of text, and
+   lights up with it. No cover, no gap: the text keeps its place. */
+.ident-cover {
+  flex: none;
+  width: clamp(96px, calc(var(--ident-size) * 2.1), 300px);
+  aspect-ratio: 1;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--raised);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.55);
+  animation: ident-light 0.9s linear 0.35s backwards;
+}
+
+/* A phone has no room beside the title: the cover goes above it, smaller. */
+@media (max-width: 619px) {
+  .ident {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ident-cover {
+    width: 96px;
+  }
 }
 
 /* A dark veil behind the sign, fading out at its edges: the text keeps its

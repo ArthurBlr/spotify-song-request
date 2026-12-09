@@ -411,7 +411,7 @@ function renderIdent(track, errorMessage, requester, paused = false) {
   const box = $('ident');
   const state = !track ? 'off' : paused ? 'paused' : 'on';
   box.dataset.state = state;
-  $('ident-state').textContent = { on: 'À l’antenne', paused: 'En pause', off: 'Hors antenne' }[state];
+  $('ident-state').textContent = { on: '', paused: 'En pause', off: 'Hors antenne' }[state];
 
   const [title, line] = track
     ? [track.name, track.artists]
@@ -419,9 +419,21 @@ function renderIdent(track, errorMessage, requester, paused = false) {
       ? ['Signal perdu', errorMessage]
       : ['Silence radio', 'Rien pour l’instant. Les demandes passeront dès que la musique tourne.'];
   // Written again only when it changes: the letters light up once per track, not at each poll.
-  const shown = JSON.stringify([title, line, track ? requester : null]);
+  const image = track?.image || '';
+  const shown = JSON.stringify([title, line, track ? requester : null, image]);
   if (box.dataset.shown === shown) return;
   box.dataset.shown = shown;
+
+  // The cover of the track, beside its title; nothing where there is none, or where it does not come.
+  // A new element each time, so that it lights up with the title.
+  box.querySelector('.ident-cover')?.remove();
+  if (image) {
+    const cover = el('img', 'ident-cover');
+    cover.alt = '';
+    cover.addEventListener('error', () => cover.remove(), { once: true });
+    cover.src = image;
+    box.prepend(cover);
+  }
 
   // A long title is written smaller and a very long one is cut, so that it stays in the sky.
   const sign = el('p', 'ident-title', title.length > 90 ? `${title.slice(0, 88).trimEnd()}…` : title);
@@ -961,7 +973,7 @@ function arrange(on) {
   $('ident').hidden = !on;
   // The page has one progress bar: it goes where the track is shown.
   if (on) {
-    $('ident').append($('progress'));
+    $('ident-body').append($('progress'));
     scrollTo(0, 0);
   } else {
     document.querySelector('.now-row').after($('progress'));
