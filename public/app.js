@@ -1197,7 +1197,6 @@ async function refreshQueue() {
       vipCode = '';
       storage.set('sr_vip', '');
     }
-    const wasAdmin = adminKnown;
     adminKnown = data.admin === true;
     if (provingAdmin && !adminKnown) {
       adminCode = '';
@@ -1205,7 +1204,6 @@ async function refreshQueue() {
       if (data.adminRefused === 'wrong') toast('Ce code admin n’est pas le bon.', 'error');
       if (data.adminRefused === 'wait') toast('Trop de codes admin essayés d’ici : réessaie dans quelques minutes.', 'error');
     }
-    if (adminKnown && !wasAdmin && provingAdmin) toast('Mode admin : tu as la main sur la page.');
     // A personal link: shown until the server has said whether it counts. While the
     // server is still reading its people back, it says 'later', and the page asks again.
     if (provingLink && data.linkRefused !== 'later') {
@@ -1214,7 +1212,6 @@ async function refreshQueue() {
       if (data.linkRefused === 'wrong') toast('Ce lien personnel n’est pas valable, ou plus : demande le bon à l’admin.', 'error');
       else if (data.linkRefused === 'wait') toast('Trop de liens essayés d’ici : rouvre le tien dans quelques minutes.', 'error');
       else if (data.linkRefused === 'revoked') toast('L’admin a désactivé ce lien personnel.', 'error');
-      else if (data.me && hasName()) toast(`C’est noté, ${data.me.name} : ce navigateur entre avec ton lien personnel.`);
     }
     show('main');
     renderGuest(data.guest === true, data.linkLost);
@@ -1333,7 +1330,6 @@ async function voteSkip() {
     renderSkip(data.skip);
     actAsMe('did', 'skip');
     if (data.skipped) {
-      toast('Titre passé.');
       refreshQueue();
     } else {
       toast(`Vote enregistré : ${data.skip.votes} sur ${data.skip.needed}.`);
@@ -1358,7 +1354,6 @@ async function togglePause() {
     });
     renderPause(data);
     if (data.changed) actAsMe('did', paused ? 'pause' : 'play');
-    toast(paused ? 'Musique en pause.' : 'C’est reparti.');
     refreshQueue();
   } catch (err) {
     if (handleGate(err)) return;
@@ -1377,7 +1372,6 @@ async function removeTrack(track, button) {
       body: JSON.stringify({ remove: track.uri }),
     });
     actAsMe('did', 'remove');
-    toast(`« ${track.name} » est retiré de la file.`);
   } catch (err) {
     button.disabled = false;
     if (handleGate(err)) return;
@@ -1405,7 +1399,6 @@ async function addPlaylist(link) {
   try {
     const data = await sendPlaylist({ playlist: link });
     field.value = '';
-    toast(`« ${data.name} » est ${data.updated ? 'à jour' : 'ajoutée'} : ${data.count} titres.`);
     actAsMe('did', 'add');
     refreshQueue();
   } catch (err) {
@@ -1425,7 +1418,6 @@ async function launchPlaylist(list, button) {
   try {
     await sendPlaylist({ launch: list.on ? null : list.id });
     actAsMe('did', list.on ? 'pause' : 'play');
-    toast(list.on ? `« ${list.name} » s’arrête après ce titre.` : `« ${list.name} » joue en fond.`);
   } catch (err) {
     button.disabled = false;
     if (handleGate(err)) return;
@@ -1441,7 +1433,6 @@ async function dropPlaylist(list, button) {
   try {
     await sendPlaylist({ drop: list.id });
     actAsMe('did', 'remove');
-    toast(`« ${list.name} » est supprimée.`);
   } catch (err) {
     button.disabled = false;
     if (handleGate(err)) return;
@@ -1467,11 +1458,7 @@ async function voteJail(key, free = false) {
     });
     actAsMe('did', 'jail');
     stayLively();
-    toast(
-      data.jailed
-        ? `${data.name} part en prison pour 10 min.`
-        : `Vote enregistré : ${data.vote.votes} sur ${data.vote.needed}.`,
-    );
+    if (!data.jailed) toast(`Vote enregistré : ${data.vote.votes} sur ${data.vote.needed}.`);
     refreshQueue();
   } catch (err) {
     if (handleGate(err)) return;
@@ -1540,7 +1527,6 @@ async function requestTrack(track, button) {
     button.classList.replace('busy', 'done');
     button.textContent = data.moved ? 'En tête ✓' : 'Ajouté ✓';
     button.setAttribute('aria-label', `${track.name} ${data.moved ? 'remonté en tête de' : 'ajouté à'} la file d’attente`);
-    toast(data.moved ? `« ${track.name} » remonte en tête de la file.` : `« ${track.name} » est dans la file d’attente.`);
     startCooldown(data.cooldown);
     actAsMe('did', data.moved ? 'bump' : 'add');
     refreshQueue();
@@ -1573,10 +1559,7 @@ function bumpButton(track) {
   bump.type = 'button';
   bump.title = 'Remonter en tête';
   bump.setAttribute('aria-label', `Remonter ${track.name} en tête de la file`);
-  bump.addEventListener('click', () => adminAction({ bump: track.uri }, bump, () => {
-    actAsMe('did', 'bump');
-    return `« ${track.name} » remonte en tête.`;
-  }));
+  bump.addEventListener('click', () => adminAction({ bump: track.uri }, bump, () => actAsMe('did', 'bump')));
   return bump;
 }
 
@@ -1668,7 +1651,8 @@ function personRow(person) {
 }
 
 /**
- * Sends `body` as the admin: `done(data)` says what to toast once it is done.
+ * Sends `body` as the admin: `done(data)`, when there is one, runs once it is done; it
+ * may return a text to toast, which none does for what the page shows already.
  * `button` waits meanwhile, when there is one.
  */
 async function adminAction(body, button, done) {
@@ -1679,7 +1663,8 @@ async function adminAction(body, button, done) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-    toast(done(data));
+    const said = done?.(data);
+    if (said) toast(said);
     stayLively();
   } catch (err) {
     if (handleGate(err)) return;
@@ -1691,9 +1676,8 @@ async function adminAction(body, button, done) {
 }
 
 function jailOrFree(key, free, button) {
-  adminAction(free ? { release: key } : { arrest: key }, button, (data) => {
+  adminAction(free ? { release: key } : { arrest: key }, button, () => {
     if (!free) actAsMe('did', 'jail');
-    return free ? `${data.name} est libre.` : `${data.name} part en prison pour 10 min.`;
   });
 }
 
@@ -1739,10 +1723,7 @@ function confirmAction(title, question, yes) {
 $('admin-pass').addEventListener('click', (event) => {
   const uri = event.currentTarget.dataset.uri;
   if (!uri) return;
-  adminAction({ pass: uri }, event.currentTarget, (data) => {
-    actAsMe('did', 'pass');
-    return `« ${data.name} » est passé.`;
-  });
+  adminAction({ pass: uri }, event.currentTarget, () => actAsMe('did', 'pass'));
 });
 
 $('admin-clear').addEventListener('click', async (event) => {
@@ -1755,17 +1736,11 @@ $('admin-clear').addEventListener('click', async (event) => {
     'Vider',
   );
   if (!sure) return;
-  adminAction({ clear: true }, button, (data) => {
-    actAsMe('did', 'clear');
-    return `File vidée : ${data.count} ${data.count > 1 ? 'titres retirés' : 'titre retiré'}.`;
-  });
+  adminAction({ clear: true }, button, () => actAsMe('did', 'clear'));
 });
 
 $('admin-stop').addEventListener('click', (event) => {
-  adminAction({ launch: null }, event.currentTarget, (data) => {
-    actAsMe('did', 'pause');
-    return `« ${data.name} » s’arrête après ce titre.`;
-  });
+  adminAction({ launch: null }, event.currentTarget, () => actAsMe('did', 'pause'));
 });
 
 // --- Personal links and the mode of the room ------------------------------------------
@@ -1833,7 +1808,6 @@ $('admin-mode').addEventListener('click', async (event) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ mode: next }),
     });
-    toast(next === 'invite' ? 'La salle est sur invitation : sans lien ni code VIP, on regarde.' : 'La salle est de nouveau ouverte à tous.');
   } catch (err) {
     if (!handleGate(err)) toast(err.message, 'error');
   } finally {
@@ -1960,7 +1934,7 @@ function chatLine({ id, at, who, text, admin }) {
     erase.type = 'button';
     erase.title = 'Effacer ce message';
     erase.setAttribute('aria-label', `Effacer le message de ${who.name || 'Anonyme'}`);
-    erase.addEventListener('click', () => adminAction({ erase: id }, erase, () => 'Message effacé.'));
+    erase.addEventListener('click', () => adminAction({ erase: id }, erase));
     line.append(erase);
   }
   return line;
@@ -2134,7 +2108,6 @@ $('name-form').addEventListener('submit', (event) => {
   nameDialog.close();
   // On a computer, the search is next: the field is ready. A phone would open its keyboard.
   if (finePointer.matches) $('q').focus();
-  toast(`Bienvenue, ${name} !`);
 });
 // Escape does not close it, and should a browser close it all the same, it opens again.
 nameDialog.addEventListener('cancel', (event) => event.preventDefault());
@@ -2208,7 +2181,6 @@ function renderView() {
 $('view-button').addEventListener('click', () => {
   classicView = !classicView;
   storage.set(VIEW_KEY, classicView ? 'classic' : '');
-  toast(classicView ? 'Vue classique : tu vois la page comme tout le monde.' : 'Vue admin : tes commandes sont de retour.');
   renderView();
   refreshQueue();
 });
