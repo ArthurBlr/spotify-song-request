@@ -8,11 +8,15 @@
 // PUBLIC_URL holds the address of the page. Nothing is written to disk: when
 // a Redis is set (REDIS_URL), the room is kept there across restarts.
 
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
-import { extname, resolve, sep } from 'node:path';
+import { extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { brotliCompress, brotliCompressSync, constants, gzip, gzipSync } from 'node:zlib';
 
 import * as cover from './api/cover.js';
 import * as events from './api/events.js';
@@ -22,6 +26,7 @@ import * as search from './api/search.js';
 import * as secret from './api/secret.js';
 import * as stream from './api/stream.js';
 import { getConfig, missingSettings } from './lib/config.js';
+import { chooseEncoding, RAW } from './lib/http.js';
 import { playerVersion } from './lib/lavalink.js';
 import { syncActivity } from './lib/people.js';
 import { onNote } from './lib/room.js';
@@ -63,6 +68,80 @@ const TYPES = {
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
 };
+
+// --- Files of the page -------------------------------------------------------
+
+// In production (the Dockerfile sets NODE_ENV), the files of public/ are read
+// once at start and kept in memory, each with a copy in Brotli and one in gzip:
+// a first visit then weighs about five times less. On your computer without
+// Docker, each request reads the disk, so a change shows at once.
+const KEEP_FILES = process.env.NODE_ENV === 'production';
+const TEXT = new Set(['.html', '.css', '.js', '.svg', '.webmanifest']);
+// Below this, a compressed copy saves next to nothing. PNGs are compressed already.
+const MIN_COMPRESSED = 1024;
+const kept = new Map(); // '/app.js' -> a file, as fileOf() makes it
+
+function fileOf(path, raw) {
+  return {
+    raw,
+    type: TYPES[extname(path)] ?? 'application/octet-stream',
+    tag: createHash('sha256').update(raw).digest('base64url').slice(0, 22),
+    compressible: TEXT.has(extname(path)) && raw.length >= MIN_COMPRESSED,
+    // The compressed copies, once they are ready, and only when they are smaller.
+    br: null,
+    gzip: null,
+  };
+}
+
+if (KEEP_FILES) {
+  for (const entry of readdirSync(publicDir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    kept.set(`/${relative(publicDir, path).split(sep).join('/')}`, fileOf(path, readFileSync(path)));
+  }
+}
+
+/**
+ * Compresses the kept files in the background, one at a time on a thread of
+ * Node's pool, so that the start is not delayed and the server keeps answering:
+ * gzip first, quick, then Brotli at its best, which takes a few seconds for
+ * scenery.css. Until its copy is ready, a file goes out as it is.
+ */
+async function compressFiles() {
+  const [gzipped, brotli] = [promisify(gzip), promisify(brotliCompress)];
+  const files = [...kept.values()].filter((file) => file.compressible);
+  const smaller = (copy, file) => (copy.length < file.raw.length ? copy : null);
+  // A window of 256 KB and blocks of 64 KB: the copies are 2 % larger, but Brotli
+  // needs about 40 MB of memory instead of 60, which the process may keep afterwards.
+  const params = { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 18, [constants.BROTLI_PARAM_LGBLOCK]: 16 };
+  try {
+    for (const file of files) file.gzip = smaller(await gzipped(file.raw, { level: 9 }), file);
+    for (const file of files) {
+      file.br = smaller(await brotli(file.raw, { params: { ...params, [constants.BROTLI_PARAM_SIZE_HINT]: file.raw.length } }), file);
+    }
+  } catch (err) {
+    console.error('Compression des fichiers de la page impossible, ils partent tels quels :', err);
+  }
+}
+
+/** The file of public/ at `pathname`, or null. */
+async function fileAt(pathname) {
+  if (KEEP_FILES) return kept.get(pathname) ?? null;
+  const path = resolve(publicDir, `.${pathname}`);
+  if (!path.startsWith(publicDir + sep)) return null;
+  try {
+    return fileOf(path, await readFile(path));
+  } catch {
+    return null;
+  }
+}
+
+/** Whether an If-None-Match header names `etag`, compared as HTTP says (weakly). */
+function unchanged(header, etag) {
+  if (!header) return false;
+  if (header.trim() === '*') return true;
+  return header.split(',').some((tag) => tag.trim().replace(/^W\//, '') === etag);
+}
 
 function lanAddress() {
   for (const addresses of Object.values(networkInterfaces())) {
@@ -143,18 +222,45 @@ async function readBody(req, limit = 10_000) {
   return Buffer.concat(chunks);
 }
 
-async function send(res, response) {
+// JSON over 1 KB goes out compressed when the browser accepts it: /api/queue,
+// asked by each page every 15 seconds and at each event, gets about seven times
+// lighter. Fast settings, for a server that may have one CPU: Brotli at quality
+// 3 takes 25 to 40 µs for 9 to 26 KB and is smaller than gzip at level 3; higher
+// levels cost up to three times more for a few percent. At 11, as for the
+// files, it would take 10 to 20 ms.
+const JSON_MIN_COMPRESSED = 1024;
+const JSON_BROTLI = { params: { [constants.BROTLI_PARAM_QUALITY]: 3 } };
+const JSON_GZIP = { level: 3 };
+
+async function send(req, res, response) {
   res.statusCode = response.status;
   response.headers.forEach((value, name) => {
     if (name !== 'set-cookie') res.setHeader(name, value);
   });
   const cookies = response.headers.getSetCookie();
   if (cookies.length) res.setHeader('set-cookie', cookies);
-  if (response.headers.get('content-type')?.startsWith('text/event-stream')) {
+  const type = response.headers.get('content-type') ?? '';
+  if (type.startsWith('text/event-stream')) {
     await writeEvents(res, response.body);
     return;
   }
-  res.end(Buffer.from(await response.arrayBuffer()));
+  // The sound of a track or a cover: written from where it is kept, not copied.
+  if (response[RAW]) {
+    res.end(response[RAW]);
+    return;
+  }
+  let body = Buffer.from(await response.arrayBuffer());
+  if (type.startsWith('application/json') && body.length > JSON_MIN_COMPRESSED && !res.hasHeader('content-encoding')) {
+    const vary = res.getHeader('vary');
+    res.setHeader('vary', vary ? `${vary}, accept-encoding` : 'accept-encoding');
+    const coding = chooseEncoding(req.headers['accept-encoding'], ['br', 'gzip']);
+    if (coding) {
+      body = coding === 'br' ? brotliCompressSync(body, JSON_BROTLI) : gzipSync(body, JSON_GZIP);
+      res.setHeader('content-encoding', coding);
+      res.setHeader('content-length', body.length);
+    }
+  }
+  res.end(body);
 }
 
 /**
@@ -195,6 +301,7 @@ async function handleApi(req, res, url, name) {
 
   const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
   await send(
+    req,
     res,
     await handler(new Request(url, { method: req.method, headers, body: hasBody ? await readBody(req) : undefined })),
   );
@@ -205,22 +312,36 @@ async function handleStatic(req, res, url) {
     res.writeHead(405).end();
     return;
   }
-  const pathname = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
-  const file = resolve(publicDir, `.${pathname}`);
-  if (!file.startsWith(publicDir + sep)) {
-    res.writeHead(404).end('Not found');
+  let file = null;
+  try {
+    file = await fileAt(url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname));
+  } catch {
+    // A malformed %-escape names no file.
+  }
+  if (!file) {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
     return;
   }
-  try {
-    const content = await readFile(file);
-    res.writeHead(200, {
-      'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
-      'cache-control': 'no-cache',
-    });
-    res.end(req.method === 'HEAD' ? undefined : content);
-  } catch {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
+  const coding = file.compressible ? chooseEncoding(req.headers['accept-encoding'], ['br', 'gzip'].filter((c) => file[c])) : null;
+  const body = coding ? file[coding] : file.raw;
+  const headers = {
+    // Checked again at each visit, so a new version shows at once: a 304 when nothing changed.
+    'cache-control': 'no-cache',
+    // One tag per encoding, as HTTP wants of different bytes: a browser keeps the one it got.
+    etag: `"${file.tag}${coding ? `-${coding}` : ''}"`,
+    ...(file.compressible && { vary: 'accept-encoding' }),
+  };
+  if (unchanged(req.headers['if-none-match'], headers.etag)) {
+    res.writeHead(304, headers).end();
+    return;
   }
+  res.writeHead(200, {
+    'content-type': file.type,
+    ...headers,
+    ...(coding && { 'content-encoding': coding }),
+    'content-length': body.length,
+  });
+  res.end(req.method === 'HEAD' ? undefined : body);
 }
 
 const server = createServer(async (req, res) => {
@@ -256,6 +377,7 @@ server.on('error', (err) => {
 server.listen(PORT, HOST, () => {
   printStatus();
   greetPlayer();
+  compressFiles();
 });
 
 // The music goes on while nobody has the page on screen: a track that ends

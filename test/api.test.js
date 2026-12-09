@@ -10,10 +10,11 @@ import { GET as events } from '../api/events.js';
 import { GET as queue, POST as post } from '../api/queue.js';
 import { GET as search } from '../api/search.js';
 import { GET as stream } from '../api/stream.js';
-import { resetAudio } from '../lib/audio.js';
-import { resetCovers } from '../lib/covers.js';
+import { keepOnly, resetAudio, soundOf } from '../lib/audio.js';
+import { coverOf, resetCovers } from '../lib/covers.js';
 import { openStreams, resetEvents } from '../lib/events.js';
 import { rateLimit } from '../lib/guard.js';
+import { RAW } from '../lib/http.js';
 import { resetSeen } from '../lib/lavalink.js';
 import { LEAD_IN_MS, resetLineup } from '../lib/lineup.js';
 import { resetPlaylists } from '../lib/playlists.js';
@@ -510,6 +511,55 @@ test('a browser reads the sound of the track from the page, whole or from any po
   const outside = await stream(call(address, { code: null, headers: { range: `bytes=${bytes.length}-` } }));
   assert.equal(outside.status, 416);
   assert.equal(outside.headers.get('content-range'), `bytes */${bytes.length}`);
+});
+
+test('the sound goes out from the memory where it is kept, whole or in part, without a copy', async () => {
+  await playing(7);
+  const address = (await seen()).playing.stream;
+  const kept = soundOf(uri(7)).bytes;
+  const parts = [
+    [undefined, 0, kept.length - 1],
+    ['bytes=10-19', 10, 19],
+    ['bytes=40-', 40, kept.length - 1],
+    ['bytes=-5', kept.length - 5, kept.length - 1],
+    ['bytes=40-999999', 40, kept.length - 1],
+  ];
+  for (const [range, first, last] of parts) {
+    const res = await stream(call(address, { code: null, headers: range ? { range } : {} }));
+    // What the server writes is a view of the kept sound: no byte is copied.
+    assert.equal(res[RAW].buffer, kept.buffer, range);
+    assert.equal(res[RAW].byteOffset, kept.byteOffset + first, range);
+    assert.equal(res[RAW].length, last - first + 1, range);
+    assert.equal(res.headers.get('content-length'), String(last - first + 1), range);
+  }
+  // Nothing to write for a range outside the file, nor for a refused address.
+  assert.equal((await stream(call(address, { code: null, headers: { range: `bytes=${kept.length}-` } })))[RAW], undefined);
+  assert.equal((await stream(call('/api/stream', { code: null })))[RAW], undefined);
+
+  // The track leaves memory while a browser is still downloading it: its bytes stay whole.
+  const going = await stream(call(address, { code: null, headers: { range: 'bytes=4-' } }));
+  keepOnly([]);
+  assert.equal(soundOf(uri(7)), null);
+  assert.deepEqual(Buffer.from(going[RAW]), mp4().subarray(4));
+  assert.deepEqual(Buffer.from(await going.arrayBuffer()), mp4().subarray(4));
+  assert.equal((await stream(call(address, { code: null }))).status, 404);
+});
+
+test('a cover goes out from the memory where it is kept, without a copy', async () => {
+  const PICTURES = 'https://yt3.googleusercontent.com';
+  lavalink.track = (id) =>
+    reply(200, { loadType: 'track', data: found(Number(id), `Titre ${Number(id)}`, { artworkUrl: `${PICTURES}/${Number(id)}=w1000-h1000` }) });
+  lavalink.picture = () => new Response(Buffer.from('jpeg'), { headers: { 'content-type': 'image/jpeg' } });
+  await playing(1);
+  const { image } = (await seen()).playing;
+  const first = await cover(call(image, { code: null }));
+  const kept = (await coverOf(`${PICTURES}/1=w160-h160`)).bytes;
+  for (const res of [first, await cover(call(image, { code: null }))]) {
+    assert.equal(res[RAW], kept);
+    assert.equal(res.headers.get('content-length'), '4');
+    assert.equal(Buffer.from(await res.arrayBuffer()).toString(), 'jpeg');
+  }
+  assert.equal((await cover(call('/api/cover?list=nope', { code: null })))[RAW], undefined);
 });
 
 test('the sound is only for the addresses the page handed out', async (t) => {
