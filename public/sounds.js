@@ -1,4 +1,4 @@
-// Sound effects for what happens on the page: applause for a new request, a
+// Sound effects for what happens on the page: a
 // siren when someone is taken to jail, a sad trombone for a vote to skip, a
 // whoosh for a track moved to the head, an air horn when the crowd is on fire.
 // Most of them, and a few more, are also on the soundboard, where anyone
@@ -10,7 +10,7 @@
 
 const STORE_KEY = 'sr_sounds';
 const LOUDNESS = 0.35;
-// The same sound does not start again within this time: a burst of requests makes one round of applause.
+// The same sound does not start again within this time: a burst of the same deed makes one sound.
 const REST_MS = 1500;
 
 let context = null;
@@ -546,15 +546,16 @@ export const BOARD = {
 
 // --- Turning them on and off -------------------------------------------------------------
 
-/** Wires the button that turns the sounds on and off in this browser. */
-export function setUpSounds(button) {
+/** Wakes the sounds on the first touch. With a `button`, it also turns them on and off in this browser. */
+export function setUpSounds(button = null) {
   const show = () => {
+    if (!button) return;
     button.textContent = enabled ? '🔊' : '🔇';
     button.setAttribute('aria-pressed', String(enabled));
     button.setAttribute('aria-label', enabled ? 'Couper les sons de la page' : 'Remettre les sons de la page');
     button.title = enabled ? 'Sons de la page activés' : 'Sons de la page coupés';
   };
-  button.addEventListener('click', () => {
+  button?.addEventListener('click', () => {
     enabled = !enabled;
     try {
       localStorage.setItem(STORE_KEY, enabled ? 'on' : 'off');

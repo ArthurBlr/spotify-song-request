@@ -1,6 +1,5 @@
 import {
   actAsMe,
-  applaud,
   avatarHeader,
   hasName,
   lookKey,
@@ -13,8 +12,9 @@ import {
   speakAs,
   syncClock,
 } from './avatars.js';
+import { isPlaylistLink } from './links.js';
 import { openMap, renderMap, setUpMap } from './map.js';
-import { listening, setUpPlayer, toggleListening, tune, turnVolume } from './player.js';
+import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
 import { setUpSecret } from './secret.js';
 import { BOARD, setUpSounds } from './sounds.js';
@@ -78,8 +78,6 @@ let guestNow = false;
 let lostTold = '';
 let currentView = null;
 let playingUri = null;
-// Whether someone here asked for the track that is playing: the crowd claps when it ends.
-let playingRequested = false;
 // Where the track was when the server last said: { ms, paused, at, total, uri }.
 let progress = null;
 let endTimer = 0;
@@ -94,7 +92,6 @@ let pollTimer = 0;
 let pause = null;
 let cooldownUntil = 0;
 let cooldownTimer = 0;
-let searchTimer = 0;
 let searchAbort = null;
 let toastTimer = 0;
 // What the list of playlists shows, to leave it alone when a poll brings the same.
@@ -225,6 +222,13 @@ function setText(node, text) {
   }
 }
 
+/** Sets the icon markup of a button when it changes: the same one is left in place. */
+function setIcon(node, html) {
+  if (node.dataset.icon === html) return;
+  node.dataset.icon = html;
+  node.innerHTML = html;
+}
+
 /** Sets an attribute when its value changes. */
 function setAttr(node, name, value) {
   if (node.getAttribute(name) !== value) node.setAttribute(name, value);
@@ -275,6 +279,8 @@ function show(name) {
   $('scene-button').hidden = name !== 'main';
   $('map-button').hidden = name !== 'main';
   if (name !== 'main' && $('map-dialog').open) $('map-dialog').close();
+  if (name !== 'main' && $('journal-dialog').open) $('journal-dialog').close();
+  if (name !== 'main' && $('admin-dialog').open) $('admin-dialog').close();
   setScene(sceneWanted && name === 'main');
   if (name !== 'main') {
     renderPresent(0);
@@ -319,11 +325,25 @@ function toast(message, kind = 'ok') {
   node.textContent = message;
   node.className = kind === 'error' ? 'toast error' : 'toast';
   node.hidden = false;
+  // An error stays longer than a confirmation: it is more to read, and it is what one must act on.
+  hideToastIn(kind === 'error' ? TOAST_ERROR_MS : TOAST_MS);
+}
+
+const TOAST_MS = 4500;
+const TOAST_ERROR_MS = 8000;
+// What is left to a toast once the pointer has left it.
+const TOAST_AFTER_HOVER_MS = 2000;
+
+function hideToastIn(ms) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    node.hidden = true;
-  }, 4500);
+    $('toast').hidden = true;
+  }, ms);
 }
+
+// A toast under the pointer or the finger stays: one is reading it.
+$('toast').addEventListener('pointerenter', () => clearTimeout(toastTimer));
+$('toast').addEventListener('pointerleave', () => hideToastIn(TOAST_AFTER_HOVER_MS));
 
 function duration(ms) {
   const total = Math.round(ms / 1000);
@@ -452,7 +472,23 @@ function renderNow(track, errorMessage, requester) {
   if (errorMessage) {
     box.replaceChildren(el('p', 'error', errorMessage));
   } else if (!track) {
-    box.replaceChildren(el('p', '', idle));
+    // The same shape as a track, in grey, so that the card keeps its height and its places.
+    const row = el('div', 'track idle');
+    const meta = el('div', 'meta');
+    meta.append(
+      el('span', 'title', loading ? 'Chargement…' : 'Rien en cours'),
+      el(
+        'span',
+        'artist',
+        loading
+          ? 'Ça arrive : le premier titre se charge.'
+          : guestNow
+            ? 'La musique reprend dès que quelqu’un demande un titre.'
+            : 'Demande un titre pour lancer la musique.',
+      ),
+    );
+    row.append(el('div', 'cover'), meta);
+    box.replaceChildren(row);
   } else {
     const row = trackRow(track, { tag: 'div' });
     row.querySelector('.meta').prepend(equalizer());
@@ -475,7 +511,7 @@ function renderIdent(track, errorMessage, requester, paused = false) {
   const box = $('ident');
   const state = !track ? 'off' : paused ? 'paused' : 'on';
   box.dataset.state = state;
-  setText($('ident-state'), { on: 'À l’antenne', paused: 'En pause', off: 'Hors antenne' }[state]);
+  setText($('ident-state'), { on: '', paused: 'En pause', off: 'Hors antenne' }[state]);
 
   const [title, line] = track
     ? [track.name, track.artists]
@@ -483,9 +519,21 @@ function renderIdent(track, errorMessage, requester, paused = false) {
       ? ['Signal perdu', errorMessage]
       : ['Silence radio', 'Rien pour l’instant. Les demandes passeront dès que la musique tourne.'];
   // Written again only when it changes: the letters light up once per track, not at each poll.
-  const shown = JSON.stringify([title, line, track ? requester : null]);
+  const image = track?.image || '';
+  const shown = JSON.stringify([title, line, track ? requester : null, image]);
   if (box.dataset.shown === shown) return;
   box.dataset.shown = shown;
+
+  // The cover of the track, beside its title; nothing where there is none, or where it does not come.
+  // A new element each time, so that it lights up with the title.
+  box.querySelector('.ident-cover')?.remove();
+  if (image) {
+    const cover = el('img', 'ident-cover');
+    cover.alt = '';
+    cover.addEventListener('error', () => cover.remove(), { once: true });
+    cover.src = image;
+    box.prepend(cover);
+  }
 
   // A long title is written smaller and a very long one is cut, so that it stays in the sky.
   const sign = el('p', 'ident-title', title.length > 90 ? `${title.slice(0, 88).trimEnd()}…` : title);
@@ -509,9 +557,18 @@ function renderProgress(state, track) {
   const total = track?.durationMs ?? 0;
   const sameTrack = progress?.uri === track?.uri;
   progress = state && total > 0 ? { ...state, at: Date.now(), total, uri: track.uri } : null;
-  $('progress').hidden = !progress;
+  // With no track the bar stays, empty, so that the card does not change height; scenery mode drops it.
+  $('progress').classList.toggle('idle', !progress);
+  $('progress').hidden = !progress && document.documentElement.dataset.scene === 'on';
   document.querySelector('.now').classList.toggle('paused', Boolean(progress?.paused));
-  if (!progress) return;
+  if (!progress) {
+    $('progress-now').textContent = '–:––';
+    $('progress-end').textContent = '–:––';
+    $('progress-fill').style.width = '0%';
+    $('progress-bar').setAttribute('aria-valuenow', '0');
+    $('progress-bar').setAttribute('aria-valuetext', 'Aucun titre');
+    return;
+  }
 
   setText($('progress-end'), duration(total));
   setAttr($('progress-bar'), 'aria-valuemax', String(Math.round(total / 1000)));
@@ -590,6 +647,7 @@ function renderNext(tracks, stuck = '') {
     (track) => trackRow(track, options),
   );
   $('next-empty').hidden = tracks.length > 0;
+  for (const node of document.querySelectorAll('.queue-count')) node.textContent = tracks.length ? ` · ${tracks.length}` : '';
   $('stuck').hidden = !stuck;
   setText($('stuck'), stuck ? `Le prochain titre attend : ${stuck}` : '');
 }
@@ -647,11 +705,13 @@ function renderPlaylists(lists = []) {
  * for what nobody in particular did, and `admin` true for what the admin did.
  */
 function renderJournal(lines = []) {
-  keep(
-    $('journal'),
-    lines,
-    ({ at, who, text, admin }) => JSON.stringify([at, who && whoKey(who), text, Boolean(admin)]),
-    ({ at, who, text, admin }) => {
+  // The list is written twice: in its dialog, and in the card of the right column.
+  for (const list of [$('journal'), $('journal-side')])
+    keep(
+      list,
+      lines,
+      ({ at, who, text, admin }) => JSON.stringify([at, who && whoKey(who), text, Boolean(admin)]),
+      ({ at, who, text, admin }) => {
       const line = el('li', 'line');
       line.append(el('time', 'when', clock(at)));
       const what = el('span', 'what');
@@ -670,9 +730,10 @@ function renderJournal(lines = []) {
       }
       line.append(what);
       return line;
-    },
-  );
+      },
+    );
   $('journal-empty').hidden = lines.length > 0;
+  $('journal-side-empty').hidden = lines.length > 0;
 }
 
 /** `seconds` is how long this browser still has to spend in jail: 0 when free. */
@@ -697,8 +758,13 @@ function renderPresent(count, guests = 0) {
   node.hidden = !(count > 0) && !(guests > 0);
   const people = count > 1 ? `${count} personnes en ligne` : count === 1 ? '1 personne en ligne' : '';
   const watching = guests > 0 ? `${guests} ${guests > 1 ? 'invités' : 'invité'}` : '';
-  setText(node, people && watching ? `${people} + ${watching}` : people || watching);
-  node.title = watching ? 'Les invités regardent et écoutent, sans lien personnel : ils ne peuvent rien faire.' : '';
+  const said = people && watching ? `${people} + ${watching}` : people || watching;
+  // A headphone and the number of listeners; the whole sentence is for screen readers and the tooltip.
+  setText($('present-count'), guests > 0 ? `${count} + ${guests}` : String(count));
+  setText($('present-label'), said);
+  node.title = watching
+    ? `${said}. Les invités regardent et écoutent, sans lien personnel : ils ne peuvent rien faire.`
+    : said;
 }
 
 /**
@@ -724,20 +790,20 @@ function renderGuest(guest, lost = '') {
   if (guest === was) return;
   // What a guest finds instead of a field: why it is off.
   const fields = [
-    ['q', 'Titre, artiste ou lien YouTube', 'Avec ton lien personnel'],
-    ['playlist-link', 'Lien d’une playlist ou d’un album', 'Avec ton lien personnel'],
+    ['q', 'Titre, artiste ou lien', 'Avec ton lien personnel'],
     ['chat-input', 'Écris à la salle…', 'Avec ton lien personnel'],
   ];
   for (const [id, usual, off] of fields) {
     $(id).disabled = guest;
     $(id).placeholder = guest ? off : usual;
   }
-  $('playlist-add').disabled = guest;
   $('chat-send').disabled = guest;
   if (guest) {
     $('q').value = '';
     renderResults([]);
     $('status').textContent = '';
+    $('playlist-status').hidden = true;
+    showLeft('playlists');
   }
   // Drawn again with or without the buttons a guest may not use.
   playlistsShown = '';
@@ -752,6 +818,15 @@ function realName(who) {
   return mark;
 }
 
+// The icons of the player's buttons, drawn here: the labels stay in aria-label and the tooltip.
+const ICONS = {
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM17 5h2.5v14H17z"/></svg>',
+  loud: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="line" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>',
+  muted: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="line" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+};
+
 /** `skip` is the vote on the track that is playing: { votes, needed, voted }, or null. */
 function renderSkip(skip) {
   const button = $('skip');
@@ -761,8 +836,8 @@ function renderSkip(skip) {
   const count = `${skip.votes} ${skip.votes > 1 ? 'votes' : 'vote'} sur ${skip.needed}`;
   button.disabled = skip.voted;
   button.classList.toggle('voted', skip.voted);
-  setText(button, `${skip.voted ? 'Voté' : 'Passer'} · ${skip.votes}/${skip.needed}`);
-  button.title = 'Le titre est passé dès que plus de la moitié des personnes en ligne ont voté.';
+  setIcon(button, `${ICONS.next}<span class="votes">${Number(skip.votes)}/${Number(skip.needed)}</span>`);
+  button.title = `${skip.voted ? 'Tu as voté pour passer' : 'Passer le titre'} : le titre est passé dès que plus de la moitié des personnes en ligne ont voté.`;
   setAttr(
     button,
     'aria-label',
@@ -775,7 +850,8 @@ function renderPause(state) {
   pause = state ?? null;
   $('pause').hidden = !pause || guestNow;
   if (!pause) return;
-  setText($('pause'), pause.paused ? '▶ Reprendre' : '⏸ Pause');
+  setIcon($('pause'), pause.paused ? ICONS.play : ICONS.pause);
+  $('pause').title = pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause';
   setAttr($('pause'), 'aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
 }
 
@@ -783,15 +859,20 @@ function renderPause(state) {
 function renderListening() {
   const { on, blocked, volume, adjustable } = listening();
   const button = $('listen');
-  setText(button, on ? '🔇 Couper' : '▶ Écouter');
+  setIcon(button, on ? ICONS.loud : ICONS.muted);
   button.classList.toggle('call', !on);
-  button.title = blocked ? 'Ton navigateur attend un clic pour lancer le son.' : '';
+  button.title = blocked
+    ? 'Ton navigateur attend un clic pour lancer le son.'
+    : on
+      ? 'Couper la musique dans ce navigateur'
+      : 'Écouter la musique dans ce navigateur';
   setAttr(button, 'aria-label', on ? 'Couper la musique dans ce navigateur' : 'Écouter la musique dans ce navigateur');
   // On an iPhone the buttons of the phone set the volume: the page's would do nothing.
   $('volume').hidden = !on || !adjustable;
   setText($('volume-level'), `${volume} %`);
-  $('volume-down').disabled = volume <= 0;
-  $('volume-up').disabled = volume >= 100;
+  $('volume-slider').value = String(volume);
+  $('volume-slider').style.setProperty('--v', `${volume}%`);
+  setAttr($('volume-slider'), 'aria-valuetext', `${volume} %`);
 }
 
 // The dance moves this page has a button for, among those the server knows.
@@ -808,6 +889,8 @@ function renderExpressions({ react = [], move = [], say = [] } = {}) {
   // A guest's avatar is not on the floor: nothing to make it do.
   emojis.hidden = react.length === 0 || guestNow;
   words.hidden = moves.length + say.length === 0 || guestNow;
+  $('pop-move').hidden = moves.length === 0 || guestNow;
+  $('pop-say').hidden = say.length === 0 || guestNow;
   const shown = JSON.stringify([react, moves, say]);
   if (emojis.dataset.shown === shown) return;
   emojis.dataset.shown = shown;
@@ -820,10 +903,8 @@ function renderExpressions({ react = [], move = [], say = [] } = {}) {
     return node;
   };
   emojis.replaceChildren(...react.map((emoji) => button('react', emoji, `Réagir avec ${emoji}`, 'emoji', emoji)));
-  words.replaceChildren(
-    ...moves.map((name) => button('word move', MOVE_LABELS[name], `Mon avatar : ${MOVE_LABELS[name]}`, 'move', name)),
-    ...say.map((text) => button('word', text, `Mon avatar dit : ${text}`, 'say', text)),
-  );
+  $('moves').replaceChildren(...moves.map((name) => button('word move', MOVE_LABELS[name], `Mon avatar : ${MOVE_LABELS[name]}`, 'move', name)));
+  $('says').replaceChildren(...say.map((text) => button('word', text, `Mon avatar dit : ${text}`, 'say', text)));
 }
 
 // --- The soundboard -------------------------------------------------------------
@@ -921,6 +1002,8 @@ async function playSound(name) {
 function lightPad(name, person) {
   const pad = [...$('pads').children].find((one) => one.dataset.sound === name);
   if (!pad) return;
+  // With the soundboard shut, its button flashes in the colour of the one who played.
+  if (!narrow.matches && !$('pane-sounds').classList.contains('open')) flashSoundButton(person);
   const who = portrait(person);
   who.classList.add('pad-who');
   pad.querySelector('.pad-who')?.remove();
@@ -1020,7 +1103,7 @@ function arrange(on) {
   $('ident').hidden = !on;
   // The page has one progress bar: it goes where the track is shown.
   if (on) {
-    $('ident').append($('progress'));
+    $('ident-body').append($('progress'));
     scrollTo(0, 0);
   } else {
     document.querySelector('.now-row').after($('progress'));
@@ -1114,7 +1197,6 @@ async function refreshQueue() {
       vipCode = '';
       storage.set('sr_vip', '');
     }
-    const wasAdmin = adminKnown;
     adminKnown = data.admin === true;
     if (provingAdmin && !adminKnown) {
       adminCode = '';
@@ -1122,7 +1204,6 @@ async function refreshQueue() {
       if (data.adminRefused === 'wrong') toast('Ce code admin n’est pas le bon.', 'error');
       if (data.adminRefused === 'wait') toast('Trop de codes admin essayés d’ici : réessaie dans quelques minutes.', 'error');
     }
-    if (adminKnown && !wasAdmin && provingAdmin) toast('Mode admin : tu as la main sur la page.');
     // A personal link: shown until the server has said whether it counts. While the
     // server is still reading its people back, it says 'later', and the page asks again.
     if (provingLink && data.linkRefused !== 'later') {
@@ -1131,7 +1212,6 @@ async function refreshQueue() {
       if (data.linkRefused === 'wrong') toast('Ce lien personnel n’est pas valable, ou plus : demande le bon à l’admin.', 'error');
       else if (data.linkRefused === 'wait') toast('Trop de liens essayés d’ici : rouvre le tien dans quelques minutes.', 'error');
       else if (data.linkRefused === 'revoked') toast('L’admin a désactivé ce lien personnel.', 'error');
-      else if (data.me && hasName()) toast(`C’est noté, ${data.me.name} : ce navigateur entre avec ton lien personnel.`);
     }
     show('main');
     renderGuest(data.guest === true, data.linkLost);
@@ -1145,11 +1225,8 @@ async function refreshQueue() {
       );
     }
     storage.set('sr_lost', data.linkLost ?? '');
-    // A track someone asked for has played to its end: the crowd claps. Not when it was skipped.
     const uri = data.playing?.uri ?? null;
-    if (playingRequested && uri !== playingUri && nearItsEnd()) applaud();
     playingUri = uri;
-    playingRequested = Boolean(data.requester);
     // Each new track takes the room to another place, and so does a trip on the map.
     travel(uri, data.turn, data.trip);
     renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: asAdmin(), guest: guestNow });
@@ -1200,7 +1277,6 @@ async function refreshQueue() {
     }
     show('main');
     playingUri = null;
-    playingRequested = false;
     loading = false;
     tune(null);
     renderNow(null, err.message);
@@ -1218,12 +1294,6 @@ async function refreshQueue() {
     renderPause(null);
     renderAdmin(null);
   }
-}
-
-/** True when the track that was playing had no more than a few seconds left. */
-function nearItsEnd() {
-  if (!progress || progress.paused) return false;
-  return progress.ms + (Date.now() - progress.at) > progress.total - 8000;
 }
 
 /**
@@ -1260,7 +1330,6 @@ async function voteSkip() {
     renderSkip(data.skip);
     actAsMe('did', 'skip');
     if (data.skipped) {
-      toast('Titre passé.');
       refreshQueue();
     } else {
       toast(`Vote enregistré : ${data.skip.votes} sur ${data.skip.needed}.`);
@@ -1285,7 +1354,6 @@ async function togglePause() {
     });
     renderPause(data);
     if (data.changed) actAsMe('did', paused ? 'pause' : 'play');
-    toast(paused ? 'Musique en pause.' : 'C’est reparti.');
     refreshQueue();
   } catch (err) {
     if (handleGate(err)) return;
@@ -1304,7 +1372,6 @@ async function removeTrack(track, button) {
       body: JSON.stringify({ remove: track.uri }),
     });
     actAsMe('did', 'remove');
-    toast(`« ${track.name} » est retiré de la file.`);
   } catch (err) {
     button.disabled = false;
     if (handleGate(err)) return;
@@ -1322,19 +1389,16 @@ function sendPlaylist(body) {
   });
 }
 
-/** Brings the playlist or the album whose link is in the field. */
-async function addPlaylist() {
-  const link = $('playlist-link').value.trim();
-  if (!link) return;
-  const button = $('playlist-add');
+/** Brings the playlist or the album whose link was sent from the field. */
+async function addPlaylist(link) {
+  const field = $('q');
   const status = $('playlist-status');
-  button.disabled = true;
-  button.textContent = 'Lecture…';
-  status.hidden = true;
+  field.readOnly = true;
+  showLeft('playlists');
+  $('status').textContent = 'Lecture de la playlist…';
   try {
     const data = await sendPlaylist({ playlist: link });
-    $('playlist-link').value = '';
-    toast(`« ${data.name} » est ${data.updated ? 'à jour' : 'ajoutée'} : ${data.count} titres.`);
+    field.value = '';
     actAsMe('did', 'add');
     refreshQueue();
   } catch (err) {
@@ -1343,8 +1407,8 @@ async function addPlaylist() {
     status.textContent = err.message;
     status.hidden = false;
   } finally {
-    button.disabled = false;
-    button.textContent = 'Ajouter';
+    field.readOnly = false;
+    $('status').textContent = '';
   }
 }
 
@@ -1354,7 +1418,6 @@ async function launchPlaylist(list, button) {
   try {
     await sendPlaylist({ launch: list.on ? null : list.id });
     actAsMe('did', list.on ? 'pause' : 'play');
-    toast(list.on ? `« ${list.name} » s’arrête après ce titre.` : `« ${list.name} » joue en fond.`);
   } catch (err) {
     button.disabled = false;
     if (handleGate(err)) return;
@@ -1370,7 +1433,6 @@ async function dropPlaylist(list, button) {
   try {
     await sendPlaylist({ drop: list.id });
     actAsMe('did', 'remove');
-    toast(`« ${list.name} » est supprimée.`);
   } catch (err) {
     button.disabled = false;
     if (handleGate(err)) return;
@@ -1396,15 +1458,30 @@ async function voteJail(key, free = false) {
     });
     actAsMe('did', 'jail');
     stayLively();
-    toast(
-      data.jailed
-        ? `${data.name} part en prison pour 10 min.`
-        : `Vote enregistré : ${data.vote.votes} sur ${data.vote.needed}.`,
-    );
+    if (!data.jailed) toast(`Vote enregistré : ${data.vote.votes} sur ${data.vote.needed}.`);
     refreshQueue();
   } catch (err) {
     if (handleGate(err)) return;
     toast(err.message, 'error');
+  }
+}
+
+/** The card of the left column shows the playlists, or the results of a search. */
+function showLeft(view) {
+  $('pane-search').dataset.view = view;
+}
+
+/** What the field holds when it is sent: a playlist to bring, or a title to look for. */
+function submitSearch() {
+  const query = $('q').value.trim();
+  $('playlist-status').hidden = true;
+  if (isPlaylistLink(query)) {
+    searchAbort?.abort();
+    searchAbort = null;
+    $('status').textContent = '';
+    addPlaylist(query);
+  } else {
+    runSearch();
   }
 }
 
@@ -1415,8 +1492,10 @@ async function runSearch() {
     searchAbort = null;
     renderResults([]);
     $('status').textContent = '';
+    showLeft('playlists');
     return;
   }
+  showLeft('results');
   const controller = new AbortController();
   searchAbort = controller;
   $('status').textContent = 'Recherche…';
@@ -1448,7 +1527,6 @@ async function requestTrack(track, button) {
     button.classList.replace('busy', 'done');
     button.textContent = data.moved ? 'En tête ✓' : 'Ajouté ✓';
     button.setAttribute('aria-label', `${track.name} ${data.moved ? 'remonté en tête de' : 'ajouté à'} la file d’attente`);
-    toast(data.moved ? `« ${track.name} » remonte en tête de la file.` : `« ${track.name} » est dans la file d’attente.`);
     startCooldown(data.cooldown);
     actAsMe('did', data.moved ? 'bump' : 'add');
     refreshQueue();
@@ -1481,10 +1559,7 @@ function bumpButton(track) {
   bump.type = 'button';
   bump.title = 'Remonter en tête';
   bump.setAttribute('aria-label', `Remonter ${track.name} en tête de la file`);
-  bump.addEventListener('click', () => adminAction({ bump: track.uri }, bump, () => {
-    actAsMe('did', 'bump');
-    return `« ${track.name} » remonte en tête.`;
-  }));
+  bump.addEventListener('click', () => adminAction({ bump: track.uri }, bump, () => actAsMe('did', 'bump')));
   return bump;
 }
 
@@ -1499,10 +1574,10 @@ function renderAdmin(data) {
   const on = Boolean(data);
   const card = $('pane-admin');
   card.hidden = !on;
-  $('admin-tab').hidden = !on;
+  $('admin-button').hidden = !on;
+  if (!on && $('admin-dialog').open) $('admin-dialog').close();
   document.body.classList.toggle('admin-mode', on);
   if (!on) {
-    if ($('panes').dataset.tab === 'admin') selectTab('search');
     adminShown = '';
     return;
   }
@@ -1576,7 +1651,8 @@ function personRow(person) {
 }
 
 /**
- * Sends `body` as the admin: `done(data)` says what to toast once it is done.
+ * Sends `body` as the admin: `done(data)`, when there is one, runs once it is done; it
+ * may return a text to toast, which none does for what the page shows already.
  * `button` waits meanwhile, when there is one.
  */
 async function adminAction(body, button, done) {
@@ -1587,7 +1663,8 @@ async function adminAction(body, button, done) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-    toast(done(data));
+    const said = done?.(data);
+    if (said) toast(said);
     stayLively();
   } catch (err) {
     if (handleGate(err)) return;
@@ -1599,9 +1676,8 @@ async function adminAction(body, button, done) {
 }
 
 function jailOrFree(key, free, button) {
-  adminAction(free ? { release: key } : { arrest: key }, button, (data) => {
+  adminAction(free ? { release: key } : { arrest: key }, button, () => {
     if (!free) actAsMe('did', 'jail');
-    return free ? `${data.name} est libre.` : `${data.name} part en prison pour 10 min.`;
   });
 }
 
@@ -1647,10 +1723,7 @@ function confirmAction(title, question, yes) {
 $('admin-pass').addEventListener('click', (event) => {
   const uri = event.currentTarget.dataset.uri;
   if (!uri) return;
-  adminAction({ pass: uri }, event.currentTarget, (data) => {
-    actAsMe('did', 'pass');
-    return `« ${data.name} » est passé.`;
-  });
+  adminAction({ pass: uri }, event.currentTarget, () => actAsMe('did', 'pass'));
 });
 
 $('admin-clear').addEventListener('click', async (event) => {
@@ -1663,17 +1736,11 @@ $('admin-clear').addEventListener('click', async (event) => {
     'Vider',
   );
   if (!sure) return;
-  adminAction({ clear: true }, button, (data) => {
-    actAsMe('did', 'clear');
-    return `File vidée : ${data.count} ${data.count > 1 ? 'titres retirés' : 'titre retiré'}.`;
-  });
+  adminAction({ clear: true }, button, () => actAsMe('did', 'clear'));
 });
 
 $('admin-stop').addEventListener('click', (event) => {
-  adminAction({ launch: null }, event.currentTarget, (data) => {
-    actAsMe('did', 'pause');
-    return `« ${data.name} » s’arrête après ce titre.`;
-  });
+  adminAction({ launch: null }, event.currentTarget, () => actAsMe('did', 'pause'));
 });
 
 // --- Personal links and the mode of the room ------------------------------------------
@@ -1741,7 +1808,6 @@ $('admin-mode').addEventListener('click', async (event) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ mode: next }),
     });
-    toast(next === 'invite' ? 'La salle est sur invitation : sans lien ni code VIP, on regarde.' : 'La salle est de nouveau ouverte à tous.');
   } catch (err) {
     if (!handleGate(err)) toast(err.message, 'error');
   } finally {
@@ -1760,6 +1826,71 @@ const CHAT_MAX = 200;
 const BUBBLE_MAX = 40;
 // The tabs of a phone, upright or on its side: the same query as style.css.
 const narrow = matchMedia('(max-width: 859.98px), (max-height: 499.98px)');
+// Where the cards stand in three columns, the chat among them: style.css, "Three columns".
+const gridded = matchMedia('(min-width: 1200px)');
+// A mouse or a trackpad: a computer, not a phone.
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+
+// --- Moves, sayings and soundboard as menus (wide screens) ---------------------------
+// Next to the reactions, three buttons each open one panel above the page, under the
+// button. Below 1200px the panels are ordinary cards and the buttons are hidden.
+const POPS = [
+  { button: $('pop-move'), panel: $('moves') },
+  { button: $('pop-say'), panel: $('says') },
+  { button: $('pop-sound'), panel: $('pane-sounds') },
+  { button: $('menu-button'), panel: $('menu') },
+];
+
+let soundFlash = 0;
+function flashSoundButton(person) {
+  const button = $('pop-sound');
+  button.style.setProperty('--hit', portrait(person).style.color);
+  button.classList.add('flash');
+  clearTimeout(soundFlash);
+  soundFlash = setTimeout(() => button.classList.remove('flash'), 700);
+}
+
+function closePops(except = null) {
+  for (const pop of POPS) {
+    if (pop === except) continue;
+    pop.panel.classList.remove('open');
+    pop.button.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function openPop(pop) {
+  closePops(pop);
+  pop.panel.classList.add('open');
+  pop.button.setAttribute('aria-expanded', 'true');
+  // Under the button, its right edge on the button's, and never off the screen.
+  const at = pop.button.getBoundingClientRect();
+  const width = pop.panel.offsetWidth;
+  pop.panel.style.top = `${Math.round(at.bottom + 8)}px`;
+  pop.panel.style.left = `${Math.round(Math.max(8, Math.min(at.right - width, innerWidth - width - 8)))}px`;
+}
+
+for (const pop of POPS) {
+  pop.button.addEventListener('click', () => (pop.panel.classList.contains('open') ? closePops() : openPop(pop)));
+}
+// A choice in the menu puts it away.
+$('menu').addEventListener('click', (event) => {
+  if (event.target.closest('button')) closePops();
+});
+document.addEventListener('pointerdown', (event) => {
+  if (!POPS.some((pop) => pop.panel.contains(event.target) || pop.button.contains(event.target))) closePops();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const open = POPS.find((pop) => pop.panel.classList.contains('open'));
+  if (!open) return;
+  closePops();
+  open.button.focus();
+});
+// The panels are placed once: a scroll or a resize puts them away rather than leave them adrift.
+addEventListener('resize', () => closePops());
+addEventListener('scroll', (event) => {
+  if (!POPS.some((pop) => pop.panel.contains(event.target))) closePops();
+}, { capture: true, passive: true });
 // The dock of the chat, open or closed: this browser's choice.
 const CHAT_DOCK_KEY = 'sr_chat';
 // Wide enough for the open dock to stand beside the page without covering it.
@@ -1780,26 +1911,30 @@ function chatToEnd() {
 function chatLine({ id, at, who, text, admin }) {
   const line = el('li', who.you ? 'chat-line mine' : 'chat-line');
   line.dataset.id = String(id);
-  line.append(el('time', 'when', clock(at)));
-  const body = el('p', 'chat-body');
-  const by = el('span', 'actor', who.name || 'Anonyme');
-  by.prepend(portrait(who));
-  by.style.color = by.firstChild.style.color;
-  if (who.you) by.append(el('span', 'sr-only', ' (toi)'));
-  body.append(by);
+  // The author's character, then a bubble under their name and the time.
+  const face = portrait(who);
+  const avatar = el('span', 'chat-avatar');
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.style.color = face.style.color;
+  avatar.append(face);
+  const main = el('div', 'chat-main');
+  const meta = el('p', 'chat-meta');
+  const by = el('span', who.you ? 'actor sr-only' : 'actor', who.name || 'Anonyme');
+  by.style.color = face.style.color;
+  if (who.you) by.append(' (toi)');
+  meta.append(by);
   const real = realName(who);
-  if (real) body.append(real);
-  if (admin) body.append(' ', adminMark());
-  const sep = el('span', 'chat-sep', ' › ');
-  sep.setAttribute('aria-hidden', 'true');
-  body.append(sep, el('span', 'chat-text', text));
-  line.append(body);
+  if (real && !who.you) meta.append(real);
+  if (admin) meta.append(adminMark());
+  meta.append(el('time', 'when', clock(at)));
+  main.append(meta, el('p', 'chat-bubble', text));
+  line.append(avatar, main);
   if (asAdmin()) {
     const erase = el('button', 'chat-erase', '✕');
     erase.type = 'button';
     erase.title = 'Effacer ce message';
     erase.setAttribute('aria-label', `Effacer le message de ${who.name || 'Anonyme'}`);
-    erase.addEventListener('click', () => adminAction({ erase: id }, erase, () => 'Message effacé.'));
+    erase.addEventListener('click', () => adminAction({ erase: id }, erase));
     line.append(erase);
   }
   return line;
@@ -1853,13 +1988,20 @@ function renderChat(chat) {
     $('chat-tab').setAttribute('aria-label', 'Chat, nouveaux messages');
     $('chat-count').textContent = chatUnread > 9 ? '9+' : String(chatUnread);
     $('chat-count').hidden = false;
+    $('chat-tab-count').textContent = $('chat-count').textContent;
+    $('chat-tab-count').hidden = false;
     $('chat-chip').setAttribute('aria-label', `Chat, ${chatUnread} ${chatUnread > 1 ? 'nouveaux messages' : 'nouveau message'}`);
   }
 }
 
 /** Whether the messages are on screen: behind their tab on a phone, in their open dock on a wide screen. */
 function chatInSight() {
-  return narrow.matches ? $('panes').dataset.tab === 'chat' : $('view-main').dataset.chat === 'open';
+  if (narrow.matches) return $('panes').dataset.tab === 'chat';
+  // The grid of a wide screen has the chat in the card of the queue, when its tab is picked.
+  if (gridded.matches) {
+    return $('view-main').dataset.right === 'chat' && !('foldRight' in $('view-main').dataset);
+  }
+  return $('view-main').dataset.chat === 'open';
 }
 
 /**
@@ -1883,6 +2025,7 @@ function readChat() {
   $('chat-dot').hidden = true;
   $('chat-tab').removeAttribute('aria-label');
   $('chat-count').hidden = true;
+  $('chat-tab-count').hidden = true;
   $('chat-chip').removeAttribute('aria-label');
   chatFollows = true;
   chatToEnd();
@@ -1937,6 +2080,8 @@ function askName(proposed = '') {
   $('name-preview').replaceChildren(myPortrait());
   $('name-error').hidden = true;
   $('name-input').removeAttribute('aria-invalid');
+  // Offered, and ticked, to whoever does not listen yet.
+  $('name-listen-row').hidden = listening().on;
   const name = plainName(proposed);
   if (name && !$('name-input').value) $('name-input').value = name;
   $('name-lead').textContent = name
@@ -1958,8 +2103,11 @@ $('name-form').addEventListener('submit', (event) => {
     return;
   }
   nameMe(name);
+  // This press is the gesture a browser asks for before it plays a sound.
+  if ($('name-listen').checked && !listening().on) toggleListening();
   nameDialog.close();
-  toast(`Bienvenue, ${name} !`);
+  // On a computer, the search is next: the field is ready. A phone would open its keyboard.
+  if (finePointer.matches) $('q').focus();
 });
 // Escape does not close it, and should a browser close it all the same, it opens again.
 nameDialog.addEventListener('cancel', (event) => event.preventDefault());
@@ -1985,20 +2133,20 @@ $('chat-list').addEventListener(
 
 // --- Wiring ------------------------------------------------------------------
 
-$('q').addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(runSearch, 300);
-});
-
+// Sent, not typed: a link of a playlist pasted in the field is not looked for as a title.
 $('search-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  clearTimeout(searchTimer);
-  runSearch();
+  submitSearch();
 });
 
-$('playlist-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  addPlaylist();
+$('results-back').addEventListener('click', () => {
+  searchAbort?.abort();
+  searchAbort = null;
+  $('q').value = '';
+  $('status').textContent = '';
+  renderResults([]);
+  showLeft('playlists');
+  if (finePointer.matches) $('q').focus();
 });
 
 setUpAvatars({
@@ -2010,7 +2158,7 @@ setUpAvatars({
   sounded: lightPad,
 });
 
-setUpSounds($('sound-button'));
+setUpSounds();
 setUpScenery();
 setUpMap(travelTo);
 setUpSecret({ api, toast });
@@ -2033,7 +2181,6 @@ function renderView() {
 $('view-button').addEventListener('click', () => {
   classicView = !classicView;
   storage.set(VIEW_KEY, classicView ? 'classic' : '');
-  toast(classicView ? 'Vue classique : tu vois la page comme tout le monde.' : 'Vue admin : tes commandes sont de retour.');
   renderView();
   refreshQueue();
 });
@@ -2043,7 +2190,7 @@ $('view-button').addEventListener('click', () => {
 document.addEventListener(
   'keydown',
   (event) => {
-    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open) {
+    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !journalDialog.open && !adminDialog.open && !POPS.some((pop) => pop.panel.classList.contains('open'))) {
       chooseScene(false);
     }
   },
@@ -2062,13 +2209,77 @@ document.addEventListener('pointermove', () => idle(sceneOn), { passive: true })
 $('skip').addEventListener('click', voteSkip);
 $('pause').addEventListener('click', togglePause);
 $('listen').addEventListener('click', toggleListening);
-$('volume-down').addEventListener('click', () => turnVolume('down'));
-$('volume-up').addEventListener('click', () => turnVolume('up'));
+$('volume-slider').addEventListener('input', (event) => setVolume(event.target.value));
 setUpPlayer(renderListening);
 
 for (const tab of document.querySelectorAll('.tabs button')) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));
 }
+
+// Three columns: each side holds two cards that take turns. The search and the queue
+// on the left, the chat and the journal on the right; which of them shows is set here.
+function selectSide(side, name) {
+  const view = $('view-main');
+  view.dataset[side] = name;
+  for (const tab of document.querySelectorAll(`.${side}-tabs button`)) {
+    tab.setAttribute('aria-pressed', String(tab.dataset[side] === name));
+  }
+  if (side === 'right' && name === 'chat') {
+    readChat();
+    if (finePointer.matches) $('chat-input').focus();
+  }
+}
+$('view-main').dataset.left = 'search';
+$('view-main').dataset.right = 'chat';
+for (const side of ['left', 'right']) {
+  for (const tab of document.querySelectorAll(`.${side}-tabs button`)) {
+    tab.addEventListener('click', () => selectSide(side, tab.dataset[side]));
+  }
+}
+
+// Three columns: each side card folds away to its edge; the choice is kept in this browser.
+for (const side of ['left', 'right']) {
+  const key = `sr_fold_${side}`;
+  const attr = side === 'left' ? 'foldLeft' : 'foldRight';
+  const handle = $(`fold-${side}`);
+  const panes = (side === 'left' ? ['pane-search', 'pane-queue'] : ['pane-chat', 'pane-journal']).map($);
+  const fold = (folded) => {
+    if (folded) $('view-main').dataset[attr] = '';
+    else delete $('view-main').dataset[attr];
+    handle.setAttribute('aria-expanded', String(!folded));
+    handle.setAttribute('aria-label', `${folded ? 'Déplier' : 'Replier'} la colonne de ${side === 'left' ? 'gauche' : 'droite'}`);
+    for (const pane of panes) pane.inert = folded && gridded.matches;
+    if (!folded && side === 'right' && $('view-main').dataset.right === 'chat') readChat();
+  };
+  fold(storage.get(key) === '1');
+  handle.addEventListener('click', () => {
+    const folded = !(attr in $('view-main').dataset);
+    storage.set(key, folded ? '1' : '0');
+    fold(folded);
+  });
+  gridded.addEventListener('change', () => fold(attr in $('view-main').dataset));
+}
+
+// The admin's card opens in a dialog, from the menu at the top.
+const adminDialog = $('admin-dialog');
+$('admin-button').addEventListener('click', () => adminDialog.showModal());
+$('admin-close').addEventListener('click', () => adminDialog.close());
+adminDialog.addEventListener('click', (event) => {
+  if (event.target === adminDialog) adminDialog.close();
+});
+
+// The journal opens in a dialog, from the menu at the top.
+const journalDialog = $('journal-dialog');
+$('journal-button').addEventListener('click', () => {
+  // On three columns the journal has its card, in place of the chat.
+  if (!gridded.matches) return journalDialog.showModal();
+  if ('foldRight' in $('view-main').dataset) $('fold-right').click();
+  selectSide('right', 'journal');
+});
+$('journal-close').addEventListener('click', () => journalDialog.close());
+journalDialog.addEventListener('click', (event) => {
+  if (event.target === journalDialog) journalDialog.close();
+});
 
 $('code-form').addEventListener('submit', (event) => {
   event.preventDefault();

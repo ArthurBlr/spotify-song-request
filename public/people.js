@@ -264,7 +264,6 @@ function card(person, now) {
       event.preventDefault();
       act({ rename: person.id, name: input.value }, () => {
         renaming = null;
-        return `${person.name} s’appelle maintenant ${input.value.trim()}.`;
       });
     });
     item.append(form);
@@ -303,7 +302,7 @@ function card(person, now) {
     }),
     person.revoked
       ? button('Rétablir', 'person-action restore', `Rendre son accès à ${person.name}`, () =>
-          act({ restore: person.id }, () => `${person.name} retrouve son accès.`),
+          act({ restore: person.id }),
         )
       : button('Retirer l’accès', 'person-action revoke', `Retirer son accès à ${person.name}`, () =>
           act({ revoke: person.id }, () => `${person.name} n’a plus accès : ses navigateurs le perdent à leur prochaine requête.`),
@@ -396,11 +395,12 @@ function send(body) {
   });
 }
 
-/** Sends an action, says `done(data)` once it went, and draws the list again. */
+/** Sends an action, runs `done(data)` once it went (its text, if it returns one, is toasted), and draws the list again. */
 async function act(body, done) {
   try {
     const data = await send(body);
-    page.toast(done(data));
+    const said = done?.(data);
+    if (said) page.toast(said);
   } catch (err) {
     page.toast(err.message, 'error');
   }
@@ -512,7 +512,7 @@ async function remove(person) {
     'Supprimer',
   );
   if (!sure) return;
-  await act({ remove: person.id }, () => `${person.name} n’est plus dans la liste.`);
+  await act({ remove: person.id });
 }
 
 /**
