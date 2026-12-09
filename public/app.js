@@ -11,6 +11,7 @@ import {
   speakAs,
   syncClock,
 } from './avatars.js';
+import { isPlaylistLink } from './links.js';
 import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
@@ -80,7 +81,6 @@ let pollTimer = 0;
 let pause = null;
 let cooldownUntil = 0;
 let cooldownTimer = 0;
-let searchTimer = 0;
 let searchAbort = null;
 let toastTimer = 0;
 // What the card of the track, the queue and the journal show, to leave them alone when a poll brings the same.
@@ -649,20 +649,20 @@ function renderGuest(guest, lost = '') {
   if (guest === was) return;
   // What a guest finds instead of a field: why it is off.
   const fields = [
-    ['q', 'Titre, artiste ou lien YouTube', 'Avec ton lien personnel'],
-    ['playlist-link', 'Lien d’une playlist ou d’un album', 'Avec ton lien personnel'],
+    ['q', 'Titre, artiste ou lien de playlist', 'Avec ton lien personnel'],
     ['chat-input', 'Écris à la salle…', 'Avec ton lien personnel'],
   ];
   for (const [id, usual, off] of fields) {
     $(id).disabled = guest;
     $(id).placeholder = guest ? off : usual;
   }
-  $('playlist-add').disabled = guest;
   $('chat-send').disabled = guest;
   if (guest) {
     $('q').value = '';
     renderResults([]);
     $('status').textContent = '';
+    $('playlist-status').hidden = true;
+    showLeft('playlists');
   }
   // Drawn again with or without the buttons a guest may not use.
   playlistsShown = '';
@@ -1250,18 +1250,16 @@ function sendPlaylist(body) {
   });
 }
 
-/** Brings the playlist or the album whose link is in the field. */
-async function addPlaylist() {
-  const link = $('playlist-link').value.trim();
-  if (!link) return;
-  const button = $('playlist-add');
+/** Brings the playlist or the album whose link was sent from the field. */
+async function addPlaylist(link) {
+  const field = $('q');
   const status = $('playlist-status');
-  button.disabled = true;
-  button.textContent = 'Lecture…';
-  status.hidden = true;
+  field.readOnly = true;
+  showLeft('playlists');
+  $('status').textContent = 'Lecture de la playlist…';
   try {
     const data = await sendPlaylist({ playlist: link });
-    $('playlist-link').value = '';
+    field.value = '';
     toast(`« ${data.name} » est ${data.updated ? 'à jour' : 'ajoutée'} : ${data.count} titres.`);
     actAsMe('did', 'add');
     refreshQueue();
@@ -1271,8 +1269,8 @@ async function addPlaylist() {
     status.textContent = err.message;
     status.hidden = false;
   } finally {
-    button.disabled = false;
-    button.textContent = 'Ajouter';
+    field.readOnly = false;
+    $('status').textContent = '';
   }
 }
 
@@ -1336,6 +1334,25 @@ async function voteJail(key, free = false) {
   }
 }
 
+/** The card of the left column shows the playlists, or the results of a search. */
+function showLeft(view) {
+  $('pane-search').dataset.view = view;
+}
+
+/** What the field holds when it is sent: a playlist to bring, or a title to look for. */
+function submitSearch() {
+  const query = $('q').value.trim();
+  $('playlist-status').hidden = true;
+  if (isPlaylistLink(query)) {
+    searchAbort?.abort();
+    searchAbort = null;
+    $('status').textContent = '';
+    addPlaylist(query);
+  } else {
+    runSearch();
+  }
+}
+
 async function runSearch() {
   const query = $('q').value.trim();
   searchAbort?.abort();
@@ -1343,8 +1360,10 @@ async function runSearch() {
     searchAbort = null;
     renderResults([]);
     $('status').textContent = '';
+    showLeft('playlists');
     return;
   }
+  showLeft('results');
   const controller = new AbortController();
   searchAbort = controller;
   $('status').textContent = 'Recherche…';
@@ -1987,20 +2006,20 @@ $('chat-list').addEventListener(
 
 // --- Wiring ------------------------------------------------------------------
 
-$('q').addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(runSearch, 300);
-});
-
+// Sent, not typed: a link of a playlist pasted in the field is not looked for as a title.
 $('search-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  clearTimeout(searchTimer);
-  runSearch();
+  submitSearch();
 });
 
-$('playlist-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  addPlaylist();
+$('results-back').addEventListener('click', () => {
+  searchAbort?.abort();
+  searchAbort = null;
+  $('q').value = '';
+  $('status').textContent = '';
+  renderResults([]);
+  showLeft('playlists');
+  if (finePointer.matches) $('q').focus();
 });
 
 setUpAvatars({
@@ -2074,7 +2093,7 @@ for (const side of ['left', 'right']) {
   const key = `sr_fold_${side}`;
   const attr = side === 'left' ? 'foldLeft' : 'foldRight';
   const handle = $(`fold-${side}`);
-  const panes = (side === 'left' ? ['pane-search', 'pane-playlists'] : ['pane-queue', 'pane-chat']).map($);
+  const panes = (side === 'left' ? ['pane-search'] : ['pane-queue', 'pane-chat']).map($);
   const fold = (folded) => {
     if (folded) $('view-main').dataset[attr] = '';
     else delete $('view-main').dataset[attr];
@@ -2107,18 +2126,6 @@ $('journal-close').addEventListener('click', () => journalDialog.close());
 journalDialog.addEventListener('click', (event) => {
   if (event.target === journalDialog) journalDialog.close();
 });
-
-// Three columns: the search and the playlists share one place, which of them shows is set here.
-$('view-main').dataset.left = 'search';
-for (const tab of document.querySelectorAll('.left-tabs button')) {
-  tab.addEventListener('click', () => {
-    $('view-main').dataset.left = tab.dataset.left;
-    for (const other of document.querySelectorAll('.left-tabs button')) {
-      other.setAttribute('aria-pressed', String(other.dataset.left === tab.dataset.left));
-    }
-    if (finePointer.matches) $(tab.dataset.left === 'search' ? 'q' : 'playlist-link').focus();
-  });
-}
 
 $('code-form').addEventListener('submit', (event) => {
   event.preventDefault();

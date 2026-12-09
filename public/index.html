@@ -721,7 +721,7 @@
     <p id="guest-banner" class="guest-banner" role="status" hidden><span class="guest-eye" aria-hidden="true"></span><span class="guest-text"></span></p>
 
     <!-- Three columns: the side cards fold away to their edge; these are their handles. -->
-    <button id="fold-left" class="fold fold-left" type="button" aria-expanded="true" aria-controls="pane-search pane-playlists" aria-label="Replier la colonne de gauche">
+    <button id="fold-left" class="fold fold-left" type="button" aria-expanded="true" aria-controls="pane-search" aria-label="Replier la colonne de gauche">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
     <button id="fold-right" class="fold fold-right" type="button" aria-expanded="true" aria-controls="pane-queue pane-chat" aria-label="Replier la colonne de droite">
@@ -772,8 +772,7 @@
     <!-- Narrow screens show one pane at a time; wide screens show them all and hide these. -->
     <div class="tabs" role="group" aria-label="Affichage">
       <!-- On a phone the longer names lose their end, for every tab to fit on one line. -->
-      <button type="button" data-tab="search" aria-pressed="true" aria-label="Ajouter un titre">Ajouter<span class="tab-more"> un titre</span></button>
-      <button type="button" data-tab="playlists" aria-pressed="false">Playlists</button>
+      <button type="button" data-tab="search" aria-pressed="true" aria-label="Ajouter un titre ou une playlist">Ajouter<span class="tab-more"> un titre</span></button>
       <button type="button" data-tab="queue" aria-pressed="false" aria-label="File d’attente">File<span class="tab-more"> d’attente</span></button>
       <button type="button" data-tab="sounds" aria-pressed="false">Sons</button>
       <!-- A dot lights up on it when someone writes while another tab is on screen. -->
@@ -782,22 +781,31 @@
 
     <div id="panes" class="panes" data-tab="search">
 
-      <section id="pane-search" class="card pane" aria-labelledby="search-title">
-        <h2 id="search-title" class="eyebrow">Ajouter un titre</h2>
-        <!-- Three columns: the search and the playlists share one place, this picks which shows. -->
-        <div class="subtabs left-tabs" role="group" aria-label="Ajouter un titre ou une playlist">
-          <button type="button" data-left="search" aria-pressed="true">Titre</button>
-          <button type="button" data-left="playlists" aria-pressed="false">Playlists</button>
-        </div>
+      <!-- One place for what people bring: a title to ask for, or the link of a playlist or an album.
+           Empty, the card lists the playlists; after a search, the results take its place. -->
+      <section id="pane-search" class="card pane" data-view="playlists" aria-labelledby="search-title">
+        <h2 id="search-title" class="eyebrow">Ajouter un titre ou une playlist</h2>
         <form id="search-form" role="search">
-          <label class="sr-only" for="q">Rechercher un titre</label>
-          <input id="q" type="search" placeholder="Titre, artiste ou lien YouTube" autocomplete="off" enterkeyhint="search">
+          <label class="sr-only" for="q">Rechercher un titre, ou coller le lien d’une playlist</label>
+          <input id="q" type="search" placeholder="Titre, artiste ou lien de playlist" autocomplete="off" enterkeyhint="search">
         </form>
         <div class="hints">
           <p id="status" class="hint" role="status"></p>
           <p id="cooldown" class="hint" hidden></p>
         </div>
-        <ul id="results" class="tracks" aria-label="Résultats"></ul>
+        <p id="playlist-status" class="error" role="status" hidden></p>
+        <div id="results-view">
+          <button id="results-back" class="back" type="button">← Playlists</button>
+          <ul id="results" class="tracks" aria-label="Résultats"></ul>
+        </div>
+        <!-- The playlists people brought. One of them at a time plays in the background:
+             its tracks follow each other whenever no request waits. -->
+        <div id="playlists-view">
+          <h3 id="playlists-title" class="list-title">Playlists</h3>
+          <!-- Shown until a first playlist is in the list. -->
+          <p class="empty playlist-help">Colle le lien d’une playlist ou d’un album YouTube, Spotify, Deezer ou Apple Music, puis valide. Lancée, elle joue en fond : les titres demandés passent toujours devant.</p>
+          <ul id="playlists" class="tracks compact" aria-labelledby="playlists-title"></ul>
+        </div>
       </section>
 
       <!-- The chat of the room: one line at a time, plain text, for everyone present.
@@ -822,26 +830,6 @@
           <input id="chat-input" type="text" maxlength="200" placeholder="Écris à la salle…" autocomplete="off" enterkeyhint="send">
           <button id="chat-send" class="button" type="submit">Envoyer</button>
         </form>
-      </section>
-
-      <!-- The playlists people brought. One of them at a time plays in the background:
-           its tracks follow each other whenever no request waits. -->
-      <section id="pane-playlists" class="card pane" aria-labelledby="playlists-title">
-        <h2 id="playlists-title" class="eyebrow">Playlists</h2>
-        <!-- Three columns: the search and the playlists share one place, this picks which shows. -->
-        <div class="subtabs left-tabs" role="group" aria-label="Ajouter un titre ou une playlist">
-          <button type="button" data-left="search" aria-pressed="false">Titre</button>
-          <button type="button" data-left="playlists" aria-pressed="true">Playlists</button>
-        </div>
-        <form id="playlist-form" class="link-form">
-          <label class="sr-only" for="playlist-link">Lien d’une playlist ou d’un album</label>
-          <input id="playlist-link" type="text" inputmode="url" placeholder="Lien d’une playlist ou d’un album" autocomplete="off" enterkeyhint="send">
-          <button id="playlist-add" class="button" type="submit">Ajouter</button>
-        </form>
-        <p id="playlist-status" class="error" role="status" hidden></p>
-        <!-- Shown until a first playlist is in the list. -->
-        <p class="empty playlist-help">Colle le lien d’une playlist ou d’un album YouTube, Spotify, Deezer ou Apple Music. Lancée, elle joue en fond : les titres demandés passent toujours devant.</p>
-        <ul id="playlists" class="tracks compact" aria-labelledby="playlists-title"></ul>
       </section>
 
       <section id="pane-queue" class="card pane" aria-labelledby="queue-title">

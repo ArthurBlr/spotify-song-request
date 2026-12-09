@@ -292,14 +292,7 @@ body {
   text-shadow: 0 0 10px rgb(var(--cyan-rgb) / 0.7);
 }
 
-/* The playlists have their own card, in the yellow of the tracks they line up. */
-#pane-playlists {
-  border-color: rgb(255 224 102 / 0.7);
-  box-shadow:
-    0 0 24px rgb(255 224 102 / 0.2),
-    inset 0 0 26px rgb(255 224 102 / 0.05);
-}
-
+/* The playlists, in the card of the search, keep the yellow of the tracks they line up. */
 #playlists-title {
   color: #ffe066;
   text-shadow: 0 0 10px rgb(255 224 102 / 0.6);
@@ -1301,12 +1294,6 @@ a:focus-visible {
   text-shadow: 0 0 8px var(--cyan);
 }
 
-.tabs [data-tab="playlists"][aria-pressed="true"] {
-  background: rgb(255 224 102 / 0.1);
-  box-shadow: inset 0 0 0 1.5px #ffe066, 0 0 16px rgb(255 224 102 / 0.4);
-  text-shadow: 0 0 8px #ffe066;
-}
-
 .tabs [data-tab="sounds"][aria-pressed="true"] {
   background: rgb(var(--violet-rgb) / 0.14);
   box-shadow: inset 0 0 0 1.5px var(--violet), 0 0 16px rgb(var(--violet-rgb) / 0.45);
@@ -1333,7 +1320,7 @@ a:focus-visible {
   border-top: 1px solid rgb(var(--cyan-rgb) / 0.2);
 }
 
-/* --- Playlists: a link to paste, and what people brought. ---------------------- */
+/* --- A field with its button, as in the chat; and the playlists people brought. ---- */
 
 .link-form {
   display: flex;
@@ -1412,7 +1399,6 @@ a:focus-visible {
 
 @media (max-width: 859.98px) {
   .panes:not([data-tab="search"]) #pane-search,
-  .panes:not([data-tab="playlists"]) #pane-playlists,
   .panes:not([data-tab="queue"]) #pane-queue,
   .panes:not([data-tab="sounds"]) #pane-sounds,
   .panes:not([data-tab="chat"]) #pane-chat,
@@ -1446,7 +1432,7 @@ a:focus-visible {
       "jail jail"
       "now now"
       "search queue"
-      "playlists queue";
+      "search queue";
     column-gap: 16px;
     align-items: start;
   }
@@ -1472,10 +1458,6 @@ a:focus-visible {
     grid-area: sounds;
   }
 
-  #pane-playlists {
-    grid-area: playlists;
-  }
-
   #pane-queue {
     grid-area: queue;
   }
@@ -1491,7 +1473,7 @@ a:focus-visible {
       "jail jail jail"
       "now now now"
       "search queue queue"
-      "playlists queue queue";
+      "search queue queue";
   }
 
   .now,
@@ -2964,7 +2946,7 @@ code {
       "now now"
       "admin admin"
       "search queue"
-      "playlists queue";
+      "search queue";
   }
 
   #pane-admin {
@@ -2990,7 +2972,7 @@ code {
       "now now now"
       "admin admin admin"
       "search queue queue"
-      "playlists queue queue";
+      "search queue queue";
   }
 }
 
@@ -3515,7 +3497,6 @@ code {
   }
 
   #pane-search,
-  #pane-playlists,
   #pane-queue {
     contain: size;
     overflow-y: auto;
@@ -3768,7 +3749,6 @@ code {
   }
 
   #pane-search,
-  #pane-playlists,
   #pane-queue {
     contain: size;
     overflow-y: auto;
@@ -3814,33 +3794,48 @@ code {
   }
 }
 
-/* Three columns: the search and the playlists take turns in the same card, down the
-   whole left column. Their titles give way to the switch. */
-@media (min-width: 1200px) {
-  #pane-playlists {
-    grid-area: search;
-  }
-
-  #view-main[data-left="search"] #pane-playlists,
-  #view-main[data-left="playlists"] #pane-search {
-    display: none;
-  }
-
-  #search-title,
-  #playlists-title {
-    display: none;
-  }
-}
-
-/* The help under the playlist form: small, and gone once there is a playlist to show. */
+/* The help under the field: small, and gone once there is a playlist to show. */
 .playlist-help {
   margin-top: 10px;
   font-size: 0.78rem;
   line-height: 1.5;
 }
 
-#pane-playlists:has(#playlists > li) .playlist-help {
+#pane-search:has(#playlists > li) .playlist-help {
   display: none;
+}
+
+/* The card shows the playlists, or the results of a search: one at a time. */
+#pane-search[data-view="playlists"] #results-view,
+#pane-search[data-view="results"] #playlists-view {
+  display: none;
+}
+
+#playlists-title {
+  margin: 14px 2px 8px;
+  font-family: var(--display);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.back {
+  margin: 10px 0 4px;
+  padding: 6px 2px;
+  font-family: var(--display);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.back:hover,
+.back:focus-visible {
+  color: #fff;
 }
 
 /* The count of listeners: a headphone and a number, in place of the pulsing dot and the sentence. */
@@ -4044,7 +4039,6 @@ code {
 
   /* Against the edge: no side border, no rounding on that side. */
   #pane-search,
-  #pane-playlists,
   #pane-chat,
   #pane-queue {
     width: var(--col);
@@ -4052,8 +4046,7 @@ code {
     transition: transform 0.25s ease;
   }
 
-  #pane-search,
-  #pane-playlists {
+  #pane-search {
     justify-self: start;
     border-left-width: 0;
     border-radius: 0 var(--radius) var(--radius) 0;
@@ -4067,7 +4060,7 @@ code {
   }
 
   /* Folded: the card slides out of the window and its handle stays. */
-  #view-main[data-fold-left] :is(#pane-search, #pane-playlists) {
+  #view-main[data-fold-left] #pane-search {
     transform: translateX(calc(var(--peek) - var(--col)));
   }
 

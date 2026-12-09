@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { isPlaylistLink } from '../public/links.js';
 import { parseLink } from '../lib/sources.js';
 
 test('the links of playlists and albums are known, as each service writes them', () => {
@@ -43,4 +44,15 @@ test('anything else is not a playlist', () => {
     'http://127.0.0.1:2333/playlist/1',
   ];
   for (const link of unknown) assert.equal(parseLink(link), null, link);
+});
+
+test('the search field takes a playlist link for a playlist, and a video link for a title', () => {
+  assert.equal(isPlaylistLink('https://www.youtube.com/playlist?list=PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i'), true);
+  assert.equal(isPlaylistLink('  https://open.spotify.com/playlist/37i9dQZF1DX4UtSsGT1Sbe?si=0123 '), true);
+  assert.equal(isPlaylistLink('deezer.com/album/302127'), true);
+  // A track opened from a playlist is the track that was asked for.
+  assert.equal(isPlaylistLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i'), false);
+  for (const text of ['', 'Daft Punk', 'https://youtu.be/dQw4w9WgXcQ', 'https://www.deezer.com/fr/track/3135556']) {
+    assert.equal(isPlaylistLink(text), false, text);
+  }
 });

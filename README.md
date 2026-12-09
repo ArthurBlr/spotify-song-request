@@ -2,7 +2,7 @@
 
 Une page web où tes collègues cherchent un titre et l'ajoutent à une file d'attente commune. La musique sort **dans le navigateur de chacun**, au même moment pour tout le monde : pas de compte, pas d'enceinte à brancher.
 
-<img src="docs/screenshot.png" alt="Aperçu : titre en cours avec le bouton pour l'écouter, le vote pour le passer et les réactions, recherche à gauche, file d'attente à droite, et les avatars des personnes en ligne en bas de l'écran" width="720">
+<img src="docs/screenshot.png" alt="Aperçu : titre en cours avec le bouton pour l'écouter, le vote pour le passer et les réactions, recherche et playlists à gauche, file d'attente à droite, et les avatars des personnes en ligne en bas de l'écran" width="720">
 
 Les titres viennent de YouTube, par [Lavalink](https://lavalink.dev) et son [plugin YouTube](https://github.com/lavalink-devs/youtube-source). La page tourne dans trois conteneurs :
 
@@ -150,12 +150,12 @@ Seul l'admin le voit, dans **Accès et activité**. Les autres, et les personnes
 - Le bouton **▶ Écouter** fait sortir la musique dans ton navigateur, au même endroit du titre que chez les autres. Il faut appuyer une fois : les navigateurs ne laissent pas une page faire du bruit toute seule. Le choix est retenu pour la prochaine visite. **🔇 Couper** l'arrête chez toi seulement.
 - Les boutons **−** et **+** règlent le volume de ton navigateur, pas celui des autres.
 - Partage le lien avec le code. Le navigateur de chacun le retient après la première visite. Tu peux aussi donner l'adresse et le code séparément.
-- Dans la recherche, on peut taper un titre, un artiste, ou coller un lien YouTube. Les directs et les titres de plus de 12 minutes sont laissés de côté.
+- Dans la recherche, on peut taper un titre, un artiste, ou coller un lien YouTube. La recherche part à l'envoi du champ (Entrée), pas à chaque lettre. Les directs et les titres de plus de 12 minutes sont laissés de côté.
 - Sous le titre en cours, une barre montre où en est la lecture. La page passe au titre suivant dès que celui-ci se termine.
 - La file d'attente a son propre volet : à côté de la recherche sur un écran large, dans un onglet sur téléphone. Elle liste les titres demandés, dans l'ordre où ils passeront.
 - Une croix ✕ retire un titre de la file. Tout le monde peut retirer n'importe quel titre. Celui qui passe, il faut voter pour le passer.
 - Demander un titre déjà dans la file le fait remonter en tête.
-- Les **playlists** ont leur propre volet, sous la recherche sur un écran large, dans un onglet sur téléphone. Colle le lien d'une playlist ou d'un album YouTube, YouTube Music, Spotify, Deezer ou Apple Music, puis **Ajouter** : elle rejoint la liste, que tout le monde voit. Elle doit être publique. Coller le même lien une seconde fois la met à jour.
+- Les **playlists** partagent le champ de la recherche. Colle le lien d'une playlist ou d'un album YouTube, YouTube Music, Spotify, Deezer ou Apple Music dans le champ, puis valide : elle rejoint la liste, que tout le monde voit sous le champ tant qu'il n'y a pas de recherche en cours (le bouton **← Playlists** y revient depuis les résultats). Elle doit être publique. Coller le même lien une seconde fois la met à jour. Un lien de vidéo YouTube qui porte aussi `list=` reste un titre ; pour la playlist, colle son lien `/playlist?list=`.
 - **Lancer** fait d'une playlist la musique de fond : ses titres passent dans le désordre dès que la file est vide, et tous une fois avant qu'un seul repasse. Un titre demandé passe toujours avant eux. Une seule playlist joue à la fois ; **Arrêter** la coupe à la fin du titre en cours. Tout le monde peut lancer et arrêter.
 - La file montre les six prochains titres de la playlist, derrière les titres demandés : ils portent son nom à la place d'un avatar. La croix ✕ en retire un, et la playlist en ajoute un autre à la suite.
 - Supprimer une playlist est réservé à qui détient un code VIP : une croix ✕ apparaît alors à côté de chacune.
