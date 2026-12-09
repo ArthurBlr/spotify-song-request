@@ -2027,6 +2027,18 @@ for (const tab of document.querySelectorAll('#queue-tabs button')) {
   });
 }
 
+// Three columns: the search and the playlists share one place, which of them shows is set here.
+$('view-main').dataset.left = 'search';
+for (const tab of document.querySelectorAll('.left-tabs button')) {
+  tab.addEventListener('click', () => {
+    $('view-main').dataset.left = tab.dataset.left;
+    for (const other of document.querySelectorAll('.left-tabs button')) {
+      other.setAttribute('aria-pressed', String(other.dataset.left === tab.dataset.left));
+    }
+    if (finePointer.matches) $(tab.dataset.left === 'search' ? 'q' : 'playlist-link').focus();
+  });
+}
+
 $('code-form').addEventListener('submit', (event) => {
   event.preventDefault();
   accessCode = $('code-input').value.trim();

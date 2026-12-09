@@ -801,6 +801,11 @@
 
       <section id="pane-search" class="card pane" aria-labelledby="search-title">
         <h2 id="search-title" class="eyebrow">Ajouter un titre</h2>
+        <!-- Three columns: the search and the playlists share one place, this picks which shows. -->
+        <div class="subtabs left-tabs" role="group" aria-label="Ajouter un titre ou une playlist">
+          <button type="button" data-left="search" aria-pressed="true">Titre</button>
+          <button type="button" data-left="playlists" aria-pressed="false">Playlists</button>
+        </div>
         <form id="search-form" role="search">
           <label class="sr-only" for="q">Rechercher un titre</label>
           <input id="q" type="search" placeholder="Titre, artiste ou lien YouTube" autocomplete="off" enterkeyhint="search">
@@ -836,13 +841,19 @@
            its tracks follow each other whenever no request waits. -->
       <section id="pane-playlists" class="card pane" aria-labelledby="playlists-title">
         <h2 id="playlists-title" class="eyebrow">Playlists</h2>
-        <p class="empty">Colle le lien d’une playlist ou d’un album YouTube, Spotify, Deezer ou Apple Music. Lancée, elle joue en fond : les titres demandés passent toujours devant.</p>
+        <!-- Three columns: the search and the playlists share one place, this picks which shows. -->
+        <div class="subtabs left-tabs" role="group" aria-label="Ajouter un titre ou une playlist">
+          <button type="button" data-left="search" aria-pressed="false">Titre</button>
+          <button type="button" data-left="playlists" aria-pressed="true">Playlists</button>
+        </div>
         <form id="playlist-form" class="link-form">
           <label class="sr-only" for="playlist-link">Lien d’une playlist ou d’un album</label>
           <input id="playlist-link" type="text" inputmode="url" placeholder="Lien d’une playlist ou d’un album" autocomplete="off" enterkeyhint="send">
           <button id="playlist-add" class="button" type="submit">Ajouter</button>
         </form>
         <p id="playlist-status" class="error" role="status" hidden></p>
+        <!-- Shown until a first playlist is in the list. -->
+        <p class="empty playlist-help">Colle le lien d’une playlist ou d’un album YouTube, Spotify, Deezer ou Apple Music. Lancée, elle joue en fond : les titres demandés passent toujours devant.</p>
         <ul id="playlists" class="tracks compact" aria-labelledby="playlists-title"></ul>
       </section>
 

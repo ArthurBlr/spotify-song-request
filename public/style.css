@@ -3439,7 +3439,7 @@ code {
     grid-template-areas:
       "jail jail jail"
       "search now queue"
-      "playlists chat queue";
+      "search chat queue";
     align-items: stretch;
   }
 
@@ -3449,7 +3449,7 @@ code {
       "jail jail jail"
       "admin admin admin"
       "search now queue"
-      "playlists chat queue";
+      "search chat queue";
   }
 
   #pane-search,
@@ -3753,4 +3753,33 @@ code {
     margin-top: 8px;
     padding-top: 8px;
   }
+}
+
+/* Three columns: the search and the playlists take turns in the same card, down the
+   whole left column. Their titles give way to the switch. */
+@media (min-width: 1200px) {
+  #pane-playlists {
+    grid-area: search;
+  }
+
+  #view-main[data-left="search"] #pane-playlists,
+  #view-main[data-left="playlists"] #pane-search {
+    display: none;
+  }
+
+  #search-title,
+  #playlists-title {
+    display: none;
+  }
+}
+
+/* The help under the playlist form: small, and gone once there is a playlist to show. */
+.playlist-help {
+  margin-top: 10px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+#pane-playlists:has(#playlists > li) .playlist-help {
+  display: none;
 }
