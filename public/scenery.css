@@ -558,13 +558,62 @@
 
 .scenery .ground { left: 0; right: 0; bottom: 0; height: var(--horizon); overflow: hidden; }
 .scenery .rim { left: 0; right: 0; bottom: var(--horizon); height: 2px; }
+/* The floor of most places is a sheet tilted 50 degrees and seen from 340px,
+   four screens wide and 1040px deep, which takes its far edge to the horizon.
+   Drawn whole at the density of the screen, as one layer, it took Safari about
+   120 MB on a large screen, twice that under a mask, most of it for the far
+   rows, which the distance shrinks to a few px. So the drawing, .tilted, is
+   seen through two windows, .sheet, the far one first: the near one shows the
+   first 300px of the sheet, as wide as the screen there, drawn at the density
+   of the screen across and 1/1.3 of it in depth, which the tilt shortens to
+   0.64; the far one shows the rest, from 2px under the near one so that no
+   seam shows between them, where the distance shrinks the sheet to 0.6 of its
+   size and 0.23 of its depth or less: it is drawn at 1/1.4 and 1/3.2 of it,
+   which still leaves a fifth more than the screen shows, so that the drawing
+   stays as sharp as it was. The screen gets the same picture from a fourth of
+   the memory. What a window holds is drawn into it: an opacity or a filter
+   that changes with the music goes on the windows, or on a box around them,
+   rather than on the drawing, which would make a layer of its own of it, as
+   large as the sheet.
+   --d0 and --d1 are the rows a window shows, in px up the sheet from its near
+   edge, --x0 and --x1 how far it reaches from the middle, --kx and --ky how
+   much less dense than the screen it is drawn; --left, --wide and --deep place
+   the drawing, from the middle, and --eye and --tilt are the view. 100cqw is
+   the width of the screen. */
+.scenery .set { container-type: inline-size; }
+.scenery .sheet {
+  position: absolute;
+  --eye: 340px;
+  --tilt: 50deg;
+  --left: -200cqw;
+  --wide: 400cqw;
+  --deep: 1040px;
+  --d0: 0px;
+  --d1: 300px;
+  --x1: calc(83.8cqw + 20px);
+  --x0: calc(0px - var(--x1));
+  --kx: 1;
+  --ky: 1.3;
+  left: calc(50% + var(--x0) / var(--kx));
+  bottom: calc(var(--d0) / var(--ky));
+  width: calc((var(--x1) - var(--x0)) / var(--kx));
+  height: calc((var(--d1) - var(--d0)) / var(--ky));
+  overflow: hidden;
+  transform-origin: calc(0px - var(--x0) / var(--kx)) calc(var(--d1) / var(--ky));
+  transform: perspective(var(--eye)) rotateX(var(--tilt)) scale(var(--kx), var(--ky));
+}
+.scenery .sheet.far { --d0: 298px; --d1: var(--deep); --x1: calc(167.2cqw + 20px); --kx: 1.4; --ky: 3.2; }
+/* A sheet deeper than the horizon has a third window, beyond 1040px, where it is
+   0.3 of its size and 0.06 of its depth or less, drawn at 1/2.8 and 1/13. */
+.scenery .sheet.farther { --d0: 1038px; --d1: var(--deep); --x1: min(calc(253cqw + 20px), var(--left) + var(--wide)); --kx: 2.8; --ky: 13; }
 .scenery .tilted {
-  left: -150%;
-  right: -150%;
-  bottom: 0;
-  height: 1040px;
-  transform-origin: 50% 100%;
-  transform: perspective(340px) rotateX(50deg);
+  position: absolute;
+  left: calc((var(--left) - var(--x0)) / var(--kx));
+  top: calc((var(--d1) - var(--deep)) / var(--ky));
+  width: var(--wide);
+  height: var(--deep);
+  transform-origin: 0 0;
+  transform: scale(calc(1 / var(--kx)), calc(1 / var(--ky)));
 }
 
 /* What a phone drops: the page hides nearly all of the sky there. */
@@ -637,14 +686,15 @@
     var(--road-lights) 50% 0 / 1200px 60px repeat-x,
     linear-gradient(#b48458, #7a5248 9%, #3c2a36 34%, #1c1424 66%, #0c0812);
 }
-.scenery .ripple {
-  height: 1200px;
-  background: var(--road-ripple) 0 0 / 360px 160px;
-  animation: scene-road-ripple 2.667s linear infinite;
-}
+/* The water rolls toward you, a ripple of its drawing each turn: its two
+   windows go with it, and the far one, which comes 160px nearer, is drawn
+   for there. */
+.scenery .sheet:has(> .ripple) { --deep: 1200px; --d1: 400px; --x1: calc(95cqw + 20px); animation: scene-road-ripple 2.667s linear infinite; }
+.scenery .sheet.far:has(> .ripple) { --d0: 398px; --d1: 1200px; --x1: calc(185cqw + 20px); --kx: 1.3; --ky: 3; }
+.scenery .ripple { background: var(--road-ripple) 0 0 / 360px 160px; }
 @keyframes scene-road-ripple {
-  from { transform: perspective(340px) rotateX(50deg) translateY(0); }
-  to { transform: perspective(340px) rotateX(50deg) translateY(160px); }
+  from { transform: perspective(var(--eye)) rotateX(var(--tilt)) translateY(0) scale(var(--kx), var(--ky)); }
+  to { transform: perspective(var(--eye)) rotateX(var(--tilt)) translateY(160px) scale(var(--kx), var(--ky)); }
 }
 /* The sun on the water, dulled by the haze: broken light under it, widest near you. */
 .scenery .glitter {
@@ -663,12 +713,18 @@
 
 /* The deck: two lanes each way on either side of a barrier, a kerb and a
    walk out to the sides of the road, 660px from its middle. The marks run
-   toward you; the sheet is longer than the floor so that its far end never shows. */
+   toward you, the windows of the sheet with them; the sheet is longer than
+   the floor so that its far end never shows. */
+.scenery .sheet:has(> .motorway) {
+  --left: -660px;
+  --wide: 1320px;
+  --deep: 1140px;
+  --d1: 400px;
+  --x1: min(660px, calc(95cqw + 20px));
+  animation: scene-road-lanes 1.667s linear infinite;
+}
+.scenery .sheet.far:has(> .motorway) { --d0: 398px; --d1: 1140px; --x1: min(660px, calc(185cqw + 20px)); }
 .scenery .motorway {
-  left: 50%;
-  width: 1320px;
-  height: 1140px;
-  margin-left: -660px;
   background:
     linear-gradient(90deg, #ffe066 0 5px, transparent 5px calc(100% - 5px), #ffe066 calc(100% - 5px)) 77px 0 / 1166px 100% no-repeat,
     repeating-linear-gradient(transparent 0 60px, rgb(236 228 255 / 0.6) 60px 100px) 357px 0 / 6px 100% no-repeat,
@@ -676,11 +732,10 @@
     linear-gradient(90deg, #2a1d4e, #1d1438 30%, #ff4fa3 45% 55%, #1d1438 70%, #2a1d4e) 642px 0 / 36px 100% no-repeat,
     linear-gradient(90deg, #241a46 40px, #6b58b8 40px 43px, transparent 43px calc(100% - 43px), #6b58b8 calc(100% - 43px) calc(100% - 40px), #241a46 calc(100% - 40px)),
     linear-gradient(90deg, #0d0720, #150b2c 50%, #0d0720);
-  animation: scene-road-lanes 1.667s linear infinite;
 }
 @keyframes scene-road-lanes {
-  from { transform: perspective(340px) rotateX(50deg) translateY(0); }
-  to { transform: perspective(340px) rotateX(50deg) translateY(100px); }
+  from { transform: perspective(var(--eye)) rotateX(var(--tilt)) translateY(0) scale(var(--kx), var(--ky)); }
+  to { transform: perspective(var(--eye)) rotateX(var(--tilt)) translateY(100px) scale(var(--kx), var(--ky)); }
 }
 /* The haze over the far end, which takes the floor into the colour of the
    horizon, and the shade near you, behind the crowd. */
@@ -1126,20 +1181,14 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
     linear-gradient(var(--sea), var(--sea-deep));
 }
 /* The swell rolls in on a sheet laid flat on that plane: 250px from the eye,
-   which is what perspective(150px) rotateX(36.87deg) comes to. */
-.scenery .swell {
-  left: -150%;
-  right: -150%;
-  bottom: 0;
-  height: 990px;
-  background: var(--crests) 50% 100% / 560px 240px;
-  transform-origin: 50% 100%;
-  transform: perspective(150px) rotateX(36.87deg);
-  animation: scene-swell 17s linear infinite;
-}
+   which is what perspective(150px) rotateX(36.87deg) comes to. Its windows
+   roll in with it, the far one drawn for where it comes, 240px nearer. */
+.scenery .sheet:has(> .swell) { --eye: 150px; --tilt: 36.87deg; --deep: 990px; --d1: 400px; --x1: calc(130cqw + 20px); --ky: 1.1; animation: scene-swell 17s linear infinite; }
+.scenery .sheet.far:has(> .swell) { --d0: 398px; --d1: 990px; --x1: 200cqw; --kx: 1.4; --ky: 2.8; }
+.scenery .swell { background: var(--crests) 50% 100% / 560px 240px; }
 @keyframes scene-swell {
-  from { transform: perspective(150px) rotateX(36.87deg) translateY(0); }
-  to { transform: perspective(150px) rotateX(36.87deg) translateY(240px); }
+  from { transform: perspective(var(--eye)) rotateX(var(--tilt)) translateY(0) scale(var(--kx), var(--ky)); }
+  to { transform: perspective(var(--eye)) rotateX(var(--tilt)) translateY(240px) scale(var(--kx), var(--ky)); }
 }
 /* Past the end of the sheet, the offing: the same water, too far to move, where the
    lights of the port lie in broken streaks. */
@@ -2348,9 +2397,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* The light the waves gather under the water, on the floor and the walls: two
    nets that drift apart, one over the other. */
 .scenery .caustics { position: absolute; top: 40px; left: 34px; right: 34px; bottom: 0; overflow: hidden; opacity: 0.85; transition: opacity 1.4s ease; }
+/* Each is only as much larger than the water as it moves, toward where it
+   comes from, its pattern placed where it always was. */
 .scenery .caustics::before,
-.scenery .caustics::after { content: ""; position: absolute; inset: -240px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23e6fffd' stroke-linecap='round'%3E%3Cpath stroke-opacity='.16' stroke-width='13' d='M60 0Q52.2 24.4 52 50M150 0Q143 20.9 132 40M52 50Q91.1 37.5 132 40M0 40Q26.7 41.4 52 50M132 40Q166 41.8 200 40M132 40Q159.1 64.9 170 100M170 100Q184.7 115.3 200 130M170 100Q133 94.7 98 108M52 50Q81.7 73.7 98 108M98 108Q63.9 122.1 35 145M0 130Q15.7 141.8 35 145M35 145Q55.1 169.1 60 200M98 108Q95 140.3 112 168M112 168Q129.7 185.5 150 200M112 168Q145.1 168.7 178 165M178 165Q189.5 147.8 200 130M170 100Q176.8 132.2 178 165'/%3E%3Cpath stroke-opacity='.5' stroke-width='4.5' d='M60 0Q52.2 24.4 52 50M150 0Q143 20.9 132 40M52 50Q91.1 37.5 132 40M0 40Q26.7 41.4 52 50M132 40Q166 41.8 200 40M132 40Q159.1 64.9 170 100M170 100Q184.7 115.3 200 130M170 100Q133 94.7 98 108M52 50Q81.7 73.7 98 108M98 108Q63.9 122.1 35 145M0 130Q15.7 141.8 35 145M35 145Q55.1 169.1 60 200M98 108Q95 140.3 112 168M112 168Q129.7 185.5 150 200M112 168Q145.1 168.7 178 165M178 165Q189.5 147.8 200 130M170 100Q176.8 132.2 178 165'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 150px 150px; animation: scene-roof-caustics 38s linear infinite; }
-.scenery .caustics::after { background-size: 210px 210px; opacity: 0.7; animation-name: scene-roof-ripple; animation-duration: 54s; }
+.scenery .caustics::after { content: ""; position: absolute; inset: -150px 0 0 -150px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23e6fffd' stroke-linecap='round'%3E%3Cpath stroke-opacity='.16' stroke-width='13' d='M60 0Q52.2 24.4 52 50M150 0Q143 20.9 132 40M52 50Q91.1 37.5 132 40M0 40Q26.7 41.4 52 50M132 40Q166 41.8 200 40M132 40Q159.1 64.9 170 100M170 100Q184.7 115.3 200 130M170 100Q133 94.7 98 108M52 50Q81.7 73.7 98 108M98 108Q63.9 122.1 35 145M0 130Q15.7 141.8 35 145M35 145Q55.1 169.1 60 200M98 108Q95 140.3 112 168M112 168Q129.7 185.5 150 200M112 168Q145.1 168.7 178 165M178 165Q189.5 147.8 200 130M170 100Q176.8 132.2 178 165'/%3E%3Cpath stroke-opacity='.5' stroke-width='4.5' d='M60 0Q52.2 24.4 52 50M150 0Q143 20.9 132 40M52 50Q91.1 37.5 132 40M0 40Q26.7 41.4 52 50M132 40Q166 41.8 200 40M132 40Q159.1 64.9 170 100M170 100Q184.7 115.3 200 130M170 100Q133 94.7 98 108M52 50Q81.7 73.7 98 108M98 108Q63.9 122.1 35 145M0 130Q15.7 141.8 35 145M35 145Q55.1 169.1 60 200M98 108Q95 140.3 112 168M112 168Q129.7 185.5 150 200M112 168Q145.1 168.7 178 165M178 165Q189.5 147.8 200 130M170 100Q176.8 132.2 178 165'/%3E%3C/g%3E%3C/svg%3E") -90px -90px / 150px 150px; animation: scene-roof-caustics 38s linear infinite; }
+.scenery .caustics::after { inset: -210px -210px 0 0; background-position: -240px -30px; background-size: 210px 210px; opacity: 0.7; animation-name: scene-roof-ripple; animation-duration: 54s; }
 @keyframes scene-roof-caustics { to { transform: translate(150px, 150px); } }
 @keyframes scene-roof-ripple { to { transform: translate(-210px, 210px); } }
 
@@ -2370,7 +2421,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
     linear-gradient(90deg, rgb(0 30 70 / 0.3), transparent 30px),
     linear-gradient(-90deg, rgb(0 30 70 / 0.3), transparent 30px);
 }
-.scenery .surface::before { content: ""; position: absolute; inset: -200px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='110' viewBox='0 0 170 110'%3E%3Cpath fill='none' stroke='%23f4ffff' stroke-width='3' stroke-linecap='round' d='M12 14h12M70 6h8M122 22h16M40 44h10M96 52h14M150 64h8M18 80h16M74 92h10M130 100h12'/%3E%3C/svg%3E") 0 0 / 170px 110px; opacity: 0.6; animation: scene-roof-glint 17s linear infinite; transition: opacity 1.4s ease; }
+.scenery .surface::before { content: ""; position: absolute; inset: 0 0 0 -170px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='110' viewBox='0 0 170 110'%3E%3Cpath fill='none' stroke='%23f4ffff' stroke-width='3' stroke-linecap='round' d='M12 14h12M70 6h8M122 22h16M40 44h10M96 52h14M150 64h8M18 80h16M74 92h10M130 100h12'/%3E%3C/svg%3E") -30px -200px / 170px 110px; opacity: 0.6; animation: scene-roof-glint 17s linear infinite; transition: opacity 1.4s ease; }
 @keyframes scene-roof-glint { to { transform: translateX(170px); } }
 
 
@@ -4315,20 +4366,21 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 .scenery .coffers {
   position: absolute;
   inset: 0;
+  container-type: inline-size;
   transform-origin: 50% calc(100% - 285.4px);
   transform: scaleY(-2.364);
   visibility: hidden;
   transition: visibility 0s linear var(--sweep);
 }
+/* The sheet runs from 230px short of the line under the eye to 840px past it,
+   seen through two windows like a floor (.sheet): the near one at the
+   density of the screen, which the stretch brings closer still; the far one,
+   past 300px, at 1/1.4 of it across and 1/1.55 up the sheet. */
+.scenery .coffers .sheet { --deep: 840px; --d0: -230px; --ky: 1; }
+.scenery .coffers .sheet.far { --d0: 298px; --d1: 840px; --x1: calc(144.7cqw + 20px); --kx: 1.4; --ky: 1.55; }
 .scenery .coffers i {
-  position: absolute;
-  left: -150%;
-  right: -150%;
-  bottom: -230px;
   height: 1070px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='180' viewBox='0 0 600 180'%3E%3Cdefs%3E%3ClinearGradient id='dc' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%230e0a14'/%3E%3Cstop offset='0.28' stop-color='%23332c42'/%3E%3Cstop offset='0.5' stop-color='%235a5270'/%3E%3Cstop offset='0.72' stop-color='%23332c42'/%3E%3Cstop offset='1' stop-color='%230e0a14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='600' height='180' fill='%23170912'/%3E%3Crect x='20' width='260' height='144' fill='%23210a15'/%3E%3Crect x='20' width='260' height='11' fill='%2334121d'/%3E%3Crect x='38' y='20' width='224' height='108' fill='%23260b18' stroke='%23c9963f' stroke-opacity='.14' stroke-width='2'/%3E%3Cellipse cx='110' cy='96' rx='56' ry='26' fill='%2306020a' fill-opacity='.4'/%3E%3Crect x='320' width='260' height='144' fill='%2312060d'/%3E%3Crect x='204' width='46' height='180' fill='%230e0912'/%3E%3Cpath stroke='%232e2638' stroke-width='3' d='M205 0V180M249 0V180M205 15H249M205 75H249M205 135H249'/%3E%3Cpath stroke='%23050208' stroke-width='3.5' d='M215 0V180M224 0V180M233 0V180M241 0V180'/%3E%3Crect x='360' width='180' height='180' fill='url(%23dc)'/%3E%3Cpath stroke='%230b0810' stroke-width='3' d='M360 30H540M360 90H540M360 150H540'/%3E%3Cpath stroke='%239a92b0' stroke-opacity='.35' d='M360 33H540M360 93H540M360 153H540'/%3E%3Crect x='552' width='12' height='180' fill='%232a1a1c'/%3E%3Cpath stroke='%23b0745a' stroke-opacity='.55' stroke-width='2' d='M559 0V180'/%3E%3Crect x='572' width='8' height='180' fill='%2318222a'/%3E%3Cpath stroke='%235ac8c0' stroke-opacity='.4' d='M577 0V180'/%3E%3C/svg%3E") calc(50% + 300px) 0 / 600px 180px;
-  transform-origin: 50% calc(100% - 230px);
-  transform: perspective(340px) rotateX(50deg);
 }
 /* It is drawn only while the noodle bar is on screen, or being swept away. */
 :root[data-place="noodles"] .scenery .coffers { visibility: visible; transition-delay: 0s; }
@@ -8343,9 +8395,12 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* The floor, on the shared tilted sheet, as deep as the hall: dark tiles
    whose joints run to the back, the light of the dance floor and of the bar;
    at the foot, a band of carpet where the crowd walks, darker for them.
-   Darker still when the hall closes. */
+   Darker still when the hall closes. The floor and the lanes are 1800px
+   deep, which takes them under the back of the hall, each in three windows
+   (.sheet), and the dance floor has one of its own. */
+.scenery [data-set="gamehall"] .sheet { --deep: 1800px; }
+.scenery [data-set="gamehall"] .sheet.far { --d1: 1040px; }
 .scenery .alley {
-  height: 1800px;
   background:
     radial-gradient(ellipse 900px 520px at 50% calc(100% - 470px), rgb(255 79 163 / 0.22), transparent 70%),
     radial-gradient(ellipse 760px 300px at calc(50% - 150px) calc(100% - 820px), rgb(255 170 90 / 0.2), transparent 70%),
@@ -8364,45 +8419,57 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   height: 124px;
   background: linear-gradient(to top, rgb(6 3 14 / 0.65), rgb(6 3 14 / 0.3) 60px, transparent 110px), linear-gradient(#2a1d56 0 4px, transparent 4px), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath fill='%23150a2c' d='M0 0h120v120H0z'/%3E%3Cg fill-opacity='.55' stroke-opacity='.55'%3E%3Ccircle cx='15.8' cy='22.3' r='4' fill='%23ff4fa3'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='3' stroke-linecap='round' transform='rotate(9 60.9 25.1)' d='M50.9 25.1q5-7 10 0t10 0'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='3' stroke-linejoin='round' d='M101.8 6.1l7 12h-14z'/%3E%3Ccircle cx='16.9' cy='60.7' r='4' fill='%239a6bff'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='3' stroke-linecap='round' transform='rotate(86 65 61.8)' d='M55 61.8q5-7 10 0t10 0'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='3' stroke-linejoin='round' d='M100.3 56.1l7 12h-14z'/%3E%3Ccircle cx='26.7' cy='98.1' r='4' fill='%23ffe066'/%3E%3Cpath fill='none' stroke='%239a6bff' stroke-width='3' stroke-linecap='round' transform='rotate(104 57.1 98)' d='M47.1 98q5-7 10 0t10 0'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='3' stroke-linejoin='round' d='M95.1 89.6l7 12h-14z'/%3E%3C/g%3E%3C/svg%3E") 50% 100% / 120px 120px;
 }
-.scenery .alley::before { z-index: 1; background: rgb(5 3 12 / 0.72); opacity: 0; transition: opacity 1.6s ease; }
+/* The dark of the closed hall comes by its colour rather than its opacity,
+   which would make a layer of its own of it, as large as the floor, for the
+   time it takes. */
+.scenery .alley::before { z-index: 1; background-color: rgb(5 3 12 / 0); transition: background-color 1.6s ease; }
 /* The lanes: one lane drawn, repeated from the first one to past the right
    edge of any screen, on a sheet tilted as the floor is, about the same point. */
+.scenery .lanesheets { inset: 0; transition: opacity 1.6s ease; }
+.scenery .lanesheets .sheet {
+  --left: 627px;
+  --wide: calc(350cqw - 627px);
+  --x0: 627px;
+  --x1: max(627px, calc(83.8cqw + 20px));
+}
+.scenery .lanesheets .sheet.far { --x1: max(627px, calc(167.2cqw + 20px)); }
+.scenery .lanesheets .sheet.farther { --x1: max(627px, min(350cqw, calc(253cqw + 20px))); }
 .scenery .lanesheet {
-  left: calc(50% + 627px);
-  right: -300%;
-  height: 1800px;
-  transform-origin: -627px 100%;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='266' height='1800' viewBox='0 0 266 1800'%3E%3Cdefs%3E%3ClinearGradient id='ap' gradientUnits='userSpaceOnUse' x2='0' y1='1690' y2='1500'%3E%3Cstop offset='0%25' stop-color='%237a4a2c'/%3E%3Cstop offset='100%25' stop-color='%23b7804c'/%3E%3C/linearGradient%3E%3ClinearGradient id='ln' gradientUnits='userSpaceOnUse' x2='0' y1='1500' y2='240'%3E%3Cstop offset='0%25' stop-color='%23b07444'/%3E%3Cstop offset='55.6%25' stop-color='%238a5838'/%3E%3Cstop offset='100%25' stop-color='%236a4434'/%3E%3C/linearGradient%3E%3ClinearGradient id='dk' gradientUnits='userSpaceOnUse' x2='0' y1='240' y2='80'%3E%3Cstop offset='0%25' stop-color='%23d8a878'/%3E%3Cstop offset='100%25' stop-color='%23f0d0a8'/%3E%3C/linearGradient%3E%3ClinearGradient id='gl' gradientUnits='userSpaceOnUse' x2='0' y1='1500' y2='240'%3E%3Cstop offset='0%25' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='63.5%25' stop-color='%23ffe8d0' stop-opacity='0.12'/%3E%3Cstop offset='100%25' stop-color='%23fff4e0' stop-opacity='0.5'/%3E%3C/linearGradient%3E%3Cpattern id='wd' width='9' height='60' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%232a1208' fill-opacity='.35' d='M0 0h1v60H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='%23150a2c' d='M0 1690H266V1800H0z'/%3E%3Cpath fill='%232a1d56' d='M0 1690H266V1696H0z'/%3E%3Cpath fill='url(%23ap)' d='M0 1500H266V1690H0z'/%3E%3Cpath fill='url(%23wd)' d='M0 1500H266V1690H0z'/%3E%3Cpath fill='%23140c2c' d='M0 80H266V1500H0z'/%3E%3Cpath fill='url(%23ln)' d='M43 80H223V1500H43z'/%3E%3Cpath fill='url(%23wd)' d='M43 80H223V1500H43z'/%3E%3Cpath fill='url(%23dk)' d='M43 80H223V240H43z'/%3E%3Cpath fill='%2306030c' d='M7 80H43V1500H7z'/%3E%3Cpath fill='%2306030c' d='M223 80H259V1500H223z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.85' d='M0 80H2V1500H0z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.85' d='M264 80H266V1500H264z'/%3E%3Cpath fill='%23030208' d='M0 0H266V80H0z'/%3E%3Cpath fill='%231a0612' d='M0 1495H266V1500H0z'/%3E%3Cpath fill='none' stroke='%232a1408' stroke-width='6' stroke-linecap='round' d='M73 1640h.1M73 1560h.1M73 1300h.1M103 1640h.1M103 1560h.1M103 1300h.1M133 1640h.1M133 1560h.1M133 1300h.1M163 1640h.1M163 1560h.1M163 1300h.1M193 1640h.1M193 1560h.1M193 1300h.1'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.9' d='M58 1160l4 30h-8zM83 1140l4 30h-8zM108 1120l4 30h-8zM133 1100l4 30h-8zM158 1120l4 30h-8zM183 1140l4 30h-8zM208 1160l4 30h-8z'/%3E%3Cpath fill='url(%23gl)' d='M73 240H193V1500H73z'/%3E%3C/svg%3E") 0 100% / 266px 1800px repeat-x;
-  transition: opacity 1.6s ease;
 }
 
 /* The dance floor: tiles of dark glass, and four layers of them lit in
    magenta, cyan, amber and violet that come up one after the other, a
    quarter of a beat apart. The rows near the foot of the screen fade, under
-   the crowd. */
+   the crowd. It is drawn in one window as large as its tiles, the lit ones
+   over them with their fade (.dancelights): moving, they are layers of their
+   own, each of them that small. */
+.scenery [data-set="gamehall"] .sheet.dance { --deep: 1040px; --d0: 140px; --d1: 800px; --x1: 550px; --kx: 1.15; --ky: 2.2; transition: opacity 1.6s ease; }
 .scenery .dancefloor {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='660' viewBox='0 0 1100 660'%3E%3Cpath fill='%23140a2e' d='M0 0h1100v660H0z'/%3E%3Cpath fill='none' stroke='%233a2c80' stroke-width='6' d='M0 0v660M110 0v660M220 0v660M330 0v660M440 0v660M550 0v660M660 0v660M770 0v660M880 0v660M990 0v660M1100 0v660M0 0h1100M0 110h1100M0 220h1100M0 330h1100M0 440h1100M0 550h1100M0 660h1100'/%3E%3C/svg%3E") 50% calc(100% - 140px) / 1100px 660px no-repeat;
   -webkit-mask: linear-gradient(to top, transparent 140px, #000 320px);
   mask: linear-gradient(to top, transparent 140px, #000 320px);
-  transition: opacity 1.6s ease;
 }
-.scenery .dancefloor::before,
-.scenery .dancefloor::after,
-.scenery .dancefloor i,
-.scenery .dancefloor b {
+.scenery .dancelights {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: linear-gradient(to top, transparent, #000 calc(180px / var(--ky)));
+  mask: linear-gradient(to top, transparent, #000 calc(180px / var(--ky)));
+}
+.scenery .dancelights::before,
+.scenery .dancelights::after,
+.scenery .dancelights i,
+.scenery .dancelights b {
   content: "";
   position: absolute;
-  left: calc(50% - 550px);
-  bottom: 140px;
-  width: 1100px;
-  height: 660px;
+  inset: 0;
   opacity: 0.15;
   animation: scene-gamehall-tile 2.8s ease-in-out infinite;
 }
-.scenery .dancefloor::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='660' viewBox='0 0 1100 660' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.45' stop-color='%23ff4fa3' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ff4fa3' stop-opacity='.35'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M226 6h98v98h-98zM116 116h98v98h-98zM336 116h98v98h-98zM556 116h98v98h-98zM776 226h98v98h-98zM556 336h98v98h-98zM886 336h98v98h-98zM116 446h98v98h-98zM226 446h98v98h-98zM556 446h98v98h-98zM6 556h98v98h-98zM116 556h98v98h-98zM336 556h98v98h-98zM666 556h98v98h-98zM886 556h98v98h-98z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='3' d='M226 6h98v98h-98zM116 116h98v98h-98zM336 116h98v98h-98zM556 116h98v98h-98zM776 226h98v98h-98zM556 336h98v98h-98zM886 336h98v98h-98zM116 446h98v98h-98zM226 446h98v98h-98zM556 446h98v98h-98zM6 556h98v98h-98zM116 556h98v98h-98zM336 556h98v98h-98zM666 556h98v98h-98zM886 556h98v98h-98z'/%3E%3C/svg%3E"); opacity: 1; }
-.scenery .dancefloor::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='660' viewBox='0 0 1100 660' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.45' stop-color='%233df0e0' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='.35'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M6 6h98v98h-98zM336 6h98v98h-98zM556 6h98v98h-98zM996 6h98v98h-98zM6 226h98v98h-98zM116 226h98v98h-98zM886 226h98v98h-98zM996 226h98v98h-98zM6 336h98v98h-98zM226 336h98v98h-98zM336 336h98v98h-98zM666 336h98v98h-98zM6 446h98v98h-98zM336 446h98v98h-98zM996 446h98v98h-98z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='3' d='M6 6h98v98h-98zM336 6h98v98h-98zM556 6h98v98h-98zM996 6h98v98h-98zM6 226h98v98h-98zM116 226h98v98h-98zM886 226h98v98h-98zM996 226h98v98h-98zM6 336h98v98h-98zM226 336h98v98h-98zM336 336h98v98h-98zM666 336h98v98h-98zM6 446h98v98h-98zM336 446h98v98h-98zM996 446h98v98h-98z'/%3E%3C/svg%3E"); animation-delay: -0.7s; }
-.scenery .dancefloor i { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='660' viewBox='0 0 1100 660' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.45' stop-color='%23ffb04a' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ffb04a' stop-opacity='.35'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M446 6h98v98h-98zM886 6h98v98h-98zM446 116h98v98h-98zM776 116h98v98h-98zM886 116h98v98h-98zM226 226h98v98h-98zM336 226h98v98h-98zM556 226h98v98h-98zM666 226h98v98h-98zM776 336h98v98h-98zM776 446h98v98h-98zM886 446h98v98h-98zM446 556h98v98h-98zM776 556h98v98h-98zM996 556h98v98h-98z'/%3E%3Cpath fill='none' stroke='%23ffb04a' stroke-width='3' d='M446 6h98v98h-98zM886 6h98v98h-98zM446 116h98v98h-98zM776 116h98v98h-98zM886 116h98v98h-98zM226 226h98v98h-98zM336 226h98v98h-98zM556 226h98v98h-98zM666 226h98v98h-98zM776 336h98v98h-98zM776 446h98v98h-98zM886 446h98v98h-98zM446 556h98v98h-98zM776 556h98v98h-98zM996 556h98v98h-98z'/%3E%3C/svg%3E"); opacity: 1; animation-delay: -1.4s; }
-.scenery .dancefloor b { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='660' viewBox='0 0 1100 660' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.45' stop-color='%239a6bff' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%239a6bff' stop-opacity='.35'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M116 6h98v98h-98zM666 6h98v98h-98zM776 6h98v98h-98zM6 116h98v98h-98zM226 116h98v98h-98zM666 116h98v98h-98zM996 116h98v98h-98zM446 226h98v98h-98zM116 336h98v98h-98zM446 336h98v98h-98zM996 336h98v98h-98zM446 446h98v98h-98zM666 446h98v98h-98zM226 556h98v98h-98zM556 556h98v98h-98z'/%3E%3Cpath fill='none' stroke='%239a6bff' stroke-width='3' d='M116 6h98v98h-98zM666 6h98v98h-98zM776 6h98v98h-98zM6 116h98v98h-98zM226 116h98v98h-98zM666 116h98v98h-98zM996 116h98v98h-98zM446 226h98v98h-98zM116 336h98v98h-98zM446 336h98v98h-98zM996 336h98v98h-98zM446 446h98v98h-98zM666 446h98v98h-98zM226 556h98v98h-98zM556 556h98v98h-98z'/%3E%3C/svg%3E"); animation-delay: -2.1s; }
+.scenery .dancelights::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='660' viewBox='0 0 1100 660' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.45' stop-color='%23ff4fa3' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ff4fa3' stop-opacity='.35'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M226 6h98v98h-98zM116 116h98v98h-98zM336 116h98v98h-98zM556 116h98v98h-98zM776 226h98v98h-98zM556 336h98v98h-98zM886 336h98v98h-98zM116 446h98v98h-98zM226 446h98v98h-98zM556 446h98v98h-98zM6 556h98v98h-98zM116 556h98v98h-98zM336 556h98v98h-98zM666 556h98v98h-98zM886 556h98v98h-98z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='3' d='M226 6h98v98h-98zM116 116h98v98h-98zM336 116h98v98h-98zM556 116h98v98h-98zM776 226h98v98h-98zM556 336h98v98h-98zM886 336h98v98h-98zM116 446h98v98h-98zM226 446h98v98h-98zM556 446h98v98h-98zM6 556h98v98h-98zM116 556h98v98h-98zM336 556h98v98h-98zM666 556h98v98h-98zM886 556h98v98h-98z'/%3E%3C/svg%3E") 0 0 / 100% 100%; opacity: 1; }
+.scenery .dancelights::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='660' viewBox='0 0 1100 660' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.45' stop-color='%233df0e0' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='.35'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M6 6h98v98h-98zM336 6h98v98h-98zM556 6h98v98h-98zM996 6h98v98h-98zM6 226h98v98h-98zM116 226h98v98h-98zM886 226h98v98h-98zM996 226h98v98h-98zM6 336h98v98h-98zM226 336h98v98h-98zM336 336h98v98h-98zM666 336h98v98h-98zM6 446h98v98h-98zM336 446h98v98h-98zM996 446h98v98h-98z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='3' d='M6 6h98v98h-98zM336 6h98v98h-98zM556 6h98v98h-98zM996 6h98v98h-98zM6 226h98v98h-98zM116 226h98v98h-98zM886 226h98v98h-98zM996 226h98v98h-98zM6 336h98v98h-98zM226 336h98v98h-98zM336 336h98v98h-98zM666 336h98v98h-98zM6 446h98v98h-98zM336 446h98v98h-98zM996 446h98v98h-98z'/%3E%3C/svg%3E") 0 0 / 100% 100%; animation-delay: -0.7s; }
+.scenery .dancelights i { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='660' viewBox='0 0 1100 660' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.45' stop-color='%23ffb04a' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ffb04a' stop-opacity='.35'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M446 6h98v98h-98zM886 6h98v98h-98zM446 116h98v98h-98zM776 116h98v98h-98zM886 116h98v98h-98zM226 226h98v98h-98zM336 226h98v98h-98zM556 226h98v98h-98zM666 226h98v98h-98zM776 336h98v98h-98zM776 446h98v98h-98zM886 446h98v98h-98zM446 556h98v98h-98zM776 556h98v98h-98zM996 556h98v98h-98z'/%3E%3Cpath fill='none' stroke='%23ffb04a' stroke-width='3' d='M446 6h98v98h-98zM886 6h98v98h-98zM446 116h98v98h-98zM776 116h98v98h-98zM886 116h98v98h-98zM226 226h98v98h-98zM336 226h98v98h-98zM556 226h98v98h-98zM666 226h98v98h-98zM776 336h98v98h-98zM776 446h98v98h-98zM886 446h98v98h-98zM446 556h98v98h-98zM776 556h98v98h-98zM996 556h98v98h-98z'/%3E%3C/svg%3E") 0 0 / 100% 100%; opacity: 1; animation-delay: -1.4s; }
+.scenery .dancelights b { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='660' viewBox='0 0 1100 660' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.45' stop-color='%239a6bff' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%239a6bff' stop-opacity='.35'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M116 6h98v98h-98zM666 6h98v98h-98zM776 6h98v98h-98zM6 116h98v98h-98zM226 116h98v98h-98zM666 116h98v98h-98zM996 116h98v98h-98zM446 226h98v98h-98zM116 336h98v98h-98zM446 336h98v98h-98zM996 336h98v98h-98zM446 446h98v98h-98zM666 446h98v98h-98zM226 556h98v98h-98zM556 556h98v98h-98z'/%3E%3Cpath fill='none' stroke='%239a6bff' stroke-width='3' d='M116 6h98v98h-98zM666 6h98v98h-98zM776 6h98v98h-98zM6 116h98v98h-98zM226 116h98v98h-98zM666 116h98v98h-98zM996 116h98v98h-98zM446 226h98v98h-98zM116 336h98v98h-98zM446 336h98v98h-98zM996 336h98v98h-98zM446 446h98v98h-98zM666 446h98v98h-98zM226 556h98v98h-98zM556 556h98v98h-98z'/%3E%3C/svg%3E") 0 0 / 100% 100%; animation-delay: -2.1s; }
 @keyframes scene-gamehall-tile {
   0%, 55%, 100% { opacity: 0.14; }
   25% { opacity: 1; }
@@ -8925,9 +8992,9 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    screens say FERMÉ, the machines wait for a credit. The city goes on
    outside. */
 :root[data-music="off"][data-place="gamehall"] .scenery .tint.gamehall u { opacity: 0.12; }
-:root[data-music="off"] .scenery .alley::before { opacity: 1; }
+:root[data-music="off"] .scenery .alley::before { background-color: rgb(5 3 12 / 0.72); }
 :root[data-music="off"] .scenery .pindecks { opacity: 0.3; }
-:root[data-music="off"] .scenery .lanesheet { opacity: 0.4; }
+:root[data-music="off"] .scenery .lanesheets { opacity: 0.4; }
 :root[data-music="off"] .scenery .scorer { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='532' height='430' viewBox='0 0 532 430'%3E%3Csvg width='266' height='430'%3E%3Cpath fill='%231a1040' d='M73 0h4v340h-4zM189 0h4v340h-4z'/%3E%3Cpath fill='%2305030c' stroke='%232a1d56' stroke-width='4' d='M23 340h220v90h-220z'/%3E%3Ctext x='133' y='393' text-anchor='middle' font-size='22' font-weight='700' letter-spacing='6' font-family='Menlo,Consolas,monospace' fill='%23ff4fa3' fill-opacity='.75'%3EFERMÉ%3C/text%3E%3C/svg%3E%3Csvg x='266' width='266' height='430'%3E%3Cpath fill='%231a1040' d='M73 0h4v340h-4zM189 0h4v340h-4z'/%3E%3Cpath fill='%2305030c' stroke='%232a1d56' stroke-width='4' d='M23 340h220v90h-220z'/%3E%3Ctext x='133' y='393' text-anchor='middle' font-size='22' font-weight='700' letter-spacing='6' font-family='Menlo,Consolas,monospace' fill='%23ff4fa3' fill-opacity='.75'%3EFERMÉ%3C/text%3E%3C/svg%3E%3C/svg%3E"); }
 :root[data-music="off"] .scenery .machrows i::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='370' viewBox='0 0 900 370' preserveAspectRatio='none'%3E%3Cpath fill='%2305030e' d='M19 130h112v80h-112z'/%3E%3Ctext x='75' y='166' text-anchor='middle' font-size='13' font-weight='700' font-family='Menlo,Consolas,monospace' fill='%23ffe066' fill-opacity='.8'%3E%3Ctspan x='75'%3EINSÉREZ%3C/tspan%3E%3Ctspan x='75' dy='17'%3EUN CRÉDIT%3C/tspan%3E%3C/text%3E%3Cpath fill='%2305030e' d='M319 130h112v80h-112z'/%3E%3Ctext x='375' y='166' text-anchor='middle' font-size='13' font-weight='700' font-family='Menlo,Consolas,monospace' fill='%23ffe066' fill-opacity='.8'%3E%3Ctspan x='375'%3EINSÉREZ%3C/tspan%3E%3Ctspan x='375' dy='17'%3EUN CRÉDIT%3C/tspan%3E%3C/text%3E%3Cpath fill='%2305030e' d='M619 130h112v80h-112z'/%3E%3Ctext x='675' y='166' text-anchor='middle' font-size='13' font-weight='700' font-family='Menlo,Consolas,monospace' fill='%23ffe066' fill-opacity='.8'%3E%3Ctspan x='675'%3EINSÉREZ%3C/tspan%3E%3Ctspan x='675' dy='17'%3EUN CRÉDIT%3C/tspan%3E%3C/text%3E%3C/svg%3E"); animation: none; }
 :root[data-music="off"] .scenery :is(.spotlights, .dronelet) { opacity: 0; }
@@ -8942,11 +9009,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 :root[data-music="off"] .scenery :is(.kegels, .tenpins, .bowler, .machrows u, .pinholo, .dancers, .airhockey i) { opacity: 0; }
 :root[data-music="off"] .scenery .boule { opacity: 0; animation: none; }
 :root[data-music="off"] .scenery .scorer b { visibility: hidden; }
-:root[data-music="off"] .scenery .dancefloor { opacity: 0.6; }
-:root[data-music="off"] .scenery :is(.dancefloor i, .dancefloor b),
-:root[data-music="off"] .scenery .dancefloor::before,
-:root[data-music="off"] .scenery .dancefloor::after { animation: none; opacity: 0; }
-:root[data-music="off"] .scenery .dancefloor i { opacity: 0.3; }
+:root[data-music="off"] .scenery .sheet.dance { opacity: 0.6; }
+:root[data-music="off"] .scenery :is(.dancelights i, .dancelights b),
+:root[data-music="off"] .scenery .dancelights::before,
+:root[data-music="off"] .scenery .dancelights::after { animation: none; opacity: 0; }
+:root[data-music="off"] .scenery .dancelights i { opacity: 0.3; }
 :root[data-music="off"] .scenery .barstools::before { opacity: 0; }
 :root[data-music="off"] .scenery .barstools::after { opacity: 1; }
 :root[data-music="off"] .scenery .barsign { color: #5a3a5a; text-shadow: none; }

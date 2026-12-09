@@ -16,7 +16,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const TINT = '<div class="sky tint secret indoor"><i class="den-fan"><i></i></i></div>';
 const SET = `<div class="set" data-set="secret">
-  <div class="ground den-floor"><div class="tilted den-slabs"></div><div class="den-pools"></div></div>
+  <div class="ground den-floor"><div class="sheet far"><div class="tilted den-slabs"></div></div><div class="sheet"><div class="tilted den-slabs"></div></div><div class="den-pools"></div></div>
   <div class="den-wall"></div>
   <div class="den-crates"></div>
   <div class="den-stairs"><i></i><i></i><i></i></div>
