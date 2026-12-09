@@ -659,14 +659,19 @@
   <header class="top">
     <div>
       <h1>Demande un titre</h1>
-      <p class="lead">Cherche un morceau : il part dans la file d’attente.</p>
     </div>
     <div class="who">
-      <p id="present" class="present" hidden></p>
+      <p id="present" class="present" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4a8 8 0 0 1 16 0v4M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+        <span id="present-count" aria-hidden="true"></span><span id="present-label" class="sr-only"></span>
+      </p>
       <button id="avatar-button" class="chip" type="button" hidden>
         <span id="avatar-mini" class="mini"></span>Mon avatar
       </button>
-      <button id="sound-button" class="chip sound" type="button"></button>
+      <!-- What everyone did, in a dialog: it is no longer on the page. -->
+      <button id="journal-button" class="chip" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Journal
+      </button>
       <!-- Shown only where the browser offers to install the page as an app. -->
       <button id="install-button" class="chip install" type="button" hidden>Installer l’app</button>
       <!-- Scenery mode: puts the cards away and leaves the scene, the crowd and what plays. -->
@@ -712,7 +717,7 @@
     <p id="guest-banner" class="guest-banner" role="status" hidden><span class="guest-eye" aria-hidden="true"></span><span class="guest-text"></span></p>
 
     <section class="card now" aria-labelledby="now-title">
-      <h2 id="now-title" class="eyebrow">En cours de lecture</h2>
+      <h2 id="now-title" class="sr-only">En cours de lecture</h2>
       <div class="now-row">
         <div id="now"></div>
         <!-- The music plays in each browser that asks for it, at its own volume. -->
@@ -826,6 +831,10 @@
       </button>
       <section id="pane-chat" class="card pane" aria-labelledby="chat-title">
         <h2 id="chat-title" class="eyebrow">Chat</h2>
+        <div class="subtabs right-tabs" role="group" aria-label="File d’attente ou chat">
+          <button type="button" data-right="queue" aria-pressed="false">File d’attente<span class="queue-count"></span></button>
+          <button type="button" data-right="chat" aria-pressed="true">Chat</button>
+        </div>
         <div class="chat-box">
           <ol id="chat-list" class="chat-list" aria-label="Messages" aria-live="off" tabindex="0"></ol>
           <p id="chat-empty" class="empty chat-empty">Personne n’a encore rien écrit. À toi de lancer la conversation.</p>
@@ -859,18 +868,14 @@
 
       <section id="pane-queue" class="card pane" aria-labelledby="queue-title">
         <h2 id="queue-title" class="eyebrow">File d’attente</h2>
-        <!-- Wide screens only: the queue and the journal share the card, one at a time. -->
-        <div id="queue-tabs" class="subtabs" role="group" aria-label="File d’attente ou journal">
-          <button type="button" data-view="queue" aria-pressed="true">File d’attente<span id="queue-count"></span></button>
-          <button type="button" data-view="journal" aria-pressed="false">Journal</button>
+        <!-- Wide screens only: the queue and the chat share the card, one at a time. -->
+        <div class="subtabs right-tabs" role="group" aria-label="File d’attente ou chat">
+          <button type="button" data-right="queue" aria-pressed="true">File d’attente<span class="queue-count"></span></button>
+          <button type="button" data-right="chat" aria-pressed="false">Chat<span id="chat-tab-count" class="chat-count" hidden></span></button>
         </div>
         <ul id="next" class="tracks compact" aria-label="Titres demandés"></ul>
         <p id="next-empty" class="empty">Aucun titre demandé.</p>
         <p id="stuck" class="error" hidden></p>
-
-        <h3 id="journal-title" class="eyebrow sub">Journal</h3>
-        <ol id="journal" class="journal" aria-label="Qui a fait quoi"></ol>
-        <p id="journal-empty" class="empty">Rien pour l’instant.</p>
       </section>
 
       <!-- The soundboard: a pad, and the whole room hears it. A pad lights up on every
@@ -895,6 +900,16 @@
   <div id="gift-choices" class="gift-choices"></div>
   <button id="jail-vote" class="jail-vote" type="button"></button>
 </div>
+
+<!-- Who did what, the latest first. -->
+<dialog id="journal-dialog" class="card dialog journal-dialog" aria-labelledby="journal-title">
+  <header class="journal-head">
+    <h2 id="journal-title" class="eyebrow">Journal</h2>
+    <button id="journal-close" class="map-close" type="button" aria-label="Fermer le journal">✕</button>
+  </header>
+  <ol id="journal" class="journal" aria-label="Qui a fait quoi"></ol>
+  <p id="journal-empty" class="empty">Rien pour l’instant.</p>
+</dialog>
 
 <dialog id="avatar-dialog" class="card dialog" aria-labelledby="avatar-title">
   <form id="avatar-form">

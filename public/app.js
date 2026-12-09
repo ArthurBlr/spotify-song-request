@@ -210,6 +210,7 @@ function show(name) {
   $('scene-button').hidden = name !== 'main';
   $('map-button').hidden = name !== 'main';
   if (name !== 'main' && $('map-dialog').open) $('map-dialog').close();
+  if (name !== 'main' && $('journal-dialog').open) $('journal-dialog').close();
   setScene(sceneWanted && name === 'main');
   if (name !== 'main') {
     renderPresent(0);
@@ -495,7 +496,7 @@ function renderNext(tracks, stuck = '') {
     $('next').replaceChildren(...tracks.map((track) => trackRow(track, { removable: !guestNow, bumpable: adminKnown })));
   }
   $('next-empty').hidden = tracks.length > 0;
-  $('queue-count').textContent = tracks.length ? ` · ${tracks.length}` : '';
+  for (const node of document.querySelectorAll('.queue-count')) node.textContent = tracks.length ? ` · ${tracks.length}` : '';
   $('stuck').hidden = !stuck;
   $('stuck').textContent = stuck ? `Le prochain titre attend : ${stuck}` : '';
 }
@@ -603,8 +604,13 @@ function renderPresent(count, guests = 0) {
   node.hidden = !(count > 0) && !(guests > 0);
   const people = count > 1 ? `${count} personnes en ligne` : count === 1 ? '1 personne en ligne' : '';
   const watching = guests > 0 ? `${guests} ${guests > 1 ? 'invités' : 'invité'}` : '';
-  node.textContent = people && watching ? `${people} + ${watching}` : people || watching;
-  node.title = watching ? 'Les invités regardent et écoutent, sans lien personnel : ils ne peuvent rien faire.' : '';
+  const said = people && watching ? `${people} + ${watching}` : people || watching;
+  // A headphone and the number of listeners; the whole sentence is for screen readers and the tooltip.
+  $('present-count').textContent = guests > 0 ? `${count} + ${guests}` : String(count);
+  $('present-label').textContent = said;
+  node.title = watching
+    ? `${said}. Les invités regardent et écoutent, sans lien personnel : ils ne peuvent rien faire.`
+    : said;
 }
 
 /**
@@ -1808,6 +1814,8 @@ function renderChat(chat) {
     $('chat-tab').setAttribute('aria-label', 'Chat, nouveaux messages');
     $('chat-count').textContent = chatUnread > 9 ? '9+' : String(chatUnread);
     $('chat-count').hidden = false;
+    $('chat-tab-count').textContent = $('chat-count').textContent;
+    $('chat-tab-count').hidden = false;
     $('chat-chip').setAttribute('aria-label', `Chat, ${chatUnread} ${chatUnread > 1 ? 'nouveaux messages' : 'nouveau message'}`);
   }
 }
@@ -1815,8 +1823,9 @@ function renderChat(chat) {
 /** Whether the messages are on screen: behind their tab on a phone, in their open dock on a wide screen. */
 function chatInSight() {
   if (narrow.matches) return $('panes').dataset.tab === 'chat';
-  // The grid of a wide screen has the chat in its place, always on screen.
-  return gridded.matches || $('view-main').dataset.chat === 'open';
+  // The grid of a wide screen has the chat in the card of the queue, when its tab is picked.
+  if (gridded.matches) return $('view-main').dataset.right === 'chat';
+  return $('view-main').dataset.chat === 'open';
 }
 
 /**
@@ -1840,6 +1849,7 @@ function readChat() {
   $('chat-dot').hidden = true;
   $('chat-tab').removeAttribute('aria-label');
   $('chat-count').hidden = true;
+  $('chat-tab-count').hidden = true;
   $('chat-chip').removeAttribute('aria-label');
   chatFollows = true;
   chatToEnd();
@@ -1973,7 +1983,7 @@ setUpAvatars({
   sounded: lightPad,
 });
 
-setUpSounds($('sound-button'));
+setUpSounds();
 setUpScenery();
 setUpMap(travelTo);
 setUpSecret({ api, toast });
@@ -1989,7 +1999,7 @@ $('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
 document.addEventListener(
   'keydown',
   (event) => {
-    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open) {
+    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !journalDialog.open) {
       chooseScene(false);
     }
   },
@@ -2016,16 +2026,28 @@ for (const tab of document.querySelectorAll('.tabs button')) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));
 }
 
-// Three columns: the queue and the journal share one card, which of them shows is set here.
-$('pane-queue').dataset.view = 'queue';
-for (const tab of document.querySelectorAll('#queue-tabs button')) {
+// Three columns: the queue and the chat share one card, which of them shows is set here.
+$('view-main').dataset.right = 'queue';
+for (const tab of document.querySelectorAll('.right-tabs button')) {
   tab.addEventListener('click', () => {
-    $('pane-queue').dataset.view = tab.dataset.view;
-    for (const other of document.querySelectorAll('#queue-tabs button')) {
-      other.setAttribute('aria-pressed', String(other === tab));
+    $('view-main').dataset.right = tab.dataset.right;
+    for (const other of document.querySelectorAll('.right-tabs button')) {
+      other.setAttribute('aria-pressed', String(other.dataset.right === tab.dataset.right));
+    }
+    if (tab.dataset.right === 'chat') {
+      readChat();
+      if (finePointer.matches) $('chat-input').focus();
     }
   });
 }
+
+// The journal opens in a dialog, from the chip at the top.
+const journalDialog = $('journal-dialog');
+$('journal-button').addEventListener('click', () => journalDialog.showModal());
+$('journal-close').addEventListener('click', () => journalDialog.close());
+journalDialog.addEventListener('click', (event) => {
+  if (event.target === journalDialog) journalDialog.close();
+});
 
 // Three columns: the search and the playlists share one place, which of them shows is set here.
 $('view-main').dataset.left = 'search';

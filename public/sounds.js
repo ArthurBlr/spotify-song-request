@@ -546,15 +546,16 @@ export const BOARD = {
 
 // --- Turning them on and off -------------------------------------------------------------
 
-/** Wires the button that turns the sounds on and off in this browser. */
-export function setUpSounds(button) {
+/** Wakes the sounds on the first touch. With a `button`, it also turns them on and off in this browser. */
+export function setUpSounds(button = null) {
   const show = () => {
+    if (!button) return;
     button.textContent = enabled ? '🔊' : '🔇';
     button.setAttribute('aria-pressed', String(enabled));
     button.setAttribute('aria-label', enabled ? 'Couper les sons de la page' : 'Remettre les sons de la page');
     button.title = enabled ? 'Sons de la page activés' : 'Sons de la page coupés';
   };
-  button.addEventListener('click', () => {
+  button?.addEventListener('click', () => {
     enabled = !enabled;
     try {
       localStorage.setItem(STORE_KEY, enabled ? 'on' : 'off');
