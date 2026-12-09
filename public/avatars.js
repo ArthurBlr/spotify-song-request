@@ -721,14 +721,6 @@ export function actAsMe(kind, value, to) {
   if (walker) perform(walker, { kind, value, to });
 }
 
-/** The whole crowd claps: a track someone asked for has just ended. */
-export function applaud() {
-  play('applause');
-  for (const walker of walkers.values()) {
-    setTimeout(() => cheer(walker, ['👏']), Math.random() * 700);
-  }
-}
-
 /** The look of a person, { key, you, avatar }: ours, theirs, or the one drawn for those who have not chosen. */
 function lookOf(person) {
   if (person.you && mine) return myLook();

@@ -1,6 +1,5 @@
 import {
   actAsMe,
-  applaud,
   avatarHeader,
   hasName,
   myPortrait,
@@ -70,8 +69,6 @@ let guestNow = false;
 let lostTold = '';
 let currentView = null;
 let playingUri = null;
-// Whether someone here asked for the track that is playing: the crowd claps when it ends.
-let playingRequested = false;
 // Where the track was when the server last said: { ms, paused, at, total, uri }.
 let progress = null;
 let endTimer = 0;
@@ -1087,11 +1084,8 @@ async function refreshQueue() {
       );
     }
     storage.set('sr_lost', data.linkLost ?? '');
-    // A track someone asked for has played to its end: the crowd claps. Not when it was skipped.
     const uri = data.playing?.uri ?? null;
-    if (playingRequested && uri !== playingUri && nearItsEnd()) applaud();
     playingUri = uri;
-    playingRequested = Boolean(data.requester);
     // Each new track takes the room to another place, and so does a trip on the map.
     travel(uri, data.turn, data.trip);
     renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: adminKnown, guest: guestNow });
@@ -1141,7 +1135,6 @@ async function refreshQueue() {
     }
     show('main');
     playingUri = null;
-    playingRequested = false;
     loading = false;
     tune(null);
     renderNow(null, err.message);
@@ -1159,12 +1152,6 @@ async function refreshQueue() {
     renderPause(null);
     renderAdmin(null);
   }
-}
-
-/** True when the track that was playing had no more than a few seconds left. */
-function nearItsEnd() {
-  if (!progress || progress.paused) return false;
-  return progress.ms + (Date.now() - progress.at) > progress.total - 8000;
 }
 
 /**
