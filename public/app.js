@@ -345,6 +345,14 @@ function fromPlaylist(name) {
   return chip;
 }
 
+/** The equalizer over the title: five bars that style.css moves. The ident has its own, in index.html. */
+function equalizer() {
+  const bars = el('span', 'eq');
+  bars.setAttribute('aria-hidden', 'true');
+  bars.append(...Array.from({ length: 5 }, () => el('i')));
+  return bars;
+}
+
 /** `requester` is who asked for the track, { key, name, you, avatar }, or null when nobody here did. */
 function renderNow(track, errorMessage, requester) {
   const box = $('now');
@@ -364,6 +372,7 @@ function renderNow(track, errorMessage, requester) {
     );
   } else {
     const row = trackRow(track, { tag: 'div' });
+    row.querySelector('.meta').prepend(equalizer());
     if (requester) {
       const by = el('span', 'by', 'Ajouté par ');
       by.append(portrait(requester), askerName(requester));
