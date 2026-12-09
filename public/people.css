@@ -274,6 +274,17 @@
   color: var(--muted);
 }
 
+/* How many links they hold; in yellow once they hold as many as they may. */
+.person-links {
+  margin: 6px 0 0;
+  font: 0.74rem/1.45 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.person-links.full {
+  color: #ffe066;
+}
+
 .person-actions {
   display: flex;
   flex-wrap: wrap;
@@ -292,12 +303,18 @@
   transition: border-color 0.12s, color 0.12s, background 0.12s;
 }
 
-.person-action:hover {
+.person-action:hover:where(:not(:disabled)) {
   color: var(--cyan);
   border-color: var(--cyan);
 }
 
-.person-action.revoke {
+.person-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* What sends their browsers out: replacing their links, taking their access away. */
+.person-action:is(.replace, .revoke) {
   color: #ffe066;
   border-color: rgb(255 224 102 / 0.45);
 }
@@ -312,7 +329,7 @@
   border-color: rgb(var(--admin-rgb) / 0.5);
 }
 
-.person-action:is(.revoke, .restore, .delete):hover {
+.person-action:is(.replace, .revoke, .restore, .delete):hover {
   background: rgb(255 255 255 / 0.06);
 }
 

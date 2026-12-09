@@ -2,20 +2,27 @@
 // the room (lib/people.js). For the admin only, from their cookie: anyone
 // else gets what a route that does not exist answers, and nothing else.
 //
-// GET  /api/people                    -> { mode, backup, settled, secretFixed, now, present, people, activity }
-//   `present` is { total, linked, unlinked, guests }: the browsers on the page, those that came
-//   in with a link, those without one (the admin apart), and the guests who only watch.
-//   `people` are [{ id, name, created, revoked, lastSeen, online, browsers, today, week, tracks }],
-//   by first name: `today` and `week` count { asked, skips, messages, sounds, reactions, online },
-//   `online` in minutes; `tracks` are the last ones they asked for. `activity` is the history,
-//   the latest first: [{ at, person, kind, detail?, name?, admin?, guest? }].
+// GET  /api/people                    -> { mode, linksMax, backup, settled, secretFixed, now, present, people,
+//                                         activity }
+//   `present` is { total, linked, unlinked, vips, guests }: the browsers on the page, those that
+//   came in with a link, those without one (the admin apart), those of them who hold a VIP code
+//   (it counts as an invitation), and the guests who only watch.
+//   `people` are [{ id, name, created, revoked, lastSeen, links, online, browsers, today, week,
+//   tracks }], by first name: `links` is how many links they hold, `linksMax` at most; `today` and
+//   `week` count { asked, skips, messages, sounds, reactions, online }, `online` in minutes;
+//   `tracks` are the last ones they asked for. `activity` is the history, the latest first:
+//   [{ at, person, kind, detail?, name?, admin?, guest? }].
 //   ?person=<id> keeps the activity of that person only, ?person=anon what was done without a link.
 //   `settled` is false while the people are not back from Redis: nothing can change until then.
 //   `secretFixed` says whether SECRET is set: without it, every link has to be opened again
 //   after a restart.
 // POST /api/people { add: "Jordan" }              -> { person, link }: the link, shown this once
-// POST /api/people { renew: <id> }                -> { person, link }: a new link. The old one stops
-//                                                    working, and so do the browsers that came in with it
+// POST /api/people { link: <id> }                 -> { person, link }: one more link, shown this once.
+//                                                    Their other links, and their browsers, go on
+//                                                    working. 409 `links_full` once they hold linksMax
+// POST /api/people { renew: <id> }                -> { person, link }: replaces all their links with a
+//                                                    new one. The old ones stop working, and so do the
+//                                                    browsers that came in with them
 // POST /api/people { rename: <id>, name: "Jo" }   -> { person }
 // POST /api/people { revoke: <id> }               -> { person }: their browsers lose their access at
 //                                                    their next request
@@ -27,14 +34,16 @@ import { getConfig } from '../lib/config.js';
 import { adminHeld, checkAccess, knownVisitor, rateLimit } from '../lib/guard.js';
 import { fail, json, publicOrigin } from '../lib/http.js';
 import {
+  addLink,
   addPerson,
   currentMode,
   deletePerson,
   inviteOnly,
+  LINKS_MAX,
   peopleView,
   personIdOf,
   renamePerson,
-  renewCode,
+  replaceLinks,
   revokePerson,
   setMode,
   settledNow,
@@ -62,7 +71,7 @@ function adminOnly(request) {
 
 /** A person as the admin's page gets them back from an action. */
 function shown(person) {
-  return { id: person.id, name: person.name, created: person.created, revoked: person.revoked };
+  return { id: person.id, name: person.name, created: person.created, revoked: person.revoked, links: person.links.length };
 }
 
 /** The personal link for `code`: the address of the page, with the access code when there is one. */
@@ -76,6 +85,7 @@ const REFUSALS = {
   name: [400, 'bad_name', 'Il faut un prénom, d’au moins un caractère.'],
   taken: [409, 'name_taken', 'Quelqu’un a déjà ce prénom : ajoute une initiale.'],
   full: [409, 'full', 'La liste est pleine : supprime quelqu’un avant.'],
+  links: [409, 'links_full', `${LINKS_MAX} liens au plus par personne : pour en donner un autre, remplace ses liens.`],
   unknown: [404, 'unknown_person', 'Cette personne n’est plus dans la liste.'],
   bad: [400, 'bad_request', 'Requête invalide.'],
 };
@@ -121,9 +131,10 @@ export async function POST(request) {
     const { outcome, person, code } = addPerson(body.add);
     return answer(outcome, () => json({ person: shown(person), link: linkFor(request, cfg, code) }));
   }
-  if (body?.renew !== undefined) {
-    if (!isId(body.renew)) return answer('bad');
-    const { outcome, person, code } = renewCode(body.renew);
+  for (const [field, give] of [['link', addLink], ['renew', replaceLinks]]) {
+    if (body?.[field] === undefined) continue;
+    if (!isId(body[field])) return answer('bad');
+    const { outcome, person, code } = give(body[field]);
     return answer(outcome, () => json({ person: shown(person), link: linkFor(request, cfg, code) }));
   }
   if (body?.rename !== undefined) {
@@ -145,10 +156,10 @@ export async function POST(request) {
   if (body?.mode !== undefined) {
     const { outcome } = setMode(body.mode);
     if (outcome === 'same') return json({ mode: currentMode(), changed: false });
-    // Whoever is here without a link steps out of the room at once: no longer
-    // drawn nor counted, and their votes stop counting. Their page says why at once.
+    // Whoever is here with neither a link nor a VIP code steps out of the room at
+    // once: no longer drawn nor counted, and their votes stop counting. Their page says why at once.
     if (outcome === 'done' && inviteOnly()) {
-      for (const one of presentVisitors()) if (!one.admin && !personIdOf(one.id)) leave(one.id);
+      for (const one of presentVisitors()) if (!one.admin && !one.vip && !personIdOf(one.id)) leave(one.id);
     }
     return answer(outcome, () => json({ mode: currentMode(), changed: true }));
   }
