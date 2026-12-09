@@ -736,10 +736,21 @@
         </div>
         <span id="progress-end" class="time"></span>
       </div>
-      <!-- One button per reaction: a tap, and the emoji floats up from one's avatar. -->
-      <div id="reactions" class="reactions" role="group" aria-label="Réagir" hidden></div>
+      <!-- One button per reaction: a tap, and the emoji floats up from one's avatar. On wide
+           screens the moves, the sayings and the soundboard open from buttons on the same line. -->
+      <div class="expr-bar">
+        <div id="reactions" class="reactions" role="group" aria-label="Réagir" hidden></div>
+        <div class="expr-toggles">
+          <button id="pop-move" class="expr-toggle" type="button" aria-expanded="false" aria-controls="moves" hidden>Bouger</button>
+          <button id="pop-say" class="expr-toggle" type="button" aria-expanded="false" aria-controls="says" hidden>Dire</button>
+          <button id="pop-sound" class="expr-toggle" type="button" aria-expanded="false" aria-controls="pane-sounds">Sons</button>
+        </div>
+      </div>
       <!-- Dance moves and a few words for one's avatar. On a phone the row scrolls sideways. -->
-      <div id="sayings" class="sayings" role="group" aria-label="Faire danser ou parler mon avatar" hidden></div>
+      <div id="sayings" class="sayings" hidden>
+        <div id="moves" class="say-group" role="group" aria-label="Faire danser mon avatar"></div>
+        <div id="says" class="say-group" role="group" aria-label="Faire parler mon avatar"></div>
+      </div>
     </section>
 
     <!-- Narrow screens show one pane at a time; wide screens show them all and hide these. -->

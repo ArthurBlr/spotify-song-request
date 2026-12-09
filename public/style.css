@@ -1409,12 +1409,11 @@ a:focus-visible {
   #view-main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
       "jail jail"
       "now now"
       "search queue"
-      "sounds queue"
       "playlists queue";
     column-gap: 16px;
     align-items: start;
@@ -1458,7 +1457,7 @@ a:focus-visible {
     grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
       "jail jail jail"
-      "now now sounds"
+      "now now now"
       "search queue queue"
       "playlists queue queue";
   }
@@ -2935,13 +2934,12 @@ code {
    over the other cards. */
 @media (min-width: 860px) {
   #view-main:has(#pane-admin:not([hidden])) {
-    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
     grid-template-areas:
       "jail jail"
       "now now"
       "admin admin"
       "search queue"
-      "sounds queue"
       "playlists queue";
   }
 
@@ -2965,7 +2963,7 @@ code {
     grid-template-rows: auto auto auto auto 1fr;
     grid-template-areas:
       "jail jail jail"
-      "now now sounds"
+      "now now now"
       "admin admin admin"
       "search queue queue"
       "playlists queue queue";
@@ -3411,6 +3409,16 @@ code {
   display: none;
 }
 
+/* Below 1200px the menu buttons do not exist and the wrappers add no box. */
+.expr-bar,
+.say-group {
+  display: contents;
+}
+
+.expr-toggles {
+  display: none;
+}
+
 @media (min-width: 1200px) {
   .app:has(#view-main:not([hidden])) {
     max-width: 1440px;
@@ -3431,7 +3439,7 @@ code {
     grid-template-areas:
       "jail jail jail"
       "search now queue"
-      "playlists sounds chat";
+      "playlists chat queue";
     align-items: stretch;
   }
 
@@ -3441,7 +3449,7 @@ code {
       "jail jail jail"
       "admin admin admin"
       "search now queue"
-      "playlists sounds chat";
+      "playlists chat queue";
   }
 
   #pane-search,
@@ -3480,15 +3488,6 @@ code {
 
   .now .progress {
     margin-top: 12px;
-  }
-
-  .now .reactions {
-    margin-top: 14px;
-    padding-top: 12px;
-  }
-
-  .now .sayings {
-    flex-wrap: wrap;
   }
 
   /* The queue and the journal take turns in their card. */
@@ -3559,5 +3558,111 @@ code {
 
   .chat-list {
     height: clamp(100px, calc(100vh - 780px), 160px);
+  }
+}
+
+/* --- Moves, sayings and soundboard as menus: from 860px --------------------------------
+   Next to the reactions, three buttons each open one panel above the page. Below 860px
+   the soundboard keeps its tab and the sayings their row. */
+@media (min-width: 860px) {
+  /* The reactions and the three menu buttons share one line. */
+  .expr-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgb(var(--pink-rgb) / 0.22);
+  }
+
+  .now .reactions {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .expr-toggles {
+    display: flex;
+    flex: none;
+    gap: 6px;
+  }
+
+  .expr-toggle {
+    padding: 7px 12px;
+    font: 700 0.74rem var(--mono);
+    color: var(--pink-text);
+    background: var(--field);
+    border: 1px solid rgb(var(--pink-rgb) / 0.45);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.12s, box-shadow 0.12s;
+  }
+
+  .expr-toggle::after {
+    content: "▾";
+    margin-left: 6px;
+  }
+
+  .expr-toggle:hover,
+  .expr-toggle[aria-expanded="true"] {
+    background: rgb(var(--pink-rgb) / 0.16);
+    box-shadow: 0 0 12px rgb(var(--pink-rgb) / 0.4);
+  }
+
+  #pop-sound {
+    color: var(--violet-text);
+    border-color: rgb(var(--violet-rgb) / 0.6);
+  }
+
+  #pop-sound.flash {
+    border-color: var(--hit, var(--violet-text));
+    box-shadow: 0 0 16px var(--hit, var(--violet-text));
+  }
+
+  #pop-sound:hover,
+  #pop-sound[aria-expanded="true"] {
+    background: rgb(var(--violet-rgb) / 0.16);
+    box-shadow: 0 0 12px rgb(var(--violet-rgb) / 0.45);
+  }
+
+  .now .sayings {
+    display: contents;
+  }
+
+  /* Moves, sayings and soundboard: a panel above the page, placed by the script. */
+  .say-group,
+  #pane-sounds {
+    display: none;
+  }
+
+  .say-group.open {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    position: fixed;
+    z-index: 30;
+    width: max-content;
+    max-width: min(380px, calc(100vw - 16px));
+    padding: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 14px 36px rgb(0 0 0 / 0.65);
+  }
+
+  #pane-sounds.open {
+    display: block;
+    position: fixed;
+    z-index: 30;
+    width: min(560px, calc(100vw - 16px));
+    margin: 0;
+    box-shadow: 0 14px 36px rgb(0 0 0 / 0.65), 0 0 24px rgb(var(--violet-rgb) / 0.28);
+  }
+
+  /* Two rows of seven pads in the panel. */
+  #pane-sounds .pads {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }

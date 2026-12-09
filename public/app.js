@@ -712,6 +712,8 @@ function renderExpressions({ react = [], move = [], say = [] } = {}) {
   // A guest's avatar is not on the floor: nothing to make it do.
   emojis.hidden = react.length === 0 || guestNow;
   words.hidden = moves.length + say.length === 0 || guestNow;
+  $('pop-move').hidden = moves.length === 0 || guestNow;
+  $('pop-say').hidden = say.length === 0 || guestNow;
   const shown = JSON.stringify([react, moves, say]);
   if (emojis.dataset.shown === shown) return;
   emojis.dataset.shown = shown;
@@ -724,10 +726,8 @@ function renderExpressions({ react = [], move = [], say = [] } = {}) {
     return node;
   };
   emojis.replaceChildren(...react.map((emoji) => button('react', emoji, `Réagir avec ${emoji}`, 'emoji', emoji)));
-  words.replaceChildren(
-    ...moves.map((name) => button('word move', MOVE_LABELS[name], `Mon avatar : ${MOVE_LABELS[name]}`, 'move', name)),
-    ...say.map((text) => button('word', text, `Mon avatar dit : ${text}`, 'say', text)),
-  );
+  $('moves').replaceChildren(...moves.map((name) => button('word move', MOVE_LABELS[name], `Mon avatar : ${MOVE_LABELS[name]}`, 'move', name)));
+  $('says').replaceChildren(...say.map((text) => button('word', text, `Mon avatar dit : ${text}`, 'say', text)));
 }
 
 // --- The soundboard -------------------------------------------------------------
@@ -824,6 +824,8 @@ async function playSound(name) {
 function lightPad(name, person) {
   const pad = [...$('pads').children].find((one) => one.dataset.sound === name);
   if (!pad) return;
+  // With the soundboard shut, its button flashes in the colour of the one who played.
+  if (!narrow.matches && !$('pane-sounds').classList.contains('open')) flashSoundButton(person);
   const who = portrait(person);
   who.classList.add('pad-who');
   pad.querySelector('.pad-who')?.remove();
@@ -1657,6 +1659,62 @@ const narrow = matchMedia('(max-width: 859.98px)');
 const gridded = matchMedia('(min-width: 1200px)');
 // A mouse or a trackpad: a computer, not a phone.
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+
+// --- Moves, sayings and soundboard as menus (wide screens) ---------------------------
+// Next to the reactions, three buttons each open one panel above the page, under the
+// button. Below 1200px the panels are ordinary cards and the buttons are hidden.
+const POPS = [
+  { button: $('pop-move'), panel: $('moves') },
+  { button: $('pop-say'), panel: $('says') },
+  { button: $('pop-sound'), panel: $('pane-sounds') },
+];
+
+let soundFlash = 0;
+function flashSoundButton(person) {
+  const button = $('pop-sound');
+  button.style.setProperty('--hit', portrait(person).style.color);
+  button.classList.add('flash');
+  clearTimeout(soundFlash);
+  soundFlash = setTimeout(() => button.classList.remove('flash'), 700);
+}
+
+function closePops(except = null) {
+  for (const pop of POPS) {
+    if (pop === except) continue;
+    pop.panel.classList.remove('open');
+    pop.button.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function openPop(pop) {
+  closePops(pop);
+  pop.panel.classList.add('open');
+  pop.button.setAttribute('aria-expanded', 'true');
+  // Under the button, its right edge on the button's, and never off the screen.
+  const at = pop.button.getBoundingClientRect();
+  const width = pop.panel.offsetWidth;
+  pop.panel.style.top = `${Math.round(at.bottom + 8)}px`;
+  pop.panel.style.left = `${Math.round(Math.max(8, Math.min(at.right - width, innerWidth - width - 8)))}px`;
+}
+
+for (const pop of POPS) {
+  pop.button.addEventListener('click', () => (pop.panel.classList.contains('open') ? closePops() : openPop(pop)));
+}
+document.addEventListener('pointerdown', (event) => {
+  if (!POPS.some((pop) => pop.panel.contains(event.target) || pop.button.contains(event.target))) closePops();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const open = POPS.find((pop) => pop.panel.classList.contains('open'));
+  if (!open) return;
+  closePops();
+  open.button.focus();
+});
+// The panels are placed once: a scroll or a resize puts them away rather than leave them adrift.
+addEventListener('resize', () => closePops());
+addEventListener('scroll', (event) => {
+  if (!POPS.some((pop) => pop.panel.contains(event.target))) closePops();
+}, { capture: true, passive: true });
 // The dock of the chat, open or closed: this browser's choice.
 const CHAT_DOCK_KEY = 'sr_chat';
 // Wide enough for the open dock to stand beside the page without covering it.
