@@ -681,9 +681,15 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
   if (admin && myKey) dressAsBoss();
 
   button.hidden = !people.some((person) => person.you);
+  // Drawn again only when this browser's look changes, not at each poll.
   const mini = document.getElementById('avatar-mini');
-  tint(mini, myLook());
-  mini.innerHTML = drawing(myLook());
+  const look = myLook();
+  const shown = JSON.stringify(look);
+  if (mini.dataset.shown !== shown) {
+    mini.dataset.shown = shown;
+    tint(mini, look);
+    mini.innerHTML = drawing(look);
+  }
   return lively;
 }
 
@@ -733,6 +739,14 @@ export function applaud() {
 function lookOf(person) {
   if (person.you && mine) return myLook();
   return person.avatar ? tidy(person.avatar) : defaultLook(person.key);
+}
+
+/**
+ * What `portrait(person)` would draw, as a string: the same for two people who
+ * look the same here. A picture drawn for one key can stay for as long as it holds.
+ */
+export function lookKey(person) {
+  return JSON.stringify(lookOf(person));
 }
 
 /** A small picture of the character of a person, { key, you, avatar }, in their colour. */
@@ -792,8 +806,9 @@ function jail(walker, slot) {
 
 /** Over the head of someone the others vote to send to jail: how many votes, out of how many needed. */
 function wanted(walker, tally) {
-  walker.wanted.hidden = !tally;
-  if (tally) walker.wanted.textContent = `🚔 ${tally.votes}/${tally.needed}`;
+  if (walker.wanted.hidden !== !tally) walker.wanted.hidden = !tally;
+  const words = tally && `🚔 ${tally.votes}/${tally.needed}`;
+  if (words && walker.wanted.textContent !== words) walker.wanted.textContent = words;
 }
 
 function dress(walker, look, you) {

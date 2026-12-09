@@ -606,6 +606,17 @@
 /* A sheet deeper than the horizon has a third window, beyond 1040px, where it is
    0.3 of its size and 0.06 of its depth or less, drawn at 1/2.8 and 1/13. */
 .scenery .sheet.farther { --d0: 1038px; --d1: var(--deep); --x1: min(calc(253cqw + 20px), var(--left) + var(--wide)); --kx: 2.8; --ky: 13; }
+/* A light drawn on a floor that the music turns down or up. Its opacity
+   follows --lit, which is what the transition moves: an opacity that moves
+   would make a layer of the light, and of the whole drawing around it, for
+   as long as the fade lasts (about 270 MB at once for the two windows of the
+   laundry, on a large screen); a number that moves only has the window
+   painted again, at the size it already has. */
+@property --lit {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 .scenery .tilted {
   position: absolute;
   left: calc((var(--left) - var(--x0)) / var(--kx));
@@ -2300,7 +2311,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
     radial-gradient(4% 9% at calc(33.9% - 167px) 64%, rgb(255 190 130 / 0.32), transparent),
     linear-gradient(#3a3680, #1c1848 22%, #0f0c2c 55%, #07040f);
 }
-.scenery .terrace::before { content: ""; position: absolute; left: 30%; right: 30%; top: 170px; height: 680px; background: radial-gradient(closest-side, rgb(var(--cyan-rgb) / 0.26), rgb(var(--cyan-rgb) / 0.1) 62%, transparent); transition: opacity 1.4s ease; }
+.scenery .terrace::before { content: ""; position: absolute; left: 30%; right: 30%; top: 170px; height: 680px; background: radial-gradient(closest-side, rgb(var(--cyan-rgb) / 0.26), rgb(var(--cyan-rgb) / 0.1) 62%, transparent); opacity: var(--lit); transition: --lit 1.4s ease; }
 
 /* The pool, in a coping of pale stone whose inner lip the water lights. The
    water stands a little below the coping, so the walls that face you show a
@@ -2633,7 +2644,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    down and its water calms, nobody dives, the letters go out, and nothing
    floats about. (A pseudo-element cannot go inside :is(), so it follows it.) */
 :root[data-music="off"] .scenery :is(.basin, .front)::after { opacity: 1; }
-:root[data-music="off"] .scenery .terrace::before { opacity: 0.35; }
+:root[data-music="off"] .scenery .terrace::before { --lit: 0.35; }
 :root[data-music="off"] .scenery .caustics { opacity: 0.3; }
 :root[data-music="off"] .scenery .surface::before { opacity: 0.25; }
 :root[data-music="off"] .scenery :is(.sign b + b, .glimmer),
@@ -5305,7 +5316,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
     linear-gradient(90deg, transparent, rgb(190 245 255 / 0.17), transparent) calc(50% + 1050px) 0 / 170px 100% no-repeat,
     linear-gradient(90deg, transparent, rgb(190 245 255 / 0.15), transparent) calc(50% - 1750px) 0 / 190px 100% no-repeat,
     linear-gradient(90deg, transparent, rgb(190 245 255 / 0.15), transparent) calc(50% + 1750px) 0 / 190px 100% no-repeat;
-  transition: opacity 1.6s ease;
+  opacity: var(--lit);
+  transition: --lit 1.6s ease;
 }
 .scenery .terrazzo::after {
   content: "";
@@ -5844,7 +5856,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 :root[data-music="off"] .scenery :is(.washbank, .pressing, .sidewall, .jumbo)::after,
 :root[data-music="off"] .scenery .terrazzo::before { opacity: 1; }
 :root[data-music="off"] .scenery .tint.laundry i { opacity: 0.14; }
-:root[data-music="off"] .scenery .checker::after { opacity: 0.2; }
+:root[data-music="off"] .scenery .checker::after { --lit: 0.2; }
 :root[data-music="off"] .scenery [data-set="laundry"]::after { opacity: 0.1; }
 :root[data-music="off"] .scenery .washbank i::before,
 :root[data-music="off"] .scenery .jumbo i::before { animation: none; background-image: var(--pile); }
@@ -6568,7 +6580,15 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   height: calc(var(--sun) * 4);
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cdefs%3E%3CradialGradient id='h'%3E%3Cstop offset='.248' stop-color='%23ff4fa3' stop-opacity='0'/%3E%3Cstop offset='.25' stop-color='%23ff6fae' stop-opacity='.85'/%3E%3Cstop offset='.29' stop-color='%23ff8a9a' stop-opacity='.45'/%3E%3Cstop offset='.42' stop-color='%23ffa98a' stop-opacity='.26'/%3E%3Cstop offset='.7' stop-color='%23ff9fb0' stop-opacity='.1'/%3E%3Cstop offset='1' stop-color='%23ff9fb0' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='d' x2='0' y1='150' y2='250' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.05' stop-color='%23fff38a'/%3E%3Cstop offset='.38' stop-color='%23ffb347'/%3E%3Cstop offset='.66' stop-color='%23ff5c8a'/%3E%3Cstop offset='1' stop-color='%23d03cd8'/%3E%3C/linearGradient%3E%3CclipPath id='c'%3E%3Cpath d='M150 150h100v52h-100zM150 205h100v7h-100zM150 215h100v6h-100zM150 224.5h100v5h-100zM150 233.5h100v4h-100zM150 241.5h100v3h-100zM150 248h100v2h-100z'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx='200' cy='200' r='200' fill='url(%23h)'/%3E%3Ccircle cx='200' cy='200' r='50' fill='url(%23d)' clip-path='url(%23c)'/%3E%3C/svg%3E") 0 0 / 100% 100%;
 }
-/* A bank of smog, for when the music is paused: it slides over the sun. */
+/* A bank of smog, for when the music is paused: it slides over the sun.
+   Both its opacity and its slide follow --smog, which is what moves: an
+   opacity or a transform that moves would make a layer of it, and of the
+   whole dome drawn over it (about 40 MB while it slides). */
+@property --smog {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 .scenery .tint.greenhouse s::after {
   content: "";
   position: absolute;
@@ -6577,9 +6597,9 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
     radial-gradient(closest-side, rgb(96 112 106 / 0.95), rgb(96 112 106 / 0.7) 55%, transparent) 16% 50% / 64% 40% no-repeat,
     radial-gradient(closest-side, rgb(118 132 120 / 0.95), rgb(118 132 120 / 0.6) 55%, transparent) 74% 40% / 68% 48% no-repeat,
     radial-gradient(closest-side, rgb(82 100 96 / 0.9), transparent) 50% 62% / 100% 36% no-repeat;
-  opacity: 0;
-  transform: translateX(45%);
-  transition: opacity 2.4s ease, transform 2.4s ease;
+  opacity: var(--smog);
+  transform: translateX(calc(45% - var(--smog) * 45%));
+  transition: --smog 2.4s ease;
 }
 /* The dome, seen by the eye that sees the floor (285px above the foot of the
    screen): facets of glass on steel ribs that meet at its eye, 900.1px up,
@@ -6647,7 +6667,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   position: absolute;
   inset: 0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3600' height='1040' viewBox='0 0 3600 1040'%3E%3Cdefs%3E%3CradialGradient id='q'%3E%3Cstop stop-color='%23ff5fae' stop-opacity='.34'/%3E%3Cstop offset='.55' stop-color='%23ff4fa3' stop-opacity='.1'/%3E%3Cstop offset='1' stop-color='%23ff4fa3' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='y'%3E%3Cstop stop-color='%23ffc8a0' stop-opacity='.3'/%3E%3Cstop offset='1' stop-color='%23ffc8a0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='1240' cy='590' r='250' fill='url(%23q)'/%3E%3Ccircle cx='270' cy='590' r='250' fill='url(%23q)'/%3E%3Ccircle cx='700' cy='140' r='250' fill='url(%23q)'/%3E%3Ccircle cx='980' cy='900' r='250' fill='url(%23q)'/%3E%3Cellipse cx='1380' cy='660' rx='170' ry='272' fill='url(%23y)'/%3E%3Cellipse cx='1940' cy='710' rx='220' ry='352' fill='url(%23y)'/%3E%3Cellipse cx='2440' cy='840' rx='300' ry='480' fill='url(%23y)'/%3E%3Cellipse cx='3000' cy='710' rx='240' ry='384' fill='url(%23y)'/%3E%3C/svg%3E") 50% 0 / 3600px 1040px no-repeat;
-  transition: opacity 1.6s ease;
+  opacity: var(--lit);
+  transition: --lit 1.6s ease;
 }
 /* The wet floor gives back the pale of the glass, and a lamp. */
 .scenery .loam::after {
@@ -7216,9 +7237,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    parks, the moths settle, the misters, the hologram and the drone stop, the
    screens go to standby, and the board says so. */
 :root[data-music="off"] .scenery .tint.greenhouse i,
-:root[data-music="off"] .scenery :is(.growrack, .pavers)::before,
+:root[data-music="off"] .scenery .growrack::before,
 :root[data-music="off"] .scenery :is(.growboard i, .sunbeams) { opacity: 0; }
-:root[data-music="off"] .scenery :is([data-set="greenhouse"], .tint.greenhouse s)::after { opacity: 1; transform: none; }
+:root[data-music="off"] .scenery .pavers::before { --lit: 0; }
+:root[data-music="off"] .scenery [data-set="greenhouse"]::after { opacity: 1; transform: none; }
+:root[data-music="off"] .scenery .tint.greenhouse s::after { --smog: 1; }
 :root[data-music="off"] .scenery .tender { transform: translateX(34px); animation: none; transition: transform 2.4s ease-in-out; }
 :root[data-music="off"] .scenery .tender b { transform: translateY(-470px); animation: none; transition: transform 1.6s ease-in-out; }
 :root[data-music="off"] .scenery :is(.moth, .pollinator, .fogbank, .mister),
