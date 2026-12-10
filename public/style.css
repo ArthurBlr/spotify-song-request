@@ -2192,6 +2192,77 @@ code {
   80% { color: #2fdc8a; filter: brightness(1); }
 }
 
+/* The disco of the mirror ball of the game hall: the character is made of
+   small mirrors, lit and dim tiles that slide across it under a slow band of
+   light, while its colour drifts from magenta to violet to cyan and back; now
+   and then a white glint flashes on a mirror. The wrap grows by 10px on each
+   side, and gives them back, so that its tiles also cover the glow and a hat. */
+[data-effect="disco"] .skin {
+  position: relative;
+  margin: -10px;
+  padding: 10px;
+  mask:
+    repeating-conic-gradient(#000 0 25%, rgb(0 0 0 / 0.66) 0 50%) 0 0 / 16.667% 14.286%,
+    linear-gradient(115deg, rgb(0 0 0 / 0.8) 35%, #000 50%, rgb(0 0 0 / 0.8) 65%) 100% 0 / 300% 100%;
+  mask-composite: intersect;
+  filter: brightness(1.12);
+  animation: fx-disco 7s ease-in-out infinite, fx-disco-facets 12s linear infinite;
+}
+
+/* Inside a character in « Néon », the mirrors catch some of the colour. */
+[data-effect="disco"] .sprite .body {
+  fill: color-mix(in srgb, currentColor 30%, #150d2e);
+}
+
+[data-effect="disco"] .skin::before,
+[data-effect="disco"] .skin::after {
+  content: "";
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle, #fff 0 12%, rgb(255 255 255 / 0.6) 20%, transparent 34%),
+    linear-gradient(#fff, #fff) 50% 0 / 1.5px 100% no-repeat,
+    linear-gradient(#fff, #fff) 0 50% / 100% 1.5px no-repeat;
+  animation: fx-disco-glint 2.8s steps(1, end) infinite, fx-disco-twinkle 0.7s ease-in-out infinite alternate;
+}
+
+[data-effect="disco"] .skin::after {
+  animation-delay: -1.4s, -0.35s;
+  animation-direction: reverse, alternate;
+}
+
+@keyframes fx-disco {
+  0%, 100% { color: #ff3fd0; }
+  33% { color: #a160ff; }
+  66% { color: #2fe0ff; }
+}
+
+@keyframes fx-disco-facets {
+  from { mask-position: 0 0, 100% 0; }
+  to { mask-position: 100% 100%, 0 0; }
+}
+
+/* Where a glint flashes, on the body, and how long: half the time, none. */
+@keyframes fx-disco-glint {
+  0% { left: 38%; top: 46%; opacity: 1; }
+  12% { opacity: 0; }
+  25% { left: 62%; top: 60%; opacity: 1; }
+  37% { opacity: 0; }
+  50% { left: 46%; top: 72%; opacity: 1; }
+  62% { opacity: 0; }
+  75% { left: 58%; top: 40%; opacity: 1; }
+  87% { opacity: 0; }
+}
+
+@keyframes fx-disco-twinkle {
+  from { scale: 0.5; }
+  to { scale: 1.15; }
+}
+
 /* A character takes the colour of what holds it. */
 .sprite {
   display: block;
@@ -2563,6 +2634,14 @@ code {
 
 .pick[data-effect="rainbow"]::before {
   background: conic-gradient(#ff4fa3, #ffe066, #7dff8a, #3df0e0, #5cb8ff, #a98bff, #ff4fa3);
+}
+
+/* The swatch of the colour Disco: a small mirror ball, in the colour of the moment. */
+.pick[data-effect="disco"]::before {
+  background:
+    radial-gradient(circle at 34% 30%, #fff 0 1.5px, transparent 2.5px),
+    repeating-conic-gradient(currentColor 0 25%, color-mix(in srgb, currentColor 50%, #fff) 0 50%) 0 0 / 6px 6px;
+  animation: fx-disco 7s ease-in-out infinite;
 }
 
 .choice input:checked + .pick {

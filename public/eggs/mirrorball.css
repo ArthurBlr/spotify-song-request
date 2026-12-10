@@ -1,0 +1,53 @@
+/* The mirror ball of the game hall (eggs/mirrorball.js): its spot, and how it
+   answers a press on the page of whoever pressed.
+
+   The box is the ball's (.mirrorball in scenery.css: the same numbers, from
+   the middle of the screen), cut round. */
+.scene-spot[data-spot="mirrorball"] {
+  left: calc(50% - 27.4px);
+  bottom: 499.3px;
+  width: 54.9px;
+  height: 54.9px;
+  --shape: circle(50%);
+}
+
+/* Past the seventh press, it keeps turning faster (--turn); after a press, it
+   spins faster still for a moment, even when the hall is closed. */
+.scenery .mirrorball[data-fast] i { animation-duration: var(--turn); }
+:root .scenery .mirrorball[data-spin] i {
+  animation-duration: 0.7s;
+  animation-play-state: running;
+}
+.scenery .mirrorball[data-spin] { box-shadow: 0 0 26px rgb(235 225 255 / 0.8); }
+.scenery .mirrorball[data-won] { animation: egg-ball-won 0.4s ease-in-out infinite alternate; }
+@keyframes egg-ball-won {
+  from { box-shadow: 0 0 22px 2px rgb(255 79 163 / 0.8); }
+  to { box-shadow: 0 0 40px 10px rgb(61 240 224 / 0.9); }
+}
+
+/* The spots of light it throws: from the middle of the ball, each flies to
+   where it lands on a wall or the floor, and goes out. */
+.scenery .ballspots {
+  left: 50%;
+  bottom: 526.75px;
+  width: 0;
+  height: 0;
+}
+.scenery .ballspots b {
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: 10px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(#fff 0 25%, var(--c) 55%);
+  box-shadow: 0 0 12px 4px var(--c);
+  opacity: 0;
+  animation: egg-ball-spot 1.8s ease-out both;
+}
+@keyframes egg-ball-spot {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  10% { opacity: 1; }
+  55% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1.4, 0.9); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.4, 0.9); }
+}
