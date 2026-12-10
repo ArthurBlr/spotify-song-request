@@ -569,4 +569,31 @@ export const WON_ITEMS = [
         ..wwwwwwww..`),
     },
   },
+
+  // The cap of a ticket inspector, out of the vending machine of the metro: a
+  // navy crown wider at the top than its band, a gold badge on the front, and
+  // a black peak over the eyes. Its pixels use n for the navy (avatars.js).
+  {
+    id: 'extra-cap',
+    list: 'extra',
+    n: 323,
+    name: 'Casquette de contrôleur',
+    rare: true,
+    onHead: true,
+    shape:
+      '<path class="cap-crown" d="M10 8.5Q24 2 38 8.5L34.5 13h-21z"/>' +
+      '<rect class="cap-band" x="13" y="12.5" width="22" height="3.6" rx="1"/>' +
+      '<path class="cap-peak" d="M12.5 16.2Q24 21.5 35.5 16.2Q24 18.4 12.5 16.2z"/>' +
+      '<path class="cap-badge" d="M24 4.8l2.6 1.5v2.9L24 10.8l-2.6-1.6V6.3z"/>',
+    pixels: {
+      anchor: 'top',
+      from: -2,
+      rows: grid(`
+        .nnnnnnnnnn.
+        .nnnnyynnnn.
+        ..nnnnnnnn..
+        ..kkkkkkkk..
+        ...kkkkkk...`),
+    },
+  },
 ];

@@ -152,7 +152,7 @@ function neonDrawing(look) {
 // Which paint each character of a pixel drawing stands for. The paints are
 // laid one over the other in this order. r and e are the robot's: its
 // beacon, and its eyes, which the style sheet moves. g and d are the green
-// and the red of the casino's pieces (won.js).
+// and the red of the casino's pieces, n the navy of the inspector's cap (won.js).
 const PAINTS = {
   '#': 'px-body',
   c: 'px-body',
@@ -164,6 +164,7 @@ const PAINTS = {
   r: 'px-beacon',
   g: 'px-green',
   d: 'px-red',
+  n: 'px-navy',
 };
 
 function pixelDrawing(look) {
