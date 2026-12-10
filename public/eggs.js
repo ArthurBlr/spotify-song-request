@@ -11,10 +11,11 @@
 
 import * as fishing from './eggs/fishing.js';
 import * as leaves from './eggs/leaves.js';
+import * as saucer from './eggs/saucer.js';
 import * as sleeper from './eggs/sleeper.js';
 import * as whale from './eggs/whale.js';
 
-export const EGGS = [fishing, leaves, sleeper, whale];
+export const EGGS = [fishing, leaves, saucer, sleeper, whale];
 
 /** The spots of every egg, for spots.js, and their sheets in the page. */
 export function eggSpots({ api, toast }, eggs = EGGS) {

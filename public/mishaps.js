@@ -16,6 +16,7 @@
 
 export const MISHAPS = [
   { kind: 'shard', stuck: true, why: 'Encore sonné : ton avatar ne tient pas debout pour danser.' },
+  { kind: 'beam', stuck: true, why: 'Ton avatar flotte dans un rayon tracteur : pas moyen de danser.' },
 ];
 
 /** The kind called `kind`, or undefined. */
