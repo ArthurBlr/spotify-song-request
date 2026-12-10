@@ -11,9 +11,12 @@
 // hold the choices open to all (OPEN, in won.js); most of the others are won
 // rather than chosen: those are in won.js, and the editor offers them to
 // whoever the server says owns them.
-// Where they walk is the same on every screen: see paths.js.
+// Where they walk is the same on every screen: see paths.js. Someone under a
+// mishap (mishaps.js) is marked with it, for the sheet of what caused it to
+// draw over their head, and may have to stand still until it ends.
 
 import { answer } from './effects.js';
+import { mishapKind } from './mishaps.js';
 import { legAt, spotAt } from './paths.js';
 import { BOARD, play } from './sounds.js';
 import { OPEN, WON, WON_ITEMS } from './won.js';
@@ -488,6 +491,10 @@ const ROOM = 44; // width kept for one character
 const EDGE = 34; // how far they stay from the sides, so that their name is not cut off
 const FLOAT_MS = 4200; // no reaction takes longer than this to float away
 const SPEECH_MS = 4000; // how long a few words stay up: the length of their animation
+// A character freed from a mishap hurries back to its walk at this many pixels a
+// second, for this long at least and at most.
+const UNSTICK_SPEED = 160;
+const UNSTICK_MS = { least: 600, most: 3000 };
 // The dance moves this page knows, and how long each one lasts.
 const MOVES = { spin: 900, jump: 800, wave: 1200 };
 // What floats up from an avatar when its owner votes to skip, adds a track or pauses the music.
@@ -525,10 +532,11 @@ let hypedAt = 0;
 const SOUND_GAP_MS = 1500;
 
 /**
- * Draws the people present: [{ key, you, avatar, vip, admin, host, acts, jailed, jail }],
+ * Draws the people present: [{ key, you, avatar, vip, admin, host, acts, jailed, jail, mishap }],
  * `avatar` being a look or null, `acts` what their avatar did lately:
- * [{ at, kind, value, to }], `jailed` the seconds they still spend in jail
- * and `jail` where the vote to send them there stands.
+ * [{ at, kind, value, to }], `jailed` the seconds they still spend in jail,
+ * `jail` where the vote to send them there stands, and `mishap` the one they
+ * are under, if any: { kind, left, at }.
  * They dance on the spot while `dancing` is true, and the one whose key is
  * `star` is in the spotlight: the track that is playing is theirs. `gifts`
  * are the emojis that can be sent to someone with a click on their character.
@@ -575,6 +583,7 @@ export function renderCrowd(
     walker.node.classList.toggle('admin', Boolean(person.admin));
     wanted(walker, person.jailed > 0 ? null : person.jail);
     jail(walker, prisoners.indexOf(person));
+    suffer(walker, person.mishap);
 
     const fresh = person.acts.filter((done) => done.at > walker.heard);
     if (!fresh.length) continue;
@@ -691,9 +700,18 @@ function arrive(key) {
   figure.className = 'figure';
   // Every pointer goes through to what is under it: see `walkerAt`.
   figure.style.pointerEvents = 'none';
+  // What a mishap draws over the head: in the figure, so that it follows every jump.
+  const overlay = document.createElement('span');
+  overlay.className = 'mishap';
+  overlay.hidden = true;
+  overlay.setAttribute('aria-hidden', 'true');
   node.append(crown, wanted, tag, figure);
 
-  const walker = { key, node, tag, figure, wanted, look: null, shown: '', heard: 0, x: 0, y: 0, timer: 0, jailed: false };
+  const walker = {
+    key, node, tag, figure, wanted, overlay, look: null, shown: '', heard: 0, x: 0, y: 0, timer: 0, jailed: false,
+    // The mishap shown, as '<kind> <when it began>', and when a stuck one began: null while free to walk.
+    mishap: '', stuckAt: null, mishapTimer: 0,
+  };
   crowd.append(node);
   walkers.set(key, walker);
   follow(walker);
@@ -736,6 +754,51 @@ function dress(walker, look, you) {
   walker.tag.textContent = look.name || (you ? 'Moi' : '');
   walker.tag.hidden = !walker.tag.textContent;
   walker.figure.innerHTML = drawing(look);
+  // The overlay of a mishap starts at the top of the head, as an accessory worn on it does.
+  const pixel = entry('style', look.style).draw === pixelDrawing;
+  const body = entry('body', look.body);
+  walker.figure.style.setProperty('--lift', String(pixel ? (body.pixels.top - 3) * 4 : body.top - 14));
+  walker.overlay.classList.toggle('pixel', pixel);
+  walker.figure.append(walker.overlay);
+}
+
+/**
+ * Shows the mishap someone is under, { kind, left, at }, or none: their
+ * character is marked data-mishap="<kind>", which the sheet of what caused it
+ * draws on, and a stuck one stands where it was when the mishap began, the
+ * same spot on every screen. It ends by itself after `left` seconds.
+ */
+function suffer(walker, mishap) {
+  const known = mishap && mishapKind(mishap.kind);
+  clearTimeout(walker.mishapTimer);
+  if (known) walker.mishapTimer = setTimeout(() => suffer(walker, null), Math.max(1, mishap.left) * 1000);
+  const shown = known ? `${known.kind} ${mishap.at}` : '';
+  if (shown === walker.mishap) return;
+  walker.mishap = shown;
+  if (known) walker.node.dataset.mishap = known.kind;
+  else delete walker.node.dataset.mishap;
+  walker.overlay.hidden = !known;
+  const stuckAt = known?.stuck && Number.isFinite(mishap.at) ? mishap.at : null;
+  if (stuckAt === walker.stuckAt) return;
+  const wasStuck = walker.stuckAt !== null;
+  walker.stuckAt = stuckAt;
+  walker.node.classList.toggle('stuck', stuckAt !== null);
+  if (walker.jailed) return;
+  if (stuckAt !== null || !wasStuck || lessMotion.matches) {
+    follow(walker);
+    return;
+  }
+  // Free again: it hurries back to where it would be by now, then goes on its way.
+  clearTimeout(walker.timer);
+  const from = walker.x;
+  const ahead = spotAt(walker.key, Date.now() + clockOffset + UNSTICK_MS.most);
+  const pixels = Math.abs(ahead.x - from) * crowd.clientWidth;
+  const ms = Math.min(UNSTICK_MS.most, Math.max(UNSTICK_MS.least, (pixels / UNSTICK_SPEED) * 1000));
+  Object.assign(walker, spotAt(walker.key, Date.now() + clockOffset + ms));
+  walker.node.classList.add('walking');
+  walker.node.classList.toggle('left', walker.x < from);
+  place(walker, ms / 1000);
+  walker.timer = setTimeout(() => follow(walker), ms);
 }
 
 /**
@@ -751,6 +814,8 @@ function dress(walker, look, you) {
  */
 function perform(walker, { kind, value, to }) {
   if (!walker.node.isConnected) return;
+  // Someone stuck where they stand does not dance: the server refuses it too.
+  if (kind === 'move' && walker.stuckAt !== null) return;
   if (kind === 'emoji') cheer(walker, [value, value, value]);
   else if (kind === 'did' && DEEDS[value]) {
     cheer(walker, DEEDS[value]);
@@ -906,6 +971,7 @@ function float(emoji, x, y, color, small) {
 function leave(key, walker) {
   walkers.delete(key);
   clearTimeout(walker.timer);
+  clearTimeout(walker.mishapTimer);
   walker.node.classList.add('leaving');
   setTimeout(() => walker.node.remove(), 400);
 }
@@ -931,6 +997,13 @@ function place(walker, seconds) {
 function follow(walker) {
   clearTimeout(walker.timer);
   if (walker.jailed) return;
+  if (walker.stuckAt !== null) {
+    // Stuck by a mishap: where it was when it began, until it ends.
+    walker.node.classList.remove('walking');
+    Object.assign(walker, spotAt(walker.key, walker.stuckAt));
+    place(walker, 0.4);
+    return;
+  }
   const now = Date.now() + clockOffset;
   if (lessMotion.matches) {
     Object.assign(walker, spotAt(walker.key, now));

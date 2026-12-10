@@ -212,4 +212,27 @@ export const WON_ITEMS = [
     shape: '<path class="solid" d="M24 43.5l-7-4v8zM24 43.5l7-4v8z"/>',
     pixels: { anchor: '', from: 11, rows: grid('...wwkkww...') },
   },
+  {
+    // A quaver worn as a hat: its head on the head, its stem and its flag standing up.
+    id: 'note-hat',
+    list: 'extra',
+    n: 301,
+    name: 'Chapeau note de musique',
+    rare: true,
+    onHead: true,
+    shape:
+      '<path class="line band" d="M24.3 9.6V.8"/>' +
+      '<path class="shade" d="M24.3.4c.6 3 3.4 4.2 5.4 5.6 2.2 1.7 2.3 4.6.5 6.8.3-2.5-.6-4.2-2.6-5.3-1.3-.7-2.6-1.1-3.3-1.6z"/>' +
+      '<ellipse class="shade" cx="19.6" cy="10.6" rx="5.2" ry="3.6" transform="rotate(-22 19.6 10.6)"/>',
+    pixels: {
+      anchor: 'top',
+      from: -2,
+      rows: grid(`
+        .......yy...
+        .......y.y..
+        .......y..y.
+        .....yyy....
+        ....ywyy....`),
+    },
+  },
 ];

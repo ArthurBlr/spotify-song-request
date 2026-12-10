@@ -2082,9 +2082,26 @@ code {
 }
 
 .figure {
+  position: relative;
   display: block;
   width: 40px;
   transition: width 0.4s ease;
+}
+
+/* A mishap (mishaps.js): a box the size of the drawing, moved up or down to
+   the top of the head (--lift, in the 48 by 56 units of the drawing, as an
+   accessory worn on the head is), that the sheet of what caused it draws on,
+   with .pixel for the pixel style. A stuck character stands still, and does
+   not dance. */
+.mishap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--lift, 0) * 100% / 56));
+}
+
+.walker.stuck .sprite {
+  animation: none !important;
 }
 
 /* The track that is playing is theirs: they stand in a spotlight, a record

@@ -150,7 +150,9 @@ test('the real registry is well formed, and each of its items is drawn in both s
 });
 
 test('the choices that were open to all are items of the real registry, at their numbers', () => {
-  const byId = Object.fromEntries(WON_ITEMS.map((item) => [item.id, [item.list, item.n, item.name, item.rare]]));
+  // The others, numbered from 300 on, are those the hidden things and the shop add.
+  const once = WON_ITEMS.filter((item) => item.n < 300);
+  const byId = Object.fromEntries(once.map((item) => [item.id, [item.list, item.n, item.name, item.rare]]));
   assert.deepEqual(byId, {
     'color-orange': ['color', 3, 'Orange', false],
     'color-violet': ['color', 4, 'Violet', false],

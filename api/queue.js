@@ -65,7 +65,9 @@
 // POST /api/queue { release: <key> }  -> lets someone out of jail
 // POST /api/queue { react: "🔥" }     -> this browser's avatar does it, for everyone to see. Also
 //                                        { move: "spin" }, { say: "Encore !" }, and
-//                                        { gift: "👏", to: <key> } for someone else present.
+//                                        { gift: "👏", to: <key> } for someone else present. A move is
+//                                        refused, 409 `stuck`, while a mishap keeps the avatar where it
+//                                        stands (lib/mishaps.js)
 // In the mode « sur invitation », every POST of a guest is answered 403 `guest`.
 
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
@@ -101,6 +103,7 @@ import {
   withdrawBackground,
   withdrawRequests,
 } from '../lib/lineup.js';
+import { stuckFor } from '../lib/mishaps.js';
 import { placeIndex, PLACES, TRIP_WAIT_MS } from '../lib/places.js';
 import { drawNext, forget, inBackground, isDrawing, keep, launch, missed, played, playlists, stop } from '../lib/playlists.js';
 import {
@@ -810,6 +813,8 @@ function showOff(visitor, kind, value, to) {
     return fail(429, 'rate_limited', 'Doucement, laisse ton avatar souffler.');
   }
   markPresent(visitor.id);
+  const stuck = kind === 'move' ? stuckFor(visitor.id) : null;
+  if (stuck) return fail(409, 'stuck', stuck.why, { stuck: stuck.left });
   if (!act(visitor.id, kind, value, { to })) return fail(400, 'bad_request', 'Action inconnue.');
   countFor(visitor.person, 'reactions');
   return json({ ok: true });
