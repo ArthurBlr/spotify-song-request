@@ -569,4 +569,40 @@ export const WON_ITEMS = [
         ..wwwwwwww..`),
     },
   },
+
+  // A full-face motorbike helmet, from the motorbike of the expressway: a red
+  // shell with a white stripe over the top, and a dark visor across the eyes,
+  // which still show through it, with a glint of light. It is laid on the
+  // eyes rather than on the top of the head, so that the visor is where the
+  // eyes are on every body, and covers the mouth with its chin bar.
+  {
+    id: 'extra-helmet',
+    list: 'extra',
+    n: 324,
+    name: 'Casque de moto',
+    rare: false,
+    onHead: false,
+    shape:
+      '<path class="helmet" fill-rule="evenodd" d="M6.5 30C6.5 15.5 14 8 24 8s17.5 7.5 17.5 22l-.8 7q-1 5.5-6.7 6H14q-5.7-.5-6.7-6zM12 24q0-3 3-3h18q3 0 3 3v8.5q0 2.5-2.5 2.5h-19Q12 35 12 32.5z"/>' +
+      '<path class="helmet-stripe" d="M24 8.8v11"/>' +
+      '<path class="helmet-visor" d="M12 24q0-3 3-3h18q3 0 3 3v8.5q0 2.5-2.5 2.5h-19Q12 35 12 32.5z"/>' +
+      '<path class="helmet-glint" d="M31.8 22.8l-5.4 10.8"/>' +
+      '<circle class="helmet-pivot" cx="9.6" cy="27.5" r="1.5"/><circle class="helmet-pivot" cx="38.4" cy="27.5" r="1.5"/>' +
+      '<path class="helmet-vent" d="M19.5 39h9"/>',
+    pixels: {
+      anchor: 'eye',
+      from: 1,
+      rows: grid(`
+        ....dwwd....
+        ..dddwwddd..
+        .ddddwwdddd.
+        .dddddddddd.
+        ddkkkkkkkkdd
+        ddkwkkkkwkdd
+        ddkwkkkkwkdd
+        ddkkkkkkkkdd
+        .dddddddddd.
+        ..dddddddd..`),
+    },
+  },
 ];

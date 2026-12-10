@@ -1060,6 +1060,50 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 .scenery .oncoming .lamps { fill: #fff6dc; filter: drop-shadow(0 0 6px #fff1cc); }
 .scenery .oncoming .reach { fill: url(#racer-reach); }
 
+/* The motorbike that splits the lanes (scenery.js BIKE): a red bike, its
+   rider in a red jacket with a cyan line down the back and over a white
+   helmet, its tail light drawn out behind it on the road, and its shadow. */
+.scenery .biker { width: 90px; margin-left: -45px; }
+.scenery .biker svg { display: block; width: 100%; overflow: visible; }
+.scenery .biker path { stroke-linejoin: round; stroke-linecap: round; }
+.scenery .biker::before {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 94%;
+  height: 24px;
+  background: radial-gradient(40% 8px at 50% 10px, rgb(3 1 10 / 0.9), transparent), radial-gradient(50% 12px at 50% 10px, rgb(255 45 85 / 0.35), transparent);
+}
+.scenery .biker::after {
+  content: "";
+  position: absolute;
+  left: 38%;
+  right: 38%;
+  top: 68%;
+  height: 120%;
+  background: linear-gradient(rgb(255 45 85 / 0.75), rgb(255 45 85 / 0.25) 40%, transparent);
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  filter: blur(1.5px);
+  z-index: -1;
+}
+.scenery .biker .tyre { fill: #05030c; }
+.scenery .biker .fairing { fill: #b0183c; stroke: #ff4a6a; stroke-width: 1.6; }
+.scenery .biker .cowl { fill: #d81f48; stroke: #ff8aa0; stroke-width: 1.6; }
+.scenery .biker .leg { fill: none; stroke: #3a2468; stroke-width: 7; }
+.scenery .biker .arm { fill: none; stroke: #8a1a40; stroke-width: 6; }
+.scenery .biker .bars { fill: none; stroke: #6d5aa8; stroke-width: 2.4; }
+.scenery .biker .mirror { fill: #1c1240; stroke: var(--cyan); stroke-width: 1.2; }
+.scenery .biker .pipe { fill: #4a3a80; stroke: #8f84c4; stroke-width: 1; }
+.scenery .biker .flame { stroke: var(--cyan); stroke-width: 3; filter: drop-shadow(0 0 3px var(--cyan)); animation: scene-bike-flame 0.12s steps(2) infinite; }
+.scenery .biker .tail { stroke: #ff2d55; stroke-width: 5; filter: drop-shadow(0 0 4px #ff2d55); }
+.scenery .biker .blink { stroke: #ffb020; stroke-width: 4; filter: drop-shadow(0 0 3px #ffb020); }
+.scenery .biker .plate { fill: rgb(255 224 102 / 0.85); }
+.scenery .biker .jacket { fill: #8a1a40; stroke: #ff6a8a; stroke-width: 1.6; }
+.scenery .biker .lid { fill: #ece6ff; stroke: var(--cyan); stroke-width: 1.8; }
+.scenery .biker .spine { fill: none; stroke: var(--cyan); stroke-width: 2.4; filter: drop-shadow(0 0 2px var(--cyan)); }
+@keyframes scene-bike-flame { to { opacity: 0.4; } }
+
 /* On a phone the road is seen from closer to its middle: the car comes in. */
 @media (max-width: 620px) {
   .scenery .racer { width: 150px; margin-left: 4px; }
