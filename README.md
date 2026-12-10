@@ -169,6 +169,7 @@ Seul l'admin le voit, dans **Accès et activité**. Les autres, et les personnes
 - Le décor répond à ce que font les gens : un feu d'artifice quand plusieurs personnes envoient 🔥 en même temps, des gyrophares quand quelqu'un part en prison, une étoile filante quand un titre est ajouté. Rien de tout cela ne joue quand l'onglet est caché, ni pour les personnes qui demandent moins d'animations.
 - Sur ton ordinateur (adresse en `localhost`), un bouton **Décor suivant** fait défiler les lieux, et `?place=sea` dans l'adresse (ou `grid`, `laundry`, `pit`, `street`, `gamehall`, `roof`, `noodles`, `space`, `metro`, `desert`, `radio`, `garage`, `ski`, `greenhouse`, `temple`) en garde un seul.
 - Le cuistot du comptoir à nouilles a une question pour les curieux.
+- Quelques détails des décors se cliquent : à toi de les trouver.
 - Le nombre de personnes en ligne s'affiche en haut de la page. Il compte les navigateurs où la page est ouverte et visible.
 - Chaque personne en ligne a un petit personnage qui se promène en bas de l'écran, et qui danse quand la musique tourne. Le bouton **Mon avatar** sert à choisir son style (contours néon ou pixels), sa couleur, sa forme, un accessoire et un pseudo. Le pseudo est visible par tous ceux qui ont la page ouverte.
 - À la première visite, une fenêtre demande un pseudo avant tout le reste, et ne se ferme pas sans : de 1 à 16 caractères, pas seulement des espaces. Il rejoint l'avatar, comme s'il avait été tapé dans **Mon avatar**, où il se change ensuite. Un navigateur qui a déjà un pseudo ne voit rien.

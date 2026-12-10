@@ -7390,8 +7390,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* Where things stand. --m is the margin the page leaves on each side of a
    wide screen; each bay stands in the middle of one, at the depth --k (the
    scale of what stands there: 1 at the foot of the screen), deeper where the
-   margin is narrow, so that its car fits in it. */
-.scenery [data-set="garage"] {
+   margin is narrow, so that its car fits in it. The hidden spots of the place
+   read the same numbers (spots.css). */
+.scenery [data-set="garage"],
+.scene-spot[data-place="garage"] {
   --m: max(0px, calc(50vw - 485px));
   --k: clamp(0.5, 0.36 + tan(atan2(var(--m), 1350px)), 0.74);
   /* Where the middle of each bay stands on the floor, in the units of the
@@ -10502,8 +10504,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    and far enough from the page for its raised hand to clear it.
    The gate stands in the right one, around --gx where the sun comes up, at
    the scale --kg; the hall in the middle, at the scale --kc. The eye is 285px
-   above the foot of the screen. */
-.scenery [data-set="temple"] {
+   above the foot of the screen. The hidden spots of the place read the same
+   numbers (spots.css). */
+.scenery [data-set="temple"],
+.scene-spot[data-place="temple"] {
   --m: max(0px, calc(50vw - 485px));
   --k: clamp(0.58, min(tan(atan2(var(--m), 265px)), tan(atan2(100vh - 160px, 560px))), 1.3);
   --sx: max(80px, min(var(--m) * 0.5 + 16px, var(--m) - 110px * var(--k)));
@@ -11067,7 +11071,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 
 /* A phone keeps the colossus, the flag, the gate and the hall between them. */
 @media (max-width: 620px) {
-  .scenery [data-set="temple"] { --k: 0.6; --sx: 88px; --kg: 0.58; --gx: calc(100% - 84px); --kc: 0.6; }
+  .scenery [data-set="temple"],
+  .scene-spot[data-place="temple"] { --k: 0.6; --sx: 88px; --kg: 0.58; --gx: calc(100% - 84px); --kc: 0.6; }
   .scenery :is(.temple-petals, .temple-lanes, .temple-courier, .temple-censer, .temple-pilgrim, .temple-veil) { display: none; }
 }
 
