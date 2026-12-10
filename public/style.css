@@ -2614,6 +2614,27 @@ code {
   stroke-dasharray: 1.6 1.4;
 }
 
+/* The golden lucky cat (won.js): its raised paw, white, the pads of it, its red collar. */
+.sprite .maneki-paw {
+  fill: #fff8e0;
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+
+.sprite .maneki-pad {
+  fill: none;
+  stroke: #ff8fb8;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.sprite .maneki-collar {
+  fill: none;
+  stroke: #e0244f;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
 /* Walking: the body bobs, the feet take turns, the eyes look where it goes. */
 .walking .sprite {
   animation: walker-bob 0.36s ease-in-out infinite alternate;

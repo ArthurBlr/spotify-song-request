@@ -677,4 +677,43 @@ export const WON_ITEMS = [
         ..dddddddd..`),
     },
   },
+
+  // A lucky cat, as the one of the noodle bar: a cat that sits up, one white
+  // paw raised in front of its ear, its pads showing, a red collar and a
+  // gold coin on its belly. It is always gold, and shimmers as the colour « Or » does.
+  {
+    id: 'body-maneki',
+    list: 'body',
+    n: 321,
+    name: 'Maneki doré',
+    rare: true,
+    top: 16,
+    feet: true,
+    color: { value: '#ffd34d', effect: 'gold' },
+    shape:
+      '<path d="M8 30v-8l3-14 10 8h6l10-8 3 14v13a13 13 0 0 1-13 13h-6a13 13 0 0 1-13-13z"/>' +
+      '<rect class="maneki-paw" x="33" y="11" width="11" height="25" rx="5.5" transform="rotate(-6 38.5 36)"/>' +
+      '<path class="maneki-pad" d="M38.2 16.5h.1M35.8 18.6h.1M40.6 18.4h.1"/>' +
+      '<path class="maneki-collar" d="M12 41q12 5.5 24 0"/>' +
+      '<ellipse class="medal" cx="24" cy="46.3" rx="3.4" ry="2.5"/>',
+    pixels: {
+      top: 4,
+      eye: 6,
+      rows: grid(`
+        ............
+        ........wdw.
+        .#......www.
+        .##.....www.
+        .#######www.
+        .########w#.
+        .##o####o##.
+        .##o####o##.
+        .##########.
+        .####oo####.
+        .dddddddddd.
+        ..##dyyd##..
+        ..##....##..
+        ..##....##..`),
+    },
+  },
 ];
