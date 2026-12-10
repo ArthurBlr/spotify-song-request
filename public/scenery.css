@@ -9205,8 +9205,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 
 /* --m is the margin the page leaves on each side of a wide screen, and --holo
    the size of the hologram, which must fit in the mouth of the tunnel there;
-   --near is the size of the bench and the machine, which must fit in the right one. */
-.scenery [data-set="metro"] {
+   --near is the size of the bench and the machine, which must fit in the right one.
+   The hidden spots of the place read the same numbers (spots.css). */
+.scenery [data-set="metro"],
+.scene-spot[data-place="metro"] {
   --m: max(0px, calc(50vw - 485px));
   --holo: clamp(0.8, tan(atan2(var(--m), 330px)), 1.2);
   --near: clamp(1, tan(atan2(var(--m), 265px)), 1.3);

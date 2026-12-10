@@ -14,7 +14,9 @@
 //
 // Whatever puts a mishap on someone adds its own kind here.
 
-export const MISHAPS = [];
+export const MISHAPS = [
+  { kind: 'shard', stuck: true, why: 'Encore sonné : ton avatar ne tient pas debout pour danser.' },
+];
 
 /** The kind called `kind`, or undefined. */
 export function mishapKind(kind) {
