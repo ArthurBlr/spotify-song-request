@@ -138,13 +138,15 @@ const FEET =
 const FACE =
   '<g class="eyes"><ellipse cx="18" cy="30" rx="2.6" ry="3.4"/><ellipse cx="30" cy="30" rx="2.6" ry="3.4"/></g><path class="line" d="M20 38q4 3.5 8 0"/>';
 
-// A body can bring its own `face`: the others share this one.
+// A body can bring its own `face`: the others share this one. What an
+// accessory hangs behind the body (`back`, won.js) is drawn first.
 function neonDrawing(look) {
   const body = entry('body', look.body);
   const extra = entry('extra', look.extra);
   const lift = extra.onHead ? body.top - 14 : 0;
+  const back = extra.back ? `<g class="back" transform="translate(0 ${lift})">${extra.back}</g>` : '';
   return (
-    `<svg class="sprite" viewBox="0 0 48 56" aria-hidden="true">${body.feet ? FEET : ''}` +
+    `<svg class="sprite" viewBox="0 0 48 56" aria-hidden="true">${back}${body.feet ? FEET : ''}` +
     `<g class="body">${body.shape}</g>${body.face ?? FACE}<g transform="translate(0 ${lift})">${extra.shape}</g></svg>`
   );
 }
@@ -152,7 +154,8 @@ function neonDrawing(look) {
 // Which paint each character of a pixel drawing stands for. The paints are
 // laid one over the other in this order. r and e are the robot's: its
 // beacon, and its eyes, which the style sheet moves. g and d are the green
-// and the red of the casino's pieces, n the navy of the inspector's cap (won.js).
+// and the red of the casino's pieces, n the navy of the inspector's cap, v the
+// crimson of the cape (won.js).
 const PAINTS = {
   '#': 'px-body',
   c: 'px-body',
@@ -165,26 +168,35 @@ const PAINTS = {
   g: 'px-green',
   d: 'px-red',
   n: 'px-navy',
+  v: 'px-cape',
 };
 
-function pixelDrawing(look) {
-  const body = entry('body', look.body).pixels;
-  const extra = entry('extra', look.extra).pixels;
-  const shift = extra.anchor ? body[extra.anchor] - (extra.anchor === 'top' ? 3 : 6) : 0;
+/** The paths of pixel drawings laid one over the other: `layers` are [rows, from row, left column]. */
+function painted(layers) {
   const paths = Object.fromEntries(Object.values(PAINTS).map((paint) => [paint, '']));
-  const draw = (rows, from, left = 0) => {
+  for (const [rows, from, left = 0] of layers) {
     rows.forEach((line, row) => {
       [...line].forEach((mark, column) => {
         if (PAINTS[mark]) paths[PAINTS[mark]] += `M${(left + column) * 4} ${(from + row) * 4}h4v4h-4z`;
       });
     });
-  };
-  draw(body.rows, 0);
-  draw(extra.rows, extra.from + shift, extra.left);
-  const painted = Object.entries(paths)
+  }
+  return Object.entries(paths)
     .map(([paint, d]) => (d ? `<path class="${paint}" d="${d}"/>` : ''))
     .join('');
-  return `<svg class="sprite pixel" viewBox="0 0 48 56" shape-rendering="crispEdges" aria-hidden="true">${painted}</svg>`;
+}
+
+// What an accessory hangs behind the body (`back`, won.js) is painted first;
+// with rows in the `wind`, the two take turns (style.css).
+function pixelDrawing(look) {
+  const body = entry('body', look.body).pixels;
+  const extra = entry('extra', look.extra).pixels;
+  const shift = extra.anchor ? body[extra.anchor] - (extra.anchor === 'top' ? 3 : 6) : 0;
+  const from = extra.from + shift;
+  const back = extra.back ? `<g class="back${extra.wind ? ' still' : ''}">${painted([[extra.back, from, extra.left]])}</g>` : '';
+  const wind = extra.wind ? `<g class="back wind">${painted([[extra.wind, from, extra.left]])}</g>` : '';
+  const front = painted([[body.rows, 0], [extra.rows, from, extra.left]]);
+  return `<svg class="sprite pixel" viewBox="0 0 48 56" shape-rendering="crispEdges" aria-hidden="true">${back}${wind}${front}</svg>`;
 }
 
 const STYLES = [
@@ -1310,9 +1322,11 @@ function offerWon() {
   offeredWon = shown;
   for (const option of form.querySelectorAll('.choice.won')) option.remove();
   for (const item of mineNow) addChoice(item.list, item.n, item.rare ? 'rare' : 'won');
-  const count = mineNow.length;
-  foundLine.hidden = !WON_ITEMS.length;
-  foundLine.textContent = `${count} ${count > 1 ? 'trouvés' : 'trouvé'} sur ${WON_ITEMS.length}`;
+  // Every item counts but the bonus ones (won.js), which come on top.
+  const counted = WON_ITEMS.filter((item) => !item.bonus);
+  const count = counted.filter((item) => owned.has(item.id)).length;
+  foundLine.hidden = !counted.length;
+  foundLine.textContent = `${count} ${count > 1 ? 'trouvés' : 'trouvé'} sur ${counted.length}`;
   // Open meanwhile: the new pictures are drawn, and a choice lost gives way to the first one.
   if (!dialog.open || !draft) return;
   for (const field of Object.keys(LISTS)) if (!mayWear(field, draft[field])) draft[field] = 0;

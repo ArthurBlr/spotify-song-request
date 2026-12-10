@@ -144,7 +144,8 @@ test('the real registry is well formed, and each of its items is drawn in both s
     if (item.list === 'color') assert.match(item.value, /^#[0-9a-f]{6}$/i, item.id);
     else {
       assert.equal(typeof item.shape, 'string', item.id);
-      assert.ok(Array.isArray(item.pixels?.rows) && item.pixels.rows.length, item.id);
+      // Pixels in front of the body, or behind it (`back`).
+      assert.ok(Array.isArray(item.pixels?.rows) && (item.pixels.rows.length || item.pixels.back?.length), item.id);
     }
   }
 });
