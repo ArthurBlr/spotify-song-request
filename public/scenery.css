@@ -10093,8 +10093,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    sun, and climbs out of the screen. Between them, at the edge of the deck, a
    field of antennas and what the crew lives on. --m is the margin the page
    leaves on each side of a wide screen; the cabin and the mast each stand in
-   the middle of one. The far tops of the shared city show behind the smog. */
-.scenery [data-set="radio"] {
+   the middle of one. The far tops of the shared city show behind the smog.
+   The hidden spots of the place read the same numbers (spots.css). */
+.scenery [data-set="radio"],
+.scene-spot[data-place="radio"] {
   --m: max(0px, calc(50vw - 485px));
   --sx: max(var(--m) / 2, 129px);
   --tx: max(var(--m) / 2, 132px);
@@ -10544,7 +10546,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 
 /* A phone shows the cabin and, beside it, the mast, with the board higher up it. */
 @media (max-width: 620px) {
-  .scenery [data-set="radio"] { --sx: 112px; --tx: 50px; }
+  .scenery [data-set="radio"],
+  .scene-spot[data-place="radio"] { --sx: 112px; --tx: 50px; }
   .scenery .ledboard { left: calc(50% - 150px); bottom: 272px; }
   .scenery :is(.airship, .arcs, .surge, .windsock, .patrol, .feeder) { display: none; }
 }
