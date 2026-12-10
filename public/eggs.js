@@ -1,0 +1,33 @@
+// The hidden things of the page that hand something out, on the page's side.
+//
+// Each one is a module of public/eggs/, listed in EGGS below, with the same id
+// as its half on the server (lib/eggs/). An egg is { id, css, spots }:
+// - `css` true when it has a sheet of its own, public/eggs/<id>.css, which is
+//   loaded with the page: the boxes of its spots are there, and what it draws;
+// - spots({ ask, say }) gives the things of the scenery that it answers to, as
+//   spots.js takes them. `ask(body)` presses the egg on the server and gives
+//   what it answers (it throws when the server refuses, and the press is then
+//   dropped without a word); `say(text)` shows a line at the bottom of the page.
+
+export const EGGS = [];
+
+/** The spots of every egg, for spots.js, and their sheets in the page. */
+export function eggSpots({ api, toast }, eggs = EGGS) {
+  const spots = [];
+  for (const egg of eggs) {
+    if (egg.css) {
+      const sheet = document.createElement('link');
+      sheet.rel = 'stylesheet';
+      sheet.href = `/eggs/${egg.id}.css`;
+      document.head.append(sheet);
+    }
+    const ask = (body = {}) =>
+      api('/api/egg', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, egg: egg.id }) });
+    for (const spot of egg.spots?.({ ask, say: toast }) ?? []) {
+      const { onPress } = spot;
+      // A press the server refuses, or that fails, stays silent: these things are discreet.
+      spots.push(onPress ? { ...spot, onPress: (press) => Promise.resolve().then(() => onPress(press)).catch(() => {}) } : spot);
+    }
+  }
+  return spots;
+}
