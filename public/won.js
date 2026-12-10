@@ -540,4 +540,31 @@ export const WON_ITEMS = [
         ..##....##..`),
     },
   },
+
+  // A bobble hat, as worn on the slopes: a red knit dome with its ribs, a
+  // white cuff turned up, and a white pompom on top.
+  {
+    id: 'extra-bobble',
+    list: 'extra',
+    n: 322,
+    name: 'Bonnet à pompon',
+    rare: true,
+    onHead: true,
+    shape:
+      '<path class="knit" d="M12.5 13Q12.5 4 24 4t11.5 9z"/>' +
+      '<path class="knit-rib" d="M18.5 12.5Q18.5 7 21 5M24 12.5V4.5M29.5 12.5Q29.5 7 27 5"/>' +
+      '<rect class="cuff" x="10.5" y="11.5" width="27" height="6" rx="2.6"/>' +
+      '<circle class="pompom" cx="24" cy="3.2" r="3.8"/>',
+    pixels: {
+      anchor: 'top',
+      from: -2,
+      rows: grid(`
+        .....ww.....
+        ....wwww....
+        ...dddddd...
+        ..dddddddd..
+        ..dddddddd..
+        ..wwwwwwww..`),
+    },
+  },
 ];

@@ -6050,8 +6050,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    wide screen: the refuge stands in the left one, --rx from the edge, and the
    pylon of the lift in the right one, --px from the edge. The cable leaves
    the station 220px right of the middle, 350px up, and climbs 20 degrees:
-   --top is how high it passes over the pylon. */
-.scenery [data-set="ski"] {
+   --top is how high it passes over the pylon. The hidden spots of the place
+   read the same numbers (spots.css). */
+.scenery [data-set="ski"],
+.scene-spot[data-place="ski"] {
   --m: max(0px, calc(50vw - 485px));
   --rx: clamp(142px, var(--m) * 0.42, 260px);
   --px: clamp(132px, var(--m) / 2, 300px);
@@ -6665,9 +6667,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   .scenery .megapole { left: 0; }
   .scenery .refuge { left: -14px; transform: scale(0.7); transform-origin: 0 100%; }
   .scenery .afficheur { right: 6px; }
-  .scenery :is(.gare, .fanions, .canon, .couloir, .secours),
+  .scenery :is(.gare, .fanions, .couloir, .secours),
   .scenery .refuge::before,
   .scenery .refuge::after { display: none; }
+  /* The snow cannon stays, smaller, between the refuge and the pylon. */
+  .scenery .canon { right: 104px; bottom: 136px; scale: 0.8; transform-origin: 100% 100%; }
 }
 
 /* --- 15. The greenhouse -------------------------------------------------------------- */
