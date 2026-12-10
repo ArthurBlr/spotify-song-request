@@ -174,7 +174,6 @@ Seul l'admin le voit, dans **Accès et activité**. Les autres, et les personnes
 - Chaque personne en ligne a un petit personnage qui se promène en bas de l'écran, et qui danse quand la musique tourne. Le bouton **Mon avatar** sert à choisir son style (contours néon ou pixels), sa couleur, sa forme, un accessoire et un pseudo. Le pseudo est visible par tous ceux qui ont la page ouverte.
 - À la première visite, une fenêtre demande un pseudo avant tout le reste, et ne se ferme pas sans : de 1 à 16 caractères, pas seulement des espaces. Il rejoint l'avatar, comme s'il avait été tapé dans **Mon avatar**, où il se change ensuite. Un navigateur qui a déjà un pseudo ne voit rien.
 - Le **Chat** est pour toute la salle : sur un écran large, le bouton **Chat**, en bas à gauche de l'écran, ouvre son volet par-dessus la page et le referme (ouvert d'office quand l'écran a la place à côté de la page) ; sur téléphone, il a son onglet. Chaque message porte le pseudo de son auteur, dans la couleur de son avatar, et l'heure ; les siens sont éclairés d'un trait vert, ceux de l'admin portent la mention **admin**. Un message tient sur une ligne de 200 caractères au plus, en texte brut. Les autres le lisent aussitôt, et le personnage de l'auteur le dit quelques secondes dans une bulle. La liste suit le dernier message, sauf quand on est remonté lire plus haut. Quand quelqu'un écrit pendant que le chat n'est pas à l'écran, le bouton compte les messages à lire, et sur téléphone un point vert s'allume sur l'onglet **Chat**. Pas de bruitage. Il faut un pseudo pour écrire.
-- Sous les réactions, une rangée de boutons fait danser ton personnage (tourner, sauter, saluer) ou lui fait dire quelques mots (« Encore ! », « Bof… », « Monte le son ! »).
 - Un clic sur le personnage de quelqu'un d'autre permet de lui envoyer un 👏 ou un ❤️, qui vole du tien jusqu'au sien, ou de voter pour l'envoyer en prison. Quand il passe devant un bouton, le clic va au bouton.
 - La prison : quand plus de la moitié des personnes en ligne ont voté contre quelqu'un, et au moins deux, son personnage passe 10 minutes derrière les barreaux, à gauche de l'écran. Pendant ce temps il voit et entend tout, et ne touche à rien : ni demande, ni vote, ni pause, ni réaction, ni son. Un vote compte 5 minutes, et le compteur s'affiche au-dessus de la tête de la personne visée.
 - La page fait des bruitages : des applaudissements quand quelqu'un ajoute un titre et à la fin d'un titre demandé, une sirène de police quand quelqu'un part en prison, un trombone triste pour un vote pour passer, un souffle quand un titre remonte en tête, une corne de brume quand plusieurs personnes envoient un 🔥 en même temps. Ils sortent des ordinateurs et téléphones où la page est ouverte et visible, que la musique y soit écoutée ou non, et seulement une fois qu'on a touché la page : c'est une règle des navigateurs. Le bouton 🔊 en haut de la page les coupe pour ce navigateur, ceux de la boîte à sons compris.
@@ -182,9 +181,9 @@ Seul l'admin le voit, dans **Accès et activité**. Les autres, et les personnes
 - Qui détient un code VIP (voir « Comment c'est fait ») porte une couronne dorée au-dessus de son personnage, et joue les sons de la boîte sans attendre entre deux.
 - Les **liens personnels** : l'admin peut donner à chacun un lien à lui, et réserver la salle à ceux qui en ont un. Sans lien ni code VIP, on regarde et on écoute. Voir « Un lien par personne ».
 - L'**admin** est qui détient un code admin (voir « Comment c'est fait ») : il a tous les pouvoirs du code VIP, et ne passe par aucun vote ni aucune attente. Une carte **Admin** lui est réservée, en haut de la page sur un écran large, dans un onglet sur téléphone. Elle dit ce qui passe, la file, la playlist en fond et si la salle est sauvegardée. **Passer maintenant** passe le titre en cours, **Vider la file** retire tous les titres demandés (après confirmation ; la playlist en fond continue), **Arrêter la playlist** coupe celle qui joue, et la liste des personnes en ligne a un bouton **Prison** ou **Libérer** pour chacune, sans vote. Dans la file, il peut faire remonter en tête n'importe quel titre avec **⤒**, et dans le chat, effacer n'importe quel message avec **✕** : il disparaît chez tout le monde, et le journal dit de qui il était. Il n'attend pas entre deux demandes ni entre deux sons de la boîte, et personne ne peut l'envoyer en prison. Son personnage est un petit robot que lui seul peut porter, à l'antenne clignotante ; il le reçoit la première fois qu'il devient admin, et peut en changer. Ce qu'il fait s'inscrit au journal avec la mention **admin** à côté de son pseudo. Le bouton **Vue classique**, en haut de la page, lui montre la page comme tout le monde la voit, sans sa carte ni ses boutons ; **Vue admin** les lui rend. Ce choix reste dans son navigateur, et ne change rien pour les autres.
-- Le **Journal**, sous la file d'attente, dit qui a fait quoi : titres ajoutés, remontés ou retirés, votes pour passer, pause, votes pour la prison. Le terminal du serveur l'affiche aussi.
+- Le **Journal** dit qui a fait quoi : titres ajoutés, remontés ou retirés, votes pour passer, pause, votes pour la prison. La page ne le montre qu'à l'admin, dans sa vue à lui (**Options › Journal**). Le terminal du serveur l'affiche aussi.
 - Chaque personnage montre ce que son propriétaire vient de faire : une note quand il ajoute un titre, un 👎 quand il vote pour passer. Quand plusieurs personnes envoient un 🔥 en même temps, toute la foule saute.
-- Les émojis sous le titre en cours sont des réactions : un appui, et l'émoji s'envole au-dessus de ton personnage, sur l'écran de tout le monde. Les autres le voient aussitôt ; c'est pareil pour tout ce que font les personnages.
+- Les émojis sous le titre en cours sont des réactions : un appui, et l'émoji s'envole au-dessus de ton personnage, sur l'écran de tout le monde. Les autres le voient aussitôt ; c'est pareil pour tout ce que font les personnages. Le bouton au visage souriant, à côté de la pause, range les réactions ou les ressort ; le choix reste dans le navigateur.
 
 Quelques règles évitent les abus :
 
@@ -194,6 +193,16 @@ Quelques règles évitent les abus :
 - Dans le chat, chaque navigateur écrit 5 messages au plus en 10 secondes, sauf l'admin. Un message sans pseudo est refusé.
 - La file compte 50 titres demandés au plus.
 - La page garde 30 playlists au plus, et les 500 premiers titres de chacune. Spotify n'en donne que 100, Apple Music 300.
+
+## Les paroles
+
+Quand elles existent, les paroles du titre en cours s'affichent en entier, et la ligne chantée s'allume et reste en vue au rythme de la musique. Sur un grand écran, elles ont leur carte dans la colonne de droite, à la place du chat (onglet **Paroles**) ; ailleurs, **Options › Paroles** les ouvre dans une fenêtre. Qui fait défiler la liste lit à son rythme : elle reprend le fil de la chanson quelques secondes après. En mode **Décor**, la ligne chantée s'écrit sous la barre de progression, et rien ne s'affiche pendant une intro ou un passage sans chant.
+
+- Elles viennent de [LRCLIB](https://lrclib.net), un service gratuit et collaboratif, sans compte. Le serveur de la page lui envoie le titre, l'artiste et la durée du morceau, rien d'autre, une fois par titre, et garde la réponse en mémoire (les 100 derniers titres). Les « (Official Video) », « (Remastered 2011) », « feat. … » des titres YouTube sont retirés avant de chercher.
+- Seules les paroles synchronisées d'un enregistrement de même durée, à 2 secondes près, sont retenues : pour une autre version, la page préfère ne rien afficher.
+- Toutes les chansons n'en ont pas : beaucoup manquent chez LRCLIB, ou n'y ont pas de version synchronisée, et un clip plus long que le morceau n'en aura pas. Quand la version YouTube diffère un peu de celle de LRCLIB, les lignes peuvent arriver avec un léger décalage.
+- LRCLIB est un service tiers, sans garantie : lent ou en panne, il ne retarde ni la file ni la musique, la page n'affiche simplement pas de paroles, et le serveur ne redemande pas ce titre avant 10 minutes.
+- `LYRICS=off` coupe la fonction (voir « Réglages »).
 
 ## Quand la musique ne démarre plus
 
@@ -232,6 +241,8 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | `SECRET` | Signe les cookies et les adresses du son. Vide : il change à chaque redémarrage, et chaque visiteur redevient alors un inconnu | au hasard |
 | `REDIS_URL` | La base Redis où garder la salle d'un redémarrage à l'autre, comme `redis://:MOT_DE_PASSE@hôte:6379` (voir « Garder la salle d'un redémarrage à l'autre »). Vide : tout reste en mémoire | vide |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_PASSWORD`, `REDIS_DB` | Les mêmes, un par un : à la place de `REDIS_URL`, ou pour en remplacer un morceau | vide, `6379`, vide, vide, `0` |
+| `LYRICS` | `off` coupe les paroles (voir « Les paroles ») : la page n'en montre plus, et le serveur ne demande plus rien à LRCLIB | activées |
+| `LRCLIB_URL` | L'adresse du service de paroles, pour en prendre un autre qui répond comme LRCLIB | `https://lrclib.net` |
 
 ## Dépannage
 
@@ -251,13 +262,13 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | Élément | Contenu |
 | --- | --- |
 | `public/` | La page : HTML, CSS et JavaScript sans framework. `player.js` joue le son et le garde calé sur le serveur |
-| `api/` | Une fonction par route : `search`, `queue`, `stream`, `cover`, `events`, `secret`, `people`. `queue` prend aussi les demandes, les retraits, les votes, la pause, les playlists, les sons de la boîte et les messages du chat ; `stream` sert le son, `cover` les pochettes, `events` prévient les pages que quelque chose s'est passé, `people` sert à l'admin les liens personnels et l'activité |
-| `lib/` | Appels à Lavalink, file d'attente et titre en cours, playlists et lecture de leurs liens, contrôle du code d'accès, des liens et des limites, personnes et activité (`people.js`), sauvegarde dans Redis (`store.js`, `redis.js`, `snapshots.js`) |
+| `api/` | Une fonction par route : `search`, `queue`, `stream`, `cover`, `lyrics`, `events`, `secret`, `people`. `queue` prend aussi les demandes, les retraits, les votes, la pause, les playlists, les sons de la boîte et les messages du chat ; `stream` sert le son, `cover` les pochettes, `lyrics` les paroles du titre en cours, `events` prévient les pages que quelque chose s'est passé, `people` sert à l'admin les liens personnels et l'activité |
+| `lib/` | Appels à Lavalink, file d'attente et titre en cours, paroles (`lyrics.js`), playlists et lecture de leurs liens, contrôle du code d'accès, des liens et des limites, personnes et activité (`people.js`), sauvegarde dans Redis (`store.js`, `redis.js`, `snapshots.js`) |
 | `local-server.js` | Le serveur de la page |
 | `update.js` | Lancé par `npm start` juste avant : récupère la dernière version |
 | `Dockerfile`, `lavalink/`, `cipher/` | Les trois images |
 | `compose.yaml` | Les trois conteneurs sur ton ordinateur, lancés par `npm start` |
-| `test/` | Tests, lancés par `npm test`. Ils simulent Lavalink et ne demandent ni Docker ni réseau |
+| `test/` | Tests, lancés par `npm test`. Ils simulent Lavalink et LRCLIB, et ne demandent ni Docker ni réseau |
 
 - La page n'a aucune dépendance à installer. Les bruitages sont fabriqués par le navigateur (Web Audio) : aucun fichier son.
 - Le serveur est le lecteur que tout le monde suit : il sait quel titre passe et où en est la musique, et chaque navigateur joue ce titre à cet endroit. Un titre démarre deux secondes après avoir été lancé, pour que chacun en entende la première note. Rien ne sort du serveur lui-même.

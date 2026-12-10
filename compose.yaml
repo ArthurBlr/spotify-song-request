@@ -26,6 +26,9 @@ services:
       SECRET: ${SECRET:-}
       # Optional: a Redis of your own that keeps the room across restarts. None is started here.
       REDIS_URL: ${REDIS_URL:-}
+      # Optional: LYRICS=off goes without the lyrics; LRCLIB_URL is another server of the same kind.
+      LYRICS: ${LYRICS:-}
+      LRCLIB_URL: ${LRCLIB_URL:-}
     depends_on:
       - lavalink
     restart: unless-stopped

@@ -245,12 +245,14 @@ body {
 /* Scenery mode, on or off: a sun going down. Lit while the mode is on, with a
    cross that says where the way back is. */
 .chip.scene,
-.chip.view {
+.chip.view,
+.chip.lyrics-open {
   padding: 5px 12px 5px 9px;
 }
 
 .chip.scene svg,
-.chip.view svg {
+.chip.view svg,
+.chip.lyrics-open svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -371,7 +373,7 @@ body {
   box-shadow: 0 0 22px rgb(255 224 102 / 0.35);
 }
 
-body.in-jail :is(.add, .remove, .step, .react, .word, .pad, .actions .ghost, .jail-vote, .launch, .link-form),
+body.in-jail :is(.add, .remove, .step, .react, .pad, .actions .ghost:not(#react-toggle), .jail-vote, .launch, .link-form),
 body.in-jail .walker .figure {
   pointer-events: none;
   opacity: 0.4;
@@ -720,6 +722,14 @@ a:focus-visible {
   stroke-linecap: round;
 }
 
+/* The reactions are put away: their button goes quiet. */
+#react-toggle[aria-pressed="false"] {
+  color: var(--muted);
+  border-color: var(--border);
+  box-shadow: none;
+  text-shadow: none;
+}
+
 .ghost .votes {
   font: 700 0.78rem var(--mono);
   letter-spacing: 0;
@@ -992,6 +1002,17 @@ a:focus-visible {
   text-shadow: 0 0 8px rgb(var(--cyan-rgb) / 0.5);
 }
 
+/* The line being sung, on the sky of scenery mode: lyrics.js only changes its text, and
+   fades it in. Its place is kept while the track has lyrics, so nothing moves under it. */
+.lyric {
+  overflow: hidden;
+  margin: 0;
+  font: 600 0.95rem/1.4 var(--mono);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: #e9fbff;
+}
+
 /* Who asked for the track, under the artist. */
 .by {
   display: flex;
@@ -1066,6 +1087,12 @@ a:focus-visible {
 
 .progress.idle {
   opacity: 0.45;
+}
+
+/* No track, no fill: hidden here, since app.js places it with transforms and a width
+   it would set to nothing would keep it away from the next track too. */
+.progress.idle .fill {
+  visibility: hidden;
 }
 
 /* Each bar has its own steps, as shares of the height of the row: written out,
@@ -1238,48 +1265,6 @@ a:focus-visible {
 
 .react:active {
   transform: scale(0.9);
-}
-
-/* Dance moves and a few words for one's avatar: one row, which scrolls
-   sideways when it does not fit. */
-.sayings {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.sayings::-webkit-scrollbar {
-  display: none;
-}
-
-.word {
-  flex: none;
-  padding: 6px 12px;
-  font: 700 0.74rem var(--mono);
-  color: var(--pink-text);
-  background: var(--field);
-  border: 1px solid rgb(var(--pink-rgb) / 0.45);
-  border-radius: 999px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.12s, box-shadow 0.12s;
-}
-
-.word.move {
-  color: var(--cyan);
-  border-color: rgb(var(--cyan-rgb) / 0.45);
-}
-
-.word:hover {
-  background: rgb(var(--pink-rgb) / 0.16);
-  box-shadow: 0 0 12px rgb(var(--pink-rgb) / 0.4);
-}
-
-.word.move:hover {
-  background: rgb(var(--cyan-rgb) / 0.14);
-  box-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.4);
 }
 
 /* --- The soundboard: a grid of pads, as on a sampler. ------------------------ */
@@ -1650,9 +1635,8 @@ a:focus-visible {
     align-self: stretch;
   }
 
-  /* "Now playing" is narrower there: the track has a line of its own, the
-     buttons go under it, and the sayings take two lines rather than hide
-     past the edge. */
+  /* "Now playing" is narrower there: the track has a line of its own, and the
+     buttons go under it. */
   .now {
     padding: 20px;
   }
@@ -1668,10 +1652,6 @@ a:focus-visible {
   .now .reactions {
     margin-top: 14px;
     padding-top: 12px;
-  }
-
-  .now .sayings {
-    flex-wrap: wrap;
   }
 }
 
@@ -2649,6 +2629,21 @@ code {
 
 .ident .by .mini {
   width: 1.7em;
+}
+
+/* Under the bar, on the sky: big, at the left like the rest of the sign, inked to stay
+   readable over the scene. */
+.ident .lyric {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-width: 44rem;
+  height: 2.8em;
+  margin-top: clamp(12px, 1.4vw, 20px);
+  font-size: clamp(1rem, 1.5vw, 1.55rem);
+  color: #fff;
+  text-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.6), var(--ident-ink);
 }
 
 .ident .progress {
@@ -3670,13 +3665,12 @@ code {
   display: none;
 }
 
-#pane-journal {
+#pane-lyrics {
   display: none;
 }
 
-/* Below 1200px the menu buttons do not exist and the wrappers add no box. */
-.expr-bar,
-.say-group {
+/* Below 860px the button of the soundboard does not exist and the wrapper adds no box. */
+.expr-bar {
   display: contents;
 }
 
@@ -3787,7 +3781,7 @@ code {
 
   #queue-title,
   #chat-title,
-  #journal-side-title {
+  #lyrics-side-title {
     display: none;
   }
 
@@ -3818,11 +3812,12 @@ code {
   }
 }
 
-/* --- Moves, sayings and soundboard as menus: from 860px --------------------------------
-   Next to the reactions, three buttons each open one panel above the page. Below 860px
-   the soundboard keeps its tab and the sayings their row. */
+/* --- The soundboard as a menu: from 860px ----------------------------------------------
+   Next to the reactions, a button opens it in a panel above the page. Below 860px the
+   soundboard keeps its tab. */
 @media (min-width: 860px) {
-  /* The reactions and the three menu buttons share one line. */
+  /* The reactions and the button share one line; the button keeps its end of it when
+     the reactions are put away. */
   .expr-bar {
     display: flex;
     align-items: center;
@@ -3844,6 +3839,7 @@ code {
     display: flex;
     flex: none;
     gap: 6px;
+    margin-left: auto;
   }
 
   .expr-toggle {
@@ -3884,29 +3880,9 @@ code {
     box-shadow: 0 0 12px rgb(var(--violet-rgb) / 0.45);
   }
 
-  .now .sayings {
-    display: contents;
-  }
-
-  /* Moves, sayings and soundboard: a panel above the page, placed by the script. */
-  .say-group,
+  /* The soundboard: a panel above the page, placed by the script. */
   #pane-sounds {
     display: none;
-  }
-
-  .say-group.open {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    position: fixed;
-    z-index: 30;
-    width: max-content;
-    max-width: min(380px, calc(100vw - 16px));
-    padding: 12px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow: 0 14px 36px rgb(0 0 0 / 0.65);
   }
 
   #pane-sounds.open {
@@ -4095,8 +4071,72 @@ code {
 }
 
 /* The journal, in a dialog. */
-.journal-dialog {
+.journal-dialog,
+.lyrics-dialog {
   width: min(520px, calc(100% - 32px));
+}
+
+/* --- The lyrics, line by line ---------------------------------------------------------
+   Every line of the track that plays: those to come are quiet, those sung quieter still,
+   and the one being sung is lit like a tube of the page. lyrics.js keeps it in sight. */
+.lyrics {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lyrics-lines {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: min(62vh, 560px);
+  margin: 0;
+  /* Room under the last line, for it to come up to where the others are sung. */
+  padding: 4px 0 45%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  font: 600 0.95rem/1.45 var(--mono);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.lyrics-line {
+  padding: 7px 10px 7px 12px;
+  color: rgb(233 251 255 / 0.62);
+  border-left: 2px solid transparent;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  transition: color 0.25s, text-shadow 0.25s, border-color 0.25s;
+}
+
+.lyrics-line.sung {
+  color: rgb(233 251 255 / 0.3);
+}
+
+.lyrics-line.now {
+  color: #fff;
+  border-left-color: var(--cyan);
+  text-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.75);
+}
+
+/* A line without words: the music plays on. */
+.lyrics-line.break {
+  color: rgb(var(--pink-rgb) / 0.55);
+}
+
+.lyrics-line.break.now {
+  color: var(--pink-text);
+  border-left-color: var(--pink);
+  text-shadow: 0 0 12px rgb(var(--pink-rgb) / 0.75);
+}
+
+.lyrics-empty {
+  margin: auto 0;
+  padding: 28px 12px;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .journal-head {
@@ -4117,12 +4157,12 @@ code {
     margin: 0;
   }
 
-  /* The queue shares the left column with the search, the journal the right one with the chat. */
+  /* The queue shares the left column with the search, the lyrics the right one with the chat. */
   #pane-queue {
     grid-area: search;
   }
 
-  #view-main #pane-journal {
+  #view-main #pane-lyrics {
     grid-area: queue;
     position: static;
     margin: 0;
@@ -4130,12 +4170,13 @@ code {
 
   #view-main[data-left="search"] #pane-queue,
   #view-main[data-left="queue"] #pane-search,
-  #view-main[data-right="chat"] #pane-journal,
-  #view-main[data-right="journal"] #pane-chat {
+  #view-main[data-right="chat"] #pane-lyrics,
+  #view-main[data-right="lyrics"] #pane-chat {
     display: none;
   }
 
-  #pane-journal {
+  /* The card is as tall as the column: the lines scroll inside it. */
+  #pane-lyrics {
     contain: size;
     display: flex;
     flex-direction: column;
@@ -4143,15 +4184,12 @@ code {
     overflow: hidden;
   }
 
-  #pane-journal .journal:empty {
-    display: none;
+  #pane-lyrics .lyrics {
+    flex: 1 1 0;
   }
 
-  #pane-journal .journal {
-    flex: 1 1 0;
-    min-height: 0;
+  #pane-lyrics .lyrics-lines {
     max-height: none;
-    scrollbar-color: var(--border) transparent;
   }
 
   #pane-chat {
@@ -4304,7 +4342,7 @@ code {
      view as well, to outweigh the `width: auto` it gets where it takes the queue's place. */
   #pane-search,
   #pane-queue,
-  #pane-journal,
+  #pane-lyrics,
   #view-main #pane-chat,
   #view-main:not([data-chat="open"]) #pane-chat {
     width: var(--col);
@@ -4320,7 +4358,7 @@ code {
   }
 
   #view-main #pane-chat,
-  #view-main #pane-journal {
+  #view-main #pane-lyrics {
     justify-self: end;
     border-right-width: 0;
     border-radius: var(--radius) 0 0 var(--radius);
@@ -4331,7 +4369,7 @@ code {
     transform: translateX(calc(var(--peek) - var(--col)));
   }
 
-  #view-main[data-fold-right] :is(#pane-chat, #pane-journal) {
+  #view-main[data-fold-right] :is(#pane-chat, #pane-lyrics) {
     transform: translateX(calc(var(--col) - var(--peek)));
   }
 
