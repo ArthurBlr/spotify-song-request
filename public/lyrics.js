@@ -192,12 +192,12 @@ function light(index) {
   const step = lit >= 0 && index === lit + 1;
   const rows = list.children;
   if (step) {
-    rows[lit].classList.replace('now', 'sung');
-    rows[index]?.classList.add('now');
+    rows[lit].classList.replace('lit', 'sung');
+    rows[index]?.classList.add('lit');
   } else {
     for (let i = 0; i < rows.length; i += 1) {
       rows[i].classList.toggle('sung', i < index);
-      rows[i].classList.toggle('now', i === index);
+      rows[i].classList.toggle('lit', i === index);
     }
   }
   lit = index;
