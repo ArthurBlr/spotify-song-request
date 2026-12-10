@@ -96,18 +96,18 @@ test('an avatar is a short name and three choices, whatever was sent', () => {
 
   // From 100 on, a choice is reserved: kept for a visitor who holds a code, dropped for the others.
   const special = { name: '', style: 0, color: 101, body: 100, extra: 131 };
-  assert.deepEqual(cleanAvatar(special, true), special);
+  assert.deepEqual(cleanAvatar(special, { vip: true }), special);
   assert.deepEqual(cleanAvatar(special), { name: '', style: 0, color: 0, body: 0, extra: 0 });
-  assert.equal(cleanAvatar({ color: 132 }, true).color, 0);
-  assert.equal(cleanAvatar({ color: 50 }, true).color, 0);
+  assert.equal(cleanAvatar({ color: 132 }, { vip: true }).color, 0);
+  assert.equal(cleanAvatar({ color: 50 }, { vip: true }).color, 0);
 });
 
 test('from 200 on, a choice is the admin’s: a code holder does not get it, the admin gets both', () => {
   const boss = { name: '', style: 0, color: 100, body: 200, extra: 0 };
   assert.deepEqual(cleanAvatar(boss), { ...boss, color: 0, body: 0 });
-  assert.deepEqual(cleanAvatar(boss, true), { ...boss, body: 0 });
-  assert.deepEqual(cleanAvatar(boss, false, true), boss);
-  assert.equal(cleanAvatar({ body: 232 }, true, true).body, 0);
+  assert.deepEqual(cleanAvatar(boss, { vip: true }), { ...boss, body: 0 });
+  assert.deepEqual(cleanAvatar(boss, { admin: true }), boss);
+  assert.equal(cleanAvatar({ body: 232 }, { vip: true, admin: true }).body, 0);
 });
 
 test('people are listed with their avatar for as long as they stay', () => {

@@ -13,7 +13,8 @@
 //   the one whose id the page gives as ?since=<id> (all of them without it), oldest first, and the
 //   ids of every message kept, for the page to drop those taken out since.
 //   `jailed` is the seconds this browser still has to spend in jail. `vip` is whether this
-//   browser holds a code. `admin` is there, true, for the browser that runs the page; when one
+//   browser holds a code. `owns` lists the ids of the avatar items it won (lib/wardrobe.js),
+//   kept for its person when it came with a link: it is there only once it found one. `admin` is there, true, for the browser that runs the page; when one
 //   has just shown an admin code that did not count, `adminRefused` says why: 'wrong', or 'wait'
 //   after too many wrong ones. Neither is there for anyone else, nor is `backup`, which tells the
 //   admin whether the room is kept across restarts: 'active', 'waiting' while Redis cannot be
@@ -146,6 +147,7 @@ import {
 } from '../lib/room.js';
 import { PlaylistError, readPlaylist } from '../lib/sources.js';
 import { status as backupStatus } from '../lib/store.js';
+import { owns, settleOwner, wonNumbers } from '../lib/wardrobe.js';
 
 const JOURNAL_SHOWN = 20;
 // A sound that did not come is asked for again after this long.
@@ -226,12 +228,14 @@ function stuckMessage() {
 /**
  * The avatar a browser sends along with every poll, in a header. It is kept
  * in the browser: the server only passes it on, so it survives a restart.
+ * `allowed` is { vip, admin, won }, what this browser may wear beyond the
+ * open choices (lib/room.js cleanAvatar).
  */
-function sentAvatar(request, vip, admin) {
+function sentAvatar(request, allowed) {
   const sent = request.headers.get('x-avatar');
   if (!sent || sent.length > 600) return null;
   try {
-    return cleanAvatar(JSON.parse(decodeURIComponent(sent)), vip, admin);
+    return cleanAvatar(JSON.parse(decodeURIComponent(sent)), allowed);
   } catch {
     return null;
   }
@@ -333,6 +337,9 @@ export function GET(request) {
   // In the mode « sur invitation », whoever has neither a link, nor a VIP code (it counts as an
   // invitation), nor the admin's cookie only watches.
   const guest = !vip && !link.person && inviteOnly();
+  // What this browser found, kept for its person when it came with a link (lib/wardrobe.js).
+  const owner = settleOwner(visitor.id, link.person?.id ?? null);
+  const allowed = { vip, admin, won: wonNumbers(owner) };
   // A page that is not on screen still asks, to follow the music: it does
   // not count as someone present.
   const away = request.headers.get('x-away') === '1';
@@ -340,10 +347,10 @@ export function GET(request) {
     leave(visitor.id);
   } else if (!away) {
     markPresent(visitor.id);
-    wear(visitor.id, sentAvatar(request, vip, admin), vip, admin);
+    wear(visitor.id, sentAvatar(request, allowed), vip, admin);
   }
   if (visitor.id) {
-    const pseudo = guest ? (sentAvatar(request, vip, admin)?.name ?? '') : (personOf(visitor.id, visitor.id).avatar?.name ?? '');
+    const pseudo = guest ? (sentAvatar(request, allowed)?.name ?? '') : (personOf(visitor.id, visitor.id).avatar?.name ?? '');
     visit(visitor.id, { person: link.person, admin, guest, away, name: pseudo });
   }
   step();
@@ -361,6 +368,7 @@ export function GET(request) {
   });
   const background = inBackground();
   const trip = tripSeen();
+  const found = owns(owner);
   return withCookie(
     json({
       playing: playing ? { ...shownTrack(playing), stream: soundUrl(playing.uri, cfg) } : null,
@@ -396,6 +404,8 @@ export function GET(request) {
       chat: names ? namedChat(chatOf(visitor.id, chatSince(request)), named) : chatOf(visitor.id, chatSince(request)),
       jailed: visitor.id ? jailedFor(visitor.id) : 0,
       vip,
+      // Only once this browser has found something: the items it may wear on top of the others.
+      ...(found.length && { owns: found }),
       // Only for the admin, or a browser that just showed an admin code: the others get what they always did.
       ...(admin && { admin: true, backup: backupStatus().state, mode: currentMode() }),
       ...(refused && { adminRefused: refused }),
@@ -742,7 +752,8 @@ function writeMessage(request, cfg, visitor, text) {
   }
   markPresent(visitor.id);
   const vip = visitor.admin || vipOf(request, cfg, visitor.id).vip;
-  wear(visitor.id, sentAvatar(request, vip, visitor.admin), vip, visitor.admin);
+  const won = wonNumbers(settleOwner(visitor.id, visitor.person));
+  wear(visitor.id, sentAvatar(request, { vip, admin: visitor.admin, won }), vip, visitor.admin);
 
   const { outcome, message } = postMessage(visitor.id, text, { admin: visitor.admin });
   if (outcome === 'noname') return fail(400, 'no_name', 'Choisis d’abord un pseudo pour écrire dans le chat.');
