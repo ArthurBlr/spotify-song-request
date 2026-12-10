@@ -14,7 +14,7 @@ delete process.env.ADMIN_CODE_HASHES;
 
 const { GET: queue, POST: post } = await import('../api/queue.js');
 const { openStream, resetEvents } = await import('../lib/events.js');
-const { afflict, endMishap, kindOf, mishapOf, MISHAPS_KEPT, resetMishaps, shownMishap, stuckFor } = await import('../lib/mishaps.js');
+const { afflict, endMishap, kindOf, mishapOf, MISHAPS_KEPT, resetMishaps, shownMishap, signOf, stuckFor } = await import('../lib/mishaps.js');
 const { MISHAPS, mishapKind } = await import('../public/mishaps.js');
 const { resetPeople } = await import('../lib/people.js');
 const { markPresent, presentPeople, presentVisitors, resetRoom } = await import('../lib/room.js');
@@ -22,6 +22,7 @@ const { markPresent, presentPeople, presentVisitors, resetRoom } = await import(
 const KINDS = [
   { kind: 'soaked', stuck: false },
   { kind: 'glued', stuck: true, why: 'Les pieds collés : pas de danse.' },
+  { kind: 'haloed', stuck: false, sign: true },
 ];
 
 beforeEach(() => {
@@ -74,6 +75,24 @@ test('a stuck mishap says why, a loose one does not keep anyone still; one can b
   assert.equal(endMishap('b', 10_000), true);
   assert.equal(endMishap('b', 10_000), false);
   assert.equal(mishapOf('b', 10_000), null);
+});
+
+test('a sign is kept under the mishaps: shown while none runs, back when one ends, never ended with it', () => {
+  assert.deepEqual(afflict('a', 'haloed', 60_000, 0), { kind: 'haloed', at: 0, until: 60_000 });
+  assert.deepEqual(shownMishap('a', 1_000), { kind: 'haloed', left: 59, at: 0 });
+  afflict('a', 'glued', 10_000, 5_000);
+  assert.deepEqual(mishapOf('a', 6_000), { kind: 'glued', at: 5_000, until: 15_000, stuck: true });
+  assert.deepEqual(signOf('a', 6_000), { kind: 'haloed', at: 0, until: 60_000 });
+  assert.deepEqual(shownMishap('a', 15_000), { kind: 'haloed', left: 45, at: 0 });
+  // Ending the mishap early leaves the sign; a new sign takes the place of the last.
+  afflict('a', 'soaked', 10_000, 20_000);
+  assert.equal(endMishap('a', 21_000), true);
+  assert.equal(mishapOf('a', 21_000).kind, 'haloed');
+  assert.equal(endMishap('a', 21_000), false);
+  afflict('a', 'haloed', 1_000, 22_000);
+  assert.equal(mishapOf('a', 23_000), null);
+  assert.equal(signOf('a', 23_000), null);
+  assert.equal(stuckFor('a', 22_500), null);
 });
 
 test(`${MISHAPS_KEPT} mishaps are kept at most: those run out go first, then the one that ends first`, () => {
