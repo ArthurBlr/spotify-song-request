@@ -148,7 +148,8 @@ function neonDrawing(look) {
 
 // Which paint each character of a pixel drawing stands for. The paints are
 // laid one over the other in this order. r and e are the robot's: its
-// beacon, and its eyes, which the style sheet moves.
+// beacon, and its eyes, which the style sheet moves. g and d are the green
+// and the red of the casino's pieces (won.js).
 const PAINTS = {
   '#': 'px-body',
   c: 'px-body',
@@ -158,6 +159,8 @@ const PAINTS = {
   e: 'px-eye',
   y: 'px-gold',
   r: 'px-beacon',
+  g: 'px-green',
+  d: 'px-red',
 };
 
 function pixelDrawing(look) {
@@ -446,6 +449,14 @@ export function nameMe(name) {
 /** A picture of this browser's own character, as big as its container. */
 export function myPortrait() {
   return portrait({ key: myKey, you: true, avatar: null });
+}
+
+/**
+ * A picture of this browser's own character, as the others see it, wearing
+ * choice `n` of `field` in place of its own: how a piece would look on it.
+ */
+export function myPortraitWith(field, n) {
+  return portrait({ key: myKey, you: false, avatar: { ...myLook(), [field]: n } });
 }
 
 /** The character of the person whose key is `key` says `words` in a bubble, when they are on the floor. */

@@ -2160,6 +2160,21 @@ code {
   to { filter: brightness(1.3) drop-shadow(0 0 6px #fff3b0); }
 }
 
+/* The jackpot of the counter downstairs: the green of the felt turns to gold,
+   flashes white as a payout lamp, and goes back. */
+[data-effect="jackpot"] .skin,
+.pick[data-effect="jackpot"]::before {
+  animation: fx-jackpot 2.6s ease-in-out infinite;
+}
+
+@keyframes fx-jackpot {
+  0%, 100% { color: #2fdc8a; filter: brightness(1); }
+  38% { color: #ffd34d; filter: brightness(1.15); }
+  48% { color: #fff8d6; filter: brightness(1.5) drop-shadow(0 0 7px #ffe066); }
+  58% { color: #ffd34d; filter: brightness(1.15); }
+  80% { color: #2fdc8a; filter: brightness(1); }
+}
+
 /* A character takes the colour of what holds it. */
 .sprite {
   display: block;
@@ -2233,6 +2248,112 @@ code {
 
 .px-gold {
   fill: #ffe066;
+}
+
+/* What the pieces of the counter downstairs are made of (won.js): the green
+   of the felt, the chips, the cards and their ink, gold. */
+.sprite .felt {
+  fill: rgb(47 220 138 / 0.35);
+  stroke: #2fdc8a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.sprite .felt-band {
+  stroke: #2fdc8a;
+  stroke-width: 2;
+}
+
+.sprite .cards rect {
+  fill: #fffaf0;
+  stroke: #1a1026;
+  stroke-width: 1;
+}
+
+.sprite .ink {
+  fill: #1a1026;
+}
+
+.sprite .red-ink {
+  fill: #e0244f;
+}
+
+.sprite .chain {
+  fill: none;
+  stroke: #ffe066;
+  stroke-width: 2.2;
+  stroke-dasharray: 2.4 1.2;
+  stroke-linecap: round;
+}
+
+.sprite .medal {
+  fill: #ffe066;
+  stroke: #8a6a1a;
+  stroke-width: 1;
+}
+
+.sprite .ring {
+  fill: none;
+  stroke-width: 1.3;
+  stroke-dasharray: 3 2.4;
+  opacity: 0.75;
+}
+
+.sprite .notch {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.6;
+}
+
+.sprite .pip {
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sprite .suit {
+  fill: currentColor;
+  stroke: none;
+}
+
+.sprite .lever {
+  fill: #ff4a5a;
+  stroke: #ffd6da;
+  stroke-width: 1.2;
+}
+
+.sprite .reels {
+  fill: #fffaf0;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.sprite .reel-line {
+  fill: none;
+  stroke: #1a1026;
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+}
+
+.sprite .reels ~ .eyes {
+  fill: #1a1026;
+}
+
+.sprite .seven {
+  fill: none;
+  stroke: #e0244f;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.px-green {
+  fill: #2fdc8a;
+}
+
+.px-red {
+  fill: #ff4a5a;
 }
 
 /* Walking: the body bobs, the feet take turns, the eyes look where it goes. */
