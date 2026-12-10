@@ -189,7 +189,7 @@ async function goDown(sweep = true) {
   if (dialog?.open) dialog.close();
   try {
     room ??= await import('./secret-room.js');
-    await room.enter({ sweep, left: () => (session.below = false) });
+    await room.enter({ sweep, api, left: () => (session.below = false) });
     session.below = true;
   } catch (err) {
     console.error(err);
