@@ -1,0 +1,79 @@
+/* The lucky cat of the noodle bar (eggs/maneki.js): its spot, and how it
+   answers a press.
+
+   The box is the cat's (.maneki in scenery.css): on the middle table, the
+   same place and size, at every width, phones too. */
+.scene-spot[data-spot="maneki"] {
+  left: calc(50% - 100px - 17px);
+  bottom: 259px;
+  width: 34px;
+  height: 44px;
+}
+
+/* The shake of the day: the paw of the cat swings fast (over the pause of
+   closing time), and two coins of gold with a square hole fly out of it. */
+:root .scenery [data-set="noodles"] .maneki.maneki-shake i {
+  animation: egg-maneki-shake 0.16s ease-in-out 10 alternate;
+  animation-play-state: running;
+}
+@keyframes egg-maneki-shake {
+  from { transform: rotate(-26deg); }
+  to { transform: rotate(40deg); }
+}
+.maneki-shake-marks,
+.maneki-asleep-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.maneki-shake-marks i {
+  position: absolute;
+  left: 70%;
+  top: 8%;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px;
+  border-radius: 50%;
+  background:
+    linear-gradient(#5a3a08, #5a3a08) 50% 50% / 3px 3px no-repeat,
+    radial-gradient(circle, #fff3b0, #ffd04a 55%, #c08020 100%);
+  box-shadow: 0 0 0 1px #6a4410, 0 0 7px rgb(255 208 74 / 0.9);
+  opacity: 0;
+  animation: egg-maneki-coin-a 1.3s cubic-bezier(0.2, 0.7, 0.4, 1) 0.15s forwards;
+}
+.maneki-shake-marks .b {
+  animation-name: egg-maneki-coin-b;
+  animation-delay: 0.45s;
+}
+@keyframes egg-maneki-coin-a {
+  0% { opacity: 1; transform: translate(0, 0) rotateY(0deg); }
+  45% { opacity: 1; transform: translate(18px, -38px) rotateY(360deg); }
+  100% { opacity: 0; transform: translate(30px, -16px) rotateY(720deg); }
+}
+@keyframes egg-maneki-coin-b {
+  0% { opacity: 1; transform: translate(0, 0) rotateY(0deg); }
+  45% { opacity: 1; transform: translate(-14px, -44px) rotateY(-360deg); }
+  100% { opacity: 0; transform: translate(-26px, -22px) rotateY(-720deg); }
+}
+
+/* Asleep, while it cannot give: the paw rests, and three z rise from it. */
+:root .scenery [data-set="noodles"] .maneki.maneki-asleep i { animation-play-state: paused; }
+.maneki-asleep-marks i {
+  position: absolute;
+  left: 60%;
+  top: 0;
+  font: 700 10px/1 var(--mono, monospace);
+  font-style: normal;
+  color: #e6f6ff;
+  text-shadow: 0 0 4px var(--cyan, #3df0e0);
+  opacity: 0;
+  animation: egg-maneki-z 1.6s ease-out forwards;
+}
+.maneki-asleep-marks i::before { content: "z"; }
+.maneki-asleep-marks .b { animation-delay: 0.45s; font-size: 12px; }
+.maneki-asleep-marks .c { animation-delay: 0.9s; font-size: 14px; }
+@keyframes egg-maneki-z {
+  from { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: 1; }
+  to { opacity: 0; transform: translate(14px, -26px); }
+}

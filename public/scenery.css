@@ -4610,7 +4610,6 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
     radial-gradient(ellipse 7px 54px at calc(50% + 380px) 84px, rgb(var(--cyan-rgb) / 0.24), transparent),
     radial-gradient(ellipse 40px 70px at calc(50% - 60px) 92px, rgb(255 79 163 / 0.24), transparent),
     radial-gradient(ellipse 30px 64px at calc(50% + 170px) 92px, rgb(var(--cyan-rgb) / 0.2), transparent),
-    radial-gradient(ellipse 9px 70px at calc(100% - var(--m) * 0.42) 84px, rgb(var(--cyan-rgb) / 0.26), transparent),
     linear-gradient(rgb(var(--cyan-rgb) / 0.18), transparent 70px) right 24px top 14px / calc(50% - 454px) 70px no-repeat;
   transition: opacity 1.2s ease;
 }
@@ -4911,10 +4910,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   border-inline: 1px solid #7a6a62;
 }
 
-/* The lucky cat on the sill beckons, slowly. */
+/* The lucky cat on the middle table, beside the teapot, beckons, slowly. It
+   stands in the middle of the room, which every screen shows. */
 .scenery .maneki {
-  left: calc(100% - var(--m) * 0.42);
-  bottom: 273px;
+  left: calc(50% - 100px);
+  bottom: 259px;
   width: 34px;
   height: 44px;
   margin-left: -17px;
@@ -5408,7 +5408,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* Where the margins are too narrow for the kitchen and the window, on a phone
    too, the room keeps its middle: the round window, a table, the lanterns. */
 @media (max-width: 1127px) {
-  .scenery :is(.galley, .vista, .maneki, .aquarium, .etiquette, .soupirail, .vigie) { display: none; }
+  .scenery :is(.galley, .vista, .aquarium, .etiquette, .soupirail, .vigie) { display: none; }
 }
 
 /* --- 13. The laundromat -------------------------------------------------------------- */
