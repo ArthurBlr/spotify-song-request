@@ -849,8 +849,10 @@ test('the reserved avatar choices are for whoever holds a code', async () => {
   const copied = await queue(call('/api/queue', { headers: { cookie, ...wearing(special).headers } }));
   assert.equal((await copied.json()).vip, false);
 
-  // They wear a crown, for everyone to see, and play sounds without waiting between two.
+  // Everyone sees they hold a code, and they play sounds without waiting between two. No
+  // crown over their head: that is the host's alone.
   assert.deepEqual(seen.people.map((person) => person.vip), [true, false]);
+  assert.deepEqual(seen.people.map((person) => 'host' in person), [false, false]);
   for (const name of ['airhorn', 'gong']) {
     const played = await alice(post, '/api/queue', { method: 'POST', body: { sound: name } });
     assert.deepEqual(await played.json(), { ok: true, wait: null }, name);
@@ -1776,10 +1778,12 @@ test('the admin code is shown once, a wrong one counts for nothing, and taking i
   const granted = await shown.json();
   assert.equal(granted.admin, true);
   assert.equal(granted.adminRefused, undefined);
-  // The admin holds every code: the crown, the mixing desk, and everyone sees it is the admin.
+  // The admin holds every code: the mixing desk, and everyone sees it is the admin. Not the
+  // crown: this code is not the first of the list, the host's.
   assert.equal(granted.vip, true);
+  assert.equal(granted.host, undefined);
   assert.ok(granted.can.sound.includes('airhorn'));
-  assert.deepEqual(granted.people.map(({ vip, admin }) => ({ vip, admin })), [{ vip: true, admin: true }]);
+  assert.deepEqual(granted.people.map(({ vip, admin, host }) => ({ vip, admin, host })), [{ vip: true, admin: true, host: undefined }]);
   // The others see who runs the page; they themselves read as they always did.
   const bob = browser();
   const seenByBob = await seen(bob);
@@ -1811,6 +1815,65 @@ test('the admin code is shown once, a wrong one counts for nothing, and taking i
   const gone = await arthur(post, '/api/queue', doing({ clear: true }));
   assert.equal(gone.status, 400);
   assert.deepEqual(await heldSeen(), ['Titre 7']);
+  delete process.env.VIP_CODE_HASHES;
+});
+
+test('the first admin code is the host’s: they alone wear the crown, over the head and as an accessory', async () => {
+  const SECOND = 'la clé de l’adjoint';
+  process.env.VIP_CODE_HASHES = hashOf('vip');
+  // A cookie issued while the host's code was the only one is worth the same once a second one is added.
+  process.env.ADMIN_CODE_HASHES = hashOf(ADMIN_CODE);
+  const host = browser();
+  assert.equal((await seen(host, asAdmin({ name: 'Arthur' }))).host, true);
+  process.env.ADMIN_CODE_HASHES = `${hashOf(ADMIN_CODE)},${hashOf(SECOND)}`;
+
+  const crowned = { name: 'X', style: 0, color: 0, body: 0, extra: 4 };
+  const deputy = browser();
+  const deputyFirst = await seen(deputy, asAdmin({ ...crowned, name: 'Adjoint' }, SECOND));
+  assert.equal(deputyFirst.admin, true);
+  assert.equal(deputyFirst.host, undefined);
+  const vip = browser();
+  await seen(vip, { headers: { 'x-vip': encodeURIComponent('vip'), ...wearing({ ...crowned, name: 'Vip' }).headers } });
+  const plain = browser();
+  await seen(plain, wearing({ ...crowned, name: 'Simple' }));
+
+  // The host's cookie still stands for the host, with no code shown again.
+  const atHost = await seen(host, wearing({ ...crowned, name: 'Arthur' }));
+  assert.equal(atHost.admin, true);
+  assert.equal(atHost.host, true);
+  /** Each person present as `open` sees them, by name: whether they wear the crown over the head, and their accessory. */
+  const crownsSeenBy = async (open) =>
+    Object.fromEntries((await seen(open)).people.map((one) => [one.avatar.name, [one.host === true, one.avatar.extra]]));
+  for (const open of [host, deputy, vip, plain]) {
+    // Everyone sees the crown over the host's head only, and the accessory on the host only.
+    assert.deepEqual(await crownsSeenBy(open), {
+      Arthur: [true, 4],
+      Adjoint: [false, 0],
+      Vip: [false, 0],
+      Simple: [false, 0],
+    });
+  }
+  // The second admin is an admin in every other respect: the admin's fields, the robot, the desk.
+  const atDeputy = await seen(deputy, wearing({ name: 'Adjoint', style: 0, color: 0, body: 200, extra: 0 }));
+  assert.equal(atDeputy.admin, true);
+  assert.equal(atDeputy.people.find((one) => one.you).avatar.body, 200);
+  // An empty queue to clear: the answer of the admin's action, not the others' 400.
+  assert.equal((await deputy(post, '/api/queue', doing({ clear: true }))).status, 409);
+  // Nor through the chat, which carries the look too.
+  const chatting = (name) => ({ ...doing({ chat: 'Salut' }), ...wearing({ ...crowned, name }) });
+  assert.equal((await deputy(post, '/api/queue', chatting('Adjoint'))).status, 200);
+  assert.equal((await host(post, '/api/queue', chatting('Arthur'))).status, 200);
+  assert.deepEqual((await crownsSeenBy(plain)).Adjoint, [false, 0]);
+  assert.deepEqual((await crownsSeenBy(plain)).Arthur, [true, 4]);
+
+  // The host's code taken off the list: an admin no more, nor a host.
+  process.env.ADMIN_CODE_HASHES = hashOf(SECOND);
+  const gone = await seen(host, wearing(crowned));
+  assert.equal(gone.admin, undefined);
+  assert.equal(gone.host, undefined);
+  assert.equal(gone.people.find((one) => one.you).avatar.extra, 0);
+  // The second code first now: its admin is the host.
+  assert.equal((await seen(deputy)).host, true);
   delete process.env.VIP_CODE_HASHES;
 });
 

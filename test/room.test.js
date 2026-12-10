@@ -5,6 +5,8 @@ import {
   act,
   cleanAvatar,
   closeVote,
+  crown,
+  HOST_EXTRA,
   jailedFor,
   journalOf,
   markPresent,
@@ -108,6 +110,40 @@ test('from 200 on, a choice is the admin’s: a code holder does not get it, the
   assert.deepEqual(cleanAvatar(boss, { vip: true }), { ...boss, body: 0 });
   assert.deepEqual(cleanAvatar(boss, { admin: true }), boss);
   assert.equal(cleanAvatar({ body: 232 }, { vip: true, admin: true }).body, 0);
+});
+
+test('the accessory « Couronne » is the host’s: anyone else, admin or code holder, gets the first one', () => {
+  const crowned = { name: '', style: 0, color: 0, body: 0, extra: HOST_EXTRA };
+  assert.equal(HOST_EXTRA, 4);
+  assert.equal(cleanAvatar(crowned).extra, 0);
+  assert.equal(cleanAvatar(crowned, { vip: true, admin: true }).extra, 0);
+  assert.deepEqual(cleanAvatar(crowned, { vip: true, admin: true, host: true }), crowned);
+  // The same number in another list is open to all.
+  assert.equal(cleanAvatar({ color: HOST_EXTRA, body: HOST_EXTRA }).body, HOST_EXTRA);
+  assert.equal(cleanAvatar({ color: HOST_EXTRA }).color, HOST_EXTRA);
+});
+
+test('only the host wears the crown over the head, for everyone to see', () => {
+  for (const id of ['host', 'admin', 'vip', 'plain']) markPresent(id, 0);
+  wear('host', null, true, true);
+  crown('host', true);
+  wear('admin', null, true, true);
+  crown('admin', false);
+  wear('vip', null, true, false);
+  wear('plain', null);
+  const seen = presentPeople('plain', 1_000).map(({ vip, admin, host }) => ({ vip, admin, host }));
+  assert.deepEqual(seen, [
+    { vip: true, admin: true, host: true },
+    { vip: true, admin: true, host: undefined },
+    { vip: true, admin: undefined, host: undefined },
+    { vip: false, admin: undefined, host: undefined },
+  ]);
+  // No longer the host (its code was taken off the list): no crown.
+  crown('host', false);
+  assert.equal(presentPeople('plain', 1_000)[0].host, undefined);
+  // Someone who is not on the page is not crowned.
+  crown('gone', true);
+  assert.equal(presentPeople('plain', 1_000).length, 4);
 });
 
 test('people are listed with their avatar for as long as they stay', () => {

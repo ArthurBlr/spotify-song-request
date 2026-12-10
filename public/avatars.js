@@ -427,6 +427,10 @@ const ADMIN_LISTS = {
 const WON_LISTS = { style: [], color: [], body: [], extra: [] };
 for (const item of WON_ITEMS) WON_LISTS[item.list][item.n - WON] = item;
 
+// The accessory « Couronne » is the host's alone, the owner of the page: the
+// server passes it on for them only. The same number in lib/room.js.
+const HOST_EXTRA = 4;
+
 /** What a number stands for in the list of a field: an open choice, a reserved one, one of the admin's, or one won. */
 function entry(field, n) {
   if (n >= WON) return WON_LISTS[field][n - WON] ?? LISTS[field][0];
@@ -469,21 +473,23 @@ function tidy(look) {
 
 /**
  * Whether this browser may wear choice `n` of `field`, as the server sees it:
- * a reserved one with a code, one of the admin's as the admin, an item won
- * once it owns it.
+ * a reserved one with a code, one of the admin's as the admin, the crown as
+ * the host, an item won once it owns it.
  */
 function mayWear(field, n) {
   if (n >= WON) return owned.has(WON_LISTS[field][n - WON]?.id);
   if (n >= ADMIN_ONLY) return admin;
   if (n >= RESERVED) return vip;
+  if (field === 'extra' && n === HOST_EXTRA) return host;
   return true;
 }
 
-/** Someone who has not chosen yet still gets a character, the same on every screen. */
+/** Someone who has not chosen yet still gets a character, the same on every screen: never the host's crown. */
 function defaultLook(key) {
   let n = 7;
   for (const char of key) n = (n * 31 + char.charCodeAt(0)) >>> 0;
-  return tidy({ name: '', style: n >>> 17, color: n, body: n >>> 5, extra: n >>> 11 });
+  const look = tidy({ name: '', style: n >>> 17, color: n, body: n >>> 5, extra: n >>> 11 });
+  return look.extra === HOST_EXTRA ? { ...look, extra: 0 } : look;
 }
 
 function readSaved() {
@@ -502,6 +508,8 @@ let myKey = '';
 // and as the admin, for the admin's.
 let vip = false;
 let admin = false;
+// And as the host, the owner of the page, who alone wears the crown.
+let host = false;
 // The ids of the items won that the server says this browser owns.
 let owned = new Set();
 // Whether it acts as the admin on the others: not while the admin looks at the page as everyone does.
@@ -622,7 +630,7 @@ DEEDS.travel = ['🗺️', '📍'];
 // And from whoever has just found an item to wear.
 DEEDS.found = ['✨', '🎁', '✨'];
 Object.assign(DEED_SOUNDS, { pass: 'scratch', clear: 'whoosh', freed: 'tada', travel: 'whoosh' });
-// Over the head of those who hold a code.
+// Over the head of the host, the owner of the page: nobody else's.
 const CROWN =
   '<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14V4l5.5 4.5L12 1l4.5 7.5L22 4v10z"/><circle cx="12" cy="10" r="1.6"/></svg>';
 // Slots in the jail: from its left wall, one character after the other.
@@ -635,7 +643,7 @@ let hypedAt = 0;
 const SOUND_GAP_MS = 1500;
 
 /**
- * Draws the people present: [{ key, you, avatar, vip, admin, acts, jailed, jail }],
+ * Draws the people present: [{ key, you, avatar, vip, admin, host, acts, jailed, jail }],
  * `avatar` being a look or null, `acts` what their avatar did lately:
  * [{ at, kind, value, to }], `jailed` the seconds they still spend in jail
  * and `jail` where the vote to send them there stands.
@@ -645,17 +653,22 @@ const SOUND_GAP_MS = 1500;
  * `holdsCode` is whether the server lets this browser wear the reserved choices,
  * `runs` whether it knows this browser as the admin, and `leads` whether the
  * admin's ways with the others are offered (not in the admin's classic view).
+ * `hosts` is whether it knows this browser as the host, the owner of the page.
  * `owns` lists the ids of the items won this browser owns.
  * Returns true when someone else's avatar did something lately.
  */
-export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs, owns = [] } = {}) {
-  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads, owns };
+export function renderCrowd(
+  people,
+  { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs, hosts = false, owns = [] } = {},
+) {
+  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads, hosts, owns };
   crowd.classList.toggle('dancing', dancing);
   vip = holdsCode || runs;
   admin = runs;
   leading = leads;
   owned = new Set(owns);
   if (vip) offerReserved();
+  offerCrown(hosts);
   offerWon();
 
   let lively = false;
@@ -676,7 +689,7 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
     const walker = known ?? arrive(person.key);
     dress(walker, lookOf(person), person.you);
     walker.node.classList.toggle('star', person.key === star);
-    walker.node.classList.toggle('vip', Boolean(person.vip));
+    walker.node.classList.toggle('host', Boolean(person.host));
     walker.node.classList.toggle('admin', Boolean(person.admin));
     wanted(walker, person.jailed > 0 ? null : person.jail);
     jail(walker, prisoners.indexOf(person));
@@ -1251,12 +1264,13 @@ const foundLine = document.getElementById('avatar-found');
 let offeredWon = null;
 
 /** What the editor says of a choice after its name, by `reserved`. */
-const MARKS = { vip: 'réservé', admin: 'admin', won: 'trouvé', rare: 'trouvé, rare' };
+const MARKS = { vip: 'réservé', admin: 'admin', host: 'propriétaire', won: 'trouvé', rare: 'trouvé, rare' };
 
 /**
  * One radio button for a choice, shown as a picture: `value` is its number in
- * `field`. `reserved` is '', 'vip' for the code holders' or 'admin' for the
- * admin's, 'won' or 'rare' for an item this browser found.
+ * `field`. `reserved` is '', 'vip' for the code holders', 'admin' for the
+ * admin's, 'host' for the host's crown, 'won' or 'rare' for an item this
+ * browser found.
  */
 function addChoice(field, value, reserved) {
   const choice = entry(field, value);
@@ -1282,7 +1296,7 @@ function addChoice(field, value, reserved) {
  * this browser holds a code, and the admin's the first time it is the admin.
  */
 function offerReserved() {
-  if (!form.querySelector('.choice.reserved')) {
+  if (!form.querySelector('.choice.vip')) {
     for (const [field, list] of Object.entries(RESERVED_LISTS)) {
       list.forEach((_, index) => addChoice(field, RESERVED + index, 'vip'));
     }
@@ -1292,6 +1306,22 @@ function offerReserved() {
       list.forEach((_, index) => addChoice(field, ADMIN_ONLY + index, 'admin'));
     }
   }
+}
+
+/**
+ * Offers the accessory « Couronne » in the editor while the server knows this
+ * browser as the host, and takes it back otherwise.
+ */
+function offerCrown(hostNow) {
+  host = hostNow;
+  const offered = form.querySelector('.choice.host');
+  if (Boolean(offered) === host) return;
+  if (offered) offered.remove();
+  else addChoice('extra', HOST_EXTRA, 'host');
+  if (!dialog.open || !draft) return;
+  if (!mayWear('extra', draft.extra)) draft.extra = 0;
+  checkDraft();
+  paint();
 }
 
 /**
@@ -1354,7 +1384,12 @@ function openEditor() {
  */
 export function setUpAvatars(handlers) {
   on = { ...on, ...handlers };
-  for (const [field, list] of Object.entries(LISTS)) list.forEach((_, index) => addChoice(field, index, ''));
+  for (const [field, list] of Object.entries(LISTS)) {
+    // The crown is offered to the host only, once the server says who that is.
+    list.forEach((_, index) => {
+      if (field !== 'extra' || index !== HOST_EXTRA) addChoice(field, index, '');
+    });
+  }
 
   button.addEventListener('click', openEditor);
   document.getElementById('avatar-cancel').addEventListener('click', () => dialog.close());
