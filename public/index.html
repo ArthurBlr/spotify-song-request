@@ -718,6 +718,10 @@
         <button id="view-button" class="chip view" type="button" aria-pressed="false" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span></span>
         </button>
+        <!-- Where a personal link is pasted, for a browser that cannot open it: the installed app, and a guest (app.js, renderLinkEntry). -->
+        <button id="link-button" class="chip" type="button" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg>Mon lien personnel
+        </button>
         <!-- Shown only where the browser offers to install the page as an app. -->
         <button id="install-button" class="chip install" type="button" hidden>Installer l’app</button>
       </div>
@@ -763,7 +767,7 @@
     <!-- Shown to someone the others sent to jail: they see everything and touch nothing. -->
     <p id="jail-banner" class="jail-banner" role="status" hidden></p>
     <!-- In the mode « sur invitation », to a browser without a personal link: it watches and listens. -->
-    <p id="guest-banner" class="guest-banner" role="status" hidden><span class="guest-eye" aria-hidden="true"></span><span class="guest-text"></span></p>
+    <p id="guest-banner" class="guest-banner" role="status" hidden><span class="guest-eye" aria-hidden="true"></span><span class="guest-text"></span><button id="guest-link" class="guest-link" type="button" aria-haspopup="dialog">J’ai mon lien</button></p>
 
     <!-- Three columns: the side cards fold away to their edge; these are their handles. -->
     <button id="fold-left" class="fold fold-left" type="button" aria-expanded="true" aria-controls="pane-search pane-queue" aria-label="Replier la colonne de gauche">
@@ -1028,6 +1032,22 @@
     </label>
     <div class="row">
       <button class="button" type="submit">C’est parti</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Where a personal link is pasted. An installed app does not always share what the
+     browser knows (on an iPhone it starts with nothing), and a link does not open in it. -->
+<dialog id="link-dialog" class="card dialog name-dialog link-dialog" aria-labelledby="link-title" aria-describedby="link-lead">
+  <form id="link-form" novalidate>
+    <h2 id="link-title" class="eyebrow">Ton lien personnel</h2>
+    <p id="link-lead" class="name-lead">Colle ici le lien que l’admin t’a donné : cette app te reconnaîtra ensuite toute seule.</p>
+    <label class="field" for="link-input">Ton lien</label>
+    <input id="link-input" type="text" maxlength="300" placeholder="https://…/?k=…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required aria-describedby="link-error">
+    <p id="link-error" class="error" role="alert" hidden></p>
+    <div class="row">
+      <button id="link-cancel" class="ghost" type="button">Annuler</button>
+      <button class="button" type="submit">Valider</button>
     </div>
   </form>
 </dialog>

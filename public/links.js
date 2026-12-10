@@ -50,3 +50,21 @@ export function isPlaylistLink(text) {
     return false;
   }
 }
+
+/**
+ * The code of a personal link in what someone pasted: the whole link
+ * (https://…/?k=k7pm-3xqa-9fhd-2wtc-mnb4), with or without words around it, or
+ * the code alone, with or without its dashes. Empty when there is none.
+ */
+export function personalCode(text) {
+  const pasted = String(text ?? '').trim();
+  const inLink = pasted.match(/[?&]k=([^&#\s]+)/)?.[1];
+  if (inLink) {
+    try {
+      return decodeURIComponent(inLink).trim();
+    } catch {
+      return '';
+    }
+  }
+  return /^[0-9a-z]{4}([-\s]?[0-9a-z]{4}){4}$/i.test(pasted) ? pasted.toLowerCase() : '';
+}

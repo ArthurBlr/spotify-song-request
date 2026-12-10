@@ -12,7 +12,7 @@ import {
   speakAs,
   syncClock,
 } from './avatars.js';
-import { isPlaylistLink } from './links.js';
+import { isPlaylistLink, personalCode } from './links.js';
 import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
@@ -72,6 +72,8 @@ const asAdmin = () => adminKnown && !classicView;
 // And for the code of a personal link (/?k=…): shown until the server has said
 // whether it counts. The server then knows this browser by its cookie.
 let personCode = storage.get('sr_key');
+// A link this person pasted (the installed app cannot open one): its answer is said aloud.
+let linkPasted = false;
 // In the mode « sur invitation », a browser without a link only watches and listens.
 let guestNow = false;
 // Why the link this browser came in with no longer counts, as last said: told once.
@@ -1209,12 +1211,15 @@ async function refreshQueue() {
     if (provingLink && data.linkRefused !== 'later') {
       personCode = '';
       storage.set('sr_key', '');
+      if (linkPasted && data.me) toast(`Lien reconnu : te voilà, ${data.me.name}.`);
+      linkPasted = false;
       if (data.linkRefused === 'wrong') toast('Ce lien personnel n’est pas valable, ou plus : demande le bon à l’admin.', 'error');
       else if (data.linkRefused === 'wait') toast('Trop de liens essayés d’ici : rouvre le tien dans quelques minutes.', 'error');
       else if (data.linkRefused === 'revoked') toast('L’admin a désactivé ce lien personnel.', 'error');
     }
     show('main');
     renderGuest(data.guest === true, data.linkLost);
+    renderLinkEntry(Boolean(data.me), data.guest === true, data.linkLost);
     // With the room open, a link that no longer counts changes nothing: said once in this browser.
     if (data.linkLost && !data.guest && storage.get('sr_lost') !== data.linkLost) {
       toast(
@@ -2113,6 +2118,52 @@ $('name-form').addEventListener('submit', (event) => {
 nameDialog.addEventListener('cancel', (event) => event.preventDefault());
 nameDialog.addEventListener('close', () => {
   if (!hasName()) setTimeout(askName);
+});
+
+// --- The personal link, pasted ---------------------------------------------------
+// A personal link is opened once in a browser, which the server then knows by its
+// cookie. An installed app does not always share that: on an iPhone it starts
+// with nothing, and a link never opens in it. So whoever the server does not
+// know by a link can paste theirs: in the installed app, and as a guest.
+
+const linkDialog = $('link-dialog');
+const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true;
+
+/** Shows where a link is pasted: `known` once the server knows this browser by one, `lost` why the last one stopped counting. */
+function renderLinkEntry(known, guest, lost = '') {
+  $('link-button').hidden = known || !(installed || guest);
+  // A link the admin turned off: pasting it again changes nothing.
+  $('guest-link').hidden = lost === 'revoked';
+}
+
+function askLink() {
+  if (linkDialog.open) return;
+  $('link-input').value = '';
+  $('link-error').hidden = true;
+  $('link-input').removeAttribute('aria-invalid');
+  linkDialog.showModal();
+  $('link-input').focus();
+}
+
+$('link-button').addEventListener('click', askLink);
+$('guest-link').addEventListener('click', askLink);
+$('link-cancel').addEventListener('click', () => linkDialog.close());
+$('link-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const code = personalCode($('link-input').value);
+  if (!code) {
+    $('link-error').textContent = 'Ce n’est pas un lien personnel : il finit par ?k= suivi de cinq groupes de quatre caractères.';
+    $('link-error').hidden = false;
+    $('link-input').setAttribute('aria-invalid', 'true');
+    $('link-input').focus();
+    return;
+  }
+  // Shown to the server like the link of the address bar: it answers at the next look.
+  personCode = code;
+  storage.set('sr_key', code);
+  linkPasted = true;
+  linkDialog.close();
+  refreshSoon();
 });
 
 $('chat-form').addEventListener('submit', (event) => {

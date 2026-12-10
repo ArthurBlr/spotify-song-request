@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { isPlaylistLink } from '../public/links.js';
+import { isPlaylistLink, personalCode } from '../public/links.js';
 import { parseLink } from '../lib/sources.js';
 
 test('the links of playlists and albums are known, as each service writes them', () => {
@@ -54,5 +54,18 @@ test('the search field takes a playlist link for a playlist, and a video link fo
   assert.equal(isPlaylistLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i'), false);
   for (const text of ['', 'Daft Punk', 'https://youtu.be/dQw4w9WgXcQ', 'https://www.deezer.com/fr/track/3135556']) {
     assert.equal(isPlaylistLink(text), false, text);
+  }
+});
+
+test('a pasted personal link gives its code, whole, in a sentence or alone', () => {
+  const code = 'k7pm-3xqa-9fhd-2wtc-mnb4';
+  assert.equal(personalCode(`https://radio.example/?k=${code}`), code);
+  assert.equal(personalCode(`  Voici ton lien : https://radio.example/?place=roof&k=${code}#top \n`), code);
+  assert.equal(personalCode(`radio.example/?k=${code}`), code);
+  assert.equal(personalCode(code), code);
+  assert.equal(personalCode('K7PM 3XQA 9FHD 2WTC MNB4'), 'k7pm 3xqa 9fhd 2wtc mnb4');
+  assert.equal(personalCode('k7pm3xqa9fhd2wtcmnb4'), 'k7pm3xqa9fhd2wtcmnb4');
+  for (const text of ['', 'bonjour', 'https://radio.example/', 'https://radio.example/?code=abcd', 'k7pm-3xqa', 'https://radio.example/?k=%E0%A4%A']) {
+    assert.equal(personalCode(text), '', text);
   }
 });

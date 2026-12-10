@@ -398,6 +398,33 @@ body.in-jail .walker .figure {
   display: none;
 }
 
+/* For the guest who does have a link, where it cannot be opened: the installed app. */
+.guest-link {
+  flex: none;
+  margin-left: auto;
+  padding: 4px 10px;
+  font: inherit;
+  color: var(--violet-text);
+  background: rgb(var(--violet-rgb) / 0.14);
+  border: 1px solid rgb(var(--violet-rgb) / 0.8);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.guest-link:hover,
+.guest-link:focus-visible {
+  color: #fff;
+  background: rgb(var(--violet-rgb) / 0.4);
+}
+
+.guest-link[hidden] {
+  display: none;
+}
+
+.link-dialog .name-lead {
+  margin-bottom: 16px;
+}
+
 /* An eye, drawn: the one who watches. */
 .guest-eye {
   flex: none;
@@ -4046,7 +4073,8 @@ code {
 }
 
 .present svg,
-#journal-button svg {
+#journal-button svg,
+#link-button svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -4061,7 +4089,8 @@ code {
   font-weight: 700;
 }
 
-#journal-button {
+#journal-button,
+#link-button {
   padding: 5px 12px 5px 9px;
 }
 
