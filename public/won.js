@@ -47,7 +47,7 @@ export const grid = (text) => text.trim().split(/\s+/);
 export const WON_ITEMS = [
   // A sprout in its pot: a bulb with a face, its brows set for a fight and a
   // grin, two leaves on a stem. It takes the colour of its owner all over; in
-  // outlines its pot walks on two small feet.
+  // outlines its pot walks on two small feet, in pixels it has a dark band.
   {
     id: 'plant',
     list: 'body',
@@ -68,19 +68,19 @@ export const WON_ITEMS = [
       top: 4,
       eye: 6,
       rows: grid(`
-        .###....###.
-        #####..#####
-        ..###..###..
-        .....##.....
-        ..########..
-        .#o######o#.
-        .##o####o##.
-        .##o####o##.
-        .###owwo###.
-        ............
-        ############
+        .##.....##..
+        ####...####.
+        ...#.#.#....
+        .....#......
+        ...######...
+        ..#o####o#..
+        .###o##o###.
+        .###o##o###.
+        ...##oo##...
+        ....####....
         .##########.
-        ..########..
+        ..#oooooo#..
+        ...######...
         ...######...`),
     },
   },
