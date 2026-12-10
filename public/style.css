@@ -373,7 +373,7 @@ body {
   box-shadow: 0 0 22px rgb(255 224 102 / 0.35);
 }
 
-body.in-jail :is(.add, .remove, .step, .react, .word, .pad, .actions .ghost, .jail-vote, .launch, .link-form),
+body.in-jail :is(.add, .remove, .step, .react, .pad, .actions .ghost:not(#react-toggle), .jail-vote, .launch, .link-form),
 body.in-jail .walker .figure {
   pointer-events: none;
   opacity: 0.4;
@@ -693,6 +693,14 @@ a:focus-visible {
   stroke: currentColor;
   stroke-width: 2.2;
   stroke-linecap: round;
+}
+
+/* The reactions are put away: their button goes quiet. */
+#react-toggle[aria-pressed="false"] {
+  color: var(--muted);
+  border-color: var(--border);
+  box-shadow: none;
+  text-shadow: none;
 }
 
 .ghost .votes {
@@ -1232,48 +1240,6 @@ a:focus-visible {
   transform: scale(0.9);
 }
 
-/* Dance moves and a few words for one's avatar: one row, which scrolls
-   sideways when it does not fit. */
-.sayings {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.sayings::-webkit-scrollbar {
-  display: none;
-}
-
-.word {
-  flex: none;
-  padding: 6px 12px;
-  font: 700 0.74rem var(--mono);
-  color: var(--pink-text);
-  background: var(--field);
-  border: 1px solid rgb(var(--pink-rgb) / 0.45);
-  border-radius: 999px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.12s, box-shadow 0.12s;
-}
-
-.word.move {
-  color: var(--cyan);
-  border-color: rgb(var(--cyan-rgb) / 0.45);
-}
-
-.word:hover {
-  background: rgb(var(--pink-rgb) / 0.16);
-  box-shadow: 0 0 12px rgb(var(--pink-rgb) / 0.4);
-}
-
-.word.move:hover {
-  background: rgb(var(--cyan-rgb) / 0.14);
-  box-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.4);
-}
-
 /* --- The soundboard: a grid of pads, as on a sampler. ------------------------ */
 
 .pads {
@@ -1642,9 +1608,8 @@ a:focus-visible {
     align-self: stretch;
   }
 
-  /* "Now playing" is narrower there: the track has a line of its own, the
-     buttons go under it, and the sayings take two lines rather than hide
-     past the edge. */
+  /* "Now playing" is narrower there: the track has a line of its own, and the
+     buttons go under it. */
   .now {
     padding: 20px;
   }
@@ -1660,10 +1625,6 @@ a:focus-visible {
   .now .reactions {
     margin-top: 14px;
     padding-top: 12px;
-  }
-
-  .now .sayings {
-    flex-wrap: wrap;
   }
 }
 
@@ -3681,9 +3642,8 @@ code {
   display: none;
 }
 
-/* Below 1200px the menu buttons do not exist and the wrappers add no box. */
-.expr-bar,
-.say-group {
+/* Below 860px the button of the soundboard does not exist and the wrapper adds no box. */
+.expr-bar {
   display: contents;
 }
 
@@ -3825,11 +3785,12 @@ code {
   }
 }
 
-/* --- Moves, sayings and soundboard as menus: from 860px --------------------------------
-   Next to the reactions, three buttons each open one panel above the page. Below 860px
-   the soundboard keeps its tab and the sayings their row. */
+/* --- The soundboard as a menu: from 860px ----------------------------------------------
+   Next to the reactions, a button opens it in a panel above the page. Below 860px the
+   soundboard keeps its tab. */
 @media (min-width: 860px) {
-  /* The reactions and the three menu buttons share one line. */
+  /* The reactions and the button share one line; the button keeps its end of it when
+     the reactions are put away. */
   .expr-bar {
     display: flex;
     align-items: center;
@@ -3851,6 +3812,7 @@ code {
     display: flex;
     flex: none;
     gap: 6px;
+    margin-left: auto;
   }
 
   .expr-toggle {
@@ -3891,29 +3853,9 @@ code {
     box-shadow: 0 0 12px rgb(var(--violet-rgb) / 0.45);
   }
 
-  .now .sayings {
-    display: contents;
-  }
-
-  /* Moves, sayings and soundboard: a panel above the page, placed by the script. */
-  .say-group,
+  /* The soundboard: a panel above the page, placed by the script. */
   #pane-sounds {
     display: none;
-  }
-
-  .say-group.open {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    position: fixed;
-    z-index: 30;
-    width: max-content;
-    max-width: min(380px, calc(100vw - 16px));
-    padding: 12px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow: 0 14px 36px rgb(0 0 0 / 0.65);
   }
 
   #pane-sounds.open {

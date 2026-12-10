@@ -793,6 +793,8 @@
           </div>
         </div>
         <div class="actions">
+          <!-- Puts the reactions away, or back: this browser's choice (app.js, renderExpressions). -->
+          <button id="react-toggle" class="ghost icon" type="button" aria-pressed="true" aria-controls="reactions" hidden></button>
           <button id="pause" class="ghost icon" type="button" hidden></button>
           <button id="skip" class="ghost icon" type="button" hidden></button>
         </div>
@@ -804,20 +806,13 @@
         </div>
         <span id="progress-end" class="time"></span>
       </div>
-      <!-- One button per reaction: a tap, and the emoji floats up from one's avatar. On wide
-           screens the moves, the sayings and the soundboard open from buttons on the same line. -->
+      <!-- One button per reaction: a tap, and the emoji floats up from one's avatar. From 860px
+           the soundboard opens from a button on the same line. -->
       <div class="expr-bar">
         <div id="reactions" class="reactions" role="group" aria-label="Réagir" hidden></div>
         <div class="expr-toggles">
-          <button id="pop-move" class="expr-toggle" type="button" aria-expanded="false" aria-controls="moves" hidden>Bouger</button>
-          <button id="pop-say" class="expr-toggle" type="button" aria-expanded="false" aria-controls="says" hidden>Dire</button>
           <button id="pop-sound" class="expr-toggle" type="button" aria-expanded="false" aria-controls="pane-sounds">Sons</button>
         </div>
-      </div>
-      <!-- Dance moves and a few words for one's avatar. On a phone the row scrolls sideways. -->
-      <div id="sayings" class="sayings" hidden>
-        <div id="moves" class="say-group" role="group" aria-label="Faire danser mon avatar"></div>
-        <div id="says" class="say-group" role="group" aria-label="Faire parler mon avatar"></div>
       </div>
     </section>
 

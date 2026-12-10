@@ -824,6 +824,7 @@ const ICONS = {
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM17 5h2.5v14H17z"/></svg>',
   loud: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="line" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>',
   muted: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="line" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+  smile: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8.3 14.2a4.6 4.6 0 0 0 7.4 0M9 9.6v.6M15 9.6v.6"/></svg>',
 };
 
 /** `skip` is the vote on the track that is playing: { votes, needed, voted }, or null. */
@@ -874,36 +875,51 @@ function renderListening() {
   setAttr($('volume-slider'), 'aria-valuetext', `${volume} %`);
 }
 
-// The dance moves this page has a button for, among those the server knows.
-const MOVE_LABELS = { spin: '↻ Tourner', jump: '⤒ Sauter', wave: '👋 Saluer' };
+// The reactions can be put away, for a card that only says what plays: this browser's choice.
+const REACT_KEY = 'sr_reactions';
+let reactionsShown = storage.get(REACT_KEY) !== 'off';
+// Whether this browser has reactions to give at all.
+let reactionsOffered = false;
+
+/** The row of reactions and the button that puts it away or back. */
+function renderReactions() {
+  const toggle = $('react-toggle');
+  toggle.hidden = !reactionsOffered;
+  $('reactions').hidden = !reactionsOffered || !reactionsShown;
+  setIcon(toggle, ICONS.smile);
+  setAttr(toggle, 'aria-pressed', String(reactionsShown));
+  const label = reactionsShown ? 'Masquer les réactions' : 'Afficher les réactions';
+  if (toggle.title !== label) toggle.title = label;
+  setAttr(toggle, 'aria-label', label);
+}
+
+$('react-toggle').addEventListener('click', () => {
+  reactionsShown = !reactionsShown;
+  storage.set(REACT_KEY, reactionsShown ? 'on' : 'off');
+  renderReactions();
+});
 
 /**
- * What this browser's avatar can be made to do, as the server lists it:
- * { react, move, say }. One row of emojis, and one of dance moves and sayings.
+ * What this browser's avatar can be made to do from the card, as the server
+ * lists it in `react`: one row of emojis.
  */
-function renderExpressions({ react = [], move = [], say = [] } = {}) {
+function renderExpressions({ react = [] } = {}) {
   const emojis = $('reactions');
-  const words = $('sayings');
-  const moves = move.filter((name) => MOVE_LABELS[name]);
   // A guest's avatar is not on the floor: nothing to make it do.
-  emojis.hidden = react.length === 0 || guestNow;
-  words.hidden = moves.length + say.length === 0 || guestNow;
-  $('pop-move').hidden = moves.length === 0 || guestNow;
-  $('pop-say').hidden = say.length === 0 || guestNow;
-  const shown = JSON.stringify([react, moves, say]);
+  reactionsOffered = react.length > 0 && !guestNow;
+  renderReactions();
+  const shown = JSON.stringify(react);
   if (emojis.dataset.shown === shown) return;
   emojis.dataset.shown = shown;
-
-  const button = (className, text, label, kind, value) => {
-    const node = el('button', className, text);
-    node.type = 'button';
-    node.setAttribute('aria-label', label);
-    node.addEventListener('click', () => express(kind, value));
-    return node;
-  };
-  emojis.replaceChildren(...react.map((emoji) => button('react', emoji, `Réagir avec ${emoji}`, 'emoji', emoji)));
-  $('moves').replaceChildren(...moves.map((name) => button('word move', MOVE_LABELS[name], `Mon avatar : ${MOVE_LABELS[name]}`, 'move', name)));
-  $('says').replaceChildren(...say.map((text) => button('word', text, `Mon avatar dit : ${text}`, 'say', text)));
+  emojis.replaceChildren(
+    ...react.map((emoji) => {
+      const node = el('button', 'react', emoji);
+      node.type = 'button';
+      node.setAttribute('aria-label', `Réagir avec ${emoji}`);
+      node.addEventListener('click', () => express('emoji', emoji));
+      return node;
+    }),
+  );
 }
 
 // --- The soundboard -------------------------------------------------------------
@@ -1835,12 +1851,10 @@ const gridded = matchMedia('(min-width: 1200px)');
 // A mouse or a trackpad: a computer, not a phone.
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 
-// --- Moves, sayings and soundboard as menus (wide screens) ---------------------------
-// Next to the reactions, three buttons each open one panel above the page, under the
-// button. Below 1200px the panels are ordinary cards and the buttons are hidden.
+// --- The soundboard and the options as menus ------------------------------------------
+// Each button opens one panel above the page, under the button. Below 860px the
+// soundboard is an ordinary card behind its tab, and its button is hidden.
 const POPS = [
-  { button: $('pop-move'), panel: $('moves') },
-  { button: $('pop-say'), panel: $('says') },
   { button: $('pop-sound'), panel: $('pane-sounds') },
   { button: $('menu-button'), panel: $('menu') },
 ];
