@@ -687,6 +687,7 @@ export const WON_ITEMS = [
     n: 321,
     name: 'Maneki doré',
     rare: true,
+    bonus: true,
     top: 16,
     feet: true,
     color: { value: '#ffd34d', effect: 'gold' },
