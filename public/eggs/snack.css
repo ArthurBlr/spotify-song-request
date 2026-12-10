@@ -1,0 +1,44 @@
+/* The snack stand of the drive-in (eggs/snack.js): the spot over it, and what
+   an order brings out of its middle hatch. */
+
+/* Over the stand (.snackbar in scenery.css: 180 by 72, a drawing of 300 by
+   120, --vp shared with the desert there), cut to its signs, its roof with the
+   booth, and its front. On a phone it stands smaller, nearer the road. */
+.scene-spot[data-spot="snack"] {
+  left: calc(var(--vp) + 250px);
+  bottom: 136px;
+  width: 180px;
+  height: 72px;
+  --shape: polygon(3% 4%, 62% 4%, 62% 16%, 96% 14%, 100% 40%, 100% 96%, 3% 96%);
+}
+@media (max-width: 620px) {
+  .scene-spot[data-spot="snack"] { left: calc(var(--vp) + 58px); bottom: 152px; width: calc(180px * 0.62); height: calc(72px * 0.62); }
+}
+
+/* An order, out of the middle hatch (at 44.7% and 66% of the box): it pops
+   up over the counter and the signs, hops, and fades away. */
+.snack-order {
+  position: absolute;
+  left: 44.7%;
+  top: 60%;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgb(255 207 122 / 0.9));
+  animation: egg-snack-pop 2.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+.snack-order.emoji {
+  font: 24px/1 system-ui, sans-serif;
+}
+.snack-order svg {
+  display: block;
+  width: 40px;
+  overflow: visible;
+}
+@keyframes egg-snack-pop {
+  0% { opacity: 0; transform: translateY(6px) scale(0.2); }
+  14% { opacity: 1; transform: translateY(-68px) scale(1.15) rotate(-8deg); }
+  24% { transform: translateY(-58px) scale(1) rotate(6deg); }
+  34% { transform: translateY(-63px) rotate(-4deg); }
+  44%, 80% { opacity: 1; transform: translateY(-60px) rotate(0); }
+  100% { opacity: 0; transform: translateY(-76px); }
+}

@@ -748,4 +748,35 @@ export const WON_ITEMS = [
         www..........www`),
     },
   },
+  // A box of popcorn from the snack stand of the drive-in, worn upside down
+  // as a hat: red and white stripes that narrow to its bottom, up in the air,
+  // and popcorn spilling from under it, onto the head and down the sides.
+  {
+    id: 'extra-popcorn',
+    list: 'extra',
+    n: 321,
+    name: 'Cornet de pop-corn',
+    rare: true,
+    onHead: true,
+    shape:
+      '<path class="pop-box" d="M12.5 14.5L17 1h14l4.5 13.5z"/>' +
+      '<path class="pop-stripe" d="M17 1h2.8l-2.7 13.5h-4.6zM22.6 1h2.8l.9 13.5h-4.6zM28.2 1H31l4.5 13.5h-4.6z"/>' +
+      '<path class="pop-rim" d="M12.5 14.5L17 1h14l4.5 13.5z"/>' +
+      '<g class="pop-corn"><circle cx="10.2" cy="15.4" r="1.9"/><circle cx="12.6" cy="14.4" r="1.6"/><circle cx="13" cy="16.8" r="1.7"/>' +
+      '<circle cx="37.8" cy="15.4" r="1.9"/><circle cx="35.4" cy="14.4" r="1.6"/><circle cx="35" cy="16.8" r="1.7"/>' +
+      '<circle cx="21" cy="15.6" r="1.5"/><circle cx="27.4" cy="15.8" r="1.5"/>' +
+      '<circle cx="7.2" cy="20.8" r="1.4"/><circle cx="8.6" cy="19.8" r="1.3"/><circle cx="40.8" cy="22.6" r="1.4"/><circle cx="39.5" cy="21.7" r="1.3"/></g>',
+    pixels: {
+      anchor: 'top',
+      from: -2,
+      rows: grid(`
+        ....dwdw....
+        ....dwdw....
+        ...wdwdwd...
+        ...wdwdwd...
+        ..dwdwdwdw..
+        .ywy....ywy.
+        w..........y`),
+    },
+  },
 ];

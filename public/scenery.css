@@ -3237,7 +3237,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    side of a wide screen, --vp where the road meets the horizon, --sw the width
    of the screen of the drive-in and --sx its middle: in the margin where the
    sun went down, but held back from the right edge of a narrow window. */
-.scenery [data-set="desert"] {
+.scenery [data-set="desert"],
+.scene-spot[data-place="desert"] {
   --m: max(0px, calc(50vw - 485px));
   --vp: calc(50% - 160px);
   --sw: clamp(210px, calc(var(--m) - 50px), 380px);
@@ -3866,8 +3867,12 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 :root[data-place="desert"] .cell::before { content: "SHÉRIF"; background: #ffe066; box-shadow: 0 0 14px 3px rgb(255 224 102 / 0.7); }
 
 @media (max-width: 620px) {
-  .scenery [data-set="desert"] { --vp: 24%; --sw: 196px; --sx: calc(100% - 110px); }
-  .scenery :is(.pylon, .weed, .snackbar, .throw) { display: none; }
+  .scenery [data-set="desert"],
+  .scene-spot[data-place="desert"] { --vp: 24%; --sw: 196px; --sx: calc(100% - 110px); }
+  .scenery :is(.pylon, .weed, .throw) { display: none; }
+  /* The snack bar stays, smaller, by the road, in front of the foot of the
+     screen, without its beam. */
+  .scenery .snackbar { left: calc(var(--vp) + 58px); bottom: 152px; z-index: 1; scale: 0.62; transform-origin: 0 100%; }
 }
 
 /* --- 7. The pit ---------------------------------------------------------------------- */
