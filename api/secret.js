@@ -23,7 +23,7 @@ const VISITS = 120;
 const ANSWERS = 30;
 const LONGEST = 80;
 
-function howLong(seconds) {
+export function howLong(seconds) {
   return seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${seconds} s`;
 }
 
@@ -52,8 +52,11 @@ function said(state) {
   return { ...state, line };
 }
 
-/** The visitor behind a request, or the Response that turns them back. */
-function whoAsks(request) {
+/**
+ * The visitor behind a request, or the Response that turns them back: the
+ * checks of the cook, which the table downstairs makes too (api/secret-table.js).
+ */
+export function whoAsks(request) {
   const cfg = getConfig();
   const denied = checkAccess(request, cfg);
   if (denied) return { denied };
