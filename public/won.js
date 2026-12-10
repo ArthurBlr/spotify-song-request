@@ -88,6 +88,12 @@ const CLAWD = {
   },
 };
 
+// One boxing glove, the left one, for the pair of gloves below: the right one is its mirror.
+const GLOVE =
+  '<path class="glove" d="M1.5 31.5C1.5 27.5 4 26 7 26s5.5 1.6 5.5 5.2c0 2.6-1.2 4.4-2.6 5.6H3.8C2.3 35.6 1.5 33.8 1.5 31.5z"/>' +
+  '<path class="glove-line" d="M11.6 31.4q-2.8-.6-4 2.2M4.2 28.6q1.4-1 3-.9"/>' +
+  '<rect class="glove-cuff" x="3.2" y="36" width="6.8" height="4.4" rx="1.2"/>';
+
 export const WON_ITEMS = [
   { id: 'color-orange', list: 'color', n: 3, name: 'Orange', rare: false, value: '#ff8a5c' },
   { id: 'color-violet', list: 'color', n: 4, name: 'Violet', rare: false, value: '#a98bff' },
@@ -567,6 +573,31 @@ export const WON_ITEMS = [
         ..dddddddd..
         ..dddddddd..
         ..wwwwwwww..`),
+    },
+  },
+
+  // A pair of boxing gloves, from the ring of the pit, held up at the sides
+  // as a boxer keeps their guard: red mitts, a thumb, and a white cuff.
+  {
+    id: 'extra-gloves',
+    list: 'extra',
+    n: 320,
+    name: 'Gants de boxe',
+    rare: false,
+    onHead: false,
+    shape:
+      GLOVE +
+      `<g transform="matrix(-1 0 0 1 48 0)">${GLOVE}</g>`,
+    pixels: {
+      anchor: '',
+      from: 6,
+      left: -2,
+      rows: grid(`
+        .dd..........dd.
+        dwdd........ddwd
+        dddd........dddd
+        ddd..........ddd
+        www..........www`),
     },
   },
 ];

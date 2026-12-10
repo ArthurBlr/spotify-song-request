@@ -1,0 +1,157 @@
+/* The robots that box in the ring of the pit (eggs/pit.js): a spot over each
+   one, the end of a round played on the fighters of the scenery, and the black
+   eye of whoever bet on the one that went down, in both styles of avatar. */
+
+/* --- A black eye ---------------------------------------------------------------------- */
+
+/* Over the right eye, swollen, dark and half shut; a crossed plaster on the
+   other side of the forehead. In the units of the drawing (48 by 56): the box
+   of .mishap starts at the top of the head (--lift), and the eyes start at
+   --eye (style.css). */
+.walker[data-mishap="shiner"] .mishap::before,
+.walker[data-mishap="shiner"] .mishap::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: no-repeat center / 100% 100%;
+}
+.walker[data-mishap="shiner"] .mishap::before {
+  left: calc(100% * 23 / 48);
+  width: calc(100% * 14 / 48);
+  top: calc((var(--eye, 26) - var(--lift, 0) - 3) * 100% / 56);
+  height: calc(100% * 14 / 56);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cellipse cx='7' cy='7.2' rx='6' ry='6.2' fill='%233b1460' fill-opacity='.88' stroke='%238a4fc4' stroke-width='1.2'/%3E%3Cpath d='M3.4 6.2q3.6-2.4 7.2 0' fill='none' stroke='%23c58cff' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M4.6 8.4q2.4 1.4 4.8 0' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.walker[data-mishap="shiner"] .mishap::after {
+  left: calc(100% * 9.5 / 48);
+  width: calc(100% * 11 / 48);
+  top: calc((var(--eye, 26) - var(--lift, 0) - 9) * 100% / 56);
+  height: calc(100% * 11 / 56);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cg fill='%23f3c896' stroke='%23a8774a' stroke-width='.7'%3E%3Crect x='.5' y='3.7' width='10' height='3.6' rx='1.2' transform='rotate(40 5.5 5.5)'/%3E%3Crect x='.5' y='3.7' width='10' height='3.6' rx='1.2' transform='rotate(-40 5.5 5.5)'/%3E%3C/g%3E%3Crect x='4.1' y='4.1' width='2.8' height='2.8' rx='.6' fill='%23e0a872'/%3E%3C/svg%3E");
+}
+/* In pixels: a ring of bruise round the eye of the eighth column, and a
+   small cross of plaster at the top of the head, on the left. */
+.walker[data-mishap="shiner"] .mishap.pixel::before {
+  left: calc(100% * 28 / 48);
+  width: calc(100% * 12 / 48);
+  top: calc((var(--eye, 24) - var(--lift, 0) - 4) * 100% / 56);
+  height: calc(100% * 16 / 56);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h3v1H0zM0 1h1v2H0zM2 1h1v2H2zM0 3h3v1H0z' fill='%234b1d6e'/%3E%3C/svg%3E");
+}
+.walker[data-mishap="shiner"] .mishap.pixel::after {
+  left: calc(100% * 8 / 48);
+  width: calc(100% * 12 / 48);
+  top: calc(100% * 12 / 56);
+  height: calc(100% * 12 / 56);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1H0zM2 0h1v1H2zM0 2h1v1H0zM2 2h1v1H2z' fill='%23c98348'/%3E%3Cpath d='M1 1h1v1H1z' fill='%23f7dcb4'/%3E%3C/svg%3E");
+}
+
+/* --- The spots -------------------------------------------------------------------------- */
+
+/* Over each fighter, in the box of its corner (.brute and .stilt in
+   scenery.css), cut to its outline; the box plays the fighter's round, so
+   that it follows it to the middle of the ring and back (pit.js keeps the two
+   in step), and stands still with it while the music rests. */
+.scene-spot[data-spot^="pit-"] {
+  bottom: 154.7px;
+  animation: scene-pit-bout 80s linear -36s infinite;
+}
+.scene-spot[data-spot="pit-brute"] {
+  left: calc(50% - 682.8px);
+  width: 180px;
+  height: 230px;
+  --to: 482.8px;
+  --back: -10px;
+  --shape: polygon(30% 16%, 62% 12%, 80% 22%, 92% 48%, 100% 70%, 100% 100%, 14% 100%, 12% 50%);
+}
+.scene-spot[data-spot="pit-stilt"] {
+  left: calc(50% + 507.8px);
+  width: 170px;
+  height: 250px;
+  --to: -482.8px;
+  --back: 10px;
+  --shape: polygon(20% 12%, 70% 12%, 74% 30%, 96% 70%, 96% 100%, 20% 100%, 6% 70%, 14% 32%);
+}
+:root[data-music="off"] .scene-spot[data-spot^="pit-"] { transform: none !important; }
+
+/* A phone shows the middle of the ring only, where the corners are off its
+   screen: the spots are then the fighters of the hologram over the ring
+   (.holo in scenery.css: 330 by 88 for a drawing of 300 by 80), each with its
+   odds under it. */
+@media (max-width: 620px) {
+  .scene-spot[data-spot^="pit-"] {
+    bottom: calc(216.1px + 2px * 1.1);
+    height: calc(62px * 1.1);
+    animation: none;
+    transform: none !important;
+    --shape: none;
+  }
+  .scene-spot[data-spot="pit-brute"] { left: calc(50% - 165px + 24px * 1.1); width: calc(48px * 1.1); }
+  .scene-spot[data-spot="pit-stilt"] { left: calc(50% - 165px + 222px * 1.1); width: calc(58px * 1.1); }
+}
+
+/* --- The end of a round ---------------------------------------------------------------- */
+
+/* The loser goes down: it falls on its back, behind the ropes, then gets
+   up again. Its layers fall, rather than the fighter's box, whose transform
+   carries it through the round and would turn with it. */
+.scenery [data-set="pit"] :is(.sit, .stand, .arm) {
+  transition: rotate 0.6s ease-in-out, translate 0.6s ease-in-out;
+}
+.scenery [data-set="pit"] [data-pit-end="down"] :is(.sit, .stand, .arm) {
+  transform-origin: 50% 100%;
+  transition-timing-function: ease-in;
+  transition-duration: 0.35s;
+}
+:root .scenery [data-set="pit"] .brute[data-pit-end="down"] :is(.sit, .stand, .arm) { rotate: -62deg; translate: -10px 26px; }
+:root .scenery [data-set="pit"] .stilt[data-pit-end="down"] :is(.sit, .stand, .arm) { rotate: 66deg; translate: 10px 30px; }
+:root .scenery [data-set="pit"] [data-pit-end="down"] :is(.visor, .lens) { opacity: 0 !important; }
+
+/* The winner stands, raises the arm it punches with, and hops on its feet, in gold. */
+:root .scenery [data-set="pit"] [data-pit-end="win"] .bot { filter: drop-shadow(0 0 10px rgb(255 224 102 / 0.75)); }
+:root .scenery [data-set="pit"] [data-pit-end="win"] .sit { opacity: 0 !important; }
+:root .scenery [data-set="pit"] [data-pit-end="win"] :is(.stand, .arm) {
+  opacity: 1 !important;
+  animation: egg-pit-hop 0.36s ease-in-out infinite alternate;
+}
+:root .scenery [data-set="pit"] .brute[data-pit-end="win"] .arm { transform-origin: 117px 80px; rotate: -70deg; }
+:root .scenery [data-set="pit"] .stilt[data-pit-end="win"] .arm { transform-origin: 93px 65px; rotate: 70deg; }
+@keyframes egg-pit-hop {
+  to { translate: 0 -7px; }
+}
+
+/* On the hologram over the ring (.holo in scenery.css, 330 by 88, its
+   drawing 300 by 80): a K.O. stamped over the loser, a ring of gold round
+   the winner. */
+.scenery [data-set="pit"] .pit-stamp {
+  position: absolute;
+  translate: -50% 50%;
+  pointer-events: none;
+}
+.scenery [data-set="pit"] .pit-on-brute { left: calc(50% - 165px + 48px * 1.1); bottom: calc(216.1px + 41px * 1.1); }
+.scenery [data-set="pit"] .pit-on-stilt { left: calc(50% - 165px + 251px * 1.1); bottom: calc(216.1px + 39px * 1.1); }
+.scenery [data-set="pit"] .pit-ko {
+  padding: 2px 6px 1px;
+  font: italic 800 17px/1 var(--display);
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: #ff4fa3;
+  border-radius: 3px;
+  box-shadow: 0 0 14px 2px rgb(255 79 163 / 0.7);
+  rotate: -12deg;
+  animation: egg-pit-stamp 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+}
+.scenery [data-set="pit"] .pit-won {
+  width: 62px;
+  height: 62px;
+  border: 2px solid #ffe066;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgb(255 224 102 / 0.8), inset 0 0 12px rgb(255 224 102 / 0.5);
+  animation: egg-pit-glow 0.7s ease-in-out infinite alternate;
+}
+@keyframes egg-pit-stamp {
+  from { opacity: 0; scale: 2.4; }
+}
+@keyframes egg-pit-glow {
+  from { opacity: 0.45; scale: 0.9; }
+}

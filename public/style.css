@@ -2091,8 +2091,9 @@ code {
 /* A mishap (mishaps.js): a box the size of the drawing, moved up or down to
    the top of the head (--lift, in the 48 by 56 units of the drawing, as an
    accessory worn on the head is), that the sheet of what caused it draws on,
-   with .pixel for the pixel style. A stuck character stands still, and does
-   not dance. */
+   with .pixel for the pixel style; --eye is the top of the eyes, in the same
+   units, from the top of the drawing. A stuck character stands still, and
+   does not dance. */
 .mishap {
   position: absolute;
   inset: 0;
@@ -2471,6 +2472,27 @@ code {
   stroke: #ffd6da;
   stroke-width: 1.2;
   stroke-dasharray: 1.6 1;
+}
+
+/* The boxing gloves of the pit (won.js): red leather, its creases, a white cuff. */
+.sprite .glove {
+  fill: #d42a45;
+  stroke: #ff8a9a;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.sprite .glove-line {
+  fill: none;
+  stroke: #ffc2cb;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.sprite .glove-cuff {
+  fill: #f5f1ff;
+  stroke: #ffd6da;
+  stroke-width: 1;
 }
 
 /* Walking: the body bobs, the feet take turns, the eyes look where it goes. */
