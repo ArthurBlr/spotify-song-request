@@ -501,4 +501,45 @@ export const WON_ITEMS = [
   { id: 'color-jackpot', list: 'color', n: 310, name: 'Jackpot', rare: true, value: '#2fdc8a', effect: 'jackpot' },
   // The colour of the mirror ball of the game hall: facets of light that sweep over it.
   { id: 'color-disco', list: 'color', n: 320, name: 'Disco', rare: true, value: '#c86bff', effect: 'disco' },
+
+  // A small alien, out of the saucer that crashed on the moon: a wide skull
+  // that narrows to a small chin, two big slanted eyes, and two antennae that
+  // leave from the temples, so that a hat still sits between them. It takes
+  // the colour of its owner.
+  {
+    id: 'body-alien',
+    list: 'body',
+    n: 320,
+    name: 'Alien',
+    rare: true,
+    top: 13,
+    feet: true,
+    shape:
+      '<path class="line" d="M15 19.5Q10 15.5 8 9M33 19.5Q38 15.5 40 9"/>' +
+      '<circle class="solid" cx="7.5" cy="7.5" r="2.6"/><circle class="solid" cx="40.5" cy="7.5" r="2.6"/>' +
+      '<path d="M24 47.5C17.5 47.5 9 40 8 30.5 7 20 14.5 13 24 13s17 7 16 17.5C39 40 30.5 47.5 24 47.5z"/>',
+    face:
+      '<g class="eyes"><path d="M21.5 33C16.5 33.5 12 30 11.5 25 16.5 24.8 21 28 21.5 33zM26.5 33C31.5 33.5 36 30 36.5 25 31.5 24.8 27 28 26.5 33z"/>' +
+      '<path class="ink" d="M20.2 31.4C18 31.4 16.4 29.9 16 28 18.2 28.2 19.8 29.5 20.2 31.4zM27.8 31.4C30 31.4 31.6 29.9 32 28 29.8 28.2 28.2 29.5 27.8 31.4z"/></g>' +
+      '<path class="line" d="M22 40.5q2 1.2 4 0"/>',
+    pixels: {
+      top: 3,
+      eye: 6,
+      rows: grid(`
+        ##........##
+        ##........##
+        ..#......#..
+        ...######...
+        ..########..
+        .##########.
+        .#oo####oo#.
+        .#ooo##ooo#.
+        .##oo##oo##.
+        ..########..
+        ...##oo##...
+        ....####....
+        ..##....##..
+        ..##....##..`),
+    },
+  },
 ];

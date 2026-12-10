@@ -3145,9 +3145,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* On a moon, the jail of the crowd is an airlock. */
 :root[data-place="space"] .cell::before { content: "SAS"; background: var(--cyan); box-shadow: 0 0 14px 3px rgb(var(--cyan-rgb) / 0.8); }
 
+/* A phone keeps the saucer, smaller, in the corner right of the base. */
 @media (max-width: 620px) {
-  .scenery :is(.rover, .space-yard, .relay, .skyline, .saucer) { display: none; }
+  .scenery :is(.rover, .space-yard, .relay, .skyline) { display: none; }
   .scenery .outpost { width: 300px; --aim: 50deg; }
+  .scenery .saucer { left: calc(100% - 160px); bottom: 92px; width: 200px; }
 }
 
 /* --- 6. The desert -------------------------------------------------------------------- */
