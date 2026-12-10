@@ -600,6 +600,9 @@ export const WON_ITEMS = [
         ..nnnnnnnn..
         ..kkkkkkkk..
         ...kkkkkk...`),
+    },
+  },
+
   // The cape, for whoever has found everything else (lib/wardrobe.js
   // foundAll): deep crimson, it hangs behind the body from the shoulders,
   // whose points it rounds, down to the heels, and sways; in pixels it takes

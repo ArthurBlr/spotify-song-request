@@ -2498,6 +2498,8 @@ code {
 
 .px-navy {
   fill: #3a50c8;
+}
+
 /* The cape (won.js): deep crimson behind the body, with a brighter edge. It
    sways from the shoulders; walking, it trails behind. In pixels, its two
    drawings take turns, by jumps. */
