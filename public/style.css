@@ -2495,6 +2495,28 @@ code {
   stroke-width: 1;
 }
 
+/* The box of popcorn of the drive-in (won.js): red and white stripes, and popcorn. */
+.sprite .pop-box {
+  fill: #fff6ea;
+}
+
+.sprite .pop-stripe {
+  fill: #ff4a5a;
+}
+
+.sprite .pop-rim {
+  fill: none;
+  stroke: #ffd6da;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.sprite .pop-corn {
+  fill: #fff8dc;
+  stroke: #ffe066;
+  stroke-width: 0.9;
+}
+
 /* Walking: the body bobs, the feet take turns, the eyes look where it goes. */
 .walking .sprite {
   animation: walker-bob 0.36s ease-in-out infinite alternate;
