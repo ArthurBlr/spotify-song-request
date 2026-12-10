@@ -1984,7 +1984,7 @@ code {
   white-space: nowrap;
 }
 
-/* The crown of those who hold a code: gold, over their head, gently rocking. */
+/* The crown of the host, the owner of the page: gold, over their head, gently rocking. Nobody else wears it. */
 .walker .crown {
   display: none;
   width: 22px;
@@ -1993,7 +1993,7 @@ code {
   animation: crown-rock 2.4s ease-in-out infinite;
 }
 
-.walker.vip .crown {
+.walker.host .crown {
   display: block;
 }
 

@@ -18,7 +18,9 @@
 //   has just shown an admin code that did not count, `adminRefused` says why: 'wrong', or 'wait'
 //   after too many wrong ones. Neither is there for anyone else, nor is `backup`, which tells the
 //   admin whether the room is kept across restarts: 'active', 'waiting' while Redis cannot be
-//   written to, or 'off' when none is set (lib/store.js). `turn` counts the tracks that
+//   written to, or 'off' when none is set (lib/store.js). `host` is there, true, for the admin of
+//   the first admin code, the owner of the page: the crown, over the head and as an accessory, is
+//   theirs alone, and `people` marks them `host`. `turn` counts the tracks that
 //   have started: the page changes its scenery each time it goes up. `trip` is there once
 //   someone has taken the room somewhere with the map:
 //   { place, stop, trips, wait }, the place where the room is, the count of places it has been
@@ -120,6 +122,7 @@ import {
   chatOf,
   cleanAvatar,
   closeVote,
+  crown,
   eraseMessage,
   GIFTS,
   JAIL_MS,
@@ -147,7 +150,7 @@ import {
 } from '../lib/room.js';
 import { PlaylistError, readPlaylist } from '../lib/sources.js';
 import { status as backupStatus } from '../lib/store.js';
-import { owns, settleOwner, wonNumbers } from '../lib/wardrobe.js';
+import { keepWorn, owns, settleOwner, wonNumbers } from '../lib/wardrobe.js';
 
 const JOURNAL_SHOWN = 20;
 // A sound that did not come is asked for again after this long.
@@ -225,20 +228,35 @@ function stuckMessage() {
   return failure ? describeFailure(failure.error).message : null;
 }
 
-/**
- * The avatar a browser sends along with every poll, in a header. It is kept
- * in the browser: the server only passes it on, so it survives a restart.
- * `allowed` is { vip, admin, won }, what this browser may wear beyond the
- * open choices (lib/room.js cleanAvatar).
- */
-function sentAvatar(request, allowed) {
+/** The look a browser sends along with every poll, in a header, as it sent it: null when there is none. */
+function sentLook(request) {
   const sent = request.headers.get('x-avatar');
   if (!sent || sent.length > 600) return null;
   try {
-    return cleanAvatar(JSON.parse(decodeURIComponent(sent)), allowed);
+    return JSON.parse(decodeURIComponent(sent));
   } catch {
     return null;
   }
+}
+
+/**
+ * The avatar a browser sends along with every poll, made safe. It is kept in
+ * the browser: the server only passes it on, so it survives a restart.
+ * `allowed` is { vip, admin, host, won }, what this browser may wear beyond
+ * the open choices (lib/room.js cleanAvatar).
+ */
+function sentAvatar(request, allowed) {
+  return cleanAvatar(sentLook(request), allowed);
+}
+
+/**
+ * The numbers of the items `owner` may wear (lib/wardrobe.js). The first look
+ * they send gives them first what they wore of the choices that were open to
+ * all (keepWorn).
+ */
+function wonBy(request, owner) {
+  keepWorn(owner, sentLook(request));
+  return wonNumbers(owner);
 }
 
 /** Hands a visitor the cookies they are due, whatever the answer is. */
@@ -327,7 +345,7 @@ export function GET(request) {
   if (denied) return denied;
 
   const visitor = identify(request, cfg);
-  const { admin, cookie: adminCookie, refused } = adminOf(request, cfg, visitor.id);
+  const { admin, host, cookie: adminCookie, refused } = adminOf(request, cfg, visitor.id);
   const shown = vipOf(request, cfg, visitor.id);
   // The admin holds every code.
   const vip = shown.vip || admin;
@@ -339,7 +357,7 @@ export function GET(request) {
   const guest = !vip && !link.person && inviteOnly();
   // What this browser found, kept for its person when it came with a link (lib/wardrobe.js).
   const owner = settleOwner(visitor.id, link.person?.id ?? null);
-  const allowed = { vip, admin, won: wonNumbers(owner) };
+  const allowed = { vip, admin, host, won: wonBy(request, owner) };
   // A page that is not on screen still asks, to follow the music: it does
   // not count as someone present.
   const away = request.headers.get('x-away') === '1';
@@ -348,6 +366,7 @@ export function GET(request) {
   } else if (!away) {
     markPresent(visitor.id);
     wear(visitor.id, sentAvatar(request, allowed), vip, admin);
+    crown(visitor.id, host);
   }
   if (visitor.id) {
     const pseudo = guest ? (sentAvatar(request, allowed)?.name ?? '') : (personOf(visitor.id, visitor.id).avatar?.name ?? '');
@@ -408,6 +427,8 @@ export function GET(request) {
       ...(found.length && { owns: found }),
       // Only for the admin, or a browser that just showed an admin code: the others get what they always did.
       ...(admin && { admin: true, backup: backupStatus().state, mode: currentMode() }),
+      // Only for the host, the owner of the page: the crown is theirs to wear.
+      ...(host && { host: true }),
       ...(refused && { adminRefused: refused }),
       // Only for a browser that came in with a personal link, or tried to; and, in the mode
       // « sur invitation », for the guests and about them. With the mode open, a browser
@@ -447,7 +468,9 @@ export async function POST(request) {
   const body = await request.json().catch(() => null);
   const visitor = identify(request, cfg);
   // Each action of the admin is checked here, from the cookie: never on the word of the page.
-  visitor.admin = adminOf(request, cfg, visitor.id).admin;
+  const boss = adminOf(request, cfg, visitor.id);
+  visitor.admin = boss.admin;
+  visitor.host = boss.host;
   // The same for a personal link: from its cookie only, at every action.
   const link = linkOf(request, cfg, visitor.id, null, DIRECTORY);
   visitor.person = link.person?.id ?? null;
@@ -752,8 +775,8 @@ function writeMessage(request, cfg, visitor, text) {
   }
   markPresent(visitor.id);
   const vip = visitor.admin || vipOf(request, cfg, visitor.id).vip;
-  const won = wonNumbers(settleOwner(visitor.id, visitor.person));
-  wear(visitor.id, sentAvatar(request, { vip, admin: visitor.admin, won }), vip, visitor.admin);
+  const won = wonBy(request, settleOwner(visitor.id, visitor.person));
+  wear(visitor.id, sentAvatar(request, { vip, admin: visitor.admin, host: visitor.host, won }), vip, visitor.admin);
 
   const { outcome, message } = postMessage(visitor.id, text, { admin: visitor.admin });
   if (outcome === 'noname') return fail(400, 'no_name', 'Choisis d’abord un pseudo pour écrire dans le chat.');

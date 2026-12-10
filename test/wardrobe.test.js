@@ -10,7 +10,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 
 import { POST as changePeople } from '../api/people.js';
 import { GET as queue, POST as post } from '../api/queue.js';
-import { WON, WON_ITEMS } from '../public/won.js';
+import { OPEN, WON, WON_ITEMS } from '../public/won.js';
 import { resetAudio } from '../lib/audio.js';
 import { resetEvents } from '../lib/events.js';
 import { resetLineup } from '../lib/lineup.js';
@@ -27,6 +27,8 @@ import {
   grant,
   has,
   itemCount,
+  KEEP_WORN_UNTIL,
+  keepWorn,
   mayTry,
   OWNERS_MAX,
   ownerOf,
@@ -147,11 +149,37 @@ test('the real registry is well formed, and each of its items is drawn in both s
   }
 });
 
-test('a registry with a doubled id or number, or a number below 300, is refused', () => {
+test('the choices that were open to all are items of the real registry, at their numbers', () => {
+  const byId = Object.fromEntries(WON_ITEMS.map((item) => [item.id, [item.list, item.n, item.name, item.rare]]));
+  assert.deepEqual(byId, {
+    'color-orange': ['color', 3, 'Orange', false],
+    'color-violet': ['color', 4, 'Violet', false],
+    'color-green': ['color', 5, 'Vert', false],
+    'color-blue': ['color', 6, 'Bleu', false],
+    'color-white': ['color', 7, 'Blanc', false],
+    'body-ghost': ['body', 2, 'Fantôme', false],
+    'body-cat': ['body', 3, 'Chat', false],
+    'body-bear': ['body', 4, 'Ours', false],
+    'extra-shades': ['extra', 2, 'Lunettes noires', false],
+    'extra-hat': ['extra', 3, 'Chapeau', false],
+    'extra-antennas': ['extra', 5, 'Antennes', false],
+    'extra-bowtie': ['extra', 6, 'Nœud papillon', false],
+  });
+});
+
+test('a registry with a doubled id or number, or a number that is not to be won, is refused', () => {
   assert.equal(registryProblem(ITEMS), null);
   assert.match(registryProblem([HAT, { ...SUIT, id: HAT.id }]), /twice/);
   assert.match(registryProblem([HAT, { ...SUIT, list: 'extra' }]), /number 300 of extra twice/);
   assert.match(registryProblem([{ ...HAT, n: 120 }]), /bad number/);
+  assert.match(registryProblem([{ ...HAT, n: 400 }]), /bad number/);
+  // Among the first numbers: past those open to all, the host's crown apart, below 32.
+  assert.equal(registryProblem([{ ...HAT, n: OPEN.extra }, { ...SUIT, n: 31 }]), null);
+  assert.match(registryProblem([{ ...HAT, n: OPEN.extra - 1 }]), /bad number/);
+  assert.match(registryProblem([{ ...HAT, n: 4 }]), /bad number/);
+  assert.equal(registryProblem([{ ...SUIT, n: 4 }]), null);
+  assert.match(registryProblem([{ ...HAT, n: 32 }]), /bad number/);
+  assert.match(registryProblem([{ ...HAT, n: 2.5 }]), /bad number/);
   assert.match(registryProblem([{ ...HAT, list: 'shoes' }]), /bad list/);
   assert.match(registryProblem([{ ...HAT, name: ' ' }]), /no name/);
   assert.throws(() => resetWardrobe([HAT, HAT]), /not right/);
@@ -279,6 +307,105 @@ test('a person finds things on one browser and wears them on all of theirs', asy
   // Found on the phone, it is the person's too.
   assert.equal(award(finderOf(asked(phone)), 'test-hat').outcome, 'found');
   assert.deepEqual((await poll(laptop)).owns, ['test-suit', 'test-hat']);
+});
+
+// --- What was open to all ---------------------------------------------------------------
+
+// Two items of the tests' own among the first numbers, as the real ones that were open to all.
+const CAT = { id: 'test-cat', list: 'body', n: 3, name: 'Chat test', rare: false };
+const BLUE = { id: 'test-blue', list: 'color', n: 6, name: 'Bleu test', rare: false };
+const BEFORE = KEEP_WORN_UNTIL - 30 * 86_400_000;
+
+test('the first look an owner sends keeps what it wore of the choices that were open to all; never again', () => {
+  resetWardrobe([...ITEMS, CAT, BLUE]);
+  // An item made to be won is not given that way, however the look is forged.
+  const worn = { name: 'Zoé', style: 1, color: 6, body: 3, extra: 300 };
+  assert.deepEqual(keepWorn('v:zoe', worn, BEFORE), ['test-cat', 'test-blue']);
+  assert.deepEqual(owns('v:zoe'), ['test-blue', 'test-cat']);
+  assert.deepEqual(wonNumbers('v:zoe'), { style: [], color: [6], body: [3], extra: [] });
+  // Never twice for the same owner, whatever comes next.
+  resetWardrobe([...ITEMS, CAT, BLUE, { ...HAT, id: 'test-hat-low', n: 3 }]);
+  restoreWardrobe({ v: 1, owners: [['v:zoe', BEFORE, [['test-blue', BEFORE], ['test-cat', BEFORE]]]], kept: [['v:zoe', BEFORE]] });
+  assert.deepEqual(keepWorn('v:zoe', { extra: 3 }, BEFORE + 1), []);
+  assert.equal(has('v:zoe', 'test-hat-low'), false);
+  // A look with nothing of the kind: nothing given, and the owner is done all the same.
+  assert.deepEqual(keepWorn('v:plain', { color: 1, body: 0 }, BEFORE), []);
+  assert.deepEqual(keepWorn('v:plain', { color: 6, body: 3 }, BEFORE + 1), []);
+  assert.deepEqual(owns('v:plain'), []);
+  // No look, or no owner: nothing done, the next look counts.
+  assert.deepEqual(keepWorn('v:later', null, BEFORE), []);
+  assert.deepEqual(keepWorn(null, worn, BEFORE), []);
+  assert.deepEqual(keepWorn('v:later', { body: 3 }, BEFORE), ['test-cat']);
+  // From KEEP_WORN_UNTIL on, nothing.
+  assert.deepEqual(keepWorn('v:late', worn, KEEP_WORN_UNTIL), []);
+  assert.equal(KEEP_WORN_UNTIL, Date.parse('2027-01-09T00:00:00Z'));
+});
+
+test('who was looked at is kept across a restart; a bad list of them leaves the snapshot aside', () => {
+  resetWardrobe([...ITEMS, CAT, BLUE]);
+  keepWorn('v:zoe', { body: 0 }, BEFORE);
+  const snapshot = dumpWardrobe();
+  assert.deepEqual(snapshot.kept, [['v:zoe', BEFORE]]);
+  resetWardrobe([...ITEMS, CAT, BLUE]);
+  assert.equal(restoreWardrobe(JSON.parse(JSON.stringify(snapshot))), true);
+  assert.deepEqual(keepWorn('v:zoe', { body: 3 }, BEFORE + 1), []);
+  // A snapshot of before keepWorn has no `kept`: fine.
+  assert.equal(restoreWardrobe({ v: 1, owners: [] }), true);
+  for (const kept of [{}, [['x:who', 1]], [['v:a', 'then']], [['v:a']]]) {
+    assert.equal(restoreWardrobe({ v: 1, owners: [], kept }), false, JSON.stringify(kept));
+  }
+});
+
+test('/api/queue: nobody loses what they wore, silently; a second look, forged, gives nothing; it follows to the person', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: BEFORE });
+  resetWardrobe(WON_ITEMS);
+  const boss = browser('Arthur', { style: 0, color: 0, body: 0, extra: 0 });
+  assert.equal((await poll(boss, { 'x-admin': encodeURIComponent(ADMIN_CODE) })).admin, true);
+  const added = await (await boss(changePeople, '/api/people', { method: 'POST', body: { add: 'Jordan' } })).json();
+  const code = new URL(added.link).searchParams.get('k');
+
+  // Chat, Bleu and Chapeau, worn before they were to be won.
+  const zoe = browser('Zoé', { style: 1, color: 6, body: 3, extra: 3 });
+  const first = await poll(zoe);
+  assert.deepEqual(first.owns, ['color-blue', 'body-cat', 'extra-hat']);
+  assert.deepEqual(await seenBy(boss, zoe), { name: 'Zoé', style: 1, color: 6, body: 3, extra: 3 });
+  // Silently: not a line in the journal.
+  assert.deepEqual(first.journal, []);
+
+  // A second look, forged: nothing more, and the first choice for what is not hers.
+  zoe.look = { style: 1, color: 7, body: 4, extra: 6 };
+  const second = await poll(zoe);
+  assert.deepEqual(second.owns, ['color-blue', 'body-cat', 'extra-hat']);
+  assert.deepEqual(await seenBy(boss, zoe), { name: 'Zoé', style: 1, color: 0, body: 0, extra: 0 });
+  // Nor through the chat.
+  assert.equal((await doing(zoe, { chat: 'Coucou' })).status, 200);
+  assert.deepEqual((await poll(zoe)).owns, ['color-blue', 'body-cat', 'extra-hat']);
+
+  // She opens her personal link: what she wore is her person's, on another browser too.
+  zoe.look = { style: 1, color: 6, body: 3, extra: 3 };
+  assert.deepEqual((await poll(zoe, { 'x-key': encodeURIComponent(code) })).owns, ['color-blue', 'body-cat', 'extra-hat']);
+  const phone = browser('Zoé', { style: 0, color: 6, body: 3, extra: 0 });
+  const onPhone = await poll(phone, { 'x-key': encodeURIComponent(code) });
+  assert.deepEqual(onPhone.owns, ['color-blue', 'body-cat', 'extra-hat']);
+  assert.deepEqual(onPhone.people.find((one) => one.you).avatar, { name: 'Zoé', style: 0, color: 6, body: 3, extra: 0 });
+  assert.deepEqual(journalOf(null).filter((line) => /déniché/.test(line.text)), []);
+
+  // Someone new, in what is open to all: nothing to keep, and a forged look after is drawn with the first choices.
+  const newcomer = browser('Nina', { style: 1, color: 2, body: 1, extra: 1 });
+  assert.equal((await poll(newcomer)).owns, undefined);
+  assert.deepEqual(await seenBy(boss, newcomer), { name: 'Nina', style: 1, color: 2, body: 1, extra: 1 });
+  newcomer.look = { style: 1, color: 5, body: 2, extra: 5 };
+  assert.deepEqual(await seenBy(boss, newcomer), { name: 'Nina', style: 1, color: 0, body: 0, extra: 0 });
+  assert.equal((await poll(newcomer)).owns, undefined);
+});
+
+test('after KEEP_WORN_UNTIL, a look keeps nothing: the choices that were open are won like the others', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: KEEP_WORN_UNTIL });
+  resetWardrobe(WON_ITEMS);
+  const late = browser('Tard', { color: 6, body: 3, extra: 3 });
+  const state = await poll(late);
+  assert.equal(state.owns, undefined);
+  assert.deepEqual(state.people.find((one) => one.you).avatar, { name: 'Tard', style: 1, color: 0, body: 0, extra: 0 });
 });
 
 // --- Handing out ---------------------------------------------------------------------------

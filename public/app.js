@@ -1244,6 +1244,7 @@ async function refreshQueue() {
       holdsCode: data.vip,
       runs: adminKnown,
       leads: asAdmin(),
+      hosts: data.host === true,
       owns: data.owns ?? [],
     };
     syncClock(data.now);
