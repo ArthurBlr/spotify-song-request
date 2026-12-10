@@ -2473,6 +2473,78 @@ code {
   stroke-dasharray: 1.6 1;
 }
 
+/* The cape (won.js): deep crimson behind the body, with a brighter edge. It
+   sways from the shoulders; walking, it trails behind. In pixels, its two
+   drawings take turns, by jumps. */
+.sprite .cape {
+  fill: #8e1238;
+  stroke: #ff5a7e;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.sprite .cape-fold {
+  fill: none;
+  stroke: #ff5a7e;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.px-cape {
+  fill: #a3163d;
+}
+
+.sprite .cape-sway {
+  transform-box: view-box;
+  transform-origin: 24px 25px;
+  animation: cape-sway 1.8s ease-in-out infinite alternate;
+}
+
+.walking .cape-sway {
+  animation: cape-trail 0.36s ease-in-out infinite alternate;
+}
+
+.walking.left .cape-sway {
+  animation-name: cape-trail-left;
+}
+
+@keyframes cape-sway {
+  from { transform: skewX(-4deg); }
+  to { transform: skewX(4deg) scaleX(1.03); }
+}
+
+@keyframes cape-trail {
+  from { transform: skewX(-9deg) scaleX(1.02); }
+  to { transform: skewX(-14deg) scaleX(1.06); }
+}
+
+@keyframes cape-trail-left {
+  from { transform: skewX(9deg) scaleX(1.02); }
+  to { transform: skewX(14deg) scaleX(1.06); }
+}
+
+.sprite.pixel .back.still {
+  animation: cape-still 1.2s steps(1, end) infinite;
+}
+
+.sprite.pixel .back.wind {
+  opacity: 0;
+  animation: cape-wind 1.2s steps(1, end) infinite;
+}
+
+.walking .sprite.pixel .back:is(.still, .wind) {
+  animation-duration: 0.6s;
+}
+
+@keyframes cape-still {
+  50% { opacity: 0; }
+}
+
+@keyframes cape-wind {
+  50% { opacity: 1; }
+}
+
 /* Walking: the body bobs, the feet take turns, the eyes look where it goes. */
 .walking .sprite {
   animation: walker-bob 0.36s ease-in-out infinite alternate;

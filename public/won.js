@@ -15,11 +15,17 @@
 //   wear: never change it, never give it to another item;
 // - `name` is what the page and the journal call it, in French;
 // - `rare` makes the journal say so when someone finds it;
+// - `bonus`, optional, marks one of the variants that are close to impossible
+//   to get: it is not needed to have found everything (lib/wardrobe.js
+//   foundAll), and the editor does not count it;
 // - the drawing is the one of the other entries of its list in avatars.js:
 //   for an extra { onHead, shape, pixels: { anchor, from, left?, rows } },
 //   for a body { top, feet, shape, face?, pixels: { top, eye, rows } }, for a
 //   colour { value, effect? }. `shape` is drawn in the « Néon » style,
-//   `pixels` in the « Pixel » one.
+//   `pixels` in the « Pixel » one. An extra may also hang something behind
+//   the body: `back` in « Néon », and `pixels.back` in « Pixel », placed as
+//   its `rows` are, with `pixels.wind` the same rows in the wind, for the
+//   two to take turns.
 //
 // For example:
 //
@@ -330,7 +336,7 @@ export const WON_ITEMS = [
   },
   // The same crab twice: the golden one is always gold, and shimmers as the colour « Or » does.
   { id: 'clawd', list: 'body', n: 300, name: 'Claw’d', rare: true, ...CLAWD },
-  { id: 'clawd-gold', list: 'body', n: 301, name: 'Claw’d doré', rare: true, ...CLAWD, color: { value: '#ffd34d', effect: 'gold' } },
+  { id: 'clawd-gold', list: 'body', n: 301, name: 'Claw’d doré', rare: true, bonus: true, ...CLAWD, color: { value: '#ffd34d', effect: 'gold' } },
 
   // Those of the counter downstairs: things of the casino. Besides the paints
   // of avatars.js, their pixels use g for the green of the felt and d for the
@@ -567,6 +573,45 @@ export const WON_ITEMS = [
         ..dddddddd..
         ..dddddddd..
         ..wwwwwwww..`),
+    },
+  },
+
+  // The cape, for whoever has found everything else (lib/wardrobe.js
+  // foundAll): deep crimson, it hangs behind the body from the shoulders,
+  // whose points it rounds, down to the heels, and sways; in pixels it takes
+  // turns with itself in the wind. Nothing of it in front: no clasp that
+  // could pass for a third eye. Its pixels use v for its crimson, besides the
+  // paints of avatars.js.
+  {
+    id: 'extra-cape',
+    list: 'extra',
+    n: 325,
+    name: 'Cape',
+    rare: true,
+    onHead: false,
+    back:
+      '<g class="cape-sway"><path class="cape" d="M13 22.5C9 23.5 5.5 25.5 5.5 29C4 36 3 44 2.5 51Q7.5 48.8 12.5 51.2Q18.2 48.8 24 51.2Q29.8 48.8 35.5 51.2Q40.5 48.8 45.5 51C45 44 44 36 42.5 29C42.5 25.5 39 23.5 35 22.5z"/>' +
+      '<path class="cape-fold" d="M7.5 37Q6 43.5 6.6 49M40.5 37Q42 43.5 41.4 49"/></g>',
+    shape: '',
+    pixels: {
+      anchor: '',
+      from: 7,
+      left: -2,
+      rows: [],
+      back: grid(`
+        ..vvvvvvvvvvvv..
+        ..vvvvvvvvvvvv..
+        .vvvvvvvvvvvvvv.
+        .vvvvvvvvvvvvvv.
+        vvvvvvvvvvvvvvvv
+        vvvvvvvvvvvvvvvv`),
+      wind: grid(`
+        ..vvvvvvvvvvvv..
+        .vvvvvvvvvvvvvv.
+        .vvvvvvvvvvvvvv.
+        vvvvvvvvvvvvvvvv
+        vvvvvvvvvvvvvvvv
+        .vvvvvvvvvvvvvv.`),
     },
   },
 ];
