@@ -246,13 +246,13 @@ body {
    cross that says where the way back is. */
 .chip.scene,
 .chip.view,
-.chip.lyrics-toggle {
+.chip.lyrics-open {
   padding: 5px 12px 5px 9px;
 }
 
 .chip.scene svg,
 .chip.view svg,
-.chip.lyrics-toggle svg {
+.chip.lyrics-open svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -262,8 +262,7 @@ body {
 }
 
 .chip.scene[aria-pressed="true"],
-.chip.view[aria-pressed="true"],
-.chip.lyrics-toggle[aria-pressed="true"] {
+.chip.view[aria-pressed="true"] {
   color: #fff;
   background: rgb(var(--pink-rgb) / 0.3);
   border-color: var(--pink);
@@ -968,11 +967,8 @@ a:focus-visible {
   text-shadow: 0 0 8px rgb(var(--cyan-rgb) / 0.5);
 }
 
-/* The line being sung, right under the progress bar it follows: a subtitle across
-   the card, in the type of the page, quieter than the title. One line where the card is
-   wide, two at most elsewhere; its place is kept while the track has lyrics, so nothing
-   under it moves from one line to the next. lyrics.js only changes its text, and fades
-   it in. */
+/* The line being sung, on the sky of scenery mode: lyrics.js only changes its text, and
+   fades it in. Its place is kept while the track has lyrics, so nothing moves under it. */
 .lyric {
   overflow: hidden;
   margin: 0;
@@ -980,27 +976,6 @@ a:focus-visible {
   text-wrap: balance;
   overflow-wrap: break-word;
   color: #e9fbff;
-}
-
-.now .lyric {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  height: 2.8em;
-  margin-top: 12px;
-  text-align: center;
-  text-shadow: 0 0 10px rgb(var(--cyan-rgb) / 0.5);
-}
-
-@media (min-width: 1200px) {
-  .now .lyric {
-    display: block;
-    height: 1.4em;
-    font-size: 1rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
 }
 
 /* Who asked for the track, under the artist. */
@@ -2668,8 +2643,8 @@ code {
   width: 1.7em;
 }
 
-/* In scenery mode the line follows the bar onto the sky: bigger, at the left like the
-   rest of the sign, inked to stay readable over the scene. */
+/* Under the bar, on the sky: big, at the left like the rest of the sign, inked to stay
+   readable over the scene. */
 .ident .lyric {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -3702,7 +3677,7 @@ code {
   display: none;
 }
 
-#pane-journal {
+#pane-lyrics {
   display: none;
 }
 
@@ -3819,7 +3794,7 @@ code {
 
   #queue-title,
   #chat-title,
-  #journal-side-title {
+  #lyrics-side-title {
     display: none;
   }
 
@@ -4125,8 +4100,72 @@ code {
 }
 
 /* The journal, in a dialog. */
-.journal-dialog {
+.journal-dialog,
+.lyrics-dialog {
   width: min(520px, calc(100% - 32px));
+}
+
+/* --- The lyrics, line by line ---------------------------------------------------------
+   Every line of the track that plays: those to come are quiet, those sung quieter still,
+   and the one being sung is lit like a tube of the page. lyrics.js keeps it in sight. */
+.lyrics {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lyrics-lines {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: min(62vh, 560px);
+  margin: 0;
+  /* Room under the last line, for it to come up to where the others are sung. */
+  padding: 4px 0 45%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  font: 600 0.95rem/1.45 var(--mono);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.lyrics-line {
+  padding: 7px 10px 7px 12px;
+  color: rgb(233 251 255 / 0.62);
+  border-left: 2px solid transparent;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  transition: color 0.25s, text-shadow 0.25s, border-color 0.25s;
+}
+
+.lyrics-line.sung {
+  color: rgb(233 251 255 / 0.3);
+}
+
+.lyrics-line.now {
+  color: #fff;
+  border-left-color: var(--cyan);
+  text-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.75);
+}
+
+/* A line without words: the music plays on. */
+.lyrics-line.break {
+  color: rgb(var(--pink-rgb) / 0.55);
+}
+
+.lyrics-line.break.now {
+  color: var(--pink-text);
+  border-left-color: var(--pink);
+  text-shadow: 0 0 12px rgb(var(--pink-rgb) / 0.75);
+}
+
+.lyrics-empty {
+  margin: auto 0;
+  padding: 28px 12px;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .journal-head {
@@ -4147,12 +4186,12 @@ code {
     margin: 0;
   }
 
-  /* The queue shares the left column with the search, the journal the right one with the chat. */
+  /* The queue shares the left column with the search, the lyrics the right one with the chat. */
   #pane-queue {
     grid-area: search;
   }
 
-  #view-main #pane-journal {
+  #view-main #pane-lyrics {
     grid-area: queue;
     position: static;
     margin: 0;
@@ -4160,12 +4199,13 @@ code {
 
   #view-main[data-left="search"] #pane-queue,
   #view-main[data-left="queue"] #pane-search,
-  #view-main[data-right="chat"] #pane-journal,
-  #view-main[data-right="journal"] #pane-chat {
+  #view-main[data-right="chat"] #pane-lyrics,
+  #view-main[data-right="lyrics"] #pane-chat {
     display: none;
   }
 
-  #pane-journal {
+  /* The card is as tall as the column: the lines scroll inside it. */
+  #pane-lyrics {
     contain: size;
     display: flex;
     flex-direction: column;
@@ -4173,15 +4213,12 @@ code {
     overflow: hidden;
   }
 
-  #pane-journal .journal:empty {
-    display: none;
+  #pane-lyrics .lyrics {
+    flex: 1 1 0;
   }
 
-  #pane-journal .journal {
-    flex: 1 1 0;
-    min-height: 0;
+  #pane-lyrics .lyrics-lines {
     max-height: none;
-    scrollbar-color: var(--border) transparent;
   }
 
   #pane-chat {
@@ -4334,7 +4371,7 @@ code {
      view as well, to outweigh the `width: auto` it gets where it takes the queue's place. */
   #pane-search,
   #pane-queue,
-  #pane-journal,
+  #pane-lyrics,
   #view-main #pane-chat,
   #view-main:not([data-chat="open"]) #pane-chat {
     width: var(--col);
@@ -4350,7 +4387,7 @@ code {
   }
 
   #view-main #pane-chat,
-  #view-main #pane-journal {
+  #view-main #pane-lyrics {
     justify-self: end;
     border-right-width: 0;
     border-radius: var(--radius) 0 0 var(--radius);
@@ -4361,7 +4398,7 @@ code {
     transform: translateX(calc(var(--peek) - var(--col)));
   }
 
-  #view-main[data-fold-right] :is(#pane-chat, #pane-journal) {
+  #view-main[data-fold-right] :is(#pane-chat, #pane-lyrics) {
     transform: translateX(calc(var(--col) - var(--peek)));
   }
 

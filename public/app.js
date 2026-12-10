@@ -13,7 +13,7 @@ import {
   syncClock,
 } from './avatars.js';
 import { isPlaylistLink } from './links.js';
-import { followLyrics, lyricLine, setUpLyrics } from './lyrics.js';
+import { followLyrics, lyricLine, lyricMoved, lyricsPanel, setUpLyrics } from './lyrics.js';
 import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
@@ -281,6 +281,7 @@ function show(name) {
   $('map-button').hidden = name !== 'main';
   if (name !== 'main' && $('map-dialog').open) $('map-dialog').close();
   if (name !== 'main' && $('journal-dialog').open) $('journal-dialog').close();
+  if (name !== 'main' && $('lyrics-dialog').open) $('lyrics-dialog').close();
   if (name !== 'main' && $('admin-dialog').open) $('admin-dialog').close();
   setScene(sceneWanted && name === 'main');
   if (name !== 'main') {
@@ -703,15 +704,14 @@ function renderPlaylists(lists = []) {
 /**
  * Who did what, the latest first: [{ at, who, text, admin }], `who` being null
  * for what nobody in particular did, and `admin` true for what the admin did.
+ * The page shows it to the admin only, in their own view.
  */
 function renderJournal(lines = []) {
-  // The list is written twice: in its dialog, and in the card of the right column.
-  for (const list of [$('journal'), $('journal-side')])
-    keep(
-      list,
-      lines,
-      ({ at, who, text, admin }) => JSON.stringify([at, who && whoKey(who), text, Boolean(admin)]),
-      ({ at, who, text, admin }) => {
+  keep(
+    $('journal'),
+    lines,
+    ({ at, who, text, admin }) => JSON.stringify([at, who && whoKey(who), text, Boolean(admin)]),
+    ({ at, who, text, admin }) => {
       const line = el('li', 'line');
       line.append(el('time', 'when', clock(at)));
       const what = el('span', 'what');
@@ -730,10 +730,9 @@ function renderJournal(lines = []) {
       }
       line.append(what);
       return line;
-      },
-    );
+    },
+  );
   $('journal-empty').hidden = lines.length > 0;
-  $('journal-side-empty').hidden = lines.length > 0;
 }
 
 /** `seconds` is how long this browser still has to spend in jail: 0 when free. */
@@ -830,7 +829,7 @@ const ICONS = {
 /** `skip` is the vote on the track that is playing: { votes, needed, voted }, or null. */
 function renderSkip(skip) {
   const button = $('skip');
-  // A guest sees where the vote stands in the queue's journal, not a button that would be refused.
+  // A guest gets no button that would be refused.
   button.hidden = !skip || guestNow;
   if (!skip) return;
   const count = `${skip.votes} ${skip.votes > 1 ? 'votes' : 'vote'} sur ${skip.needed}`;
@@ -1101,14 +1100,16 @@ function markFold() {
 function arrange(on) {
   document.documentElement.dataset.scene = on ? 'on' : 'off';
   $('ident').hidden = !on;
-  // The page has one progress bar, and one line of lyrics under it (lyrics.js): they go
-  // where the track is shown.
+  // The page has one progress bar: it goes where the track is shown. On the sky, where the
+  // cards are put away, the line of lyrics being sung comes under it (lyrics.js).
   if (on) {
     $('ident-body').append($('progress'), lyricLine());
     scrollTo(0, 0);
   } else {
-    document.querySelector('.now-row').after($('progress'), lyricLine());
+    document.querySelector('.now-row').after($('progress'));
+    lyricLine().remove();
   }
+  lyricMoved();
 }
 
 /** In scenery mode, the pointer goes after a few still seconds and comes back with a move. */
@@ -1247,7 +1248,7 @@ async function refreshQueue() {
     followLyrics(uri, data.progress);
     renderNext(data.next, data.stuck);
     renderPlaylists(data.playlists);
-    renderJournal(data.journal);
+    renderJournal(asAdmin() ? data.journal : []);
     // An answer to an older ask, come in late, has nothing newer to say about the chat.
     if (ask > chatApplied) {
       chatApplied = ask;
@@ -2165,8 +2166,7 @@ setUpSounds();
 setUpScenery();
 setUpMap(travelTo);
 setUpSecret({ api, toast });
-setUpLyrics({ api, button: $('lyrics-button') });
-$('progress').after(lyricLine());
+setUpLyrics({ api });
 $('map-button').addEventListener('click', openMap);
 
 // A screen left in scenery mode comes back in it, without showing the page first.
@@ -2178,6 +2178,9 @@ $('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
 function renderView() {
   const button = $('view-button');
   button.hidden = !adminKnown;
+  // The journal is the admin's, in their own view.
+  $('journal-button').hidden = !asAdmin();
+  if (!asAdmin() && $('journal-dialog').open) $('journal-dialog').close();
   setAttr(button, 'aria-pressed', String(classicView));
   setText(button.lastChild, classicView ? 'Vue admin' : 'Vue classique');
   button.title = classicView ? 'Retrouver tes commandes d’admin' : 'Voir la page comme tout le monde';
@@ -2195,7 +2198,7 @@ $('view-button').addEventListener('click', () => {
 document.addEventListener(
   'keydown',
   (event) => {
-    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !journalDialog.open && !adminDialog.open && !POPS.some((pop) => pop.panel.classList.contains('open'))) {
+    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !journalDialog.open && !lyricsDialog.open && !adminDialog.open && !POPS.some((pop) => pop.panel.classList.contains('open'))) {
       chooseScene(false);
     }
   },
@@ -2222,7 +2225,7 @@ for (const tab of document.querySelectorAll('.tabs button')) {
 }
 
 // Three columns: each side holds two cards that take turns. The search and the queue
-// on the left, the chat and the journal on the right; which of them shows is set here.
+// on the left, the chat and the lyrics on the right; which of them shows is set here.
 function selectSide(side, name) {
   const view = $('view-main');
   view.dataset[side] = name;
@@ -2247,7 +2250,7 @@ for (const side of ['left', 'right']) {
   const key = `sr_fold_${side}`;
   const attr = side === 'left' ? 'foldLeft' : 'foldRight';
   const handle = $(`fold-${side}`);
-  const panes = (side === 'left' ? ['pane-search', 'pane-queue'] : ['pane-chat', 'pane-journal']).map($);
+  const panes = (side === 'left' ? ['pane-search', 'pane-queue'] : ['pane-chat', 'pane-lyrics']).map($);
   const fold = (folded) => {
     if (folded) $('view-main').dataset[attr] = '';
     else delete $('view-main').dataset[attr];
@@ -2273,17 +2276,31 @@ adminDialog.addEventListener('click', (event) => {
   if (event.target === adminDialog) adminDialog.close();
 });
 
-// The journal opens in a dialog, from the menu at the top.
+// The journal opens in a dialog, from the menu at the top: the admin's only.
 const journalDialog = $('journal-dialog');
-$('journal-button').addEventListener('click', () => {
-  // On three columns the journal has its card, in place of the chat.
-  if (!gridded.matches) return journalDialog.showModal();
-  if ('foldRight' in $('view-main').dataset) $('fold-right').click();
-  selectSide('right', 'journal');
-});
+$('journal-button').addEventListener('click', () => journalDialog.showModal());
 $('journal-close').addEventListener('click', () => journalDialog.close());
 journalDialog.addEventListener('click', (event) => {
   if (event.target === journalDialog) journalDialog.close();
+});
+
+// The lyrics: on three columns they have their card, in place of the chat; elsewhere
+// they open in a dialog. The one list of lyrics.js goes where it shows.
+const lyricsDialog = $('lyrics-dialog');
+function homeLyrics() {
+  (gridded.matches ? $('pane-lyrics') : lyricsDialog).append(lyricsPanel());
+  if (gridded.matches && lyricsDialog.open) lyricsDialog.close();
+}
+homeLyrics();
+gridded.addEventListener('change', homeLyrics);
+$('lyrics-button').addEventListener('click', () => {
+  if (!gridded.matches) return lyricsDialog.showModal();
+  if ('foldRight' in $('view-main').dataset) $('fold-right').click();
+  selectSide('right', 'lyrics');
+});
+$('lyrics-close').addEventListener('click', () => lyricsDialog.close());
+lyricsDialog.addEventListener('click', (event) => {
+  if (event.target === lyricsDialog) lyricsDialog.close();
 });
 
 $('code-form').addEventListener('submit', (event) => {

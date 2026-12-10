@@ -709,12 +709,13 @@
         <button id="avatar-button" class="chip" type="button" hidden>
           <span id="avatar-mini" class="mini"></span>Mon avatar
         </button>
-        <button id="journal-button" class="chip" type="button" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Journal
-        </button>
-        <!-- The words of the track as it plays, shown or hidden in this browser (lyrics.js). -->
-        <button id="lyrics-button" class="chip lyrics-toggle" type="button" aria-pressed="true">
+        <!-- The words of the track as it plays: their card on a wide screen, a dialog elsewhere (lyrics.js). -->
+        <button id="lyrics-button" class="chip lyrics-open" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Paroles
+        </button>
+        <!-- For the admin only, in their own view: who did what. -->
+        <button id="journal-button" class="chip" type="button" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Journal
         </button>
         <!-- For the admin only: the page shows it once the server knows them as such. -->
         <button id="admin-button" class="chip" type="button" aria-haspopup="dialog" hidden>Admin</button>
@@ -773,7 +774,7 @@
     <button id="fold-left" class="fold fold-left" type="button" aria-expanded="true" aria-controls="pane-search pane-queue" aria-label="Replier la colonne de gauche">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
-    <button id="fold-right" class="fold fold-right" type="button" aria-expanded="true" aria-controls="pane-chat pane-journal" aria-label="Replier la colonne de droite">
+    <button id="fold-right" class="fold fold-right" type="button" aria-expanded="true" aria-controls="pane-chat pane-lyrics" aria-label="Replier la colonne de droite">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
     </button>
 
@@ -873,10 +874,10 @@
       </button>
       <section id="pane-chat" class="card pane" aria-labelledby="chat-title">
         <h2 id="chat-title" class="eyebrow">Chat</h2>
-        <!-- Wide screens only: the chat and the journal share the right card, one at a time. -->
-        <div class="subtabs right-tabs" role="group" aria-label="Chat ou journal">
+        <!-- Wide screens only: the chat and the lyrics share the right card, one at a time. -->
+        <div class="subtabs right-tabs" role="group" aria-label="Chat ou paroles">
           <button type="button" data-right="chat" aria-pressed="true">Chat</button>
-          <button type="button" data-right="journal" aria-pressed="false">Journal</button>
+          <button type="button" data-right="lyrics" aria-pressed="false">Paroles</button>
         </div>
         <div class="chat-box">
           <ol id="chat-list" class="chat-list" aria-label="Messages" aria-live="off" tabindex="0"></ol>
@@ -889,15 +890,14 @@
         </form>
       </section>
 
-      <!-- Wide screens only: who did what, in the right card, in place of the chat. -->
-      <section id="pane-journal" class="card pane" aria-labelledby="journal-side-title">
-        <h2 id="journal-side-title" class="eyebrow">Journal</h2>
-        <div class="subtabs right-tabs" role="group" aria-label="Chat ou journal">
+      <!-- Wide screens only: the words of the track, line by line, in the right card, in place
+           of the chat. lyrics.js makes the list; app.js puts it here, or in its dialog elsewhere. -->
+      <section id="pane-lyrics" class="card pane" aria-labelledby="lyrics-side-title">
+        <h2 id="lyrics-side-title" class="eyebrow">Paroles</h2>
+        <div class="subtabs right-tabs" role="group" aria-label="Chat ou paroles">
           <button type="button" data-right="chat" aria-pressed="false">Chat<span id="chat-tab-count" class="chat-count" hidden></span></button>
-          <button type="button" data-right="journal" aria-pressed="true">Journal</button>
+          <button type="button" data-right="lyrics" aria-pressed="true">Paroles</button>
         </div>
-        <ol id="journal-side" class="journal" aria-label="Qui a fait quoi"></ol>
-        <p id="journal-side-empty" class="empty">Rien pour l’instant.</p>
       </section>
 
       <section id="pane-queue" class="card pane" aria-labelledby="queue-title">
@@ -970,7 +970,15 @@
   </section>
 </dialog>
 
-<!-- Who did what, the latest first. -->
+<!-- The words of the track, where the page has no card for them: under 1200px. -->
+<dialog id="lyrics-dialog" class="card dialog lyrics-dialog" aria-labelledby="lyrics-title">
+  <header class="journal-head">
+    <h2 id="lyrics-title" class="eyebrow">Paroles</h2>
+    <button id="lyrics-close" class="map-close" type="button" aria-label="Fermer les paroles">✕</button>
+  </header>
+</dialog>
+
+<!-- Who did what, the latest first: for the admin. -->
 <dialog id="journal-dialog" class="card dialog journal-dialog" aria-labelledby="journal-title">
   <header class="journal-head">
     <h2 id="journal-title" class="eyebrow">Journal</h2>
