@@ -1458,6 +1458,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   7.2% { opacity: 0.8; transform: translate(110px, 50px) rotate(20deg) scale(0.95); }
   8.2%, 100% { opacity: 0; transform: translate(130px, 90px) rotate(26deg) scale(0.9); }
 }
+/* Without motion, the hologram stays up, still, at the top of its leap. */
+@media (prefers-reduced-motion: reduce) {
+  .scenery .whale { opacity: 0.85; transform: translate(30px, -4px) rotate(-3deg); }
+}
 
 /* A strand below the promenade: the sand, wet where the waves have just been. */
 .scenery .sand {
@@ -1618,6 +1622,50 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   background: radial-gradient(closest-side, rgb(var(--cyan-rgb) / 0.3), transparent);
 }
 
+/* A fishing rod left in its holder on the rail, in the middle of the promenade,
+   where the page leaves the bay in view: a dark rod with a pink stripe and a
+   reel lit in cyan. Its line hangs into the water, where a float with a red
+   light bobs on the swell. --rod-x is where its box starts, which its spot
+   reads too (eggs/fishing.css). */
+.scenery [data-set="sea"],
+.scene-spot[data-place="sea"] { --rod-x: calc(50% - 20px); }
+.scenery .rod { left: var(--rod-x); bottom: 60px; width: 160px; height: 190px; filter: drop-shadow(0 0 2px rgb(var(--pink-rgb) / 0.45)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='190' viewBox='0 0 160 190'%3E%3Cpath fill='%23120720' d='M16 166h14v4.5H16zM19.5 170.5h4V190h-4z'/%3E%3Cpath fill='%231b0d33' d='M12.3 186.9L131.5 7.7l1 .6L15.7 189.1z'/%3E%3Cpath fill='%23120720' stroke='%23ff4fa3' stroke-opacity='.55' stroke-width='.8' d='M10.8 185.9L31.4 154.6l5.4 3.6-20.6 31.3z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='.9' stroke-linecap='round' d='M35.5 156.5L131.6 8.4'/%3E%3Cg fill='none' stroke='%238f84c4' stroke-width='.9'%3E%3Ccircle cx='63' cy='117.2' r='1.7'/%3E%3Ccircle cx='86.6' cy='81.2' r='1.4'/%3E%3Ccircle cx='110.2' cy='45.2' r='1.1'/%3E%3Ccircle cx='125.5' cy='21.8' r='.9'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23ffd9e6' stroke-opacity='.45' stroke-width='.6' d='M40 160L63 118.9 86.6 82.6 110.2 46.3 125.5 22.7 132 9'/%3E%3Cpath fill='%23120720' d='M33 160.5l3.5-2.3 2.2 2.6-3.2 2z'/%3E%3Ccircle cx='39' cy='164' r='5.2' fill='%23120720' stroke='%233df0e0' stroke-width='1.2'/%3E%3Ccircle cx='39' cy='164' r='1.3' fill='%233df0e0'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1' stroke-linecap='round' d='M39 164l5.5 2.8'/%3E%3Ccircle cx='45' cy='167' r='1.3' fill='%23ff4fa3'/%3E%3C/svg%3E"); }
+.scenery .rod .line {
+  position: absolute;
+  left: 131.5px;
+  top: 9px;
+  width: 1px;
+  height: 116px;
+  background: linear-gradient(rgb(255 217 230 / 0.55), rgb(255 217 230 / 0.3));
+  transform-origin: 50% 0;
+}
+/* The rings the float spreads on the water, where the line goes in. */
+.scenery .rod .line::after {
+  content: "";
+  position: absolute;
+  left: -10px;
+  bottom: -5px;
+  width: 21px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 217 230 / 0.3);
+}
+.scenery .rod .float {
+  position: absolute;
+  left: -3px;
+  bottom: -8px;
+  width: 7px;
+  height: 11px;
+  border-radius: 3.5px 3.5px 2.5px 2.5px;
+  background: linear-gradient(#ff3b5c 0 45%, #1b0d33 45% 58%, #f5f1ff 58%);
+  box-shadow: 0 0 7px 1px rgb(255 59 92 / 0.6);
+  animation: scene-bob 2.3s ease-in-out infinite alternate;
+}
+@keyframes scene-bob {
+  from { transform: translateY(-1.5px); }
+  to { transform: translateY(1.5px); }
+}
+
 /* When the music stops, the fair closes: the wheel halts and goes dark, its screen
    dims, and the bulbs of the promenade sink to a glow. */
 .scenery .fair::before,
@@ -1642,6 +1690,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   .scenery .bulbs { background-size: 100% 100%; }
   .scenery .fair { left: -410px; --k: 0.8; }
   .scenery .palm.p2 { left: auto; right: -40px; --k: 0.72; }
+  .scenery [data-set="sea"],
+  .scene-spot[data-place="sea"] { --rod-x: calc(50% - 100px); }
 }
 
 /* --- 3. The street at night ---------------------------------------------------------- */

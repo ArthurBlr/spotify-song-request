@@ -329,9 +329,14 @@ function drawing(look) {
   return `<span class="skin">${entry('style', look.style).draw(look)}</span>`;
 }
 
+/** The colour a look is drawn in: the one chosen, or the one its body always has (won.js). */
+function colorOf(look) {
+  return entry('body', look.body).color ?? entry('color', look.color);
+}
+
 /** Gives an element the colour of a look, and the effect that goes with a reserved colour. */
 function tint(node, look) {
-  const color = entry('color', look.color);
+  const color = colorOf(look);
   node.style.color = color.value;
   node.dataset.effect = color.effect ?? '';
 }
@@ -1319,7 +1324,14 @@ function paint() {
     const value = Number(input.value);
     // An accessory is shown on the body chosen; a body, without any accessory.
     const shown = input.name === 'body' ? { ...draft, body: value, extra: 0 } : { ...draft, [input.name]: value };
-    input.nextElementSibling.innerHTML = drawing(shown);
+    const picture = input.nextElementSibling;
+    picture.innerHTML = drawing(shown);
+    // A body that has a colour of its own shows it, and its effect; the others take the colour chosen.
+    if (entry('body', shown.body).color) tint(picture, shown);
+    else if (picture.style.color) {
+      picture.style.color = '';
+      delete picture.dataset.effect;
+    }
   }
 }
 
