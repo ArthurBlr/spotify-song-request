@@ -13,6 +13,7 @@ import * as cannon from './eggs/cannon.js';
 import * as cat from './eggs/cat.js';
 import * as claw from './eggs/claw.js';
 import * as dial from './eggs/dial.js';
+import * as dispenser from './eggs/dispenser.js';
 import * as dryer from './eggs/dryer.js';
 import * as fishing from './eggs/fishing.js';
 import * as leaves from './eggs/leaves.js';
@@ -21,7 +22,7 @@ import * as saucer from './eggs/saucer.js';
 import * as sleeper from './eggs/sleeper.js';
 import * as whale from './eggs/whale.js';
 
-export const EGGS = [cannon, cat, claw, dial, dryer, fishing, leaves, mirrorball, saucer, sleeper, whale];
+export const EGGS = [cannon, cat, claw, dial, dispenser, dryer, fishing, leaves, mirrorball, saucer, sleeper, whale];
 
 /** The spots of every egg, for spots.js, and their sheets in the page. */
 export function eggSpots({ api, toast }, eggs = EGGS) {
