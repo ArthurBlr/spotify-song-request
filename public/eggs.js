@@ -10,12 +10,13 @@
 //   dropped without a word); `say(text)` shows a line at the bottom of the page.
 
 import * as cat from './eggs/cat.js';
+import * as dryer from './eggs/dryer.js';
 import * as fishing from './eggs/fishing.js';
 import * as leaves from './eggs/leaves.js';
 import * as sleeper from './eggs/sleeper.js';
 import * as whale from './eggs/whale.js';
 
-export const EGGS = [cat, fishing, leaves, sleeper, whale];
+export const EGGS = [cat, dryer, fishing, leaves, sleeper, whale];
 
 /** The spots of every egg, for spots.js, and their sheets in the page. */
 export function eggSpots({ api, toast }, eggs = EGGS) {

@@ -1,0 +1,178 @@
+/* The tumble dryer of the laundromat (eggs/dryer.js): the spot over the door
+   of one dryer of the bank, and what dryer.js plays over it, .dryer-open: the
+   door that swings open on its hinge, the warm mouth of the drum behind it, a
+   puff of hot air, and what comes out: a piece of laundry, or the sheet.
+
+   The dryers are the <i class="dryer"> of .washbank (scenery.css), the 2nd,
+   3rd, 5th and 8th machines of the top row, 92px wide, their round door 76px
+   wide, 8px from the left of the machine and 9px over its foot, which stands
+   336px up. --dryer is which one is used: the 5th where the bank shows it
+   whole, the 3rd on a narrower screen and the 2nd on a phone, where the bank
+   is cut short. --cx is where the bank starts, shared with the place. */
+
+.scenery [data-set="laundry"],
+.scene-spot[data-place="laundry"] { --dryer: 4; }
+@media (max-width: 1099px) {
+  .scenery [data-set="laundry"],
+  .scene-spot[data-place="laundry"] { --dryer: 2; }
+}
+@media (max-width: 760px) {
+  .scenery [data-set="laundry"],
+  .scene-spot[data-place="laundry"] { --dryer: 1; }
+}
+
+.scene-spot[data-spot="dryer"],
+.scenery .dryer-open {
+  left: calc(var(--cx) + 18px + var(--dryer) * 92px);
+  bottom: 345px;
+  width: 76px;
+  height: 76px;
+}
+.scene-spot[data-spot="dryer"] { --shape: circle(50%); }
+
+.scenery .dryer-open { perspective: 240px; pointer-events: none; }
+.scenery .dryer-open > * { position: absolute; }
+
+/* The mouth of the drum, dark and warm, where the door was. */
+.scenery .dryer-open .dryer-mouth {
+  inset: 8px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 62%, rgb(255 190 110 / 0.5), rgb(255 120 80 / 0.16) 45%, transparent 70%),
+    radial-gradient(circle, #1a1030 40%, #05030f);
+  box-shadow: inset 0 0 0 3px #0d1330, inset 0 4px 8px rgb(0 0 0 / 0.8);
+}
+.scenery .dryer-open[data-state="hot"] .dryer-mouth { display: none; }
+
+/* The door: a steel ring and its glass, hinged on the left, as the dryers of
+   the bank are drawn. */
+.scenery .dryer-open .dryer-door {
+  inset: 0;
+  transform-origin: 0 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 76'%3E%3Cdefs%3E%3ClinearGradient id='r' x2='1' y2='1'%3E%3Cstop offset='.1' stop-color='%23f6fcff'/%3E%3Cstop offset='.5' stop-color='%23a3b6d6'/%3E%3Cstop offset='.95' stop-color='%2334406c'/%3E%3C/linearGradient%3E%3CradialGradient id='g' cx='.4' cy='.35'%3E%3Cstop stop-color='%23ffd9a0' stop-opacity='.14'/%3E%3Cstop offset='1' stop-color='%23402a50' stop-opacity='.5'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='38' cy='38' r='38' fill='url(%23r)'/%3E%3Ccircle cx='38' cy='38' r='31.75' fill='none' stroke='%230d1330' stroke-width='3.5'/%3E%3Ccircle cx='38' cy='38' r='30' fill='url(%23g)'/%3E%3Cpath d='M18 26a23 23 0 0 1 21-15' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M55 58a22 22 0 0 0 5-9' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(1px 2px 2px rgb(0 0 0 / 0.45));
+}
+.scenery .dryer-open[data-state="open"] .dryer-door { animation: dryer-door 0.45s cubic-bezier(0.3, 0.7, 0.4, 1.15) forwards; }
+.scenery .dryer-open[data-state="shut"] .dryer-door { animation: dryer-door 0.35s ease-in reverse both; }
+.scenery .dryer-open[data-state="shut"] .dryer-mouth { animation: dryer-dim 0.35s ease-in forwards; }
+.scenery .dryer-open[data-state="hot"] .dryer-door { animation: dryer-rattle 0.7s linear; }
+@keyframes dryer-door {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(-112deg); }
+}
+@keyframes dryer-dim {
+  to { opacity: 0; }
+}
+@keyframes dryer-rattle {
+  0%, 100% { transform: none; }
+  10%, 50% { transform: translateX(-1.5px) rotate(-1deg); }
+  30%, 70% { transform: translateX(1.5px) rotate(1deg); }
+  85% { transform: translateX(-0.5px); }
+}
+
+/* A puff of hot air over the door. Nothing goes higher than 460px over the
+   floor, where the ceiling of the room (.tint.laundry) comes over the set. */
+.scenery .dryer-open .dryer-puff {
+  left: 14px;
+  bottom: 62px;
+  width: 48px;
+  height: 44px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cg fill='none' stroke='%23ffe2c4' stroke-linecap='round' stroke-width='2.4'%3E%3Cpath d='M10 42q-6-8 0-15t0-15' stroke-opacity='.6'/%3E%3Cpath d='M24 42q-6-9 0-18t0-20' stroke-opacity='.8'/%3E%3Cpath d='M38 42q-6-8 0-15t0-14' stroke-opacity='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 2px rgb(255 200 150 / 0.8));
+  opacity: 0;
+  animation: dryer-steam 1.1s ease-out 0.15s;
+}
+.scenery .dryer-open[data-state="hot"] .dryer-puff { animation-delay: 0s; animation-duration: 0.7s; }
+.scenery .dryer-open[data-state="shut"] .dryer-puff { display: none; }
+@keyframes dryer-steam {
+  0% { opacity: 0; transform: translateY(10px) scaleY(0.6); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-26px) scaleY(1.1); }
+}
+
+/* A piece of laundry: it pops out of the drum, tumbles up and off to the
+   right, and falls out of sight. */
+.scenery .dryer-open .dryer-thing {
+  left: 38px;
+  top: 38px;
+  font: 30px/1 system-ui, sans-serif;
+  filter: drop-shadow(0 0 5px rgb(255 214 160 / 0.6));
+  animation: dryer-fly 1.2s cubic-bezier(0.25, 0.6, 0.5, 1) forwards;
+}
+@keyframes dryer-fly {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  12% { opacity: 1; }
+  40% { transform: translate(calc(-50% + 50px), calc(-50% - 48px)) scale(1.15) rotate(160deg); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + 96px), calc(-50% + 60px)) scale(0.9) rotate(400deg); }
+}
+
+/* The sheet: it slips out on its own, grows to its size, hovers a moment and
+   looks around through its two holes; then it goes with whoever let it out,
+   or, for someone it knows already, waves and flies off. */
+.scenery .dryer-open .dryer-sheet {
+  left: 10px;
+  top: 6px;
+  width: 56px;
+  height: 64px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 60'%3E%3Cpath d='M26 2C13 2 6.5 12 6.5 25L5.5 49q-.8 6.4 4 5.6 3.6-4.6 7.4.6 4 4.2 8-.6 3.6-4.4 7.6.6 4 4.2 8-.6 3.4-4 5.2 1.2 2.2-3.6 1-7.6L45.5 25C45.5 12 39 2 26 2z' fill='%23eef4ff' fill-opacity='.94' stroke='%23fff' stroke-width='1.2'/%3E%3Cpath d='M16 29q-2.5 12 .6 23M35 27q3 12 .4 25M26 38q-1 8 .5 15' fill='none' stroke='%239fb0d8' stroke-opacity='.55' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M13 10q5-5 12-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Crect x='38.5' y='45' width='5' height='4.5' rx='.8' fill='%23ff4fa3'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 6px rgb(190 245 255 / 0.75));
+  transform-origin: 50% 100%;
+  animation: dryer-sheet-in 3.6s ease-in-out forwards;
+}
+/* Two holes, dark, that blink. */
+.scenery .dryer-open .dryer-sheet i {
+  position: absolute;
+  left: 15px;
+  top: 18px;
+  width: 26px;
+  height: 12px;
+  background:
+    radial-gradient(closest-side, #0b0420 88%, transparent) 0 0 / 10px 12px no-repeat,
+    radial-gradient(closest-side, #0b0420 88%, transparent) 16px 0 / 10px 12px no-repeat;
+  animation: dryer-blink 1.2s steps(1) 1.2s 2;
+}
+/* A corner of the sheet, lifted to wave. */
+.scenery .dryer-open .dryer-sheet.leaving::after {
+  content: "";
+  position: absolute;
+  right: -7px;
+  top: 22px;
+  width: 11px;
+  height: 17px;
+  border-radius: 60% 60% 45% 45%;
+  background: #eef4ff;
+  transform-origin: 20% 90%;
+  rotate: 30deg;
+  animation: dryer-wave 0.3s ease-in-out 2.1s 4 alternate;
+}
+.scenery .dryer-open .dryer-sheet.leaving { animation-name: dryer-sheet-off; }
+@keyframes dryer-sheet-in {
+  0% { opacity: 0; translate: 0 6px; scale: 0.15; }
+  8% { opacity: 1; }
+  24% { translate: 44px -26px; scale: 1; rotate: 8deg; }
+  34% { translate: 47px -33px; rotate: -3deg; }
+  44% { translate: 44px -26px; rotate: 4deg; }
+  54% { translate: 47px -33px; rotate: -3deg; }
+  64% { translate: 45px -28px; rotate: 0deg; opacity: 1; scale: 1; }
+  100% { translate: 30px 190px; rotate: 0deg; opacity: 0; scale: 0.45; }
+}
+@keyframes dryer-sheet-off {
+  0% { opacity: 0; translate: 0 6px; scale: 0.15; }
+  8% { opacity: 1; }
+  24% { translate: 44px -26px; scale: 1; rotate: 8deg; }
+  34% { translate: 47px -33px; rotate: -3deg; }
+  44% { translate: 44px -26px; rotate: 4deg; }
+  54%, 72% { translate: 46px -30px; rotate: 0deg; opacity: 1; }
+  100% { translate: 240px -38px; rotate: 14deg; opacity: 0; }
+}
+@keyframes dryer-blink {
+  0% { transform: scaleY(0.15); }
+  12% { transform: none; }
+}
+@keyframes dryer-wave {
+  to { rotate: -40deg; }
+}
+
+/* While the music is paused the room is dim: the door with it. */
+:root[data-music="off"] .scenery .dryer-open :is(.dryer-door, .dryer-mouth) { filter: brightness(0.6); }
