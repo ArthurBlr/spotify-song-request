@@ -499,4 +499,6 @@ export const WON_ITEMS = [
     },
   },
   { id: 'color-jackpot', list: 'color', n: 310, name: 'Jackpot', rare: true, value: '#2fdc8a', effect: 'jackpot' },
+  // The colour of the mirror ball of the game hall: facets of light that sweep over it.
+  { id: 'color-disco', list: 'color', n: 320, name: 'Disco', rare: true, value: '#c86bff', effect: 'disco' },
 ];
