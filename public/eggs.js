@@ -9,9 +9,10 @@
 //   what it answers (it throws when the server refuses, and the press is then
 //   dropped without a word); `say(text)` shows a line at the bottom of the page.
 
+import * as fishing from './eggs/fishing.js';
 import * as whale from './eggs/whale.js';
 
-export const EGGS = [whale];
+export const EGGS = [whale, fishing];
 
 /** The spots of every egg, for spots.js, and their sheets in the page. */
 export function eggSpots({ api, toast }, eggs = EGGS) {

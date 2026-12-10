@@ -1,0 +1,88 @@
+/* The fishing rod of the pier (eggs/fishing.js): its spot, and the cast it
+   plays on the page of whoever cast.
+
+   The box is the rod's (.rod in scenery.css: the same --rod-x, size and
+   height), cut to a band along the rod and another along its line, down to
+   the float. */
+.scene-spot[data-spot="rod"] {
+  left: var(--rod-x);
+  bottom: 60px;
+  width: 160px;
+  height: 190px;
+  --shape: polygon(4% 96%, 77.8% 1.6%, 77.8% 0%, 88.1% 0%, 88.8% 74.7%, 76.3% 74.7%, 76.3% 21%, 15% 100%, 4% 100%);
+}
+
+/* A cast. The rod flicks about its butt as the line goes out (`out`): the
+   float swings back towards it, then flies out and lands further in the
+   bay. It bobs there and dips (`bite`), then the rod pulls and the line comes
+   up short, with the catch hanging under the float (`up`). */
+.scenery .rod[data-cast] { transform-origin: 14px 188px; }
+.scenery .rod[data-cast="out"] { animation: egg-rod-flick 0.9s ease-out; }
+.scenery .rod[data-cast="up"] { animation: egg-rod-pull 0.9s ease-in-out; }
+.scenery .rod[data-cast] .line::after { display: none; }
+.scenery .rod[data-cast="out"] .line { animation: egg-line-out 0.9s ease-out forwards; }
+.scenery .rod[data-cast="bite"] .line { transform: rotate(-35deg); height: 100px; }
+.scenery .rod[data-cast="bite"] .line::after { display: block; rotate: 35deg; animation: egg-rings 0.8s ease-out infinite; }
+.scenery .rod[data-cast="bite"] .float { rotate: 35deg; animation: egg-bite 0.8s ease-in-out infinite; }
+.scenery .rod[data-cast="up"] .line { animation: egg-line-up 0.9s ease-in forwards; }
+
+@keyframes egg-rod-flick {
+  0% { transform: rotate(0); }
+  30% { transform: rotate(-7deg); }
+  60% { transform: rotate(3deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes egg-rod-pull {
+  0% { transform: rotate(0); }
+  40% { transform: rotate(-6deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes egg-line-out {
+  0% { transform: rotate(0); height: 116px; }
+  30% { transform: rotate(50deg); height: 34px; }
+  100% { transform: rotate(-35deg); height: 100px; }
+}
+@keyframes egg-bite {
+  0%, 55%, 100% { transform: translateY(0); }
+  20% { transform: translateY(3.5px); }
+  35% { transform: translateY(-1px); }
+}
+@keyframes egg-rings {
+  from { opacity: 0.9; scale: 0.6; }
+  to { opacity: 0; scale: 1.5; }
+}
+@keyframes egg-line-up {
+  from { transform: rotate(-35deg); height: 100px; }
+  to { transform: rotate(-4deg); height: 40px; }
+}
+
+/* What came up, under the float, as it swings. The golden Claw'd shines. */
+.scenery .rod .catch {
+  position: absolute;
+  left: -11px;
+  bottom: -32px;
+  width: 22px;
+  font: 18px/22px system-ui, sans-serif;
+  text-align: center;
+  filter: drop-shadow(0 0 4px rgb(255 217 230 / 0.7));
+  transform-origin: 50% 0;
+  animation: egg-swing 1.3s ease-in-out infinite alternate;
+}
+.scenery .rod .catch::before {
+  content: "";
+  position: absolute;
+  left: 10.5px;
+  top: -6px;
+  width: 1px;
+  height: 8px;
+  background: rgb(255 217 230 / 0.5);
+}
+.scenery .rod .catch.gold { animation: egg-swing 1.3s ease-in-out infinite alternate, egg-gold 0.7s ease-in-out infinite alternate; }
+@keyframes egg-gold {
+  from { filter: sepia(1) saturate(3) brightness(1.05) drop-shadow(0 0 3px #ffd34d); }
+  to { filter: sepia(1) saturate(3) brightness(1.45) drop-shadow(0 0 9px #fff3b0); }
+}
+@keyframes egg-swing {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(12deg); }
+}
