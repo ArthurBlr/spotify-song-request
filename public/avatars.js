@@ -787,6 +787,8 @@ function dress(walker, look, you) {
   const pixel = entry('style', look.style).draw === pixelDrawing;
   const body = entry('body', look.body);
   walker.figure.style.setProperty('--lift', String(pixel ? (body.pixels.top - 3) * 4 : body.top - 14));
+  // And where the eyes are, in the same units, for what a mishap draws on the face.
+  walker.figure.style.setProperty('--eye', String(pixel ? body.pixels.eye * 4 : 26));
   walker.overlay.classList.toggle('pixel', pixel);
   walker.figure.append(walker.overlay);
 }

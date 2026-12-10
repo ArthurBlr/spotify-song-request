@@ -717,4 +717,29 @@ export const WON_ITEMS = [
         ..##....##..`),
     },
   },
+
+  // A pair of boxing gloves, from the ring of the pit, held up at the sides
+  // as a boxer keeps their guard: red mitts, a thumb, and a white cuff.
+  {
+    id: 'extra-gloves',
+    list: 'extra',
+    n: 320,
+    name: 'Gants de boxe',
+    rare: false,
+    onHead: false,
+    shape:
+      GLOVE +
+      `<g transform="matrix(-1 0 0 1 48 0)">${GLOVE}</g>`,
+    pixels: {
+      anchor: '',
+      from: 6,
+      left: -2,
+      rows: grid(`
+        .dd..........dd.
+        dwdd........ddwd
+        dddd........dddd
+        ddd..........ddd
+        www..........www`),
+    },
+  },
 ];
