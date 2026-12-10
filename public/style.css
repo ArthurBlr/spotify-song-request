@@ -2572,6 +2572,48 @@ code {
   50% { opacity: 1; }
 }
 
+/* The motorbike helmet of the expressway (won.js): a red shell, a white
+   stripe, a dark visor that lets the eyes show through, and a glint on it. */
+.sprite .helmet {
+  fill: #4a1023;
+  stroke: #ff4a5a;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.sprite .helmet-stripe {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.sprite .helmet-visor {
+  fill: rgb(8 4 22 / 0.62);
+  stroke: #f5f1ff;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.sprite .helmet-pivot {
+  fill: #f5f1ff;
+}
+
+.sprite .helmet-glint {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.sprite .helmet-vent {
+  fill: none;
+  stroke: #ff4a5a;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1.6 1.4;
+}
+
 /* Walking: the body bobs, the feet take turns, the eyes look where it goes. */
 .walking .sprite {
   animation: walker-bob 0.36s ease-in-out infinite alternate;
