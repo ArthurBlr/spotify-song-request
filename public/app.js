@@ -1235,7 +1235,15 @@ async function refreshQueue() {
     const dancing = Boolean(data.playing) && !data.progress?.paused;
     setMusic(dancing);
     // A guest's clicks on the characters send nothing: the server would refuse it.
-    const crowd = { dancing, star: data.requester?.key, gifts: guestNow ? [] : data.can.give, holdsCode: data.vip, runs: adminKnown, leads: asAdmin() };
+    const crowd = {
+      dancing,
+      star: data.requester?.key,
+      gifts: guestNow ? [] : data.can.give,
+      holdsCode: data.vip,
+      runs: adminKnown,
+      leads: asAdmin(),
+      owns: data.owns ?? [],
+    };
     syncClock(data.now);
     if (renderCrowd(data.people, crowd)) stayLively();
     loading = data.loading;

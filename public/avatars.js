@@ -7,12 +7,15 @@
 //
 // A look is { name, style, color, body, extra }: a typed name and four numbers
 // that point into the lists below. Each body and each accessory is drawn
-// twice, once per style: as glowing outlines, and as pixels.
+// twice, once per style: as glowing outlines, and as pixels. Some are won
+// rather than chosen: those are in won.js, and the editor offers them to
+// whoever the server says owns them.
 // Where they walk is the same on every screen: see paths.js.
 
 import { answer } from './effects.js';
 import { legAt, spotAt } from './paths.js';
 import { BOARD, play } from './sounds.js';
+import { WON, WON_ITEMS } from './won.js';
 
 /** Turns a drawing made of lines of characters into its rows. */
 const grid = (text) => text.trim().split(/\s+/);
@@ -419,8 +422,14 @@ const ADMIN_LISTS = {
   extra: [],
 };
 
-/** What a number stands for in the list of a field: an open choice, a reserved one, or one of the admin's. */
+// And the items won, from 300 on (won.js): the server passes them on for their
+// owners only. Each one sits at its own number, n - WON, in the list of its field.
+const WON_LISTS = { style: [], color: [], body: [], extra: [] };
+for (const item of WON_ITEMS) WON_LISTS[item.list][item.n - WON] = item;
+
+/** What a number stands for in the list of a field: an open choice, a reserved one, one of the admin's, or one won. */
 function entry(field, n) {
+  if (n >= WON) return WON_LISTS[field][n - WON] ?? LISTS[field][0];
   if (n >= ADMIN_ONLY) return ADMIN_LISTS[field][n - ADMIN_ONLY] ?? LISTS[field][0];
   return (n >= RESERVED ? RESERVED_LISTS[field][n - RESERVED] : LISTS[field][n]) ?? LISTS[field][0];
 }
@@ -450,6 +459,7 @@ function tidy(look) {
   const pick = (field) => {
     const n = look[field];
     if (!Number.isInteger(n) || n < 0) return 0;
+    if (n >= WON) return WON_LISTS[field][n - WON] ? n : 0;
     if (n >= ADMIN_ONLY) return ADMIN_LISTS[field][n - ADMIN_ONLY] ? n : 0;
     if (n >= RESERVED) return RESERVED_LISTS[field][n - RESERVED] ? n : 0;
     return n % LISTS[field].length;
@@ -458,12 +468,15 @@ function tidy(look) {
 }
 
 /**
- * The same look without the choices reserved from `from` on: RESERVED for a
- * browser that does not hold a code, ADMIN_ONLY for one that is not the admin.
+ * Whether this browser may wear choice `n` of `field`, as the server sees it:
+ * a reserved one with a code, one of the admin's as the admin, an item won
+ * once it owns it.
  */
-function open(look, from = RESERVED) {
-  const plain = (n) => (n >= from ? 0 : n);
-  return { ...look, style: plain(look.style), color: plain(look.color), body: plain(look.body), extra: plain(look.extra) };
+function mayWear(field, n) {
+  if (n >= WON) return owned.has(WON_LISTS[field][n - WON]?.id);
+  if (n >= ADMIN_ONLY) return admin;
+  if (n >= RESERVED) return vip;
+  return true;
 }
 
 /** Someone who has not chosen yet still gets a character, the same on every screen. */
@@ -489,6 +502,8 @@ let myKey = '';
 // and as the admin, for the admin's.
 let vip = false;
 let admin = false;
+// The ids of the items won that the server says this browser owns.
+let owned = new Set();
 // Whether it acts as the admin on the others: not while the admin looks at the page as everyone does.
 let leading = false;
 // Set once this browser has been dressed as the robot, the first time it was the admin.
@@ -549,11 +564,15 @@ export function speakAs(key, words) {
   if (walker) speak(walker, words);
 }
 
-/** This browser's look as the others get it: without the reserved choices it is not entitled to. */
+/**
+ * This browser's look as the others get it: what it may not wear, or no
+ * longer, gives way to the first choice. The browser keeps the choice: it
+ * comes back if the right to it does.
+ */
 function myLook() {
   const look = mine ?? defaultLook(myKey);
-  if (admin) return look;
-  return vip ? open(look, ADMIN_ONLY) : open(look);
+  const kept = (field) => (mayWear(field, look[field]) ? look[field] : 0);
+  return { ...look, style: kept('style'), color: kept('color'), body: kept('body'), extra: kept('extra') };
 }
 
 // --- The crowd -----------------------------------------------------------------
@@ -600,6 +619,8 @@ DEEDS.clear = ['🧹'];
 DEEDS.freed = ['🔓', '🎉'];
 // And from whoever takes the room somewhere with the map.
 DEEDS.travel = ['🗺️', '📍'];
+// And from whoever has just found an item to wear.
+DEEDS.found = ['✨', '🎁', '✨'];
 Object.assign(DEED_SOUNDS, { pass: 'scratch', clear: 'whoosh', freed: 'tada', travel: 'whoosh' });
 // Over the head of those who hold a code.
 const CROWN =
@@ -624,15 +645,18 @@ const SOUND_GAP_MS = 1500;
  * `holdsCode` is whether the server lets this browser wear the reserved choices,
  * `runs` whether it knows this browser as the admin, and `leads` whether the
  * admin's ways with the others are offered (not in the admin's classic view).
+ * `owns` lists the ids of the items won this browser owns.
  * Returns true when someone else's avatar did something lately.
  */
-export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs } = {}) {
-  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads };
+export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs, owns = [] } = {}) {
+  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads, owns };
   crowd.classList.toggle('dancing', dancing);
   vip = holdsCode || runs;
   admin = runs;
   leading = leads;
+  owned = new Set(owns);
   if (vip) offerReserved();
+  offerWon();
 
   let lively = false;
   const present = new Set();
@@ -1222,15 +1246,24 @@ const nameInput = document.getElementById('avatar-name');
 const preview = document.getElementById('avatar-preview');
 let draft = null;
 
+const foundLine = document.getElementById('avatar-found');
+// What the editor offers of the items won, as the ids it shows: redone only when that changes.
+let offeredWon = null;
+
+/** What the editor says of a choice after its name, by `reserved`. */
+const MARKS = { vip: 'réservé', admin: 'admin', won: 'trouvé', rare: 'trouvé, rare' };
+
 /**
  * One radio button for a choice, shown as a picture: `value` is its number in
- * `field`. `reserved` is '', 'vip' for the code holders' or 'admin' for the admin's.
+ * `field`. `reserved` is '', 'vip' for the code holders' or 'admin' for the
+ * admin's, 'won' or 'rare' for an item this browser found.
  */
 function addChoice(field, value, reserved) {
   const choice = entry(field, value);
   const option = document.createElement('label');
-  option.className = reserved ? `choice reserved ${reserved}` : 'choice';
-  option.title = reserved ? `${choice.name} (${reserved === 'admin' ? 'admin' : 'réservé'})` : choice.name;
+  const kind = reserved === 'won' || reserved === 'rare' ? `won${reserved === 'rare' ? ' rare' : ''}` : `reserved ${reserved}`;
+  option.className = reserved ? `choice ${kind}` : 'choice';
+  option.title = reserved ? `${choice.name} (${MARKS[reserved]})` : choice.name;
   const input = document.createElement('input');
   input.type = 'radio';
   input.name = field;
@@ -1261,6 +1294,35 @@ function offerReserved() {
   }
 }
 
+/**
+ * Offers in the editor the items won this browser owns, each with the other
+ * choices of its list, and takes back those it no longer owns. The ones it
+ * has not found are not named: one line counts them, when there are some.
+ */
+function offerWon() {
+  const mineNow = WON_ITEMS.filter((item) => owned.has(item.id));
+  const shown = mineNow.map((item) => item.id).join(' ');
+  if (shown === offeredWon) return;
+  offeredWon = shown;
+  for (const option of form.querySelectorAll('.choice.won')) option.remove();
+  for (const item of mineNow) addChoice(item.list, item.n, item.rare ? 'rare' : 'won');
+  const count = mineNow.length;
+  foundLine.hidden = !WON_ITEMS.length;
+  foundLine.textContent = `${count} ${count > 1 ? 'trouvés' : 'trouvé'} sur ${WON_ITEMS.length}`;
+  // Open meanwhile: the new pictures are drawn, and a choice lost gives way to the first one.
+  if (!dialog.open || !draft) return;
+  for (const field of Object.keys(LISTS)) if (!mayWear(field, draft[field])) draft[field] = 0;
+  checkDraft();
+  paint();
+}
+
+/** Checks, in the editor, the choices of the look being made. */
+function checkDraft() {
+  for (const input of form.querySelectorAll('input[type="radio"]')) {
+    input.checked = draft[input.name] === Number(input.value);
+  }
+}
+
 /** Redraws the preview and the pictures of the choices after a change. */
 function paint() {
   dialog.style.setProperty('--avatar', entry('color', draft.color).value);
@@ -1277,9 +1339,7 @@ function paint() {
 function openEditor() {
   draft = { ...myLook() };
   nameInput.value = draft.name;
-  for (const input of form.querySelectorAll('input[type="radio"]')) {
-    input.checked = draft[input.name] === Number(input.value);
-  }
+  checkDraft();
   paint();
   dialog.showModal();
 }

@@ -2388,6 +2388,41 @@ code {
   border-color: #ffd34d;
 }
 
+/* An item this browser found: lit in violet, with a star in its corner, gold when it is rare. */
+.choice.won input:not(:checked) + .pick {
+  border-color: rgb(var(--violet-rgb) / 0.8);
+  box-shadow: 0 0 10px rgb(var(--violet-rgb) / 0.35);
+}
+
+.choice.won::after {
+  content: "★";
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--violet-text);
+  text-shadow: 0 0 6px var(--violet);
+  pointer-events: none;
+}
+
+.choice.won.rare::after {
+  color: #ffd34d;
+  text-shadow: 0 0 6px #ffd34d;
+}
+
+/* How many items to find this browser has found. */
+.found-count {
+  margin: 2px 0 0;
+  font: 600 0.72rem var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--violet-text);
+}
+
+.found-count::before {
+  content: "★ ";
+}
+
 .pick[data-effect="rainbow"]::before {
   background: conic-gradient(#ff4fa3, #ffe066, #7dff8a, #3df0e0, #5cb8ff, #a98bff, #ff4fa3);
 }
