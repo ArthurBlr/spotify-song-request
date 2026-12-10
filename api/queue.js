@@ -150,7 +150,7 @@ import {
 } from '../lib/room.js';
 import { PlaylistError, readPlaylist } from '../lib/sources.js';
 import { status as backupStatus } from '../lib/store.js';
-import { owns, settleOwner, wonNumbers } from '../lib/wardrobe.js';
+import { keepWorn, owns, settleOwner, wonNumbers } from '../lib/wardrobe.js';
 
 const JOURNAL_SHOWN = 20;
 // A sound that did not come is asked for again after this long.
@@ -228,20 +228,35 @@ function stuckMessage() {
   return failure ? describeFailure(failure.error).message : null;
 }
 
+/** The look a browser sends along with every poll, in a header, as it sent it: null when there is none. */
+function sentLook(request) {
+  const sent = request.headers.get('x-avatar');
+  if (!sent || sent.length > 600) return null;
+  try {
+    return JSON.parse(decodeURIComponent(sent));
+  } catch {
+    return null;
+  }
+}
+
 /**
- * The avatar a browser sends along with every poll, in a header. It is kept
- * in the browser: the server only passes it on, so it survives a restart.
+ * The avatar a browser sends along with every poll, made safe. It is kept in
+ * the browser: the server only passes it on, so it survives a restart.
  * `allowed` is { vip, admin, host, won }, what this browser may wear beyond
  * the open choices (lib/room.js cleanAvatar).
  */
 function sentAvatar(request, allowed) {
-  const sent = request.headers.get('x-avatar');
-  if (!sent || sent.length > 600) return null;
-  try {
-    return cleanAvatar(JSON.parse(decodeURIComponent(sent)), allowed);
-  } catch {
-    return null;
-  }
+  return cleanAvatar(sentLook(request), allowed);
+}
+
+/**
+ * The numbers of the items `owner` may wear (lib/wardrobe.js). The first look
+ * they send gives them first what they wore of the choices that were open to
+ * all (keepWorn).
+ */
+function wonBy(request, owner) {
+  keepWorn(owner, sentLook(request));
+  return wonNumbers(owner);
 }
 
 /** Hands a visitor the cookies they are due, whatever the answer is. */
@@ -342,7 +357,7 @@ export function GET(request) {
   const guest = !vip && !link.person && inviteOnly();
   // What this browser found, kept for its person when it came with a link (lib/wardrobe.js).
   const owner = settleOwner(visitor.id, link.person?.id ?? null);
-  const allowed = { vip, admin, host, won: wonNumbers(owner) };
+  const allowed = { vip, admin, host, won: wonBy(request, owner) };
   // A page that is not on screen still asks, to follow the music: it does
   // not count as someone present.
   const away = request.headers.get('x-away') === '1';
@@ -760,7 +775,7 @@ function writeMessage(request, cfg, visitor, text) {
   }
   markPresent(visitor.id);
   const vip = visitor.admin || vipOf(request, cfg, visitor.id).vip;
-  const won = wonNumbers(settleOwner(visitor.id, visitor.person));
+  const won = wonBy(request, settleOwner(visitor.id, visitor.person));
   wear(visitor.id, sentAvatar(request, { vip, admin: visitor.admin, host: visitor.host, won }), vip, visitor.admin);
 
   const { outcome, message } = postMessage(visitor.id, text, { admin: visitor.admin });

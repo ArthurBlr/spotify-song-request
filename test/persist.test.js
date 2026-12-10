@@ -279,7 +279,8 @@ test('after a restart the room is back as it was, and the music goes on from whe
   assert.equal((await poll(bob)).next.length, 0);
   resetRoom();
   assert.equal(await startStore(SNAPSHOTS, { settings: redis.settings, log }), true);
-  assert.match(lines.at(-1), /^Sauvegarde active : la salle reprend où elle en était \(sr:playlists, sr:lineup, sr:room, sr:secret, relues en \d+ ms/);
+  // sr:wardrobe too: the looks were looked at for what they wore of the choices open to all before (lib/wardrobe.js keepWorn).
+  assert.match(lines.at(-1), /^Sauvegarde active : la salle reprend où elle en était \(sr:playlists, sr:lineup, sr:room, sr:secret, sr:wardrobe, relues en \d+ ms/);
 
   // The track that was on waits for its sound first, ahead of the queue…
   const waiting = await poll(bob);

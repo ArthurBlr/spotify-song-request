@@ -7,7 +7,8 @@
 //
 // A look is { name, style, color, body, extra }: a typed name and four numbers
 // that point into the lists below. Each body and each accessory is drawn
-// twice, once per style: as glowing outlines, and as pixels. Some are won
+// twice, once per style: as glowing outlines, and as pixels. The lists below
+// hold the choices open to all (OPEN, in won.js); most of the others are won
 // rather than chosen: those are in won.js, and the editor offers them to
 // whoever the server says owns them.
 // Where they walk is the same on every screen: see paths.js.
@@ -15,7 +16,7 @@
 import { answer } from './effects.js';
 import { legAt, spotAt } from './paths.js';
 import { BOARD, play } from './sounds.js';
-import { WON, WON_ITEMS } from './won.js';
+import { OPEN, WON, WON_ITEMS } from './won.js';
 
 /** Turns a drawing made of lines of characters into its rows. */
 const grid = (text) => text.trim().split(/\s+/);
@@ -24,13 +25,10 @@ const COLORS = [
   { name: 'Rose', value: '#ff4fa3' },
   { name: 'Cyan', value: '#3df0e0' },
   { name: 'Jaune', value: '#ffe066' },
-  { name: 'Orange', value: '#ff8a5c' },
-  { name: 'Violet', value: '#a98bff' },
-  { name: 'Vert', value: '#7dff8a' },
-  { name: 'Bleu', value: '#5cb8ff' },
-  { name: 'Blanc', value: '#f5f1ff' },
 ];
 
+// The choices open to all, at their numbers: OPEN in won.js says how many each
+// list has, and the others of the same numbers on (won.js) are drawn the same way.
 // Outlines are drawn in a box of 48 by 56, feet on the ground at y = 54; `top`
 // is where the head ends, for what sits on it.
 // Pixels are a grid of 12 by 14: # is the body, o a hole for an eye or the
@@ -86,82 +84,6 @@ const BODIES = [
         ..##....##..`),
     },
   },
-  {
-    name: 'Fantôme',
-    top: 12,
-    feet: false,
-    shape: '<path d="M8 50V28a16 16 0 0 1 32 0v22l-5.3-5-5.4 5-5.3-5-5.3 5-5.4-5z"/>',
-    pixels: {
-      top: 2,
-      eye: 5,
-      rows: grid(`
-        ............
-        ............
-        ....####....
-        ..########..
-        .##########.
-        .##o####o##.
-        .##o####o##.
-        .##########.
-        .##########.
-        .####oo####.
-        .##########.
-        .##########.
-        .##.####.##.
-        .#...##...#.`),
-    },
-  },
-  {
-    name: 'Chat',
-    top: 16,
-    feet: true,
-    shape: '<path d="M8 30v-8l3-14 10 8h6l10-8 3 14v13a13 13 0 0 1-13 13h-6a13 13 0 0 1-13-13z"/>',
-    pixels: {
-      top: 4,
-      eye: 6,
-      rows: grid(`
-        ............
-        ............
-        .#........#.
-        .##......##.
-        .##########.
-        .##########.
-        .##o####o##.
-        .##o####o##.
-        .##########.
-        .####oo####.
-        .##########.
-        ..########..
-        ..##....##..
-        ..##....##..`),
-    },
-  },
-  {
-    name: 'Ours',
-    top: 15,
-    feet: true,
-    shape:
-      '<circle cx="13" cy="16" r="5.5"/><circle cx="35" cy="16" r="5.5"/><rect x="8" y="15" width="32" height="33" rx="14"/>',
-    pixels: {
-      top: 4,
-      eye: 6,
-      rows: grid(`
-        ............
-        ............
-        .##......##.
-        .###....###.
-        ..########..
-        .##########.
-        .##o####o##.
-        .##o####o##.
-        .##########.
-        .###oooo###.
-        .####oo####.
-        ..########..
-        ..##....##..
-        ..##....##..`),
-    },
-  },
 ];
 
 // Outlines are drawn for a head that ends at y = 14; `onHead` ones are moved
@@ -188,66 +110,25 @@ const EXTRAS = [
         c..........c`),
     },
   },
-  {
-    name: 'Lunettes noires',
-    onHead: false,
-    shape:
-      '<path class="shade" d="M11 26h11v5a3 3 0 0 1-3 3h-5a3 3 0 0 1-3-3zM26 26h11v5a3 3 0 0 1-3 3h-5a3 3 0 0 1-3-3z"/><path class="line band" d="M22 27.5h4"/>',
-    pixels: {
-      anchor: 'eye',
-      from: 6,
-      rows: grid(`
-        .kkkkkkkkkk.
-        ..kkk..kkk..`),
-    },
-  },
-  {
-    name: 'Chapeau',
-    onHead: true,
-    shape: '<path class="body" d="M16 14V4h16v10"/><path class="line" d="M10 14h28"/>',
-    pixels: {
-      anchor: 'top',
-      from: 0,
-      rows: grid(`
-        ...wwwwww...
-        ...wwwwww...
-        .wwwwwwwwww.`),
-    },
-  },
-  {
-    name: 'Couronne',
-    onHead: true,
-    shape: '<path class="gold" d="M14 15V5l5.5 5L24 3l4.5 7L34 5v10z"/>',
-    pixels: {
-      anchor: 'top',
-      from: 0,
-      rows: grid(`
-        ..y.y..y.y..
-        ..yyyyyyyy..
-        ..yyyyyyyy..`),
-    },
-  },
-  {
-    name: 'Antennes',
-    onHead: true,
-    shape:
-      '<path class="line" d="M18 15l-3-9M30 15l3-9"/><circle class="solid" cx="15" cy="5" r="2.6"/><circle class="solid" cx="33" cy="5" r="2.6"/>',
-    pixels: {
-      anchor: 'top',
-      from: 0,
-      rows: grid(`
-        ..c......c..
-        ...c....c...
-        ...c....c...`),
-    },
-  },
-  {
-    name: 'Nœud papillon',
-    onHead: false,
-    shape: '<path class="solid" d="M24 43.5l-7-4v8zM24 43.5l7-4v8z"/>',
-    pixels: { anchor: '', from: 11, rows: grid('...wwkkww...') },
-  },
 ];
+
+// The accessory « Couronne » is the host's alone, the owner of the page: the
+// server passes it on for them only. Its number stays the one it had among
+// the open choices; the same in lib/room.js.
+const HOST_EXTRA = 4;
+const HOST_CROWN = {
+  name: 'Couronne',
+  onHead: true,
+  shape: '<path class="gold" d="M14 15V5l5.5 5L24 3l4.5 7L34 5v10z"/>',
+  pixels: {
+    anchor: 'top',
+    from: 0,
+    rows: grid(`
+      ..y.y..y.y..
+      ..yyyyyyyy..
+      ..yyyyyyyy..`),
+  },
+};
 
 const FEET =
   '<rect class="foot foot-l" x="13" y="46" width="9" height="8" rx="3.5"/><rect class="foot foot-r" x="26" y="46" width="9" height="8" rx="3.5"/>';
@@ -422,18 +303,17 @@ const ADMIN_LISTS = {
   extra: [],
 };
 
-// And the items won, from 300 on (won.js): the server passes them on for their
-// owners only. Each one sits at its own number, n - WON, in the list of its field.
-const WON_LISTS = { style: [], color: [], body: [], extra: [] };
-for (const item of WON_ITEMS) WON_LISTS[item.list][item.n - WON] = item;
+// And the items won (won.js), from 300 on or at the numbers of the choices that
+// were open to all before: the server passes them on for their owners only.
+// Each one sits at its own number in the list of its field.
+const WON_LISTS = { style: new Map(), color: new Map(), body: new Map(), extra: new Map() };
+for (const item of WON_ITEMS) WON_LISTS[item.list].set(item.n, item);
 
-// The accessory « Couronne » is the host's alone, the owner of the page: the
-// server passes it on for them only. The same number in lib/room.js.
-const HOST_EXTRA = 4;
-
-/** What a number stands for in the list of a field: an open choice, a reserved one, one of the admin's, or one won. */
+/** What a number stands for in the list of a field: an open choice, a reserved one, one of the admin's, the host's crown, or one won. */
 function entry(field, n) {
-  if (n >= WON) return WON_LISTS[field][n - WON] ?? LISTS[field][0];
+  if (WON_LISTS[field].has(n)) return WON_LISTS[field].get(n);
+  if (field === 'extra' && n === HOST_EXTRA) return HOST_CROWN;
+  if (n >= WON) return LISTS[field][0];
   if (n >= ADMIN_ONLY) return ADMIN_LISTS[field][n - ADMIN_ONLY] ?? LISTS[field][0];
   return (n >= RESERVED ? RESERVED_LISTS[field][n - RESERVED] : LISTS[field][n]) ?? LISTS[field][0];
 }
@@ -463,10 +343,11 @@ function tidy(look) {
   const pick = (field) => {
     const n = look[field];
     if (!Number.isInteger(n) || n < 0) return 0;
-    if (n >= WON) return WON_LISTS[field][n - WON] ? n : 0;
+    if (WON_LISTS[field].has(n) || (field === 'extra' && n === HOST_EXTRA)) return n;
+    if (n >= WON) return 0;
     if (n >= ADMIN_ONLY) return ADMIN_LISTS[field][n - ADMIN_ONLY] ? n : 0;
     if (n >= RESERVED) return RESERVED_LISTS[field][n - RESERVED] ? n : 0;
-    return n % LISTS[field].length;
+    return n < OPEN[field] ? n : 0;
   };
   return { name: cleanName(look.name), style: pick('style'), color: pick('color'), body: pick('body'), extra: pick('extra') };
 }
@@ -477,19 +358,20 @@ function tidy(look) {
  * the host, an item won once it owns it.
  */
 function mayWear(field, n) {
-  if (n >= WON) return owned.has(WON_LISTS[field][n - WON]?.id);
+  if (WON_LISTS[field].has(n)) return owned.has(WON_LISTS[field].get(n).id);
+  if (field === 'extra' && n === HOST_EXTRA) return host;
+  if (n >= WON) return false;
   if (n >= ADMIN_ONLY) return admin;
   if (n >= RESERVED) return vip;
-  if (field === 'extra' && n === HOST_EXTRA) return host;
-  return true;
+  return n < OPEN[field];
 }
 
-/** Someone who has not chosen yet still gets a character, the same on every screen: never the host's crown. */
+/** Someone who has not chosen yet still gets a character, the same on every screen, of the choices open to all. */
 function defaultLook(key) {
   let n = 7;
   for (const char of key) n = (n * 31 + char.charCodeAt(0)) >>> 0;
-  const look = tidy({ name: '', style: n >>> 17, color: n, body: n >>> 5, extra: n >>> 11 });
-  return look.extra === HOST_EXTRA ? { ...look, extra: 0 } : look;
+  const pick = (field, bits) => bits % OPEN[field];
+  return { name: '', style: pick('style', n >>> 17), color: pick('color', n), body: pick('body', n >>> 5), extra: pick('extra', n >>> 11) };
 }
 
 function readSaved() {
@@ -1384,12 +1266,8 @@ function openEditor() {
  */
 export function setUpAvatars(handlers) {
   on = { ...on, ...handlers };
-  for (const [field, list] of Object.entries(LISTS)) {
-    // The crown is offered to the host only, once the server says who that is.
-    list.forEach((_, index) => {
-      if (field !== 'extra' || index !== HOST_EXTRA) addChoice(field, index, '');
-    });
-  }
+  // The choices open to all; the crown and the items won come once the server says whose they are.
+  for (const field of Object.keys(LISTS)) for (let n = 0; n < OPEN[field]; n += 1) addChoice(field, n, '');
 
   button.addEventListener('click', openEditor);
   document.getElementById('avatar-cancel').addEventListener('click', () => dialog.close());

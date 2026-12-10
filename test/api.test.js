@@ -769,7 +769,7 @@ test('queue counts the browsers that have the page open', async () => {
 test('everyone present is listed with the avatar their browser sent', async () => {
   const alice = browser();
   const bob = browser();
-  const look = { name: 'Alice', style: 1, color: 2, body: 3, extra: 1 };
+  const look = { name: 'Alice', style: 1, color: 2, body: 1, extra: 1 };
 
   const first = await alice(queue, '/api/queue', wearing(look));
   const id = first.headers.get('set-cookie').match(/^sr_id=([\w-]+)\./)[1];
@@ -1118,7 +1118,7 @@ test('the page says who asked for each track, and for the one that is playing', 
   const clock = stopClock(t);
   const alice = browser();
   const bob = browser();
-  const avatar = { name: 'Alice', style: 0, color: 1, body: 2, extra: 3 };
+  const avatar = { name: 'Alice', style: 0, color: 1, body: 1, extra: 1 };
   const look = wearing(avatar);
   const me = (await seen(alice, look)).people[0];
   await playing(1, bob);
@@ -2220,7 +2220,7 @@ const chatSeen = async (open, since) => {
 
 test('anyone with a name writes in the chat, and everyone reads it at once', async () => {
   const [alice, bob] = [browser(), browser()];
-  await seen(alice, wearing({ name: 'Alice', color: 3 }));
+  await seen(alice, wearing({ name: 'Alice', color: 2 }));
   await seen(bob, wearing({ name: 'Bob' }));
   const res = await bob(events, '/api/events');
   const stream = lines(res);
@@ -2243,7 +2243,7 @@ test('anyone with a name writes in the chat, and everyone reads it at once', asy
   assert.ok(Math.abs(message.at - Date.now()) < 5000);
   assert.deepEqual(
     { name: message.who.name, you: message.who.you, color: message.who.avatar.color },
-    { name: 'Alice', you: false, color: 3 },
+    { name: 'Alice', you: false, color: 2 },
   );
   assert.equal((await chatSeen(alice)).messages[0].who.you, true);
 

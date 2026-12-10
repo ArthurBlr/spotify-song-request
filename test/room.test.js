@@ -23,6 +23,7 @@ import {
   voteToSkip,
   wear,
 } from '../lib/room.js';
+import { OPEN } from '../public/won.js';
 
 beforeEach(resetRoom);
 
@@ -75,12 +76,12 @@ test('a skipped track takes its votes with it', () => {
 });
 
 test('an avatar is a short name and three choices, whatever was sent', () => {
-  assert.deepEqual(cleanAvatar({ name: 'Zoé', style: 1, color: 7, body: 4, extra: 6 }), {
+  assert.deepEqual(cleanAvatar({ name: 'Zoé', style: 1, color: 2, body: 1, extra: 1 }), {
     name: 'Zoé',
     style: 1,
-    color: 7,
-    body: 4,
-    extra: 6,
+    color: 2,
+    body: 1,
+    extra: 1,
   });
   assert.equal(cleanAvatar({ name: ' à  la\tligne\n' }).name, 'à la ligne');
   // Sixteen characters as people count them, an emoji being one.
@@ -104,6 +105,21 @@ test('an avatar is a short name and three choices, whatever was sent', () => {
   assert.equal(cleanAvatar({ color: 50 }, { vip: true }).color, 0);
 });
 
+test('only the first choices of each list are open to all: the others are won, kept for their owners', () => {
+  assert.deepEqual(OPEN, { style: 2, color: 3, body: 2, extra: 2 });
+  const first = { name: '', style: 0, color: 0, body: 0, extra: 0 };
+  for (const [field, n] of Object.entries(OPEN)) {
+    assert.equal(cleanAvatar({ ...first, [field]: n - 1 })[field], n - 1, field);
+    // The next one was open to all once, and is won now: the first choice for anyone who does not own it.
+    assert.equal(cleanAvatar({ ...first, [field]: n })[field], 0, field);
+    assert.equal(cleanAvatar({ ...first, [field]: n }, { vip: true, admin: true, host: true })[field], 0, field);
+    assert.equal(cleanAvatar({ ...first, [field]: n }, { won: { [field]: [n] } })[field], n, field);
+  }
+  const worn = { name: 'Zoé', style: 1, color: 7, body: 4, extra: 6 };
+  assert.deepEqual(cleanAvatar(worn), { ...worn, color: 0, body: 0, extra: 0 });
+  assert.deepEqual(cleanAvatar(worn, { won: { color: [7], body: [4], extra: [6] } }), worn);
+});
+
 test('from 200 on, a choice is the admin’s: a code holder does not get it, the admin gets both', () => {
   const boss = { name: '', style: 0, color: 100, body: 200, extra: 0 };
   assert.deepEqual(cleanAvatar(boss), { ...boss, color: 0, body: 0 });
@@ -118,9 +134,9 @@ test('the accessory « Couronne » is the host’s: anyone else, admin or code h
   assert.equal(cleanAvatar(crowned).extra, 0);
   assert.equal(cleanAvatar(crowned, { vip: true, admin: true }).extra, 0);
   assert.deepEqual(cleanAvatar(crowned, { vip: true, admin: true, host: true }), crowned);
-  // The same number in another list is open to all.
-  assert.equal(cleanAvatar({ color: HOST_EXTRA, body: HOST_EXTRA }).body, HOST_EXTRA);
-  assert.equal(cleanAvatar({ color: HOST_EXTRA }).color, HOST_EXTRA);
+  // The same number in another list says nothing of the crown.
+  assert.equal(cleanAvatar({ body: HOST_EXTRA }, { host: true }).body, 0);
+  assert.equal(cleanAvatar({ body: HOST_EXTRA }, { won: { body: [HOST_EXTRA] } }).body, HOST_EXTRA);
 });
 
 test('only the host wears the crown over the head, for everyone to see', () => {
