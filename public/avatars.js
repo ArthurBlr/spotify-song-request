@@ -1146,6 +1146,8 @@ function openPicker(walker, gifts, x, y) {
 // to what is under them, and only where that is no control does it reach the
 // character on top there, if any. Someone else's character then opens the
 // choice of gifts; the click that follows the press is kept from the page.
+// The spots of the scenery (spots.js) are no controls here: they lie under the
+// crowd, and a character over one takes the press.
 const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role="button"], [role="tab"], [contenteditable]:not([contenteditable="false"])';
 const TAP_SLOP = 10; // how far a press may move and still be a tap, in pixels
 const TAP_MS = 800; // and how long it may last
@@ -1168,7 +1170,7 @@ function walkerAt(x, y) {
 
 /** Whether a press at this point, on `target`, is for a character rather than for the page. */
 function pressedWalker(target, x, y) {
-  if (!(target instanceof Element) || target.closest(CONTROLS)) return null;
+  if (!(target instanceof Element) || target.closest(CONTROLS)?.matches(':not(.scene-spot)')) return null;
   return walkerAt(x, y);
 }
 

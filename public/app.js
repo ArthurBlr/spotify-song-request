@@ -18,6 +18,7 @@ import { listening, setUpPlayer, toggleListening, tune, setVolume } from './play
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
 import { setUpSecret } from './secret.js';
 import { BOARD, setUpSounds } from './sounds.js';
+import { setUpSpots } from './spots.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -2168,6 +2169,7 @@ setUpAvatars({
 
 setUpSounds();
 setUpScenery();
+setUpSpots();
 setUpMap(travelTo);
 setUpSecret({ api, toast });
 $('map-button').addEventListener('click', openMap);

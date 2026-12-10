@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/scenery.css">
 <link rel="stylesheet" href="/effects.css">
 <link rel="stylesheet" href="/map.css">
+<link rel="stylesheet" href="/spots.css">
 </head>
 <body>
 <!-- The place behind the page: scenery.css draws it, scenery.js changes it with each track. -->
@@ -693,6 +694,9 @@
 </div>
 <!-- The scene's answers to what people do: effects.js builds them when they happen, effects.css draws them. -->
 <div id="effects" class="effects" aria-hidden="true"></div>
+<!-- Things in the scenery that answer a click: spots.js builds them, spots.css lays them
+     over the scene, under the page. -->
+<div id="spots" class="spots"></div>
 
 <main class="app">
   <header class="top">
@@ -1073,6 +1077,9 @@
     </div>
   </form>
 </dialog>
+
+<!-- The same things, for the keyboard: after the page, so that Tab reaches them last. -->
+<div id="spot-keys" class="spot-keys"></div>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script type="module" src="/app.js"></script>

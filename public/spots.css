@@ -1,0 +1,94 @@
+/* Things in the scenery that answer a click (spots.js). The scene takes no
+   click, so each spot is a box of its own, laid over the thing it stands for.
+   It reads the numbers that place its thing in scenery.css (each place shares
+   them with its spots there), so that it stays on the drawing at every size.
+   Nothing says a spot is there but a soft light on the thing when the pointer
+   or the keyboard is on it.
+
+   Each spot is there twice, in the same box. The one for the pointer, in
+   .spots, lies over the scene and under everything else: the page, the crowd.
+   Its inner box takes the click, and may be cut to the shape of the thing with
+   --shape. The one for the keyboard, in .spot-keys, takes no click and shows
+   only when it has the focus, over the page. */
+
+.scene-spot {
+  position: fixed;
+  display: block;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.scene-spot[hidden] { display: none; }
+
+.spots .scene-spot { z-index: 0; }
+.spots .scene-spot > i {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  clip-path: var(--shape, none);
+}
+.spot-keys .scene-spot { z-index: 4; }
+.spot-keys .scene-spot:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.spots .scene-spot > i,
+.spot-keys .scene-spot {
+  background: radial-gradient(closest-side, rgb(255 244 214 / 0.34), rgb(255 244 214 / 0.12) 65%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.spots .scene-spot:hover > i,
+.spot-keys .scene-spot:focus-visible { opacity: 1; }
+
+/* The page lets a click through where it has nothing to show, to the spots
+   under it: its column, its header and the grid of its cards are only boxes
+   around them, and what plays, written on the sky in scenery mode (.ident),
+   has nothing to press. */
+.app,
+.app > .top,
+#view-main,
+#view-main > .panes { pointer-events: none; }
+.app > :not(.top, .ident, #view-main),
+.app > .top > *,
+#view-main > :not(.panes),
+#view-main > .panes > * { pointer-events: auto; }
+
+/* None on the screens before the page, nor while the tube of light draws a
+   new place (scenery.js): the place that leaves is gone at once, and the one
+   that comes is not there yet. */
+:root:has(#view-main[hidden]) :is(.spots, .spot-keys),
+:root:has(> body > .scenery.sweep) :is(.spots, .spot-keys) { display: none; }
+
+/* --- The spots, place by place ------------------------------------------------------ */
+
+/* The temple: the colossus, in the box of .temple-colossus, cut to his
+   outline from the plinth to the raised hand. */
+.scene-spot[data-spot="colossus"] {
+  left: calc(var(--sx) - 118px * var(--k));
+  bottom: 112px;
+  width: calc(260px * var(--k));
+  height: calc(540px * var(--k));
+  --shape: polygon(4.615% 100%, 5.385% 96.67%, 10.77% 94.07%, 13.08% 72.59%, 29.23% 72.59%, 31.54% 47.41%, 23.08% 46.3%, 20.77% 37.96%, 21.54% 29.63%, 29.23% 21.85%, 35.38% 20%, 36.15% 12.96%, 36.92% 5.926%, 53.85% 5.926%, 54.62% 12.96%, 57.69% 19.63%, 66.15% 16.67%, 73.08% 15.56%, 73.85% 5.185%, 76.92% 0%, 86.92% 0%, 85.38% 8.519%, 82.69% 17.78%, 78.46% 19.63%, 68.46% 22.59%, 61.54% 26.3%, 60.38% 46.3%, 60% 69.81%, 63.08% 72.59%, 81.54% 72.59%, 84.62% 94.07%, 91.54% 97.04%, 91.54% 100%);
+}
+
+/* The garage: the coupe up on the lift of the left bay (.hoist .coupe, its
+   bay scaled by --k about its foot), where it stays but for the few seconds it
+   comes down; and the coupe in the tunnel, in the middle (.tunnel > b). A phone
+   has no bay. */
+.scene-spot[data-spot="lift-car"] {
+  left: calc(max(var(--m) / 2, 130px) - 220px * var(--k));
+  bottom: calc(285px * (1 - var(--k)) + 175px * var(--k));
+  width: calc(440px * var(--k));
+  height: calc(120px * var(--k));
+}
+.scene-spot[data-spot="tunnel-car"] {
+  left: calc(50% - 66.5px);
+  bottom: 112.6px;
+  width: 133.1px;
+  height: 72.6px;
+}
+@media (max-width: 620px) {
+  .scene-spot[data-spot="lift-car"] { display: none; }
+}
