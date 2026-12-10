@@ -4,8 +4,10 @@
 // that the cook let down (secret.js), and by no other. The room upstairs goes
 // on meanwhile; « Remonter » brings the page back to wherever it is by then.
 //
-// The table plays for chips that are worth nothing and live in this browser.
-// Its rules are in blackjack.js; here are the cards, the dealer and his lines.
+// The table is dealt by the server, which keeps the chips (api/secret-table.js):
+// this page shows what it answers, and decides nothing but the bet it puts
+// forward. blackjack.js gives the totals it writes; here are the cards, the
+// dealer and his lines.
 
 import * as bj from './blackjack.js';
 import { stepAside } from './scenery.js';
@@ -70,25 +72,32 @@ const LINES = {
   blackjack: 'Blackjack. Trois pour deux, et pas un mot là-haut.',
   dealerBlackjack: 'Blackjack pour la banque. Désolé, c’est le métier.',
   broke: `Plus un jeton ? La maison t’avance ${bj.LOAN}. Tu paieras en nouilles.`,
+  offline: 'La ligne est coupée là-haut. Réessaie dans un instant.',
+  lost: 'Je n’ai pas compris. Réessaie.',
 };
 
-// The chips of this browser, kept from one visit to the next.
-const CHIPS = 'sr_chips';
-const purse = {
+/** The dealer, when the house has lent to this player not long ago. */
+const waitLine = (seconds) =>
+  `Plus un jeton, et la maison t’a déjà avancé de quoi jouer. Repasse dans ${seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${seconds} s`}.`;
+
+// The chips this browser kept when the table lived in it: the server takes
+// them over the first time it sits down, then they are forgotten here.
+const KEPT = 'sr_chips';
+const kept = {
   get() {
     try {
-      const kept = localStorage.getItem(CHIPS);
-      const chips = kept === null ? NaN : Number(kept);
-      return Number.isInteger(chips) && chips >= 0 && chips <= 1e9 ? chips : bj.STAKE;
+      const text = localStorage.getItem(KEPT);
+      const chips = text === null ? NaN : Number(text);
+      return Number.isSafeInteger(chips) && chips >= 0 ? chips : null;
     } catch {
-      return bj.STAKE;
+      return null;
     }
   },
-  set(chips) {
+  forget() {
     try {
-      localStorage.setItem(CHIPS, String(chips));
+      localStorage.removeItem(KEPT);
     } catch {
-      // Then the next visit starts from the first stake again.
+      // Then the server, which took them once, ignores them from now on.
     }
   },
 };
@@ -102,10 +111,14 @@ let panel = null;
 let clearing = 0; // the wait before the room is taken out of the page, once left
 let onLeft = null;
 
-let table = null; // the game, from the first time the player sits down
+let api = null; // the page's way to the server (app.js)
+let table = null; // the table as the server last told it
 let bet = 0; // the chips put forward for the next hand
 let lastBet = 0;
-let busy = false; // cards are on their way: the buttons wait
+let busy = false; // an answer or cards are on their way: the buttons wait
+let first = true; // the first time this page sits at the table
+let lending = 0; // the countdown to the next loan of the house
+let retrying = 0;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -167,13 +180,14 @@ function build() {
 
 /**
  * Takes this browser down to the back room: drawn over the place on screen
- * behind the tube of light when `sweep`, at once otherwise. `left` is called
- * when it goes back up.
+ * behind the tube of light when `sweep`, at once otherwise. `api` is the
+ * page's way to the server (app.js); `left` is called when it goes back up.
  */
-export async function enter({ sweep = true, left } = {}) {
+export async function enter({ sweep = true, api: server, left } = {}) {
   if (inside) return;
   inside = true;
   onLeft = left;
+  api = server;
   try {
     await styled();
   } catch (err) {
@@ -189,9 +203,11 @@ export async function enter({ sweep = true, left } = {}) {
   const sit = hud.appendChild(button('chip den-sit', '♠ La table · ', toggleTable));
   sit.setAttribute('aria-expanded', 'false');
   sit.setAttribute('aria-label', 'La table de blackjack');
-  sit.append(el('b', '', count(purse.get())));
+  sit.append(el('b', '', table ? count(table.chips) : '…'));
   hud.append(button('chip den-up', '↑ Remonter', leave));
   (document.getElementById('crowd') ?? document.body.lastElementChild).before(hud);
+  // The chips on the button are the server's, from the first look.
+  sitDown().then(() => showChips(), () => {});
 }
 
 /** Back up to wherever the room is by now. */
@@ -203,8 +219,9 @@ function leave() {
   panel = null;
   hud.remove();
   hud = null;
-  // A hand left in the middle is lost with its bet: the next one starts from a fresh shoe.
-  if (table?.phase === 'play') table = null;
+  clearInterval(lending);
+  clearTimeout(retrying);
+  // A hand left in the middle waits on the server: it is there again on the way back.
   bet = 0;
   stepAside(null);
   // Once the place upstairs is drawn over it, the room leaves the page.
@@ -258,14 +275,16 @@ function showTotal(name, cards, final = false) {
   node.classList.toggle('best', total === 21);
 }
 
-/** The count of chips, on the table and on its button. */
-function showChips(chips = table.chips) {
-  part('chips').lastChild.textContent = count(chips);
-  hud.querySelector('.den-sit b').textContent = count(chips);
+/** The count of chips, on the table and on its button: the server's, or what a hand under way leaves. */
+function showChips(chips = table?.chips) {
+  if (chips === undefined) return;
+  if (panel) part('chips').lastChild.textContent = count(chips);
+  hud?.querySelector('.den-sit b').replaceChildren(count(chips));
 }
 
 /** The bet, beside the dealer: what is put forward, then what the hand brought. */
 function showPot() {
+  if (!table) return;
   const pot = part('pot');
   const playing = table.phase === 'play' || busy;
   pot.firstChild.textContent = playing && table.doubled ? 'Mise doublée' : 'Mise';
@@ -281,23 +300,24 @@ function showPot() {
 
 /** Which buttons are there, and which can be pressed. */
 function showControls(focus = false) {
-  const playing = table.phase === 'play';
   const [bets, moves] = panel.querySelectorAll('.bj-controls');
-  bets.hidden = playing || busy;
-  moves.hidden = !playing || busy;
-  const most = Math.min(table.chips, bj.MAX_BET);
+  const playing = table?.phase === 'play';
+  bets.hidden = !table || playing || busy;
+  moves.hidden = !table || !playing || busy;
+  if (!table) return;
+  const most = playing ? 0 : table.most;
   for (const chip of bets.querySelectorAll('.bj-chip')) chip.disabled = bet + Number(chip.dataset.chip) > most;
   part('clear').disabled = !bet;
   part('deal').disabled = !bj.canBet(table, bet);
-  part('double').disabled = !bj.canDouble(table);
+  part('double').disabled = !table.canDouble;
   // The keyboard follows the hand: from the bet to the card, and back.
   if (focus && !busy) (playing ? part('hit') : part('deal').disabled ? bets.querySelector('.bj-chip:not(:disabled)') : part('deal'))?.focus();
   showPot();
 }
 
 function stake(chip) {
-  if (busy || table.phase === 'play') return;
-  const most = Math.min(table.chips, bj.MAX_BET);
+  if (busy || !table || table.phase === 'play') return;
+  const most = table.most;
   if (bet + chip > most) return;
   bet += chip;
   if (bet === bj.MAX_BET) say('capped');
@@ -334,14 +354,87 @@ async function settle() {
   // The same bet is put forward again, if the chips are there.
   lastBet = table.doubled ? table.bet / 2 : table.bet;
   bet = bj.canBet(table, lastBet) ? lastBet : 0;
-  if (bj.isBroke(table)) {
+  if (table.broke) {
     await beat(1400);
-    bj.borrow(table);
-    purse.set(table.chips);
+    await lend();
+  }
+}
+
+// --- What the server says --------------------------------------------------------------
+
+/** A trouble with the server, as the dealer tells it: `table`, when it came with one, is the truth. */
+class Refused extends Error {
+  constructor(line, table) {
+    super(line);
+    this.table = table;
+  }
+}
+
+/** Sends `move` to the table, or looks at it without one: the table as the server has it after. */
+async function ask(move) {
+  try {
+    const { table: told } = await api('/api/secret-table', move && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(move) });
+    return told;
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    const line = err.code === 'network' ? LINES.offline : err.data?.message ?? LINES.lost;
+    throw new Refused(line, err.data?.table ?? null);
+  }
+}
+
+/** Sits down: the chips this browser kept come along the first time, and are forgotten once the server has them. */
+async function sitDown() {
+  const chips = kept.get();
+  table = await ask({ move: 'sit', ...(chips !== null && { chips }) });
+  if (table.seated) kept.forget();
+  return table;
+}
+
+/** Lays the table as the server has it, at once: after a reload in the middle of a hand, or when the page was behind. */
+function lay() {
+  const done = table.phase === 'done';
+  part('mine').replaceChildren(...table.player.map(card));
+  part('bank').replaceChildren(...table.dealer.map(card), ...(table.hole ? [faceDown()] : []));
+  showTotal('mine-total', table.player, done);
+  showTotal('bank-total', table.dealer, done);
+  const result = part('result');
+  result.dataset.outcome = done ? table.outcome : '';
+  result.textContent = done ? RESULTS[table.outcome] : '';
+  if (bet && !bj.canBet(table, bet)) bet = 0;
+  showChips();
+}
+
+/** Whether `told` is the table on screen: the same hand at the same point, the same chips. */
+const same = (told) => JSON.stringify(told) === JSON.stringify(table);
+
+/** The house lends to a player who is broke; when it lent not long ago, the dealer says how long until it does again. */
+async function lend() {
+  clearInterval(lending);
+  if (!table?.broke) return;
+  if (!table.loanIn) {
+    table = await ask({ move: 'borrow' });
     say('broke');
     showChips();
     bet = 0;
+    return;
   }
+  const until = Date.now() + table.loanIn * 1000;
+  const tick = () => {
+    const left = Math.ceil((until - Date.now()) / 1000);
+    if (panel && left > 0) {
+      if (!busy) say(waitLine(left));
+      return;
+    }
+    clearInterval(lending);
+    if (!panel) return;
+    // The wait is over: the server says so, and lends.
+    during(async () => {
+      table = await ask();
+      await lend();
+    });
+  };
+  tick();
+  lending = setInterval(tick, 1000);
 }
 
 /** Runs one step of a hand: nothing else is taken while its cards are on their way. */
@@ -353,7 +446,17 @@ async function during(step) {
   try {
     await step();
   } catch (err) {
-    if (err !== LEFT) throw err;
+    if (err === LEFT) return;
+    if (!(err instanceof Refused)) throw err;
+    // The table stays as the server has it, and the dealer says what went wrong.
+    if (!panel) return;
+    if (err.table && !same(err.table)) {
+      table = err.table;
+      lay();
+    }
+    say(err.message);
+    // Never told the table at all: he tries again in a moment.
+    if (!table) retrying = setTimeout(() => during(join), 3000);
   } finally {
     busy = false;
     if (panel) showControls(keyboard);
@@ -362,10 +465,10 @@ async function during(step) {
 
 const dealHand = () =>
   during(async () => {
+    if (!bj.canBet(table, bet)) return;
     const had = table.chips;
-    if (!bj.deal(table, bet)) return;
-    // The purse knows at once how the hand ends; the table shows it when the cards have said so.
-    purse.set(table.chips);
+    table = await ask({ move: 'deal', bet });
+    // The server knows at once how the hand ends; the table shows it when the cards have said so.
     showChips(had - table.bet);
     showPot();
     part('result').textContent = '';
@@ -395,8 +498,7 @@ const dealHand = () =>
 const draw = (move, line) =>
   during(async () => {
     const [had, staked] = [table.chips, table.bet];
-    if (!move(table)) return;
-    purse.set(table.chips);
+    table = await ask({ move });
     if (line) say(line);
     showChips(had - (table.bet - staked));
     showPot();
@@ -411,8 +513,7 @@ const draw = (move, line) =>
 
 const standHand = () =>
   during(async () => {
-    if (!bj.stand(table)) return;
-    purse.set(table.chips);
+    table = await ask({ move: 'stand' });
     say('stands');
     await beat(520);
     await settle();
@@ -467,9 +568,9 @@ function buildTable() {
 
   const moves = panel.appendChild(el('div', 'bj-controls'));
   moves.append(
-    button('button bj-hit', 'Carte', () => draw(bj.hit)),
+    button('button bj-hit', 'Carte', () => draw('hit')),
     button('ghost bj-stand', 'Rester', standHand),
-    button('ghost bj-double', 'Doubler', () => draw(bj.double, 'doubled')),
+    button('ghost bj-double', 'Doubler', () => draw('double', 'doubled')),
   );
   hud.before(panel);
 }
@@ -484,20 +585,25 @@ function toggleTable() {
     sit.focus();
     return;
   }
-  const first = !table;
-  table ??= bj.newTable({ chips: purse.get() });
   if (!panel) {
     buildTable();
-    say(first ? 'welcome' : 'back');
-    // Whoever comes back with nothing is lent to at the door.
-    if (bj.isBroke(table)) {
-      bj.borrow(table);
-      purse.set(table.chips);
-      say('broke');
-    }
-    showChips();
+    // What the page knows already, while the server says where the game stands.
+    if (table) lay();
     showControls();
+    during(join);
   }
   panel.show();
   sit.setAttribute('aria-expanded', 'true');
+}
+
+/** At the table: the server says where the game stands, a hand in play included, and what the chips are now. */
+async function join() {
+  clearTimeout(retrying);
+  table = table?.seated ? await ask() : await sitDown();
+  lay();
+  if (table.phase === 'play') say('back');
+  else say(first ? 'welcome' : 'back');
+  first = false;
+  // Whoever comes back with nothing is lent to at the door.
+  await lend();
 }
