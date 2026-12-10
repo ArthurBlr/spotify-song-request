@@ -4087,9 +4087,8 @@ code {
 
 .lyrics-lines {
   position: relative;
-  flex: 1 1 0;
-  min-height: 0;
-  max-height: min(62vh, 560px);
+  /* In its dialog; the card of the right column gives it its own height. */
+  height: min(62vh, 560px);
   margin: 0;
   /* Room under the last line, for it to come up to where the others are sung. */
   padding: 4px 0 45%;
@@ -4103,7 +4102,7 @@ code {
 
 .lyrics-line {
   padding: 7px 10px 7px 12px;
-  color: rgb(233 251 255 / 0.62);
+  color: rgb(233 251 255 / 0.8);
   border-left: 2px solid transparent;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -4111,10 +4110,10 @@ code {
 }
 
 .lyrics-line.sung {
-  color: rgb(233 251 255 / 0.3);
+  color: rgb(233 251 255 / 0.36);
 }
 
-.lyrics-line.now {
+.lyrics-line.lit {
   color: #fff;
   border-left-color: var(--cyan);
   text-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.75);
@@ -4122,10 +4121,14 @@ code {
 
 /* A line without words: the music plays on. */
 .lyrics-line.break {
-  color: rgb(var(--pink-rgb) / 0.55);
+  color: rgb(var(--pink-rgb) / 0.7);
 }
 
-.lyrics-line.break.now {
+.lyrics-line.break.sung {
+  color: rgb(var(--pink-rgb) / 0.35);
+}
+
+.lyrics-line.break.lit {
   color: var(--pink-text);
   border-left-color: var(--pink);
   text-shadow: 0 0 12px rgb(var(--pink-rgb) / 0.75);
@@ -4189,7 +4192,9 @@ code {
   }
 
   #pane-lyrics .lyrics-lines {
-    max-height: none;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
   }
 
   #pane-chat {
