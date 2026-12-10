@@ -7,10 +7,12 @@
 // The table is dealt by the server, which keeps the chips (api/secret-table.js):
 // this page shows what it answers, and decides nothing but the bet it puts
 // forward. blackjack.js gives the totals it writes; here are the cards, the
-// dealer and his lines.
+// dealer and his lines. Beside the table, the counter (secret-shop.js), where
+// the chips buy things to wear.
 
 import * as bj from './blackjack.js';
 import { stepAside } from './scenery.js';
+import { closeShop, dropShop, openShop, shopOpen } from './secret-shop.js';
 
 // As long as the sweep of scenery.js from one place to the next.
 const SWEEP_MS = 1700;
@@ -198,12 +200,15 @@ export async function enter({ sweep = true, api: server, left } = {}) {
   if (!set) build();
   stepAside(set, sweep);
 
-  // Two chips over the floor: the table, and the stairs.
+  // Three chips over the floor: the table, the counter, and the stairs.
   hud = el('div', 'den-hud');
   const sit = hud.appendChild(button('chip den-sit', '♠ La table · ', toggleTable));
   sit.setAttribute('aria-expanded', 'false');
   sit.setAttribute('aria-label', 'La table de blackjack');
   sit.append(el('b', '', table ? count(table.chips) : '…'));
+  const shop = hud.appendChild(button('chip den-shop-chip', '◆ Comptoir', toggleShop));
+  shop.setAttribute('aria-expanded', 'false');
+  shop.setAttribute('aria-label', 'Le comptoir');
   hud.append(button('chip den-up', '↑ Remonter', leave));
   (document.getElementById('crowd') ?? document.body.lastElementChild).before(hud);
   // The chips on the button are the server's, from the first look.
@@ -217,6 +222,7 @@ function leave() {
   panel?.close();
   panel?.remove();
   panel = null;
+  dropShop();
   hud.remove();
   hud = null;
   clearInterval(lending);
@@ -579,6 +585,7 @@ function buildTable() {
 function toggleTable() {
   if (!inside) return;
   const sit = hud.querySelector('.den-sit');
+  if (shopOpen()) foldShop(false);
   if (panel?.open) {
     panel.close();
     sit.setAttribute('aria-expanded', 'false');
@@ -606,4 +613,35 @@ async function join() {
   first = false;
   // Whoever comes back with nothing is lent to at the door.
   await lend();
+}
+
+// --- The counter, beside the table --------------------------------------------------------
+
+/** Closes the counter; `focus` puts the keyboard back on its chip. */
+function foldShop(focus = true) {
+  const chip = hud?.querySelector('.den-shop-chip');
+  closeShop();
+  chip?.setAttribute('aria-expanded', 'false');
+  if (focus) chip?.focus();
+}
+
+/** The chips the counter has from the server: the table and its chip show them too. */
+function chipsFromShop(chips) {
+  if (table) table.chips = chips;
+  if (!busy) showChips(chips);
+}
+
+/** Goes to the counter, the table left as it is; or comes away from it. */
+function toggleShop() {
+  if (!inside) return;
+  if (shopOpen()) {
+    foldShop();
+    return;
+  }
+  if (panel?.open) {
+    panel.close();
+    hud.querySelector('.den-sit').setAttribute('aria-expanded', 'false');
+  }
+  hud.querySelector('.den-shop-chip').setAttribute('aria-expanded', 'true');
+  openShop({ api, before: hud, chips: chipsFromShop, fold: () => foldShop() }).catch(() => {});
 }
