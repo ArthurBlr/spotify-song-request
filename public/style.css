@@ -2636,9 +2636,6 @@ code {
   stroke-linecap: round;
 }
 
- 1;
-}
-
 /* The boxing gloves of the pit (won.js): red leather, its creases, a white cuff. */
 .sprite .glove {
   fill: #d42a45;
@@ -2657,7 +2654,8 @@ code {
 .sprite .glove-cuff {
   fill: #f5f1ff;
   stroke: #ffd6da;
-  stroke-width:
+  stroke-width: 1;
+}
 
 /* The box of popcorn of the drive-in (won.js): red and white stripes, and popcorn. */
 .sprite .pop-box {
