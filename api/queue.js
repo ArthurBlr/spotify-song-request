@@ -73,6 +73,7 @@
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
 import { getConfig, missingSettings } from '../lib/config.js';
 import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
+import { countGift } from '../lib/generous.js';
 import {
   adminOf,
   checkAccess,
@@ -816,6 +817,7 @@ function showOff(visitor, kind, value, to) {
   const stuck = kind === 'move' ? stuckFor(visitor.id) : null;
   if (stuck) return fail(409, 'stuck', stuck.why, { stuck: stuck.left });
   if (!act(visitor.id, kind, value, { to })) return fail(400, 'bad_request', 'Action inconnue.');
+  if (kind === 'gift') countGift({ visitorId: visitor.id, personId: visitor.person, admin: visitor.admin });
   countFor(visitor.person, 'reactions');
   return json({ ok: true });
 }
