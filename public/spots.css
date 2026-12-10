@@ -14,6 +14,10 @@
 .scene-spot {
   position: fixed;
   display: block;
+  /* A spot that is a button shows nothing of one. */
+  padding: 0;
+  border: 0;
+  background: none;
   pointer-events: none;
   -webkit-tap-highlight-color: transparent;
 }

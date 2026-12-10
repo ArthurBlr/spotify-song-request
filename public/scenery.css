@@ -1458,6 +1458,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   7.2% { opacity: 0.8; transform: translate(110px, 50px) rotate(20deg) scale(0.95); }
   8.2%, 100% { opacity: 0; transform: translate(130px, 90px) rotate(26deg) scale(0.9); }
 }
+/* Without motion, the hologram stays up, still, at the top of its leap. */
+@media (prefers-reduced-motion: reduce) {
+  .scenery .whale { opacity: 0.85; transform: translate(30px, -4px) rotate(-3deg); }
+}
 
 /* A strand below the promenade: the sand, wet where the waves have just been. */
 .scenery .sand {

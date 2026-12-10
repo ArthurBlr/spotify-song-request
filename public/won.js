@@ -44,4 +44,27 @@ export const WON_SPAN = 100;
 /** Turns a drawing made of lines of characters into its rows, as avatars.js does. */
 export const grid = (text) => text.trim().split(/\s+/);
 
-export const WON_ITEMS = [];
+export const WON_ITEMS = [
+  // A yellow sou'wester: its dome, a band, and a wide brim that falls over the ears,
+  // with its shadow on the head in pixels, so that it stands out on a yellow body.
+  {
+    id: 'fisher-hat',
+    list: 'extra',
+    n: 300,
+    name: 'Chapeau du pêcheur',
+    rare: false,
+    onHead: true,
+    shape:
+      '<path class="gold" d="M14.5 14.5Q15 3 24 3t9.5 11.5z"/><path class="line band" d="M15.5 10.5Q24 8.5 32.5 10.5"/>' +
+      '<path class="gold" d="M5 19.5Q6 13.5 24 13.5T43 19.5Q24 15.5 5 19.5z"/>',
+    pixels: {
+      anchor: 'top',
+      from: 0,
+      rows: grid(`
+        ....yyyy....
+        ...wwwwww...
+        .yyyyyyyyyy.
+        yykkkkkkkkyy`),
+    },
+  },
+];
