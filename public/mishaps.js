@@ -10,7 +10,10 @@
 // - `stuck` keeps the character where it stands until it ends, and the server
 //   refuses its dance moves meanwhile;
 // - `why` is what someone is told when a move is refused, in French; there is
-//   a plain line for the kinds without one.
+//   a plain line for the kinds without one;
+// - `sign`, when true, makes it a quiet mark rather than a mishap: it never
+//   keeps anyone still, and a mishap shows over it, the sign coming back once
+//   the mishap ends (lib/mishaps.js).
 //
 // Whatever puts a mishap on someone adds its own kind here.
 
@@ -20,6 +23,8 @@ export const MISHAPS = [
   { kind: 'snowman', stuck: true, why: 'Ton avatar est pris dans la neige : il attend le dégel pour danser.' },
   // A black eye, from a bet on the wrong robot of the pit: it walks and dances all the same.
   { kind: 'shiner', stuck: false },
+  // A curl of incense over the head of whoever made an offering, while it holds.
+  { kind: 'blessed', stuck: false, sign: true },
 ];
 
 /** The kind called `kind`, or undefined. */

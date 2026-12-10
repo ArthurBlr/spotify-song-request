@@ -16,6 +16,7 @@ const { eggOf, resetEggs } = await import('../lib/eggs.js');
 const { EGGS: PAGE_EGGS } = await import('../public/eggs.js');
 const { draw, itemOf, owns, resetWardrobe } = await import('../lib/wardrobe.js');
 const { journalOf, resetRoom } = await import('../lib/room.js');
+const { bless } = await import('../lib/luck.js');
 
 const finder = (name, more = {}) => ({ visitorId: name, personId: null, owner: `v:${name}`, admin: false, guest: false, ...more });
 /** A random that gives `values` in turn. */
@@ -126,4 +127,13 @@ test('nothing for a guest nor for a request without an owner', () => {
   assert.deepEqual(press({ finder: undefined, now: 0, random: dice(GOLD) }), {});
   assert.deepEqual(owns('v:gus'), []);
   assert.deepEqual(journalOf(null), []);
+});
+
+test('luck doubles the chances of both crabs, for whoever made an offering only', () => {
+  bless('v:anne', 0);
+  // Out of reach without luck, within it with: the golden one, then the plain one.
+  assert.equal(press({ finder: finder('anne'), now: 0, random: dice(0.0015) }).caught, 'clawd-gold');
+  assert.equal(press({ finder: finder('bob'), now: 0, random: dice(0.0015) }).caught, 'clawd');
+  assert.equal(press({ finder: finder('anne'), now: 60_000, random: dice(0.03) }).caught, 'clawd');
+  assert.equal(press({ finder: finder('bob'), now: 60_000, random: dice(0.03, 0.5) }).caught, JUNK[5].caught);
 });

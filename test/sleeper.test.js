@@ -21,6 +21,7 @@ const { mishapOf, resetMishaps } = await import('../lib/mishaps.js');
 const { resetPeople, setMode } = await import('../lib/people.js');
 const { journalOf, resetRoom } = await import('../lib/room.js');
 const { finderOf, has, resetWardrobe } = await import('../lib/wardrobe.js');
+const { bless } = await import('../lib/luck.js');
 
 const { CHANCES, POKE_EVERY_MS, SHARD_MS, press } = sleeper;
 // The dice, for each outcome: CHANCES are drawn in their order, shard then hat.
@@ -155,4 +156,16 @@ test('the route presses it, for someone present', async () => {
   // The next one, right after, is a snore whatever the dice.
   const next = await (await anne(pressRoute, '/api/egg', { egg: 'sleeper' })).json();
   assert.ok(['snore', 'stuck'].includes(next.outcome));
+});
+
+test('luck doubles the chance of the hat, never that of a blow, for whoever made an offering only', async () => {
+  const anne = await finderFor(browser('Anne'));
+  const bob = await finderFor(browser('Bob'));
+  bless(anne.owner, 1_000);
+  // Past the hat's three in a hundred, within its six.
+  const roll = () => CHANCES.shard + 0.04;
+  assert.deepEqual(press({ finder: anne, now: 1_000, random: roll }), { outcome: 'hat', found: 'note-hat' });
+  assert.deepEqual(press({ finder: bob, now: 1_000, random: roll }), { outcome: 'sleep' });
+  // The blow keeps its 17 in a hundred, lucky or not.
+  assert.equal(press({ finder: anne, now: 30_000, random: () => CHANCES.shard - 0.01 }).outcome, 'shard');
 });

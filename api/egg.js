@@ -5,11 +5,15 @@
 // other routes. A guest of the mode « sur invitation » gets 403 `guest`, and
 // someone in jail 403 `jailed`: nothing is found from there. An id nobody
 // knows gets the 404 of a route that does not exist.
+//
+// A press also gives back the sign of luck to a browser whose owner is lucky
+// and that lost it, as a restart of the server makes them do (lib/luck.js).
 
 import { getConfig } from '../lib/config.js';
 import { eggOf } from '../lib/eggs.js';
 import { checkAccess, rateLimit } from '../lib/guard.js';
 import { clientIp, fail, json } from '../lib/http.js';
+import { showLuck } from '../lib/luck.js';
 import { GUEST_MESSAGE } from '../lib/people.js';
 import { jailedFor } from '../lib/room.js';
 import { finderOf } from '../lib/wardrobe.js';
@@ -43,6 +47,8 @@ export async function POST(request) {
   const wait =
     rateLimit(`egg:${finder.owner}`, PRESSES, WINDOW_MS) || rateLimit(`egg-address:${clientIp(request)}`, PRESSES_PER_ADDRESS, WINDOW_MS);
   if (wait) return send(fail(429, 'rate_limited', BUSY, { retryAfter: wait }));
-  const told = await egg.press({ finder, body, now: Date.now(), random: Math.random });
+  const now = Date.now();
+  showLuck(finder, now);
+  const told = await egg.press({ finder, body, now, random: Math.random });
   return send(json(told ?? {}));
 }

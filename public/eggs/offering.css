@@ -1,0 +1,171 @@
+/* The censer of the temple (eggs/offering.js): a spot over it, its flare when
+   an offering is taken, and the sign of luck over the avatar of whoever made
+   it, in both styles of avatar. */
+
+/* --- The spot -------------------------------------------------------------------------- */
+
+/* Over the great censer of bronze in the court of the hall, drawn in the box
+   of .temple-hall (scenery.css: 1000 by 480, scaled by --kc about the eye),
+   from 464 to 536 across and 365 to 438 down, cut to its roof, bowl and legs.
+   The hall stays on phones, and so does the censer. */
+.scene-spot[data-spot="censer"] {
+  left: calc(50% - 36px * var(--kc));
+  bottom: calc(285px - 183px * var(--kc));
+  width: calc(72px * var(--kc));
+  height: calc(73px * var(--kc));
+  --shape: polygon(45.8% 0%, 54.2% 0%, 62.5% 9.6%, 91.7% 17.8%, 100% 42.5%, 100% 61.6%, 86.1% 78.1%, 91.7% 91.8%, 91.7% 100%, 8.3% 100%, 8.3% 91.8%, 13.9% 78.1%, 0% 61.6%, 0% 42.5%, 8.3% 17.8%, 37.5% 9.6%);
+}
+
+/* --- The flare ------------------------------------------------------------------------- */
+
+/* In the spot's box, which is the censer's: the coals glow under its roof, at 50% 32%. */
+.offering-flare,
+.offering-flare > i {
+  position: absolute;
+  pointer-events: none;
+}
+.offering-flare { inset: 0; }
+.offering-glow {
+  left: -120%;
+  top: -95%;
+  width: 340%;
+  height: 260%;
+  background: radial-gradient(closest-side, rgb(255 214 120 / 0.7), rgb(255 150 80 / 0.28) 45%, transparent);
+  opacity: 0;
+  animation: offering-glow 3.4s ease-out forwards;
+}
+@keyframes offering-glow {
+  12% { opacity: 1; }
+  40% { opacity: 0.8; }
+  to { opacity: 0; }
+}
+/* The smoke that thickens: soft puffs that leave the coals, grow and fade. */
+.offering-puff {
+  left: 5%;
+  top: 0%;
+  width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 246 238 / 0.9), rgb(236 216 232 / 0.5) 55%, transparent);
+  filter: blur(calc(2px * var(--kc, 1)));
+  opacity: 0;
+  animation: offering-puff 3.2s ease-out forwards;
+}
+.offering-puff:nth-child(3) { animation-delay: 0.45s; left: -5%; }
+.offering-puff:nth-child(4) { animation-delay: 0.9s; left: 15%; }
+@keyframes offering-puff {
+  10% { opacity: 1; transform: translate(0, -20%) scale(1); }
+  60% { opacity: 0.7; }
+  to { opacity: 0; transform: translate(-30%, -330%) scale(2.4); }
+}
+/* The embers: sparks thrown up by the coals, that drift and die out. */
+.offering-ember {
+  left: calc(50% - 1.5px * var(--kc, 1));
+  top: 32%;
+  width: calc(3px * var(--kc, 1));
+  height: calc(3px * var(--kc, 1));
+  border-radius: 50%;
+  background: #ffe7a0;
+  box-shadow: 0 0 calc(4px * var(--kc, 1)) calc(1px * var(--kc, 1)) #ff9a3d;
+  opacity: 0;
+  --dx: 0%;
+  animation: offering-ember 1.9s ease-out forwards;
+}
+.offering-ember:nth-child(5) { --dx: -260%; animation-delay: 0.1s; }
+.offering-ember:nth-child(6) { --dx: 340%; animation-delay: 0.35s; animation-duration: 2.2s; }
+.offering-ember:nth-child(7) { --dx: -120%; animation-delay: 0.7s; }
+.offering-ember:nth-child(8) { --dx: 520%; animation-delay: 0.95s; animation-duration: 1.6s; }
+.offering-ember:nth-child(9) { --dx: -420%; animation-delay: 1.3s; animation-duration: 2.4s; }
+@keyframes offering-ember {
+  8% { opacity: 1; transform: translate(0, 0); }
+  70% { opacity: 0.9; }
+  to { opacity: 0; transform: translate(var(--dx), -1600%) scale(0.5); }
+}
+
+/* The smoke of the censer, drawn by the hall, swells for a while. */
+.scenery .temple-hall.offering-lit u { animation: offering-swell 4.2s ease-out; }
+@keyframes offering-swell {
+  20% { opacity: 1; transform: skewX(-13deg) scale(1.6, 1.12); filter: brightness(1.3); }
+  to { transform: skewX(-13deg); }
+}
+
+/* --- The sign of luck ------------------------------------------------------------------- */
+
+/* A thin curl of incense that rises from the top of the head, on its right,
+   and two golden sparks that climb on its left, for as long as the luck
+   holds: the face, the middle of a hat and the name stay clear, and the name
+   is drawn over the smoke. In the units of the drawing (48 by 56): the box of
+   .mishap is moved to the head, whose top is at 14 (3 cells of 4 in pixels).
+   It never keeps anyone still. */
+.walker[data-mishap="blessed"] .tag {
+  position: relative;
+  z-index: 1;
+}
+.walker[data-mishap="blessed"] .mishap::before,
+.walker[data-mishap="blessed"] .mishap::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: no-repeat center / 100% 100%;
+}
+.walker[data-mishap="blessed"] .mishap::before {
+  left: calc(100% * 29 / 48);
+  width: calc(100% * 12 / 48);
+  top: calc(100% * -10 / 56);
+  height: calc(100% * 26 / 56);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 26'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f4ecff' stop-opacity='0'/%3E%3Cstop offset='.3' stop-color='%23f4ecff' stop-opacity='.8'/%3E%3Cstop offset='.8' stop-color='%23eadff6' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23eadff6' stop-opacity='.2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2.6 25.4C1.4 22.4 2.4 20.2 4.8 18.6S7.6 14.4 5.6 12.2S4.4 7.4 7.4 5.6S10.6 2.4 9.6.6' fill='none' stroke='url(%23s)' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  transform-origin: 20% 100%;
+  animation: offering-curl 3.6s ease-in-out infinite alternate;
+}
+.walker[data-mishap="blessed"] .mishap::after {
+  left: calc(100% * 5 / 48);
+  width: calc(100% * 10 / 48);
+  top: calc(100% * 0 / 56);
+  height: calc(100% * 15 / 56);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 12'%3E%3Cpath d='M5.6 7.4l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z' fill='%23ffcc33'/%3E%3Cpath d='M2 1l.45 1.1 1.1.45-1.1.45L2 4.1l-.45-1.1-1.1-.45 1.1-.45z' fill='%23fff2b0'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 1.5px #ffb02e);
+  animation: offering-sparks 2.6s ease-out infinite;
+}
+@keyframes offering-curl {
+  from { transform: skewX(-5deg); opacity: 0.8; }
+  to { transform: skewX(6deg); opacity: 1; }
+}
+@keyframes offering-sparks {
+  from { transform: translateY(30%); opacity: 0; }
+  25% { opacity: 1; }
+  to { transform: translateY(-60%); opacity: 0; }
+}
+/* In pixels: a curl of smoke that zigzags up from the head, on its right,
+   fainter at its top, and one golden cell on the left that climbs and goes out. */
+.walker[data-mishap="blessed"] .mishap.pixel::before {
+  left: calc(100% * 32 / 48);
+  width: calc(100% * 12 / 48);
+  top: calc(100% * -12 / 56);
+  height: calc(100% * 24 / 56);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 6' shape-rendering='crispEdges'%3E%3Cpath d='M0 5h1v1H0zM1 4h1v1H1zM1 3h1v1H1zM2 2h1v1H2z' fill='%23efe6fa' fill-opacity='.9'/%3E%3Cpath d='M1 1h1v1H1zM2 0h1v1H2z' fill='%23efe6fa' fill-opacity='.45'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+  transform-origin: 0 100%;
+  animation: offering-curl-pixel 1.8s steps(1) infinite;
+}
+.walker[data-mishap="blessed"] .mishap.pixel::after {
+  left: calc(100% * 8 / 48);
+  width: calc(100% * 4 / 48);
+  top: calc(100% * 8 / 56);
+  height: calc(100% * 4 / 56);
+  background: #ffd768;
+  filter: drop-shadow(0 0 1px #ffb84a);
+  animation: offering-sparks-pixel 2.4s steps(1) infinite;
+}
+@keyframes offering-curl-pixel {
+  50% { transform: translateX(calc(100% / -3)); }
+}
+@keyframes offering-sparks-pixel {
+  0% { transform: translateY(0); opacity: 1; }
+  25% { transform: translateY(-100%); }
+  50% { transform: translateY(-200%); opacity: 0.7; }
+  75% { transform: translateY(-300%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walker[data-mishap="blessed"] .mishap::before,
+  .walker[data-mishap="blessed"] .mishap::after { animation: none; }
+}

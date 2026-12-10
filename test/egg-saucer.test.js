@@ -22,6 +22,7 @@ const { mishapOf, resetMishaps, stuckFor } = await import('../lib/mishaps.js');
 const { setMode, resetPeople } = await import('../lib/people.js');
 const { journalOf, resetRoom } = await import('../lib/room.js');
 const { has, itemOf, resetWardrobe } = await import('../lib/wardrobe.js');
+const { bless } = await import('../lib/luck.js');
 
 const { ALIEN, BEAM_MS, CHANCES, FORGET_MS, KNOCKS, REST_MS, SAME_KNOCK_MS, press, resetSaucer } = saucer;
 const finder = (name, more = {}) => ({ visitorId: name, personId: null, owner: `v:${name}`, admin: false, guest: false, ...more });
@@ -130,4 +131,10 @@ test('nothing for a guest, nor for a request without a visitor', async () => {
   assert.equal(res.status, 403);
   assert.equal((await res.json()).error, 'guest');
   assert.deepEqual(journalOf(null), []);
+});
+
+test('luck doubles the chance of the alien, for whoever made an offering only', () => {
+  bless('v:anne', 0);
+  assert.equal(third(finder('anne'), 0, () => 0.08).outcome, 'alien');
+  assert.equal(third(finder('bob'), 0, () => 0.08).outcome, 'beam');
 });

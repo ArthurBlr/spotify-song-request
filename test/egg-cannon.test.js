@@ -22,6 +22,7 @@ const { mishapOf, resetMishaps, stuckFor } = await import('../lib/mishaps.js');
 const { resetPeople, setMode } = await import('../lib/people.js');
 const { journalOf, resetRoom } = await import('../lib/room.js');
 const { has, itemOf, resetWardrobe } = await import('../lib/wardrobe.js');
+const { bless } = await import('../lib/luck.js');
 
 const { CHANCES, FACEFULS, HAT, PRESS_EVERY_MS, SNOWMAN_MS, press, resetCannon } = cannon;
 const finder = (name, more = {}) => ({ visitorId: name, personId: null, owner: `v:${name}`, admin: false, guest: false, ...more });
@@ -114,4 +115,14 @@ test('nothing for a guest, nor for a request without a visitor', async () => {
   assert.equal(res.status, 403);
   assert.equal((await res.json()).error, 'guest');
   assert.deepEqual(journalOf(null), []);
+});
+
+test('luck doubles the chance of the hat, never that of the snowman, for whoever made an offering only', () => {
+  bless('v:anne', 0);
+  assert.deepEqual(press({ finder: finder('anne'), now: 0, random: dice(0.07) }), { outcome: 'bobble', found: HAT });
+  assert.equal(press({ finder: finder('bob'), now: 0, random: dice(0.07) }).outcome, 'snowman');
+  // The snowman keeps its 25 in a hundred: right after the hat's ten, for the lucky one.
+  resetMishaps();
+  assert.equal(press({ finder: finder('anne'), now: PRESS_EVERY_MS, random: dice(0.34) }).outcome, 'snowman');
+  assert.equal(press({ finder: finder('carl'), now: 0, random: dice(0.34) }).outcome, 'snow');
 });

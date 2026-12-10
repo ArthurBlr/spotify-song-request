@@ -21,6 +21,7 @@ const { WON_ITEMS } = await import('../public/won.js');
 const { resetPeople, setMode } = await import('../lib/people.js');
 const { dumpWardrobe, has, itemOf, markOf, owns, resetWardrobe, restoreWardrobe } = await import('../lib/wardrobe.js');
 const { journalOf, resetRoom } = await import('../lib/room.js');
+const { bless } = await import('../lib/luck.js');
 
 const finder = (name, more = {}) => ({ visitorId: name, personId: null, owner: `v:${name}`, admin: false, guest: false, ...more });
 const dice = (value) => () => value;
@@ -154,4 +155,11 @@ test('nothing for a guest, nor for a request without a visitor, and the route re
   );
   assert.equal(res.status, 403);
   assert.equal((await res.json()).error, 'guest');
+});
+
+test('luck doubles the chance of the golden cat, never the chips, for whoever made an offering only', () => {
+  bless('v:anne', NOON);
+  assert.equal(press({ finder: finder('anne'), now: NOON, random: dice(0.015) }).found, BODY);
+  assert.equal(press({ finder: finder('bob'), now: NOON, random: dice(0.015) }).found, undefined);
+  assert.deepEqual(given.map((one) => one.amount), [CHIPS, CHIPS]);
 });

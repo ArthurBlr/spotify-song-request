@@ -21,6 +21,7 @@ const { WON_ITEMS } = await import('../public/won.js');
 const { resetPeople, setMode } = await import('../lib/people.js');
 const { has, itemOf, owns, resetWardrobe } = await import('../lib/wardrobe.js');
 const { journalOf, resetRoom } = await import('../lib/room.js');
+const { bless } = await import('../lib/luck.js');
 
 const finder = (name, more = {}) => ({ visitorId: name, personId: null, owner: `v:${name}`, admin: false, guest: false, ...more });
 /** A random that gives `values` in turn. */
@@ -126,4 +127,13 @@ test('nothing for a guest, nor for a request without a visitor, and the route re
   assert.equal(res.status, 403);
   assert.equal((await res.json()).error, 'guest');
   assert.deepEqual(journalOf(null), []);
+});
+
+test('luck doubles the chance of the cap, never that of a kept coin, for whoever made an offering only', () => {
+  bless('v:anne', 0);
+  assert.equal(press({ finder: finder('anne'), now: 0, random: dice(0.06) }).outcome, 'cap');
+  assert.equal(press({ finder: finder('bob'), now: 0, random: dice(0.06) }).outcome, 'kept');
+  // The coin is still kept 15 times in a hundred: right after the cap's eight, for the lucky one.
+  assert.equal(press({ finder: finder('anne'), now: COIN_EVERY_MS, random: dice(0.22) }).outcome, 'kept');
+  assert.equal(press({ finder: finder('carl'), now: 0, random: dice(0.22) }).outcome, 'can');
 });

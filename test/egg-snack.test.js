@@ -20,6 +20,7 @@ const { EGGS: PAGE_EGGS } = await import('../public/eggs.js');
 const { resetPeople, setMode } = await import('../lib/people.js');
 const { journalOf, resetRoom } = await import('../lib/room.js');
 const { grant, has, itemOf, resetWardrobe } = await import('../lib/wardrobe.js');
+const { bless } = await import('../lib/luck.js');
 
 const { CHANCES, DISHES, ITEMS, ORDER_EVERY_MS, press, resetSnack } = snack;
 const finder = (name, more = {}) => ({ visitorId: name, personId: null, owner: `v:${name}`, admin: false, guest: false, ...more });
@@ -108,4 +109,12 @@ test('nothing for a guest, nor for a request without a visitor', async () => {
   assert.equal(res.status, 403);
   assert.equal((await res.json()).error, 'guest');
   assert.deepEqual(journalOf(null), []);
+});
+
+test('luck doubles the chances of both items, for whoever made an offering only', () => {
+  bless('v:anne', 0);
+  assert.equal(order(finder('anne'), 0, 0.2).outcome, 'shades');
+  assert.equal(order(finder('bob'), 0, 0.2).outcome, 'served');
+  assert.equal(order(finder('anne'), ORDER_EVERY_MS, 0.27).outcome, 'popcorn');
+  assert.equal(order(finder('carl'), 0, 0.27).outcome, 'served');
 });

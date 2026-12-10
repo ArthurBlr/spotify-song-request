@@ -18,6 +18,7 @@ const { has, itemOf, resetWardrobe } = await import('../lib/wardrobe.js');
 const { journalOf, resetRoom } = await import('../lib/room.js');
 const { resetPeople, setMode } = await import('../lib/people.js');
 const { POST: route } = await import('../api/egg.js');
+const { bless } = await import('../lib/luck.js');
 
 const finder = (name, more = {}) => ({ visitorId: name, personId: null, owner: `v:${name}`, admin: false, guest: false, ...more });
 /** A random that gives `values` in turn. */
@@ -100,4 +101,10 @@ test('nothing for a guest, nor for a request without a visitor', async () => {
   );
   assert.equal(res.status, 403);
   assert.deepEqual(journalOf(null), []);
+});
+
+test('luck doubles the chance of the sheet, for whoever made an offering only', () => {
+  bless('v:anne', 0);
+  assert.equal(press({ finder: finder('anne'), now: 1_000, random: dice(0.2) }).found, 'body-ghost');
+  assert.equal(press({ finder: finder('bob'), now: 1_000, random: dice(0.2) }).out !== 'sheet', true);
 });
