@@ -5405,8 +5405,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    how much it does: the back wall runs from one corner to the other. The
    laundry in the drums is drawn once per colour over one --drum, with a heap
    slumped for when they stop; --rim is the rim of a door, --dry the glass of
-   a dryer, --bay four bays of the back wall. */
-.scenery [data-set="laundry"] {
+   a dryer, --bay four bays of the back wall. The hidden spots of the place
+   read the same numbers (eggs/dryer.css). */
+.scenery [data-set="laundry"],
+.scene-spot[data-place="laundry"] {
   --m: max(0px, calc(50vw - 485px));
   --goal: clamp(64px, calc(var(--m) * 0.3), 300px);
   --cx: var(--goal);
@@ -5426,7 +5428,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    and the pier, 104px from the middle, past the 10px of pipes. The right
    one, --cxr, gives more of the margin to the side wall of the pressing. */
 @supports (width: round(up, 1px, 1px)) {
-  .scenery [data-set="laundry"] { --cx: max(44px, calc(50vw - 114px - round(nearest, calc(50vw - 114px - var(--goal)), 92px))); }
+  .scenery [data-set="laundry"],
+  .scene-spot[data-place="laundry"] { --cx: max(44px, calc(50vw - 114px - round(nearest, calc(50vw - 114px - var(--goal)), 92px))); }
 }
 /* The floor: wet checkered tiles. The rows of tubes lie on it as long pale
    streaks that run to the vanishing point; the pink of the sign comes in from
@@ -6022,9 +6025,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    then run from the edges of the screen, the room has no depth left to show,
    and the board hangs over the pier. */
 @media (max-width: 620px) {
-  .scenery [data-set="laundry"] { --cx: 0px; --cxr: var(--cx); }
+  .scenery [data-set="laundry"],
+  .scene-spot[data-place="laundry"] { --cx: 0px; --cxr: var(--cx); }
   @supports (width: round(up, 1px, 1px)) {
-    .scenery [data-set="laundry"] { --cx: calc(50vw - 114px - round(up, calc(50vw - 114px), 92px)); }
+    .scenery [data-set="laundry"],
+    .scene-spot[data-place="laundry"] { --cx: calc(50vw - 114px - round(up, calc(50vw - 114px), 92px)); }
   }
   .scenery :is(.shopglass, .sidewall, .paypost, .hangsign, .buzztube, .clerk, .presssign, .vending, .settee, .banquette, .sitter, .basket, .wetsign),
   .scenery .pressing::before { display: none; }
