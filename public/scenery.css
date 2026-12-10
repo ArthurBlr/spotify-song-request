@@ -6695,8 +6695,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* Where things stand. --m is the margin the page leaves on each side of a
    wide screen; the farm and the jungle stand each in the middle of one, at
    the scale --k (1 at the foot of the screen), deeper where the margin is
-   narrow. --sun is how wide the sun is, as on the tint. */
-.scenery [data-set="greenhouse"] {
+   narrow. --sun is how wide the sun is, as on the tint. The hidden spots of
+   the place read the same numbers. */
+.scenery [data-set="greenhouse"],
+.scene-spot[data-place="greenhouse"] {
   --m: max(0px, calc(50vw - 485px));
   --sun: clamp(260px, 17vw, 400px);
   --k: clamp(0.5, 0.36 + tan(atan2(var(--m), 1350px)), 0.74);
