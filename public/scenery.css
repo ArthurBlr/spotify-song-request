@@ -2598,8 +2598,17 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 }
 
 /* The cat watches the city from the rail, clear of the parasol. Its
-   tail flicks now and then. */
-.scenery .cat { left: max(var(--sun-x) - 10px, 83% + 140px); bottom: calc(var(--horizon) + 21px); width: 38px; overflow: visible; }
+   tail flicks now and then. --cat-x is where it sits, which its hidden spot
+   reads too (eggs/cat.css). Where the palm, kept on the screen, would
+   come over it, it sits on the other side of the parasol; on a phone, near
+   the edge. */
+.scenery [data-set="roof"],
+.scene-spot[data-place="roof"] { --cat-x: max(var(--sun-x) - 10px, 83% + 140px); }
+@media (max-width: 1540px) {
+  .scenery [data-set="roof"],
+  .scene-spot[data-place="roof"] { --cat-x: calc(83% - 54px); }
+}
+.scenery .cat { left: var(--cat-x); bottom: calc(var(--horizon) + 21px); width: 38px; overflow: visible; }
 .scenery .cat .fur { fill: var(--ink); stroke: #4a3d80; stroke-width: 1; }
 .scenery .cat .tail { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; transform-origin: 24px 30px; animation: scene-roof-tail 23s ease-in-out infinite; }
 .scenery .cat .eyes { stroke: var(--gold); stroke-width: 2.8; stroke-linecap: round; transform-box: fill-box; transform-origin: 50% 50%; animation: scene-roof-wink 7s linear infinite; }
@@ -2749,7 +2758,9 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   .scenery :is(.festoon, .springboard, .cables) { display: none; }
 }
 @media (max-width: 620px) {
-  .scenery :is(.buvette, .loungers, .pot, .ladder, .cat, .float.ball, .courier) { display: none; }
+  .scenery :is(.buvette, .loungers, .pot, .ladder, .float.ball, .courier) { display: none; }
+  .scenery [data-set="roof"],
+  .scene-spot[data-place="roof"] { --cat-x: calc(100% - 62px); }
   .scenery .highrise:is(.west, .east) > :is(i, s),
   .scenery .highrise.east > b { display: none; }
   .scenery .float.donut { left: calc(20% + 32px); }
