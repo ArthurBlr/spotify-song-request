@@ -1622,13 +1622,13 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   background: radial-gradient(closest-side, rgb(var(--cyan-rgb) / 0.3), transparent);
 }
 
-/* A fishing rod left in its holder on the rail, in the middle of the promenade,
-   where the page leaves the bay in view: a dark rod with a pink stripe and a
-   reel lit in cyan. Its line hangs into the water, where a float with a red
-   light bobs on the swell. --rod-x is where its box starts, which its spot
-   reads too (eggs/fishing.css). */
+/* A fishing rod left in its holder on the rail, on the left of the promenade,
+   just past the first lamp, where the cards of the page still leave it in
+   view: a dark rod with a pink stripe and a reel lit in cyan. Its line hangs
+   into the water, where a float with a red light bobs on the swell. --rod-x is
+   where its box starts, which its spot reads too (eggs/fishing.css). */
 .scenery [data-set="sea"],
-.scene-spot[data-place="sea"] { --rod-x: calc(50% - 20px); }
+.scene-spot[data-place="sea"] { --rod-x: calc(20% + 90px); }
 .scenery .rod { left: var(--rod-x); bottom: 60px; width: 160px; height: 190px; filter: drop-shadow(0 0 2px rgb(var(--pink-rgb) / 0.45)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='190' viewBox='0 0 160 190'%3E%3Cpath fill='%23120720' d='M16 166h14v4.5H16zM19.5 170.5h4V190h-4z'/%3E%3Cpath fill='%231b0d33' d='M12.3 186.9L131.5 7.7l1 .6L15.7 189.1z'/%3E%3Cpath fill='%23120720' stroke='%23ff4fa3' stroke-opacity='.55' stroke-width='.8' d='M10.8 185.9L31.4 154.6l5.4 3.6-20.6 31.3z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='.9' stroke-linecap='round' d='M35.5 156.5L131.6 8.4'/%3E%3Cg fill='none' stroke='%238f84c4' stroke-width='.9'%3E%3Ccircle cx='63' cy='117.2' r='1.7'/%3E%3Ccircle cx='86.6' cy='81.2' r='1.4'/%3E%3Ccircle cx='110.2' cy='45.2' r='1.1'/%3E%3Ccircle cx='125.5' cy='21.8' r='.9'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23ffd9e6' stroke-opacity='.45' stroke-width='.6' d='M40 160L63 118.9 86.6 82.6 110.2 46.3 125.5 22.7 132 9'/%3E%3Cpath fill='%23120720' d='M33 160.5l3.5-2.3 2.2 2.6-3.2 2z'/%3E%3Ccircle cx='39' cy='164' r='5.2' fill='%23120720' stroke='%233df0e0' stroke-width='1.2'/%3E%3Ccircle cx='39' cy='164' r='1.3' fill='%233df0e0'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1' stroke-linecap='round' d='M39 164l5.5 2.8'/%3E%3Ccircle cx='45' cy='167' r='1.3' fill='%23ff4fa3'/%3E%3C/svg%3E"); }
 .scenery .rod .line {
   position: absolute;
@@ -1665,6 +1665,9 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   from { transform: translateY(-1.5px); }
   to { transform: translateY(1.5px); }
 }
+/* Its bucket, on the quay at the foot of the holder: dark tin with a pink
+   band, a rim lit in cyan, and the tail of the day's only catch sticking out. */
+.scenery .pail { left: calc(var(--rod-x) - 27px); bottom: 37px; width: 34px; height: 36px; filter: drop-shadow(0 0 3px rgb(var(--cyan-rgb) / 0.45)); background: 0 0 / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='30' viewBox='0 0 28 30'%3E%3Cpath fill='none' stroke='%238f84c4' stroke-width='1.1' stroke-linecap='round' d='M3.6 11Q14 -4 24.4 11'/%3E%3Cpath fill='%231b0d33' stroke='%23120720' stroke-width='.8' d='M3 11h22l-3 18.4H6z'/%3E%3Cpath fill='%232d1b52' d='M4.2 12.5h2.2l2 16.5H6.6z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.8' d='M4.5 19h19l-.35 2.3H4.85z'/%3E%3Cellipse cx='14' cy='11' rx='11' ry='2.7' fill='%230c3a44' stroke='%233df0e0' stroke-width='1.1'/%3E%3Cpath fill='%237ff3ea' d='M15.5 11.2l1.6-4.6-2.3-3.4 3.6 1.5 3.2-2.4-.9 4.2-2 5z'/%3E%3Cpath fill='none' stroke='%23e6fffd' stroke-opacity='.7' stroke-width='.7' stroke-linecap='round' d='M6.5 11.2h4.5'/%3E%3Ccircle cx='3.6' cy='11' r='1.1' fill='%238f84c4'/%3E%3Ccircle cx='24.4' cy='11' r='1.1' fill='%238f84c4'/%3E%3C/svg%3E"); }
 
 /* When the music stops, the fair closes: the wheel halts and goes dark, its screen
    dims, and the bulbs of the promenade sink to a glow. */
@@ -1691,7 +1694,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   .scenery .fair { left: -410px; --k: 0.8; }
   .scenery .palm.p2 { left: auto; right: -40px; --k: 0.72; }
   .scenery [data-set="sea"],
-  .scene-spot[data-place="sea"] { --rod-x: calc(50% - 100px); }
+  .scene-spot[data-place="sea"] { --rod-x: 30px; }
 }
 
 /* --- 3. The street at night ---------------------------------------------------------- */
