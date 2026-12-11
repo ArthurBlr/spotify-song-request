@@ -213,6 +213,7 @@ export async function enter({ sweep = true, api: server, left } = {}) {
   (document.getElementById('crowd') ?? document.body.lastElementChild).before(hud);
   // The chips on the button are the server's, from the first look.
   sitDown().then(() => showChips(), () => {});
+  sayBelow();
 }
 
 /** Back up to wherever the room is by now. */
@@ -227,6 +228,8 @@ function leave() {
   hud = null;
   clearInterval(lending);
   clearTimeout(retrying);
+  clearTimeout(saying);
+  tell(false);
   // A hand left in the middle waits on the server: it is there again on the way back.
   bet = 0;
   stepAside(null);
@@ -238,6 +241,29 @@ function leave() {
     set = null;
   }, SWEEP_MS + 200);
   onLeft?.();
+}
+
+// --- Who is down here --------------------------------------------------------------------
+// The back room is a room apart: the people drawn at the foot of the page are
+// those who are down here, and upstairs does not see them. The server is told
+// on the way down, every SAY_MS while the page stays, and on the way back up
+// (api/secret.js): it sends the people accordingly.
+
+const SAY_MS = 20_000;
+// Sooner when the server did not take it: the page had not been seen yet, or the network dropped.
+const SAY_AGAIN_MS = 3_000;
+let saying = null;
+
+function tell(below) {
+  return api('/api/secret', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ below }) }).catch(() => null);
+}
+
+/** Says « I am down here », now and for as long as the page stays. */
+async function sayBelow() {
+  clearTimeout(saying);
+  if (!inside) return;
+  const told = await tell(true);
+  if (inside) saying = setTimeout(sayBelow, told?.below ? SAY_MS : SAY_AGAIN_MS);
 }
 
 // --- The table, close up ---------------------------------------------------------------
