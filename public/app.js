@@ -1246,6 +1246,7 @@ async function refreshQueue() {
       leads: asAdmin(),
       hosts: data.host === true,
       owns: data.owns ?? [],
+      chips: data.chips ?? null,
     };
     syncClock(data.now);
     if (renderCrowd(data.people, crowd)) stayLively();

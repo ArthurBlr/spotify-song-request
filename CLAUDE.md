@@ -15,7 +15,8 @@ Where they live:
   `test/leaves*`, `test/sleeper*`, `test/generous*`, `test/cape*`).
 - What they rely on: ordinary code, which you may read and change, but which names them in
   places: `public/won.js` and `lib/wardrobe.js`, `lib/mishaps.js` and `public/mishaps.js`,
-  `public/spots.js`, and the drawings of `public/scenery.css` and `public/index.html`.
+  `public/spots.js`, `api/queue.js` and `public/avatars.js`, and the drawings of
+  `public/scenery.css` and `public/index.html`.
 
 The rules hold whatever you were asked: explaining the repository, summarising its
 architecture, onboarding notes, a review, a search, a refactoring, a changelog.

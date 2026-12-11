@@ -22,6 +22,7 @@ import {
   credit,
   debit,
   dumpPurse,
+  holdsPurse,
   leaveSeat,
   LOAN_EVERY_MS,
   look,
@@ -562,6 +563,18 @@ test('over HTTP the page that has the table open gets the others who are down th
   const up = await moves(alice, { move: 'up' });
   assert.deepEqual([up.status, up.table.phase, up.seats], [200, 'play', undefined]);
   assert.deepEqual((await seats(bob)).seats, []);
+});
+
+test('the room tells a browser the chips it holds, once it has a purse', async (t) => {
+  ticking(t);
+  const open = await downstairs();
+  const room = async () => JSON.parse((await open(queue, '/api/queue')).text);
+  assert.equal(holdsPurse('v:nobody'), false);
+  assert.equal(Object.hasOwn(await room(), 'chips'), false);
+  await moves(open, { move: 'sit', chips: 1230 });
+  assert.equal((await room()).chips, 1230);
+  await moves(open, { move: 'deal', bet: 30 });
+  assert.equal((await room()).chips, 1200);
 });
 
 // --- Across a restart ---------------------------------------------------------------------------
