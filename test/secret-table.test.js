@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
+import { GET as queue } from '../api/queue.js';
 import { GET as cook, POST as answerCook } from '../api/secret.js';
 import { GET as sitAt, POST as playAt } from '../api/secret-table.js';
 import { DECKS, LOAN, MAX_BET, RANKS, STAKE, SUITS } from '../public/blackjack.js';
@@ -21,6 +22,7 @@ import {
   credit,
   debit,
   dumpPurse,
+  leaveSeat,
   LOAN_EVERY_MS,
   look,
   MOVES_KEPT,
@@ -29,9 +31,13 @@ import {
   play,
   resetPurse,
   restorePurse,
+  SEAT_MS,
+  SEATS_SHOWN,
+  seatsBeside,
   settlePurse,
   TAKEOVER_MAX,
   tableOpen,
+  takeSeat,
 } from '../lib/secret-table.js';
 import { SNAPSHOTS } from '../lib/snapshots.js';
 import { flushStore, startStore, status, stopStore } from '../lib/store.js';
@@ -460,6 +466,102 @@ test('the table is for a browser the back room is open to, a few moves a second 
   assert.equal(setMode('invite').outcome, 'done');
   const guest = await sits(open);
   assert.deepEqual([guest.status, guest.error], [403, 'guest']);
+});
+
+// --- The others at the table ---------------------------------------------------------------
+
+test('a seat is held while the page looks: the others see the hand of its game, never the dealer’s', () => {
+  resetPurse({ random: stacked(hand(['10♠', '6♠'], ['9♥', '7♦'], '4♣', '10♣')) });
+  const [ann, ben] = ['v:ann', 'p:ben'];
+  const now = 1_000_000;
+  // No seat before sitting down.
+  assert.equal(takeSeat('a1', ann, now), false);
+  for (const one of [ann, ben]) play(one, 'sit', {}, now);
+  assert.equal(takeSeat('a1', ann, now), true);
+  assert.deepEqual(seatsBeside('a1', ann, { now }), []);
+  assert.equal(takeSeat('b1', ben, now), true);
+  assert.deepEqual(seatsBeside('b1', ben, { now }), [{ visitorId: 'a1', chips: STAKE, phase: 'bet', bet: 0, doubled: false, cards: [], outcome: null, won: 0 }]);
+
+  // Ann plays: Ben sees her cards and her bet, and nothing of the dealer she plays.
+  play(ann, 'deal', { bet: 50 }, now);
+  play(ann, 'hit', {}, now);
+  const [playing] = seatsBeside('b1', ben, { now });
+  assert.deepEqual([playing.phase, playing.bet, playing.chips, named(playing.cards)], ['play', 50, STAKE - 50, ['10♠', '6♠', '4♣']]);
+  assert.deepEqual(Object.keys(playing).sort(), ['bet', 'cards', 'chips', 'doubled', 'outcome', 'phase', 'visitorId', 'won']);
+  assert.doesNotMatch(JSON.stringify(playing), /"rank":"(9|7)"/);
+  play(ann, 'stand', {}, now);
+  const [done] = seatsBeside('b1', ben, { now });
+  assert.deepEqual([done.phase, done.outcome, done.won, done.chips], ['done', 'win', 100, STAKE + 50]);
+
+  // One seat per owner whatever its browsers, none for oneself, and only who may be shown.
+  takeSeat('a2', ann, now);
+  takeSeat('b2', ben, now);
+  assert.deepEqual(seatsBeside('b1', ben, { now }).map((seat) => seat.visitorId), ['a1']);
+  assert.deepEqual(seatsBeside('a2', ann, { now }).map((seat) => seat.visitorId), ['b1']);
+  assert.deepEqual(seatsBeside('b1', ben, { now, may: (id) => id !== 'a1' }).map((seat) => seat.visitorId), ['a2']);
+
+  // Getting up frees the seat at once; a page that stops looking loses its own after a while.
+  leaveSeat('a1');
+  assert.deepEqual(seatsBeside('b1', ben, { now }).map((seat) => seat.visitorId), ['a2']);
+  takeSeat('b1', ben, now + SEAT_MS - 1);
+  assert.deepEqual(seatsBeside('b1', ben, { now: now + SEAT_MS - 1 }).map((seat) => seat.visitorId), ['a2']);
+  assert.deepEqual(seatsBeside('b1', ben, { now: now + SEAT_MS }), []);
+
+  // A long table shows its first seats, the longest seated first.
+  for (let i = 0; i < SEATS_SHOWN + 2; i += 1) {
+    play(`v:more-${i}`, 'sit', {}, now);
+    takeSeat(`m${i}`, `v:more-${i}`, now + SEAT_MS + i);
+  }
+  takeSeat('m0', 'v:more-0', now + SEAT_MS + 50);
+  assert.deepEqual(
+    seatsBeside('b1', ben, { now: now + SEAT_MS + 50 }).map((seat) => seat.visitorId),
+    Array.from({ length: SEATS_SHOWN }, (_, i) => `m${i}`),
+  );
+});
+
+test('over HTTP the page that has the table open gets the others who are down there, and gets up', async (t) => {
+  ticking(t);
+  const says = (open, below) => open(answerCook, '/api/secret', { method: 'POST', body: { below } });
+  const seats = async (open) => {
+    const answer = await open(sitAt, '/api/secret-table?seats=1');
+    assert.equal(answer.status, 200);
+    return answer;
+  };
+  const [alice, bob] = [await downstairs(), await downstairs()];
+  resetPurse({ random: stacked(hand(['10♠', '6♠'], ['9♥', '7♦'], '2♣', '3♣')) });
+  for (const open of [alice, bob]) {
+    // The room knows them, their page says it is down there, and they sit down.
+    await open(queue, '/api/queue');
+    assert.equal((await says(open, true)).below, true);
+    await moves(open, { move: 'sit' });
+  }
+  // A plain look holds no seat and lists nobody.
+  assert.equal((await sits(alice)).seats, undefined);
+  assert.deepEqual((await seats(bob)).seats, []);
+
+  await moves(alice, { move: 'deal', bet: 100 });
+  assert.deepEqual((await seats(alice)).seats.map((seat) => [seat.phase, seat.cards.length]), [['bet', 0]]);
+  const told = await seats(bob);
+  assert.equal(told.seats.length, 1);
+  const [hers] = told.seats;
+  assert.deepEqual([hers.phase, hers.bet, hers.chips, named(hers.cards)], ['play', 100, STAKE - 100, ['10♠', '6♠']]);
+  assert.match(hers.key, /^[\w-]+$/);
+  assert.equal(hers.visitorId, undefined);
+  // Neither her dealer's hole card, nor his first one.
+  assert.doesNotMatch(JSON.stringify(told.seats), /"rank":"(7|9)"/);
+  assert.equal(told.table.phase, 'bet');
+
+  // Back upstairs, she is at no table for those below, though her page still looks.
+  await says(alice, false);
+  await seats(alice);
+  assert.deepEqual((await seats(bob)).seats, []);
+  await says(alice, true);
+  assert.equal((await seats(bob)).seats.length, 1);
+
+  // She gets up: gone at once, her game as it was.
+  const up = await moves(alice, { move: 'up' });
+  assert.deepEqual([up.status, up.table.phase, up.seats], [200, 'play', undefined]);
+  assert.deepEqual((await seats(bob)).seats, []);
 });
 
 // --- Across a restart ---------------------------------------------------------------------------

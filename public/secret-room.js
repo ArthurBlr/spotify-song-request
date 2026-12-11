@@ -7,9 +7,11 @@
 // The table is dealt by the server, which keeps the chips (api/secret-table.js):
 // this page shows what it answers, and decides nothing but the bet it puts
 // forward. blackjack.js gives the totals it writes; here are the cards, the
-// dealer and his lines. Beside the table, the counter (secret-shop.js), where
-// the chips buy things to wear.
+// dealer and his lines. Everyone plays their own game against him: under the
+// cloth, the table shows the others who have it open, with their hand. Beside
+// the table, the counter (secret-shop.js), where the chips buy things to wear.
 
+import { portrait } from './avatars.js';
 import * as bj from './blackjack.js';
 import { stepAside } from './scenery.js';
 import { closeShop, dropShop, openShop, shopOpen } from './secret-shop.js';
@@ -220,6 +222,7 @@ export async function enter({ sweep = true, api: server, left } = {}) {
 function leave() {
   if (!inside) return;
   inside = false;
+  getUp();
   panel?.close();
   panel?.remove();
   panel = null;
@@ -582,6 +585,12 @@ function buildTable() {
   }
   felt.appendChild(el('p', 'bj-result')).setAttribute('role', 'status');
 
+  // The others at the table, when there are some.
+  const seats = panel.appendChild(el('ul', 'bj-seats'));
+  seats.setAttribute('aria-label', 'Les autres joueurs à la table');
+  seats.hidden = true;
+  seatsShown = '';
+
   const bets = panel.appendChild(el('div', 'bj-controls'));
   for (const value of bj.CHIPS) {
     const chip = bets.appendChild(button('bj-chip', String(value), () => stake(value)));
@@ -614,19 +623,23 @@ function toggleTable() {
   if (shopOpen()) foldShop(false);
   if (panel?.open) {
     panel.close();
+    getUp();
     sit.setAttribute('aria-expanded', 'false');
     sit.focus();
     return;
   }
-  if (!panel) {
+  const built = !panel;
+  if (built) {
     buildTable();
     // What the page knows already, while the server says where the game stands.
     if (table) lay();
     showControls();
-    during(join);
   }
   panel.show();
   sit.setAttribute('aria-expanded', 'true');
+  // Seated first, then the others: the server gives a seat to who sat down only.
+  if (built) during(join).finally(watchSeats);
+  else watchSeats();
 }
 
 /** At the table: the server says where the game stands, a hand in play included, and what the chips are now. */
@@ -639,6 +652,77 @@ async function join() {
   first = false;
   // Whoever comes back with nothing is lent to at the door.
   await lend();
+}
+
+// --- The others at the table --------------------------------------------------------------
+// While the table is open, the page holds a seat (api/secret-table.js): it asks
+// every SEATS_MS who else holds one, and shows them under the cloth, each with
+// the hand of their own game. Getting up frees the seat at once.
+
+const SEATS_MS = 3_000;
+let watching = 0;
+let seated = false; // whether the server was told this page is at the table
+let seatsShown = ''; // the seats on screen, as the server sent them
+
+/** What a neighbour's hand comes to: the bet while it is played, then what it brought. */
+function seatState({ phase, bet: staked, doubled, won }) {
+  if (phase === 'play') return `${doubled ? 'doublé' : 'mise'} ${count(staked)}`;
+  if (phase !== 'done') return 'mise…';
+  const net = won - staked;
+  return net > 0 ? `+${count(net)}` : net < 0 ? `−${count(-net)}` : 'rendue';
+}
+
+function seatNode(seat) {
+  const done = seat.phase === 'done';
+  const name = seat.name || 'Anonyme';
+  const node = el('li', 'bj-seat');
+  if (done) node.dataset.outcome = seat.outcome;
+  node.append(portrait(seat), el('span', 'bj-seat-name', name));
+  const cards = node.appendChild(el('span', 'bj-seat-cards'));
+  cards.setAttribute('role', 'group');
+  cards.setAttribute('aria-label', `La main de ${name}`);
+  cards.append(...seat.cards.map(card));
+  if (seat.cards.length) {
+    const { total } = bj.handValue(seat.cards);
+    const sum = node.appendChild(el('span', 'bj-seat-total', done ? String(total) : reading(seat.cards)));
+    sum.classList.toggle('over', total > 21);
+    sum.classList.toggle('best', total === 21);
+  }
+  const state = node.appendChild(el('span', 'bj-seat-state', seatState(seat)));
+  if (done) state.setAttribute('aria-label', `${RESULTS[seat.outcome]}, ${state.textContent}`);
+  node.appendChild(el('b', 'bj-seat-chips', count(seat.chips))).setAttribute('aria-label', `${count(seat.chips)} jetons`);
+  return node;
+}
+
+/** Shows the others at the table: nothing moves when nothing changed. */
+function showSeats(seats) {
+  if (!panel) return;
+  const told = JSON.stringify(seats);
+  if (told === seatsShown) return;
+  seatsShown = told;
+  const row = part('seats');
+  row.hidden = !seats.length;
+  row.replaceChildren(...seats.map(seatNode));
+}
+
+/** Holds the seat and looks at the others, now and every SEATS_MS while the table is open. */
+async function watchSeats() {
+  clearTimeout(watching);
+  if (!inside || !panel?.open) return;
+  const here = panel;
+  seated = true;
+  const told = await api('/api/secret-table?seats=1').catch(() => null);
+  if (panel !== here || !here.open) return;
+  if (Array.isArray(told?.seats)) showSeats(told.seats);
+  watching = setTimeout(watchSeats, SEATS_MS);
+}
+
+/** Gets up from the table: the seat is free for the others to see at once. */
+function getUp() {
+  clearTimeout(watching);
+  if (!seated) return;
+  seated = false;
+  api('/api/secret-table', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ move: 'up' }) }).catch(() => {});
 }
 
 // --- The counter, beside the table --------------------------------------------------------
@@ -666,6 +750,7 @@ function toggleShop() {
   }
   if (panel?.open) {
     panel.close();
+    getUp();
     hud.querySelector('.den-sit').setAttribute('aria-expanded', 'false');
   }
   hud.querySelector('.den-shop-chip').setAttribute('aria-expanded', 'true');
