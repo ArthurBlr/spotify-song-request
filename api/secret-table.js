@@ -1,17 +1,20 @@
-// GET  /api/secret-table                 -> { table }: the table of the back room as this browser may see it.
+// The table of the back room: one table, one dealer, played together by those who are down there.
+// GET  /api/secret-table                 -> { table }: the table as this browser may see it, its own hand in it.
 // GET  /api/secret-table?seats=1         -> { table, seats }: the same from a page that has the table open. It
-//   holds a seat for a few seconds, and `seats` are the others who hold one down there, the longest seated
-//   first: [{ key, name, avatar, chips, phase, bet, doubled, cards, outcome, won }], with their own cards
-//   and never the dealer's. The page asks again every few seconds.
-// POST /api/secret-table { move, … }     -> { table } after the move, one of:
+//   holds a seat for a few seconds, and `seats` are the others around the table, those who play the round
+//   first: [{ key, name, avatar, chips, phase, bet, doubled, cards, standing, outcome, won }]. The page asks
+//   again every second: that is also what moves the round on. With &watch=1 the page only watches: the
+//   cards of the others do not wait for its bet.
+// POST /api/secret-table { move, … }     -> { table, seats } after the move, one of:
 //   { move: 'sit', chips }   sits down; `chips` are those the browser kept before, taken the first time only;
-//   { move: 'deal', bet }    bets and deals;
-//   { move: 'hit' }, { move: 'stand' }, { move: 'double' };
+//   { move: 'deal', bet }    puts a bet down: the cards come once everyone seated has bet, or a few seconds later;
+//   { move: 'hit' }, { move: 'stand' }, { move: 'double' }   plays its own hand, while the others play theirs;
 //   { move: 'borrow' }       the house lends to a player who is broke, once in a while;
-//   { move: 'up' }           gets up: the seat is free at once, the game stays as it is.
+//   { move: 'up' }           gets up: the seat is free at once, and a hand it was playing stands.
 // A move that cannot be played gets 409 { error, message, table }: nothing changed, and
 // `message` is the dealer's line. The table, its chips and its cards are the server's
 // (lib/secret-table.js): the page shows them, and its numbers count for nothing but a bet.
+// Nobody is sent the dealer's face-down card before the round is over.
 // The table is for a browser the back room is open to (lib/secret.js), with the checks
 // of the cook (api/secret.js): 403 otherwise. 503 `counting` while the server waits for
 // its snapshot, 429 past a few moves a second.
@@ -23,8 +26,8 @@ import { personOf, roomOf } from '../lib/room.js';
 import { leaveSeat, look, play, seatsBeside, settlePurse, tableOpen, takeSeat } from '../lib/secret-table.js';
 import { whoAsks } from './secret.js';
 
-// Per owner: a hand takes a few clicks, each waiting for the cards.
-const MOVES = 5;
+// Per owner: a look every second, and the few clicks of a hand.
+const MOVES = 8;
 const MOVES_MS = 1000;
 const MOVE_NAMES = new Set(['sit', 'deal', 'hit', 'stand', 'double', 'borrow', 'up']);
 
@@ -44,11 +47,11 @@ function seat(request) {
   return { visitor, owner, send };
 }
 
-/** The others at the table as `visitor` gets them: those who are down there, each as the room shows them. */
+/** The others around the table as `visitor` gets them, each as the room shows them: those seated are down there. */
 function neighbours(visitor, owner) {
   const below = (id) => roomOf(id) === 'below';
   return seatsBeside(visitor.id, owner, { may: below }).map(({ visitorId, ...hand }) => {
-    const { key, name, avatar } = personOf(visitorId, visitor.id);
+    const { key, name, avatar } = visitorId ? personOf(visitorId, visitor.id) : { key: '', name: '', avatar: null };
     return { key, name, avatar, ...hand };
   });
 }
@@ -56,10 +59,10 @@ function neighbours(visitor, owner) {
 export function GET(request) {
   const { denied, visitor, owner, send } = seat(request);
   if (denied) return denied;
-  const table = look(owner);
-  if (new URL(request.url).searchParams.get('seats') !== '1') return send(json({ table }));
-  takeSeat(visitor.id, owner);
-  return send(json({ table, seats: neighbours(visitor, owner) }));
+  const asked = new URL(request.url).searchParams;
+  if (asked.get('seats') !== '1') return send(json({ table: look(owner) }));
+  takeSeat(visitor.id, owner, Date.now(), { watching: asked.get('watch') === '1' });
+  return send(json({ table: look(owner), seats: neighbours(visitor, owner) }));
 }
 
 export async function POST(request) {
@@ -76,7 +79,9 @@ export async function POST(request) {
     leaveSeat(visitor.id);
     return send(json({ table: look(owner) }));
   }
-  const { error, message, table } = play(owner, move, { bet: body.bet, chips: body.chips });
+  // Whoever plays is at the table: the others wait for their bet, and see their hand.
+  if (move !== 'sit') takeSeat(visitor.id, owner);
+  const { error, message, table } = play(owner, move, { bet: body.bet, chips: body.chips, visitorId: visitor.id });
   if (error) return send(fail(error === 'counting' ? 503 : 409, error, message, { table }));
-  return send(json({ table }));
+  return send(json({ table, seats: neighbours(visitor, owner) }));
 }

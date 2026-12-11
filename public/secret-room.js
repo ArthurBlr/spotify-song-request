@@ -7,9 +7,10 @@
 // The table is dealt by the server, which keeps the chips (api/secret-table.js):
 // this page shows what it answers, and decides nothing but the bet it puts
 // forward. blackjack.js gives the totals it writes; here are the cards, the
-// dealer and his lines. Everyone plays their own game against him: under the
-// cloth, the table shows the others who have it open, with their hand. Beside
-// the table, the counter (secret-shop.js), where the chips buy things to wear.
+// dealer and his lines. The table is one for everyone down here: the same
+// dealer and the same round, each player their own hand, the others' shown
+// under the cloth. Beside the table, the counter (secret-shop.js), where the
+// chips buy things to wear.
 
 import { portrait } from './avatars.js';
 import * as bj from './blackjack.js';
@@ -62,7 +63,11 @@ const LINES = {
   welcome: 'Installe-toi. Ici, on joue des jetons, rien d’autre.',
   back: 'Te revoilà. Ta place est restée chaude.',
   bets: 'Faites vos jeux.',
+  staked: 'C’est noté. On attend les mises des autres.',
   dealt: 'Les jeux sont faits. Carte, ou tu restes ?',
+  watching: 'Les jeux sont faits. Tu entres à la prochaine.',
+  natural: 'Blackjack. Laisse finir les autres, et je te paie.',
+  waits: 'Tu restes. On attend les autres.',
   shuffled: 'Je mélange. Ça arrive aux meilleurs sabots.',
   doubled: 'Tu doubles. Une carte, pas une de plus.',
   twentyOne: 'Vingt et un. À moi de jouer.',
@@ -233,7 +238,7 @@ function leave() {
   clearTimeout(retrying);
   clearTimeout(saying);
   tell(false);
-  // A hand left in the middle waits on the server: it is there again on the way back.
+  // A hand left in the middle stands (getUp): the others at the table do not wait for it.
   bet = 0;
   stepAside(null);
   // Once the place upstairs is drawn over it, the room leaves the page.
@@ -270,12 +275,38 @@ async function sayBelow() {
 }
 
 // --- The table, close up ---------------------------------------------------------------
+// One table for everyone down here (api/secret-table.js): one dealer, one round
+// at a time, each player their own hand. The page holds a seat while the table
+// is open and looks at it every LOOK_MS: what the server answers is laid on the
+// cloth, the new cards one after the other, and the others' hands under it.
+
+const LOOK_MS = 1000;
+// Between two cards of a deal, and between two the dealer draws.
+const DEAL_MS = 280;
+const DRAW_MS = 520;
+// A page that let this many rounds go by only watches: the others stop waiting for its bet.
+const WATCHES_AFTER = 2;
+
+let others = []; // the others around the table, as the server last told them
+let watching = 0;
+let seated = false; // whether the server was told this page is at the table
+let sent = 0; // the moves sent so far: a look that crossed one is left aside
+let fresh = true; // the table was just opened: it is laid as it stands, without the show
+let laidRound = -1; // the round whose deal is on the cloth
+let shownEnd = -1; // the round whose end this page has shown
+let revealing = 0; // the wait while the dealer turns his card and draws
+let queued = null; // what the server said meanwhile
+let missed = 0; // the rounds dealt without this page since it last bet
+let seatsShown = ''; // the seats on screen, as the server sent them
+const totals = { bank: [], mine: [] }; // the totals to come, one per card on its way
 
 const part = (name) => panel.querySelector(`.bj-${name}`);
+const cardKey = ({ rank, suit }) => `${rank}${suit}`;
 
 function card({ rank, suit }) {
   const index = bj.SUITS.indexOf(suit);
   const node = el('span', index === 1 || index === 2 ? 'bj-card red' : 'bj-card');
+  node.dataset.card = cardKey({ rank, suit });
   node.setAttribute('role', 'img');
   node.setAttribute('aria-label', `${RANK_NAMES[rank] ?? rank} de ${SUIT_NAMES[index]}`);
   const shape = `<svg aria-hidden="true"><use href="#bj-suit-${index}"/></svg>`;
@@ -284,7 +315,7 @@ function card({ rank, suit }) {
   return node;
 }
 
-/** The dealer's second card, face down until the player is done. */
+/** The dealer's second card, face down until everyone is done. */
 function faceDown() {
   const node = el('span', 'bj-card back');
   node.setAttribute('role', 'img');
@@ -310,22 +341,77 @@ function showTotal(name, cards, final = false) {
   node.classList.toggle('best', total === 21);
 }
 
-/** The count of chips, on the table and on its button: the server's, or what a hand under way leaves. */
+/**
+ * Brings the hand `name`, 'bank' or 'mine', to `cards`: the cards already there
+ * stay, the new ones land one after the other, `step` apart from `start` on,
+ * and the total follows them. `hole` lays one more face down; without it, a
+ * card that lay face down is turned first. `final` writes the total as it
+ * counts in the end. Returns the wait until the last one is down.
+ */
+function layHand(name, cards, { hole = false, final = false, start = 0, step = DRAW_MS } = {}) {
+  const node = part(name);
+  const here = panel;
+  let faces = [...node.children].filter((one) => !one.classList.contains('back'));
+  let back = node.querySelector('.back');
+  const follows = faces.length <= cards.length && faces.every((one, i) => one.dataset.card === cardKey(cards[i])) && !(back && hole && faces.length !== cards.length);
+  if (!follows) {
+    node.replaceChildren();
+    faces = [];
+    back = null;
+  }
+  for (const timer of totals[name].splice(0)) clearTimeout(timer);
+  const pace = (ms) => (still ? 0 : ms);
+  let shown = faces.length;
+  let at = pace(start);
+  const totalAt = (held, when) => {
+    const write = () => panel === here && showTotal(`${name}-total`, cards.slice(0, held), final && held === cards.length);
+    if (when) totals[name].push(setTimeout(write, when));
+    else write();
+  };
+  totalAt(shown, 0);
+  if (back && !hole) {
+    if (cards.length > shown) {
+      const turned = card(cards[shown]);
+      turned.classList.add('turned');
+      back.replaceWith(turned);
+      shown += 1;
+      totalAt(shown, 0);
+      at = pace(DRAW_MS);
+    } else {
+      back.remove();
+    }
+  }
+  for (; shown < cards.length; shown += 1) {
+    const one = node.appendChild(card(cards[shown]));
+    one.style.animationDelay = `${at}ms`;
+    totalAt(shown + 1, at);
+    at += pace(step);
+  }
+  if (hole && !node.querySelector('.back')) {
+    node.appendChild(faceDown()).style.animationDelay = `${at}ms`;
+    at += pace(step);
+  }
+  return at;
+}
+
+/** The count of chips, on the table and on its button: the server's. */
 function showChips(chips = table?.chips) {
   if (chips === undefined) return;
   if (panel) part('chips').lastChild.textContent = count(chips);
   hud?.querySelector('.den-sit b').replaceChildren(count(chips));
 }
 
-/** The bet, beside the dealer: what is put forward, then what the hand brought. */
+/** Whether the end of the round on the table has been shown here: its results may be written. */
+const settledHere = () => table.round.phase === 'done' && shownEnd === table.round.n && !revealing;
+
+/** The bet, beside the dealer: what is put forward, what is down, then what the hand brought. */
 function showPot() {
-  if (!table) return;
   const pot = part('pot');
-  const playing = table.phase === 'play' || busy;
-  pot.firstChild.textContent = playing && table.doubled ? 'Mise doublée' : 'Mise';
-  pot.children[0].textContent = playing ? count(table.bet) : bet ? count(bet) : '—';
+  const down = table.phase === 'play' || table.staked || (table.phase === 'done' && !settledHere());
+  pot.firstChild.textContent = down && table.doubled ? 'Mise doublée' : 'Mise';
+  pot.children[0].textContent = down ? count(table.bet) : bet ? count(bet) : '—';
   let brought = '';
-  if (!playing && table.phase === 'done') {
+  if (table.phase === 'done' && settledHere()) {
     const net = table.won - table.bet;
     brought = net > 0 ? `+${count(net)}` : net < 0 ? `−${count(-net)}` : 'rendue';
     pot.children[1].classList.toggle('lost', net < 0);
@@ -333,66 +419,90 @@ function showPot() {
   pot.children[1].textContent = brought;
 }
 
+/** What the table waits for, when there is nothing to press: null when there is. */
+function waitingFor() {
+  const { round } = table;
+  if (revealing) return 'La banque joue.';
+  if (round.phase === 'play') {
+    if (table.phase !== 'play') return 'Main en cours. Tu joues la prochaine.';
+    return table.standing ? `On attend les autres joueurs · ${round.endsIn} s` : null;
+  }
+  return table.staked ? `Mise posée. Les cartes dans ${round.dealsIn} s.` : null;
+}
+
 /** Which buttons are there, and which can be pressed. */
 function showControls(focus = false) {
-  const [bets, moves] = panel.querySelectorAll('.bj-controls');
-  const playing = table?.phase === 'play';
-  bets.hidden = !table || playing || busy;
-  moves.hidden = !table || !playing || busy;
+  const [bets, moves, wait] = panel.querySelectorAll('.bj-controls');
+  const waited = table ? waitingFor() : 'Le croupier arrive.';
+  const playing = table?.phase === 'play' && !waited;
+  wait.hidden = !waited;
+  wait.textContent = waited ?? '';
+  bets.hidden = Boolean(waited) || playing;
+  moves.hidden = !playing;
   if (!table) return;
-  const most = playing ? 0 : table.most;
-  for (const chip of bets.querySelectorAll('.bj-chip')) chip.disabled = bet + Number(chip.dataset.chip) > most;
-  part('clear').disabled = !bet;
-  part('deal').disabled = !bj.canBet(table, bet);
-  part('double').disabled = !table.canDouble;
+  for (const chip of bets.querySelectorAll('.bj-chip')) chip.disabled = busy || bet + Number(chip.dataset.chip) > table.most;
+  part('clear').disabled = busy || !bet;
+  part('deal').disabled = busy || !table.most || !bj.canBet(table, bet);
+  for (const name of ['hit', 'stand']) part(name).disabled = busy;
+  part('double').disabled = busy || !table.canDouble;
   // The keyboard follows the hand: from the bet to the card, and back.
-  if (focus && !busy) (playing ? part('hit') : part('deal').disabled ? bets.querySelector('.bj-chip:not(:disabled)') : part('deal'))?.focus();
+  if (focus && !busy && !waited) (playing ? part('hit') : part('deal').disabled ? bets.querySelector('.bj-chip:not(:disabled)') : part('deal'))?.focus();
   showPot();
 }
 
 function stake(chip) {
-  if (busy || !table || table.phase === 'play') return;
-  const most = table.most;
-  if (bet + chip > most) return;
+  if (busy || !table || bet + chip > table.most) return;
   bet += chip;
+  missed = 0;
   if (bet === bj.MAX_BET) say('capped');
   showControls();
   if (part('deal').disabled === false && document.activeElement?.disabled) part('deal').focus();
 }
 
-/** The dealer turns his card, draws what the rules make him draw, and the hand is paid. */
-async function settle() {
-  const bank = part('bank');
-  const hole = bank.querySelector('.back');
-  if (hole) {
-    const turned = card(table.dealer[1]);
-    turned.classList.add('turned');
-    hole.replaceWith(turned);
-    showTotal('bank-total', table.dealer.slice(0, 2));
-    await beat(520);
+// --- The others at the table --------------------------------------------------------------
+
+/** What a neighbour's hand comes to: the bet while it is played, then what it brought. */
+function seatState({ phase, bet: staked, doubled, won, outcome, standing }) {
+  if (phase === 'done') {
+    const net = won - staked;
+    return net > 0 ? `+${count(net)}` : net < 0 ? `−${count(-net)}` : 'rendue';
   }
-  for (let i = bank.children.length; i < table.dealer.length; i += 1) {
-    bank.append(card(table.dealer[i]));
-    showTotal('bank-total', table.dealer.slice(0, i + 1));
-    await beat(520);
+  if (outcome === 'bust') return 'sauté';
+  if (phase === 'play') return `${doubled ? 'doublé' : 'mise'} ${count(staked)}${standing ? ' ✓' : ''}`;
+  if (staked) return `mise ${count(staked)}`;
+  return table.round.phase === 'play' ? 'regarde' : 'mise…';
+}
+
+function seatNode(seat) {
+  const done = seat.phase === 'done';
+  const name = seat.name || 'Anonyme';
+  const node = el('li', 'bj-seat');
+  if (seat.outcome) node.dataset.outcome = seat.outcome;
+  node.append(portrait(seat), el('span', 'bj-seat-name', name));
+  const cards = node.appendChild(el('span', 'bj-seat-cards'));
+  cards.setAttribute('role', 'group');
+  cards.setAttribute('aria-label', `La main de ${name}`);
+  cards.append(...seat.cards.map(card));
+  if (seat.cards.length) {
+    const { total } = bj.handValue(seat.cards);
+    const sum = node.appendChild(el('span', 'bj-seat-total', done ? String(total) : reading(seat.cards)));
+    sum.classList.toggle('over', total > 21);
+    sum.classList.toggle('best', total === 21);
   }
-  showTotal('bank-total', table.dealer, true);
-  showTotal('mine-total', table.player, true);
-  const { outcome } = table;
-  const result = part('result');
-  result.dataset.outcome = outcome;
-  result.textContent = RESULTS[outcome];
-  if (outcome === 'win' && bj.isBust(table.dealer)) say('dealerBust');
-  else if (outcome === 'lose' && bj.isBlackjack(table.dealer)) say('dealerBlackjack');
-  else say(outcome);
-  showChips();
-  // The same bet is put forward again, if the chips are there.
-  lastBet = table.doubled ? table.bet / 2 : table.bet;
-  bet = bj.canBet(table, lastBet) ? lastBet : 0;
-  if (table.broke) {
-    await beat(1400);
-    await lend();
-  }
+  const state = node.appendChild(el('span', 'bj-seat-state', seatState(seat)));
+  if (seat.outcome) state.setAttribute('aria-label', `${RESULTS[seat.outcome]}, ${state.textContent}`);
+  node.appendChild(el('b', 'bj-seat-chips', count(seat.chips))).setAttribute('aria-label', `${count(seat.chips)} jetons`);
+  return node;
+}
+
+/** Shows the others at the table: nothing moves when nothing changed. */
+function showSeats() {
+  const told = JSON.stringify([others, table.round.phase]);
+  if (told === seatsShown) return;
+  seatsShown = told;
+  const row = part('seats');
+  row.hidden = !others.length;
+  row.replaceChildren(...others.map(seatNode));
 }
 
 // --- What the server says --------------------------------------------------------------
@@ -405,11 +515,13 @@ class Refused extends Error {
   }
 }
 
-/** Sends `move` to the table, or looks at it without one: the table as the server has it after. */
+/** Sends `move` to the table, or looks at it without one: { table, seats } as the server has them after. */
 async function ask(move) {
+  if (move) sent += 1;
+  // A page that only watches says so: the others' cards do not wait for its bet.
+  const look = `/api/secret-table?seats=1${missed >= WATCHES_AFTER ? '&watch=1' : ''}`;
   try {
-    const { table: told } = await api('/api/secret-table', move && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(move) });
-    return told;
+    return await (move ? api('/api/secret-table', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(move) }) : api(look));
   } catch (err) {
     if (err.name === 'AbortError') throw err;
     const line = err.code === 'network' ? LINES.offline : err.data?.message ?? LINES.lost;
@@ -420,36 +532,161 @@ async function ask(move) {
 /** Sits down: the chips this browser kept come along the first time, and are forgotten once the server has them. */
 async function sitDown() {
   const chips = kept.get();
-  table = await ask({ move: 'sit', ...(chips !== null && { chips }) });
+  ({ table } = await ask({ move: 'sit', ...(chips !== null && { chips }) }));
   if (table.seated) kept.forget();
   return table;
 }
 
-/** Lays the table as the server has it, at once: after a reload in the middle of a hand, or when the page was behind. */
-function lay() {
-  const done = table.phase === 'done';
-  part('mine').replaceChildren(...table.player.map(card));
-  part('bank').replaceChildren(...table.dealer.map(card), ...(table.hole ? [faceDown()] : []));
-  showTotal('mine-total', table.player, done);
-  showTotal('bank-total', table.dealer, done);
-  const result = part('result');
-  result.dataset.outcome = done ? table.outcome : '';
-  result.textContent = done ? RESULTS[table.outcome] : '';
-  if (bet && !bj.canBet(table, bet)) bet = 0;
-  showChips();
+/** The end of a round, once the dealer's cards have said it: his line, and the same bet put forward again. */
+function conclude() {
+  // Who only watched is asked in for the next one.
+  if (table.phase !== 'done') {
+    say('bets');
+    return;
+  }
+  const { outcome } = table;
+  if (outcome === 'win' && bj.isBust(table.dealer)) say('dealerBust');
+  else if (outcome === 'lose' && bj.isBlackjack(table.dealer)) say('dealerBlackjack');
+  else say(outcome);
+  lastBet = table.doubled ? table.bet / 2 : table.bet;
+  bet = bj.canBet(table, lastBet) ? lastBet : 0;
+  if (table.broke) {
+    during(async () => {
+      await beat(1400);
+      await lend();
+    });
+  }
 }
 
-/** Whether `told` is the table on screen: the same hand at the same point, the same chips. */
-const same = (told) => JSON.stringify(told) === JSON.stringify(table);
+/** The dealer in the room flicks his cards too (secret.css). */
+function flick() {
+  set?.classList.add('dealing');
+  setTimeout(() => set?.classList.remove('dealing'), 1400);
+}
+
+/** Lays the table as the server has it: the deal and the dealer's draw are shown card by card, the rest at once. */
+function render() {
+  if (!panel || !table) return;
+  const { round } = table;
+  const done = round.phase === 'done';
+  const here = panel;
+  if (fresh) {
+    // Just opened: whatever is on the cloth lies there already.
+    fresh = false;
+    if (round.phase !== 'bet') laidRound = round.n;
+    shownEnd = Math.max(table.last?.n ?? -1, done ? round.n : -1);
+    layHand('mine', table.player, { final: done, step: 0 });
+    layHand('bank', table.dealer, { hole: table.hole, final: done, step: 0 });
+  } else if (done && shownEnd !== round.n) {
+    // The round is over: the dealer turns his card and draws, then the hands are paid.
+    let lead = 0;
+    if (laidRound !== round.n) {
+      // Dealt and over at once: the deal is shown first.
+      laidRound = round.n;
+      layHand('mine', table.player.slice(0, 2), { step: 2 * DEAL_MS });
+      layHand('bank', table.dealer.slice(0, 1), { hole: true, start: DEAL_MS, step: 2 * DEAL_MS });
+      say(table.shuffled ? 'shuffled' : 'bets');
+      flick();
+      lead = still ? 0 : 4 * DEAL_MS + 300;
+    }
+    revealing = setTimeout(() => {
+      if (panel !== here) return;
+      layHand('mine', table.player);
+      const took = layHand('bank', table.dealer);
+      revealing = setTimeout(() => {
+        if (panel !== here) return;
+        revealing = 0;
+        shownEnd = round.n;
+        conclude();
+        const next = queued;
+        queued = null;
+        if (next) take(next);
+        else render();
+      }, took + (still ? 0 : 350));
+    }, lead);
+  } else if (round.phase === 'play' && laidRound !== round.n) {
+    // The cards are dealt: one each, then the second, the dealer's face down.
+    laidRound = round.n;
+    layHand('mine', table.player, { step: 2 * DEAL_MS });
+    layHand('bank', table.dealer, { hole: table.hole, start: DEAL_MS, step: 2 * DEAL_MS });
+    flick();
+    if (table.phase !== 'play') {
+      missed += 1;
+      say('watching');
+    } else if (table.standing) {
+      say('natural');
+    } else {
+      missed = 0;
+      say(table.shuffled ? 'shuffled' : 'dealt');
+    }
+  } else {
+    layHand('mine', table.player, { final: done });
+    layHand('bank', table.dealer, { hole: table.hole, final: done });
+  }
+  const result = part('result');
+  const outcome = table.outcome && (table.outcome === 'bust' || settledHere()) ? table.outcome : '';
+  if (result.dataset.outcome !== outcome) {
+    result.dataset.outcome = outcome;
+    result.textContent = outcome ? RESULTS[outcome] : '';
+  }
+  // While the dealer draws, the chips are those of before he paid, and the neighbours wait for him too.
+  showChips(done && !settledHere() ? table.chips - table.won : table.chips);
+  if (!revealing) showSeats();
+  if (round.phase === 'bet' && round.dealsIn && !table.staked && !table.broke && !busy) say(`Faites vos jeux. Les cartes dans ${round.dealsIn} s.`);
+  if (bet && !bj.canBet(table, bet)) bet = 0;
+  showControls();
+}
+
+/** Takes what the server said, { table, seats }: held back while the end of a round is being shown. */
+function take(told) {
+  if (!told?.table) return;
+  if (revealing) {
+    queued = told;
+    return;
+  }
+  table = told.table;
+  if (Array.isArray(told.seats)) others = told.seats;
+  if (!panel) return;
+  // A hand that ended while this page was not looking: the dealer says how.
+  const { last, round } = table;
+  if (!fresh && last && last.n > shownEnd && !(round.n === last.n && round.phase === 'done')) {
+    shownEnd = last.n;
+    say(last.outcome);
+  }
+  render();
+}
+
+/** Holds the seat and looks at the table, now and every LOOK_MS while it is open. */
+async function watch() {
+  clearTimeout(watching);
+  if (!inside || !panel?.open) return;
+  const here = panel;
+  const before = sent;
+  seated = true;
+  const told = busy ? null : await ask().catch(() => null);
+  if (panel !== here || !here.open) return;
+  if (told && before === sent && !busy) take(told);
+  watching = setTimeout(watch, LOOK_MS);
+}
+
+/** Gets up from the table: the seat is free for the others to see at once, and a hand in play stands. */
+function getUp() {
+  clearTimeout(watching);
+  clearTimeout(revealing);
+  revealing = 0;
+  queued = null;
+  if (!seated) return;
+  seated = false;
+  api('/api/secret-table', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ move: 'up' }) }).catch(() => {});
+}
 
 /** The house lends to a player who is broke; when it lent not long ago, the dealer says how long until it does again. */
 async function lend() {
   clearInterval(lending);
   if (!table?.broke) return;
   if (!table.loanIn) {
-    table = await ask({ move: 'borrow' });
+    take(await ask({ move: 'borrow' }));
     say('broke');
-    showChips();
     bet = 0;
     return;
   }
@@ -464,7 +701,7 @@ async function lend() {
     if (!panel) return;
     // The wait is over: the server says so, and lends.
     during(async () => {
-      table = await ask();
+      take(await ask());
       await lend();
     });
   };
@@ -472,7 +709,7 @@ async function lend() {
   lending = setInterval(tick, 1000);
 }
 
-/** Runs one step of a hand: nothing else is taken while its cards are on their way. */
+/** Runs one step at the table: nothing else is taken while its answer is on its way. */
 async function during(step) {
   if (busy || !panel) return;
   const keyboard = panel.contains(document.activeElement);
@@ -485,10 +722,7 @@ async function during(step) {
     if (!(err instanceof Refused)) throw err;
     // The table stays as the server has it, and the dealer says what went wrong.
     if (!panel) return;
-    if (err.table && !same(err.table)) {
-      table = err.table;
-      lay();
-    }
+    if (err.table) take({ table: err.table });
     say(err.message);
     // Never told the table at all: he tries again in a moment.
     if (!table) retrying = setTimeout(() => during(join), 3000);
@@ -498,60 +732,28 @@ async function during(step) {
   }
 }
 
+/** Puts the bet down: the cards come once everyone seated has bet, at once for a player alone. */
 const dealHand = () =>
   during(async () => {
-    if (!bj.canBet(table, bet)) return;
-    const had = table.chips;
-    table = await ask({ move: 'deal', bet });
-    // The server knows at once how the hand ends; the table shows it when the cards have said so.
-    showChips(had - table.bet);
-    showPot();
-    part('result').textContent = '';
-    const [mine, bank] = [part('mine'), part('bank')];
-    mine.replaceChildren();
-    bank.replaceChildren();
-    showTotal('mine-total', []);
-    showTotal('bank-total', []);
-    say(table.shuffled ? 'shuffled' : 'bets');
-    // The dealer in the room flicks his cards too (secret.css).
-    set?.classList.add('dealing');
-    setTimeout(() => set?.classList.remove('dealing'), 1400);
-    if (table.shuffled) await beat(700);
-    for (let i = 0; i < 2; i += 1) {
-      mine.append(card(table.player[i]));
-      showTotal('mine-total', table.player.slice(0, i + 1));
-      await beat(280);
-      bank.append(i ? faceDown() : card(table.dealer[0]));
-      showTotal('bank-total', table.dealer.slice(0, 1));
-      await beat(280);
-    }
-    if (table.phase === 'done') await settle();
-    else say('dealt');
+    if (!table.most || !bj.canBet(table, bet)) return;
+    missed = 0;
+    take(await ask({ move: 'deal', bet }));
+    if (table.staked) say('staked');
   });
 
 /** A card for the player, asked for or bought by doubling. */
 const draw = (move, line) =>
   during(async () => {
-    const [had, staked] = [table.chips, table.bet];
-    table = await ask({ move });
-    if (line) say(line);
-    showChips(had - (table.bet - staked));
-    showPot();
-    part('mine').append(card(table.player.at(-1)));
-    showTotal('mine-total', table.player);
-    if (table.phase !== 'done') return;
-    await beat(520);
-    if (!line && !bj.isBust(table.player)) say('twentyOne');
-    if (!bj.isBust(table.player)) await beat(380);
-    await settle();
+    take(await ask({ move }));
+    if (table.outcome === 'bust') say('bust');
+    else if (line) say(line);
+    else if (table.standing || table.phase === 'done') say('twentyOne');
   });
 
 const standHand = () =>
   during(async () => {
-    table = await ask({ move: 'stand' });
-    say('stands');
-    await beat(520);
-    await settle();
+    take(await ask({ move: 'stand' }));
+    say(table.standing ? 'waits' : 'stands');
   });
 
 function buildTable() {
@@ -585,7 +787,7 @@ function buildTable() {
   }
   felt.appendChild(el('p', 'bj-result')).setAttribute('role', 'status');
 
-  // The others at the table, when there are some.
+  // The others around the table, when there are some.
   const seats = panel.appendChild(el('ul', 'bj-seats'));
   seats.setAttribute('aria-label', 'Les autres joueurs à la table');
   seats.hidden = true;
@@ -605,7 +807,7 @@ function buildTable() {
     }),
   );
   clear.setAttribute('aria-label', 'Reprendre la mise');
-  bets.append(button('button bj-deal', 'Distribuer', dealHand));
+  bets.append(button('button bj-deal', 'Miser', dealHand));
 
   const moves = panel.appendChild(el('div', 'bj-controls'));
   moves.append(
@@ -613,10 +815,13 @@ function buildTable() {
     button('ghost bj-stand', 'Rester', standHand),
     button('ghost bj-double', 'Doubler', () => draw('double', 'doubled')),
   );
+
+  // What the table waits for, when there is nothing to press.
+  panel.appendChild(el('p', 'bj-controls bj-wait')).setAttribute('role', 'status');
   hud.before(panel);
 }
 
-/** Sits down at the table, or gets up: the game stays as it was left. */
+/** Sits down at the table, or gets up: a hand left in play stands. */
 function toggleTable() {
   if (!inside) return;
   const sit = hud.querySelector('.den-sit');
@@ -629,100 +834,30 @@ function toggleTable() {
     return;
   }
   const built = !panel;
-  if (built) {
-    buildTable();
-    // What the page knows already, while the server says where the game stands.
-    if (table) lay();
-    showControls();
-  }
+  if (built) buildTable();
+  fresh = true;
+  missed = 0;
+  showControls();
   panel.show();
   sit.setAttribute('aria-expanded', 'true');
-  // Seated first, then the others: the server gives a seat to who sat down only.
-  if (built) during(join).finally(watchSeats);
-  else watchSeats();
+  // Seated first, then the looks: the server gives a seat to who sat down only.
+  if (built) {
+    during(join).finally(watch);
+  } else {
+    say('back');
+    watch();
+  }
 }
 
-/** At the table: the server says where the game stands, a hand in play included, and what the chips are now. */
+/** At the table: the server says where the round stands, and what the chips are now. */
 async function join() {
   clearTimeout(retrying);
-  table = table?.seated ? await ask() : await sitDown();
-  lay();
-  if (table.phase === 'play') say('back');
-  else say(first ? 'welcome' : 'back');
+  if (!table?.seated) await sitDown();
+  take(await ask());
+  say(first ? 'welcome' : 'back');
   first = false;
   // Whoever comes back with nothing is lent to at the door.
   await lend();
-}
-
-// --- The others at the table --------------------------------------------------------------
-// While the table is open, the page holds a seat (api/secret-table.js): it asks
-// every SEATS_MS who else holds one, and shows them under the cloth, each with
-// the hand of their own game. Getting up frees the seat at once.
-
-const SEATS_MS = 3_000;
-let watching = 0;
-let seated = false; // whether the server was told this page is at the table
-let seatsShown = ''; // the seats on screen, as the server sent them
-
-/** What a neighbour's hand comes to: the bet while it is played, then what it brought. */
-function seatState({ phase, bet: staked, doubled, won }) {
-  if (phase === 'play') return `${doubled ? 'doublé' : 'mise'} ${count(staked)}`;
-  if (phase !== 'done') return 'mise…';
-  const net = won - staked;
-  return net > 0 ? `+${count(net)}` : net < 0 ? `−${count(-net)}` : 'rendue';
-}
-
-function seatNode(seat) {
-  const done = seat.phase === 'done';
-  const name = seat.name || 'Anonyme';
-  const node = el('li', 'bj-seat');
-  if (done) node.dataset.outcome = seat.outcome;
-  node.append(portrait(seat), el('span', 'bj-seat-name', name));
-  const cards = node.appendChild(el('span', 'bj-seat-cards'));
-  cards.setAttribute('role', 'group');
-  cards.setAttribute('aria-label', `La main de ${name}`);
-  cards.append(...seat.cards.map(card));
-  if (seat.cards.length) {
-    const { total } = bj.handValue(seat.cards);
-    const sum = node.appendChild(el('span', 'bj-seat-total', done ? String(total) : reading(seat.cards)));
-    sum.classList.toggle('over', total > 21);
-    sum.classList.toggle('best', total === 21);
-  }
-  const state = node.appendChild(el('span', 'bj-seat-state', seatState(seat)));
-  if (done) state.setAttribute('aria-label', `${RESULTS[seat.outcome]}, ${state.textContent}`);
-  node.appendChild(el('b', 'bj-seat-chips', count(seat.chips))).setAttribute('aria-label', `${count(seat.chips)} jetons`);
-  return node;
-}
-
-/** Shows the others at the table: nothing moves when nothing changed. */
-function showSeats(seats) {
-  if (!panel) return;
-  const told = JSON.stringify(seats);
-  if (told === seatsShown) return;
-  seatsShown = told;
-  const row = part('seats');
-  row.hidden = !seats.length;
-  row.replaceChildren(...seats.map(seatNode));
-}
-
-/** Holds the seat and looks at the others, now and every SEATS_MS while the table is open. */
-async function watchSeats() {
-  clearTimeout(watching);
-  if (!inside || !panel?.open) return;
-  const here = panel;
-  seated = true;
-  const told = await api('/api/secret-table?seats=1').catch(() => null);
-  if (panel !== here || !here.open) return;
-  if (Array.isArray(told?.seats)) showSeats(told.seats);
-  watching = setTimeout(watchSeats, SEATS_MS);
-}
-
-/** Gets up from the table: the seat is free for the others to see at once. */
-function getUp() {
-  clearTimeout(watching);
-  if (!seated) return;
-  seated = false;
-  api('/api/secret-table', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ move: 'up' }) }).catch(() => {});
 }
 
 // --- The counter, beside the table --------------------------------------------------------
