@@ -71,6 +71,7 @@
 // In the mode « sur invitation », every POST of a guest is answered 403 `guest`.
 
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
+import { boardIds, boardSounds } from '../lib/board.js';
 import { getConfig, missingSettings } from '../lib/config.js';
 import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
 import { countGift } from '../lib/generous.js';
@@ -146,6 +147,7 @@ import {
   sendToJail,
   setFree,
   skipTally,
+  isSound,
   SOUNDBOARD,
   soundWait,
   voteToJail,
@@ -417,7 +419,9 @@ export function GET(request) {
       cooldown: cooldownRemaining(request, cfg),
       present: presentCount(),
       people: names ? presentPeople(visitor.id).map(named) : presentPeople(visitor.id),
-      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: SOUNDBOARD },
+      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: [...SOUNDBOARD, ...boardIds()] },
+      // The sounds the admin added, in the order of the board: their files are at /api/board?id=….
+      ...(boardIds().length && { board: boardSounds() }),
       soundWait: visitor.id ? soundWait(visitor.id, vip) : null,
       skip: skipTally(playing?.uri, visitor.id),
       pause: playing ? { paused: playing.paused } : null,
@@ -708,7 +712,7 @@ function jailVote(visitor, key) {
  * before the next one.
  */
 function soundOff(request, cfg, visitor, sound) {
-  if (typeof sound !== 'string' || !SOUNDBOARD.includes(sound)) return fail(400, 'bad_request', 'Son inconnu.');
+  if (typeof sound !== 'string' || !isSound(sound)) return fail(400, 'bad_request', 'Son inconnu.');
   if (!visitor.id || rateLimit(`sound:${visitor.id}`, 10, 10_000)) {
     return fail(429, 'rate_limited', 'Doucement sur la boîte à sons.');
   }

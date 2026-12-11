@@ -719,19 +719,10 @@
         <button id="avatar-button" class="chip" type="button" hidden>
           <span id="avatar-mini" class="mini"></span>Mon avatar
         </button>
-        <!-- The words of the track as it plays: their card on a wide screen, a dialog elsewhere (lyrics.js). -->
-        <button id="lyrics-button" class="chip lyrics-open" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Paroles
-        </button>
-        <!-- For the admin only, in their own view: who did what. -->
-        <button id="journal-button" class="chip" type="button" aria-haspopup="dialog" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Journal
-        </button>
-        <!-- For the admin only: the page shows it once the server knows them as such. -->
-        <button id="admin-button" class="chip" type="button" aria-haspopup="dialog" hidden>Admin</button>
-        <!-- For the admin only: looks at the page as everyone sees it, and back (app.js, renderView). -->
-        <button id="view-button" class="chip view" type="button" aria-pressed="false" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span></span>
+        <!-- For the admin only: the page shows it once the server knows them as such. Their view,
+             the journal and the sounds of the board are in it (app.js, renderAdmin). -->
+        <button id="admin-button" class="chip admin-chip" type="button" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 4.5v5M10 14.5v5"/></svg>Admin
         </button>
         <!-- Where a personal link is pasted, for a browser that cannot open it: the installed app, and a guest (app.js, renderLinkEntry). -->
         <button id="link-button" class="chip" type="button" aria-haspopup="dialog" hidden>
@@ -807,6 +798,10 @@
           </div>
         </div>
         <div class="actions">
+          <!-- The words of the track: their card in three columns, a dialog elsewhere (lyrics.js). -->
+          <button id="lyrics-button" class="ghost icon lyrics-open" type="button" aria-label="Paroles" title="Paroles">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+          </button>
           <!-- Puts the reactions away, or back: this browser's choice (app.js, renderExpressions). -->
           <button id="react-toggle" class="ghost icon" type="button" aria-pressed="true" aria-controls="reactions" hidden></button>
           <button id="pause" class="ghost icon" type="button" hidden></button>
@@ -943,38 +938,82 @@
   <button id="jail-vote" class="jail-vote" type="button"></button>
 </div>
 
-<!-- The admin's controls, opened from the menu at the top: nothing here goes through a vote. -->
+<!-- The admin's controls, opened from the menu at the top: nothing here goes through a vote.
+     Four tabs: the room, the sounds of the board, who may act, and the journal. -->
 <dialog id="admin-dialog" class="dialog admin-dialog" aria-label="Admin">
-  <button id="admin-close" class="map-close" type="button" aria-label="Fermer l’admin">✕</button>
-  <!-- The admin's controls: nothing here goes through a vote. Hidden for everyone else,
-       and every action is checked again by the server. -->
-  <section id="pane-admin" class="card pane" aria-labelledby="admin-title" hidden>
-    <h2 id="admin-title" class="eyebrow">Admin</h2>
-    <div class="admin-grid">
-      <div class="admin-controls">
-        <p class="admin-lead">Tu as la main : rien ne passe par un vote.</p>
-        <div class="admin-actions">
-          <button id="admin-pass" class="admin-button" type="button">⏭ Passer maintenant</button>
-          <button id="admin-clear" class="admin-button" type="button">🧹 Vider la file</button>
-          <button id="admin-stop" class="admin-button" type="button">■ Arrêter la playlist</button>
+  <!-- Hidden for everyone else, and every action is checked again by the server. -->
+  <section id="pane-admin" class="card pane" aria-labelledby="admin-title" data-admin="room" hidden>
+    <header class="admin-head">
+      <h2 id="admin-title" class="eyebrow">Admin</h2>
+      <!-- Looks at the page as everyone sees it, and back (app.js, renderView). -->
+      <button id="view-button" class="admin-view" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span></span>
+      </button>
+      <button id="admin-close" class="map-close" type="button" aria-label="Fermer l’admin">✕</button>
+    </header>
+    <div class="admin-tabs" role="group" aria-label="Rubriques de l’admin">
+      <button type="button" data-admin="room" aria-pressed="true">Salle</button>
+      <button type="button" data-admin="board" aria-pressed="false">Sons<span id="board-tab-count" class="admin-tab-count"></span></button>
+      <button type="button" data-admin="access" aria-pressed="false">Accès</button>
+      <button type="button" data-admin="journal" aria-pressed="false">Journal</button>
+    </div>
+
+    <div class="admin-panel" data-panel="room">
+      <div class="admin-grid">
+        <div class="admin-controls">
+          <div class="admin-actions">
+            <button id="admin-pass" class="admin-button" type="button">⏭ Passer maintenant</button>
+            <button id="admin-clear" class="admin-button" type="button">🧹 Vider la file</button>
+            <button id="admin-stop" class="admin-button" type="button">■ Arrêter la playlist</button>
+          </div>
+          <dl class="admin-state">
+            <div><dt>En cours</dt><dd id="admin-now"></dd></div>
+            <div><dt>File</dt><dd id="admin-queue"></dd></div>
+            <div><dt>Fond</dt><dd id="admin-list"></dd></div>
+            <div><dt>Sauvegarde</dt><dd id="admin-backup"></dd></div>
+          </dl>
         </div>
-        <dl class="admin-state">
-          <div><dt>En cours</dt><dd id="admin-now"></dd></div>
-          <div><dt>File</dt><dd id="admin-queue"></dd></div>
-          <div><dt>Fond</dt><dd id="admin-list"></dd></div>
-          <div><dt>Sauvegarde</dt><dd id="admin-backup"></dd></div>
-          <div><dt>Accès</dt><dd id="admin-access"></dd></div>
-        </dl>
-        <!-- Personal links: who has one and what they do (people.js), and who may act. -->
-        <div class="admin-actions admin-links">
-          <button id="admin-people-open" class="admin-button" type="button" aria-haspopup="dialog">👥 Accès et activité</button>
-          <button id="admin-mode" class="admin-button" type="button"></button>
+        <div class="admin-crowd">
+          <h3 class="eyebrow sub">En ligne <span id="admin-count" class="admin-count"></span></h3>
+          <ul id="admin-people" class="people" aria-label="Personnes en ligne"></ul>
         </div>
       </div>
-      <div class="admin-crowd">
-        <h3 class="eyebrow sub">En ligne <span id="admin-count" class="admin-count"></span></h3>
-        <ul id="admin-people" class="people" aria-label="Personnes en ligne"></ul>
+    </div>
+
+    <!-- The sounds the admin adds to the soundboard: everyone plays them (api/board.js). -->
+    <div class="admin-panel" data-panel="board" hidden>
+      <form id="board-form" class="board-form">
+        <label class="board-file">
+          <input id="board-file" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.webm,.flac">
+          <span id="board-file-name">Choisir un fichier son</span>
+        </label>
+        <input id="board-emoji" class="board-emoji" type="text" maxlength="16" placeholder="🔊" aria-label="Emoji du son" autocomplete="off">
+        <input id="board-label" class="board-label" type="text" maxlength="24" placeholder="Nom du son" aria-label="Nom du son" autocomplete="off">
+        <button id="board-try" class="admin-button quiet" type="button" disabled>▶ Écouter</button>
+        <button id="board-add" class="admin-button" type="submit" disabled>Ajouter</button>
+      </form>
+      <p id="board-hint" class="admin-lead board-hint"></p>
+      <p id="board-error" class="error" role="status" hidden></p>
+      <ol id="board-list" class="board-list" aria-label="Sons ajoutés"></ol>
+      <p id="board-empty" class="empty">Aucun son ajouté pour l’instant : les tiens apparaîtront après ceux de la page, dans la boîte de chacun.</p>
+    </div>
+
+    <!-- Personal links: who has one and what they do (people.js), and who may act. -->
+    <div class="admin-panel" data-panel="access" hidden>
+      <dl class="admin-state">
+        <div><dt>Salle</dt><dd id="admin-access"></dd></div>
+      </dl>
+      <p id="admin-access-text" class="admin-lead"></p>
+      <div class="admin-actions">
+        <button id="admin-people-open" class="admin-button" type="button" aria-haspopup="dialog">👥 Accès et activité</button>
+        <button id="admin-mode" class="admin-button" type="button"></button>
       </div>
+    </div>
+
+    <!-- Who did what, the latest first. -->
+    <div class="admin-panel" data-panel="journal" hidden>
+      <ol id="journal" class="journal" aria-label="Qui a fait quoi"></ol>
+      <p id="journal-empty" class="empty">Rien pour l’instant.</p>
     </div>
   </section>
 </dialog>
@@ -985,16 +1024,6 @@
     <h2 id="lyrics-title" class="eyebrow">Paroles</h2>
     <button id="lyrics-close" class="map-close" type="button" aria-label="Fermer les paroles">✕</button>
   </header>
-</dialog>
-
-<!-- Who did what, the latest first: for the admin. -->
-<dialog id="journal-dialog" class="card dialog journal-dialog" aria-labelledby="journal-title">
-  <header class="journal-head">
-    <h2 id="journal-title" class="eyebrow">Journal</h2>
-    <button id="journal-close" class="map-close" type="button" aria-label="Fermer le journal">✕</button>
-  </header>
-  <ol id="journal" class="journal" aria-label="Qui a fait quoi"></ol>
-  <p id="journal-empty" class="empty">Rien pour l’instant.</p>
 </dialog>
 
 <dialog id="avatar-dialog" class="card dialog" aria-labelledby="avatar-title">

@@ -39,17 +39,85 @@ function wake() {
     master = context.createGain();
     master.gain.value = LOUDNESS;
     master.connect(context.destination);
+    for (const file of files.values()) load(file);
   }
   if (context.state === 'suspended') context.resume().catch(() => {});
 }
 
-/** Plays one of the sounds below, when this browser has them on and the page is on screen. */
+/** Plays one of the sounds below, or of the board, when this browser has them on and the page is on screen. */
 export function play(name) {
-  if (!SOUNDS[name] || !enabled || context?.state !== 'running' || document.visibilityState !== 'visible') return;
+  const file = files.get(name);
+  if ((!SOUNDS[name] && !file) || !enabled || context?.state !== 'running' || document.visibilityState !== 'visible') return;
   const now = Date.now();
   if (now - (lastPlayed.get(name) ?? 0) < REST_MS) return;
   lastPlayed.set(name, now);
-  SOUNDS[name](context.currentTime + 0.02);
+  if (file) playFile(file);
+  else SOUNDS[name](context.currentTime + 0.02);
+}
+
+// --- The sounds of the board -------------------------------------------------------------
+// Files the admin added (lib/board.js): each is fetched once, the first time the page
+// may play it, then kept decoded. Their loudness is evened out to that of the page's own.
+
+// name -> { id, buffer, gain, loading }
+const files = new Map();
+let fetchFile = (id) => fetch(`/api/board?id=${encodeURIComponent(id)}`);
+// The loudest a file plays at, before the page's own volume (LOUDNESS).
+const FILE_PEAK = 0.9;
+
+/**
+ * The sounds the admin added, [{ id, label, emoji }] in the order of the board: they
+ * join BOARD, and those no longer there leave it. `fetcher(id)` fetches a file, with
+ * whatever the server asks of this page.
+ */
+export function setBoard(list = [], fetcher = null) {
+  if (fetcher) fetchFile = fetcher;
+  const ids = new Set(list.map((one) => one.id));
+  for (const name of [...files.keys()]) {
+    if (ids.has(name)) continue;
+    files.delete(name);
+    delete BOARD[name];
+  }
+  for (const { id, label, emoji } of list) {
+    BOARD[id] = { emoji, label, file: true };
+    if (!files.has(id)) files.set(id, { id, buffer: null, gain: 1, loading: null });
+  }
+  if (context) for (const file of files.values()) load(file);
+}
+
+/** Fetches and decodes `file` once; a failure is tried again at the next play. */
+function load(file) {
+  if (file.buffer || file.loading || !context) return file.loading;
+  file.loading = (async () => {
+    try {
+      const res = await fetchFile(file.id);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buffer = await context.decodeAudioData(await res.arrayBuffer());
+      let peak = 0;
+      for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+        const data = buffer.getChannelData(channel);
+        for (let i = 0; i < data.length; i += 1) peak = Math.max(peak, Math.abs(data[i]));
+      }
+      file.gain = peak > 0.001 ? Math.min(4, FILE_PEAK / peak) : 1;
+      file.buffer = buffer;
+    } catch {
+      // Played again later, it is fetched again.
+    } finally {
+      file.loading = null;
+    }
+  })();
+  return file.loading;
+}
+
+async function playFile(file) {
+  if (!file.buffer) await load(file);
+  if (!file.buffer || !files.has(file.id)) return;
+  const source = context.createBufferSource();
+  const level = context.createGain();
+  source.buffer = file.buffer;
+  level.gain.value = file.gain;
+  source.connect(level).connect(master);
+  source.start(context.currentTime + 0.02);
 }
 
 // --- Building blocks -----------------------------------------------------------------

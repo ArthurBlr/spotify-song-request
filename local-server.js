@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { brotliCompress, brotliCompressSync, constants, gzip, gzipSync } from 'node:zlib';
 
+import * as board from './api/board.js';
 import * as cover from './api/cover.js';
 import * as egg from './api/egg.js';
 import * as events from './api/events.js';
@@ -205,7 +206,7 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
-const routes = new Map(Object.entries({ cover, egg, events, lyrics, people, queue, search, secret, 'secret-shop': secretShop, 'secret-table': secretTable, stream }));
+const routes = new Map(Object.entries({ board, cover, egg, events, lyrics, people, queue, search, secret, 'secret-shop': secretShop, 'secret-table': secretTable, stream }));
 
 /**
  * Address the per-IP limits count for. At a host every connection comes from
@@ -216,6 +217,9 @@ function visitorAddress(req) {
   const forwarded = SITE ? String(req.headers['x-forwarded-for'] ?? '') : '';
   return forwarded.split(',').at(-1).trim() || req.socket.remoteAddress || 'unknown';
 }
+
+// What a request may carry: a few KB, but a sound the admin adds to the board (api/board.js).
+const BODY_LIMITS = { board: 450_000 };
 
 async function readBody(req, limit = 10_000) {
   const chunks = [];
@@ -309,7 +313,7 @@ async function handleApi(req, res, url, name) {
   await send(
     req,
     res,
-    await handler(new Request(url, { method: req.method, headers, body: hasBody ? await readBody(req) : undefined })),
+    await handler(new Request(url, { method: req.method, headers, body: hasBody ? await readBody(req, BODY_LIMITS[name]) : undefined })),
   );
 }
 

@@ -244,15 +244,11 @@ body {
 /* Sounds on or off, for this browser: an icon only. */
 /* Scenery mode, on or off: a sun going down. Lit while the mode is on, with a
    cross that says where the way back is. */
-.chip.scene,
-.chip.view,
-.chip.lyrics-open {
+.chip.scene {
   padding: 5px 12px 5px 9px;
 }
 
-.chip.scene svg,
-.chip.view svg,
-.chip.lyrics-open svg {
+.chip.scene svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -261,8 +257,7 @@ body {
   stroke-linecap: round;
 }
 
-.chip.scene[aria-pressed="true"],
-.chip.view[aria-pressed="true"] {
+.chip.scene[aria-pressed="true"] {
   color: #fff;
   background: rgb(var(--pink-rgb) / 0.3);
   border-color: var(--pink);
@@ -373,7 +368,7 @@ body {
   box-shadow: 0 0 22px rgb(255 224 102 / 0.35);
 }
 
-body.in-jail :is(.add, .remove, .step, .react, .pad, .actions .ghost:not(#react-toggle), .jail-vote, .launch, .link-form),
+body.in-jail :is(.add, .remove, .step, .react, .pad, .actions .ghost:not(#react-toggle, #lyrics-button), .jail-vote, .launch, .link-form),
 body.in-jail .walker .figure {
   pointer-events: none;
   opacity: 0.4;
@@ -4536,7 +4531,7 @@ code {
 }
 
 .present svg,
-#journal-button svg,
+#admin-button svg,
 #link-button svg {
   width: 16px;
   height: 16px;
@@ -4552,13 +4547,12 @@ code {
   font-weight: 700;
 }
 
-#journal-button,
+#admin-button,
 #link-button {
   padding: 5px 12px 5px 9px;
 }
 
-/* The journal, in a dialog. */
-.journal-dialog,
+/* The lyrics, in a dialog. */
 .lyrics-dialog {
   width: min(520px, calc(100% - 32px));
 }
@@ -4945,5 +4939,324 @@ code {
   #view-main[data-fold-left] .fold-left svg,
   #view-main[data-fold-right] .fold-right svg {
     transform: rotate(180deg);
+  }
+}
+
+/* --- The admin's dialog: a header, four tabs, one panel at a time ------------------------
+   The room, the sounds of the board, who may act, and the journal (app.js, selectAdmin). */
+.admin-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.admin-head #admin-title {
+  margin: 0;
+}
+
+.admin-dialog .admin-head .map-close {
+  position: static;
+  margin-left: auto;
+}
+
+/* Their view or everyone's: lit while they look at the page as everyone does. */
+.admin-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 6px 12px 6px 10px;
+  font: 600 0.78rem var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.admin-dialog .admin-head .admin-view + .map-close {
+  margin-left: 0;
+}
+
+.admin-view svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.admin-view:hover {
+  color: #fff;
+  border-color: rgb(var(--admin-rgb) / 0.7);
+}
+
+.admin-view[aria-pressed="true"] {
+  color: #fff;
+  background: rgb(var(--pink-rgb) / 0.25);
+  border-color: var(--pink);
+  box-shadow: 0 0 14px rgb(var(--pink-rgb) / 0.5);
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 4px;
+  border: 1px solid rgb(var(--admin-rgb) / 0.35);
+  border-radius: 999px;
+}
+
+.admin-tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 8px;
+  font: 600 0.88rem var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.admin-tabs button:hover {
+  color: #fff;
+}
+
+.admin-tabs button[aria-pressed="true"] {
+  color: #fff;
+  background: rgb(var(--admin-rgb) / 0.14);
+  box-shadow: inset 0 0 0 1.5px var(--admin);
+  text-shadow: 0 0 8px rgb(var(--admin-rgb) / 0.8);
+}
+
+.admin-tab-count:not(:empty) {
+  margin-left: 6px;
+  color: var(--admin-text);
+}
+
+.admin-panel[hidden] {
+  display: none;
+}
+
+/* The state lines start the panels that have no buttons above them. */
+.admin-panel > .admin-state:first-child {
+  margin-top: 0;
+}
+
+.admin-panel[data-panel="access"] .admin-lead {
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+.admin-panel[data-panel="journal"] .journal {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+}
+
+/* --- The sounds of the board, in the admin's dialog ------------------------------------ */
+.board-form,
+.board-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.board-file {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 11px 16px;
+  overflow: hidden;
+  font: 0.85rem var(--mono);
+  color: var(--violet-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--field);
+  border: 1.5px dashed rgb(var(--violet-rgb) / 0.6);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.board-file:hover,
+.board-file:focus-within {
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.board-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.board-file input:disabled,
+.board-file:has(input:disabled) {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.board-form input[type="text"],
+.board-rename input[type="text"] {
+  width: auto;
+  padding: 10px 14px;
+}
+
+.board-form input.board-emoji,
+.board-rename input.board-emoji {
+  flex: none;
+  width: 64px;
+  min-width: 0;
+  text-align: center;
+}
+
+.board-label {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.admin-button.quiet {
+  color: var(--text);
+  background: none;
+  border-color: rgb(var(--admin-rgb) / 0.5);
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.board-hint {
+  margin: 10px 0 0;
+  line-height: 1.5;
+}
+
+#board-error {
+  margin: 8px 0 0;
+}
+
+.board-list {
+  display: grid;
+  gap: 6px;
+  max-height: min(48vh, 420px);
+  margin: 14px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.board-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  background: rgb(var(--violet-rgb) / 0.06);
+  border: 1px solid rgb(var(--violet-rgb) / 0.25);
+  border-radius: 12px;
+}
+
+.board-row-emoji {
+  flex: none;
+  width: 32px;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.board-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.board-row-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-row-meta {
+  font: 0.72rem var(--mono);
+  color: var(--muted);
+}
+
+.board-row .board-rename {
+  flex: 1;
+  min-width: 0;
+}
+
+.board-row-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.board-act {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font: 700 0.9rem var(--mono);
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.board-act:hover:not(:disabled) {
+  border-color: var(--cyan);
+  box-shadow: 0 0 10px rgb(var(--cyan-rgb) / 0.4);
+}
+
+.board-act.remove:hover:not(:disabled) {
+  color: #fff;
+  border-color: var(--admin);
+  box-shadow: 0 0 10px rgb(var(--admin-rgb) / 0.6);
+}
+
+.board-act:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* On the soundboard, a sound the admin added: a small dot in its corner. */
+.pad.board::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 6px var(--cyan);
+}
+
+@media (max-width: 559.98px) {
+  .admin-tabs button {
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+  }
+
+  .board-row {
+    flex-wrap: wrap;
+  }
+
+  .board-row-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* The lyrics open from the card: in three columns, only while their column is folded away. */
+@media (min-width: 1200px) {
+  #view-main:not([data-fold-right]) #lyrics-button {
+    display: none;
   }
 }
