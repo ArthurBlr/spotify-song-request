@@ -19,6 +19,8 @@ import { listening, setUpPlayer, toggleListening, tune, setVolume } from './play
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
 import { setUpSecret } from './secret.js';
 import { BOARD, setUpSounds } from './sounds.js';
+import { eggSpots } from './eggs.js';
+import { setUpSpots, SPOTS } from './spots.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1258,7 +1260,16 @@ async function refreshQueue() {
     const dancing = Boolean(data.playing) && !data.progress?.paused;
     setMusic(dancing);
     // A guest's clicks on the characters send nothing: the server would refuse it.
-    const crowd = { dancing, star: data.requester?.key, gifts: guestNow ? [] : data.can.give, holdsCode: data.vip, runs: adminKnown, leads: asAdmin() };
+    const crowd = {
+      dancing,
+      star: data.requester?.key,
+      gifts: guestNow ? [] : data.can.give,
+      holdsCode: data.vip,
+      runs: adminKnown,
+      leads: asAdmin(),
+      hosts: data.host === true,
+      owns: data.owns ?? [],
+    };
     syncClock(data.now);
     if (renderCrowd(data.people, crowd)) stayLively();
     loading = data.loading;
@@ -2229,6 +2240,7 @@ setUpAvatars({
 
 setUpSounds();
 setUpScenery();
+setUpSpots([...SPOTS, ...eggSpots({ api, toast })]);
 setUpMap(travelTo);
 setUpSecret({ api, toast });
 setUpLyrics({ api });

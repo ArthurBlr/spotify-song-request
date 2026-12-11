@@ -1,0 +1,60 @@
+/* The claw machine of the game hall (eggs/claw.js): its spot, and the try it
+   plays in the window of the machine on the page of whoever tried.
+
+   The box is the machine's, from its sign to the foot of its window: the
+   window is .clawbox in scenery.css (the same numbers, from the middle of the
+   screen), the sign stands 37px over it. A phone has no machine
+   (scenery.css hides .clawbox under 620px), and no spot either. */
+.scene-spot[data-spot="claw"] {
+  left: calc(50% - 631.8px);
+  bottom: 205px;
+  width: 78px;
+  height: 144.2px;
+}
+@media (max-width: 620px) {
+  .scene-spot[data-spot="claw"] { display: none; }
+}
+
+/* A try. The claw leaves its round and is moved by the page, step by step
+   (--t is how long a step takes), even when the hall is closed. Shut, its
+   three fingers close. */
+.scenery .clawbox[data-play] i {
+  animation: none;
+  transition: transform var(--t, 0.9s) ease-in-out;
+}
+.scenery .clawbox[data-shut] i {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='240' viewBox='0 0 30 240'%3E%3Cpath stroke='%23cfc6ee' stroke-width='1.2' d='M15 0v206'/%3E%3Cpath fill='%238f84c4' d='M9 204h12v8H9z'/%3E%3Cpath fill='none' stroke='%23efe6ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M12 212l-6 9 6 12M18 212l6 9-6 12M15 212v16'/%3E%3C/svg%3E");
+}
+
+/* What the claw holds, between its fingers: the teddy bear, or a capsule.
+   Let go, it falls in the window, and fades where it landed. */
+.scenery .clawbox .claw-prize {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 13px;
+  height: 14px;
+  margin-left: -6.5px;
+  background: 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 2px rgb(255 240 220 / 0.5));
+  transition: transform 0.45s cubic-bezier(0.55, 0, 1, 0.45), opacity 0.6s ease 0.8s;
+}
+.scenery .clawbox .claw-prize.loose { bottom: auto; margin: 0; }
+.scenery .clawbox .claw-prize.landed { opacity: 0; }
+.scenery .clawbox .claw-prize.bear {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='22' viewBox='0 0 20 22'%3E%3Cg fill='%23b9773f'%3E%3Ccircle cx='4.6' cy='3.6' r='3'/%3E%3Ccircle cx='15.4' cy='3.6' r='3'/%3E%3Cellipse cx='3.6' cy='15' rx='2.2' ry='3.2'/%3E%3Cellipse cx='16.4' cy='15' rx='2.2' ry='3.2'/%3E%3Cellipse cx='6.4' cy='20.4' rx='2.6' ry='1.6'/%3E%3Cellipse cx='13.6' cy='20.4' rx='2.6' ry='1.6'/%3E%3C/g%3E%3Cg fill='%23c98a4b'%3E%3Cellipse cx='10' cy='16' rx='5.6' ry='5'/%3E%3Ccircle cx='10' cy='8' r='6'/%3E%3C/g%3E%3Cg fill='%23f0c995'%3E%3Ccircle cx='4.6' cy='3.6' r='1.4'/%3E%3Ccircle cx='15.4' cy='3.6' r='1.4'/%3E%3Cellipse cx='10' cy='10.2' rx='2.8' ry='2.1'/%3E%3Cellipse cx='10' cy='16.6' rx='3' ry='3.2'/%3E%3C/g%3E%3Cg fill='%232a1405'%3E%3Ccircle cx='7.6' cy='7' r='1'/%3E%3Ccircle cx='12.4' cy='7' r='1'/%3E%3Cellipse cx='10' cy='9.4' rx='1.2' ry='.9'/%3E%3C/g%3E%3Cpath fill='%23ff4fa3' d='M10 13.2l-3-1.6v3.2zM10 13.2l3-1.6v3.2z'/%3E%3C/svg%3E");
+}
+.scenery .clawbox .claw-prize.capsule {
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  bottom: -8px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath fill='%23ff4fa3' d='M1 7a6 6 0 0 1 12 0z'/%3E%3Cpath fill='%23cfe9ff' fill-opacity='.6' d='M1 7a6 6 0 0 0 12 0z'/%3E%3Ccircle cx='7' cy='9.6' r='1.8' fill='%23ffe066'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='.9' d='M1 7h12'/%3E%3Cpath fill='none' stroke='%23fff' stroke-opacity='.8' stroke-linecap='round' stroke-width='1.2' d='M3.6 4.4a4 4 0 0 1 2.4-1.8'/%3E%3C/svg%3E");
+}
+
+/* The bear won: the window lights up for a moment, as the machine sings. */
+.scenery .clawbox[data-won] { animation: egg-claw-won 0.35s ease-in-out 4 alternate; }
+@keyframes egg-claw-won {
+  from { box-shadow: none; background: transparent; }
+  to { box-shadow: 0 0 18px 4px rgb(255 224 102 / 0.7); background: rgb(255 224 102 / 0.18); }
+}

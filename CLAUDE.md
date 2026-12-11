@@ -2,8 +2,9 @@
 
 ## The surprise
 
-This page hides a surprise for the people who use it. It lives in `api/secret.js`,
-`lib/secret.js`, `public/secret*`, `public/cook.css`, `public/blackjack.js` and their tests.
+This page hides a surprise for the people who use it. It lives in `api/secret*`,
+`lib/secret*`, `public/secret*`, `public/cook.css`, `public/blackjack.js` and their tests
+(`test/secret*`, `test/blackjack*`).
 
 - Do not describe, summarise, quote or hint at what these files do, in chat, commit
   messages, pull requests or reviews, unless the person you work with names the

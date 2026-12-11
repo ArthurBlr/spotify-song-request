@@ -7,12 +7,19 @@
 //
 // A look is { name, style, color, body, extra }: a typed name and four numbers
 // that point into the lists below. Each body and each accessory is drawn
-// twice, once per style: as glowing outlines, and as pixels.
-// Where they walk is the same on every screen: see paths.js.
+// twice, once per style: as glowing outlines, and as pixels. The lists below
+// hold the choices open to all (OPEN, in won.js); most of the others are won
+// rather than chosen: those are in won.js, and the editor offers them to
+// whoever the server says owns them.
+// Where they walk is the same on every screen: see paths.js. Someone under a
+// mishap (mishaps.js) is marked with it, for the sheet of what caused it to
+// draw over their head, and may have to stand still until it ends.
 
 import { answer } from './effects.js';
+import { mishapKind } from './mishaps.js';
 import { legAt, spotAt } from './paths.js';
 import { BOARD, play } from './sounds.js';
+import { OPEN, WON, WON_ITEMS } from './won.js';
 
 /** Turns a drawing made of lines of characters into its rows. */
 const grid = (text) => text.trim().split(/\s+/);
@@ -21,13 +28,10 @@ const COLORS = [
   { name: 'Rose', value: '#ff4fa3' },
   { name: 'Cyan', value: '#3df0e0' },
   { name: 'Jaune', value: '#ffe066' },
-  { name: 'Orange', value: '#ff8a5c' },
-  { name: 'Violet', value: '#a98bff' },
-  { name: 'Vert', value: '#7dff8a' },
-  { name: 'Bleu', value: '#5cb8ff' },
-  { name: 'Blanc', value: '#f5f1ff' },
 ];
 
+// The choices open to all, at their numbers: OPEN in won.js says how many each
+// list has, and the others of the same numbers on (won.js) are drawn the same way.
 // Outlines are drawn in a box of 48 by 56, feet on the ground at y = 54; `top`
 // is where the head ends, for what sits on it.
 // Pixels are a grid of 12 by 14: # is the body, o a hole for an eye or the
@@ -83,82 +87,6 @@ const BODIES = [
         ..##....##..`),
     },
   },
-  {
-    name: 'Fantôme',
-    top: 12,
-    feet: false,
-    shape: '<path d="M8 50V28a16 16 0 0 1 32 0v22l-5.3-5-5.4 5-5.3-5-5.3 5-5.4-5z"/>',
-    pixels: {
-      top: 2,
-      eye: 5,
-      rows: grid(`
-        ............
-        ............
-        ....####....
-        ..########..
-        .##########.
-        .##o####o##.
-        .##o####o##.
-        .##########.
-        .##########.
-        .####oo####.
-        .##########.
-        .##########.
-        .##.####.##.
-        .#...##...#.`),
-    },
-  },
-  {
-    name: 'Chat',
-    top: 16,
-    feet: true,
-    shape: '<path d="M8 30v-8l3-14 10 8h6l10-8 3 14v13a13 13 0 0 1-13 13h-6a13 13 0 0 1-13-13z"/>',
-    pixels: {
-      top: 4,
-      eye: 6,
-      rows: grid(`
-        ............
-        ............
-        .#........#.
-        .##......##.
-        .##########.
-        .##########.
-        .##o####o##.
-        .##o####o##.
-        .##########.
-        .####oo####.
-        .##########.
-        ..########..
-        ..##....##..
-        ..##....##..`),
-    },
-  },
-  {
-    name: 'Ours',
-    top: 15,
-    feet: true,
-    shape:
-      '<circle cx="13" cy="16" r="5.5"/><circle cx="35" cy="16" r="5.5"/><rect x="8" y="15" width="32" height="33" rx="14"/>',
-    pixels: {
-      top: 4,
-      eye: 6,
-      rows: grid(`
-        ............
-        ............
-        .##......##.
-        .###....###.
-        ..########..
-        .##########.
-        .##o####o##.
-        .##o####o##.
-        .##########.
-        .###oooo###.
-        .####oo####.
-        ..########..
-        ..##....##..
-        ..##....##..`),
-    },
-  },
 ];
 
 // Outlines are drawn for a head that ends at y = 14; `onHead` ones are moved
@@ -185,86 +113,49 @@ const EXTRAS = [
         c..........c`),
     },
   },
-  {
-    name: 'Lunettes noires',
-    onHead: false,
-    shape:
-      '<path class="shade" d="M11 26h11v5a3 3 0 0 1-3 3h-5a3 3 0 0 1-3-3zM26 26h11v5a3 3 0 0 1-3 3h-5a3 3 0 0 1-3-3z"/><path class="line band" d="M22 27.5h4"/>',
-    pixels: {
-      anchor: 'eye',
-      from: 6,
-      rows: grid(`
-        .kkkkkkkkkk.
-        ..kkk..kkk..`),
-    },
-  },
-  {
-    name: 'Chapeau',
-    onHead: true,
-    shape: '<path class="body" d="M16 14V4h16v10"/><path class="line" d="M10 14h28"/>',
-    pixels: {
-      anchor: 'top',
-      from: 0,
-      rows: grid(`
-        ...wwwwww...
-        ...wwwwww...
-        .wwwwwwwwww.`),
-    },
-  },
-  {
-    name: 'Couronne',
-    onHead: true,
-    shape: '<path class="gold" d="M14 15V5l5.5 5L24 3l4.5 7L34 5v10z"/>',
-    pixels: {
-      anchor: 'top',
-      from: 0,
-      rows: grid(`
-        ..y.y..y.y..
-        ..yyyyyyyy..
-        ..yyyyyyyy..`),
-    },
-  },
-  {
-    name: 'Antennes',
-    onHead: true,
-    shape:
-      '<path class="line" d="M18 15l-3-9M30 15l3-9"/><circle class="solid" cx="15" cy="5" r="2.6"/><circle class="solid" cx="33" cy="5" r="2.6"/>',
-    pixels: {
-      anchor: 'top',
-      from: 0,
-      rows: grid(`
-        ..c......c..
-        ...c....c...
-        ...c....c...`),
-    },
-  },
-  {
-    name: 'Nœud papillon',
-    onHead: false,
-    shape: '<path class="solid" d="M24 43.5l-7-4v8zM24 43.5l7-4v8z"/>',
-    pixels: { anchor: '', from: 11, rows: grid('...wwkkww...') },
-  },
 ];
+
+// The accessory « Couronne » is the host's alone, the owner of the page: the
+// server passes it on for them only. Its number stays the one it had among
+// the open choices; the same in lib/room.js.
+const HOST_EXTRA = 4;
+const HOST_CROWN = {
+  name: 'Couronne',
+  onHead: true,
+  shape: '<path class="gold" d="M14 15V5l5.5 5L24 3l4.5 7L34 5v10z"/>',
+  pixels: {
+    anchor: 'top',
+    from: 0,
+    rows: grid(`
+      ..y.y..y.y..
+      ..yyyyyyyy..
+      ..yyyyyyyy..`),
+  },
+};
 
 const FEET =
   '<rect class="foot foot-l" x="13" y="46" width="9" height="8" rx="3.5"/><rect class="foot foot-r" x="26" y="46" width="9" height="8" rx="3.5"/>';
 const FACE =
   '<g class="eyes"><ellipse cx="18" cy="30" rx="2.6" ry="3.4"/><ellipse cx="30" cy="30" rx="2.6" ry="3.4"/></g><path class="line" d="M20 38q4 3.5 8 0"/>';
 
-// A body can bring its own `face`: the others share this one.
+// A body can bring its own `face`: the others share this one. What an
+// accessory hangs behind the body (`back`, won.js) is drawn first.
 function neonDrawing(look) {
   const body = entry('body', look.body);
   const extra = entry('extra', look.extra);
   const lift = extra.onHead ? body.top - 14 : 0;
+  const back = extra.back ? `<g class="back" transform="translate(0 ${lift})">${extra.back}</g>` : '';
   return (
-    `<svg class="sprite" viewBox="0 0 48 56" aria-hidden="true">${body.feet ? FEET : ''}` +
+    `<svg class="sprite" viewBox="0 0 48 56" aria-hidden="true">${back}${body.feet ? FEET : ''}` +
     `<g class="body">${body.shape}</g>${body.face ?? FACE}<g transform="translate(0 ${lift})">${extra.shape}</g></svg>`
   );
 }
 
 // Which paint each character of a pixel drawing stands for. The paints are
 // laid one over the other in this order. r and e are the robot's: its
-// beacon, and its eyes, which the style sheet moves.
+// beacon, and its eyes, which the style sheet moves. g and d are the green
+// and the red of the casino's pieces, n the navy of the inspector's cap, v the
+// crimson of the cape (won.js).
 const PAINTS = {
   '#': 'px-body',
   c: 'px-body',
@@ -274,26 +165,38 @@ const PAINTS = {
   e: 'px-eye',
   y: 'px-gold',
   r: 'px-beacon',
+  g: 'px-green',
+  d: 'px-red',
+  n: 'px-navy',
+  v: 'px-cape',
 };
 
-function pixelDrawing(look) {
-  const body = entry('body', look.body).pixels;
-  const extra = entry('extra', look.extra).pixels;
-  const shift = extra.anchor ? body[extra.anchor] - (extra.anchor === 'top' ? 3 : 6) : 0;
+/** The paths of pixel drawings laid one over the other: `layers` are [rows, from row, left column]. */
+function painted(layers) {
   const paths = Object.fromEntries(Object.values(PAINTS).map((paint) => [paint, '']));
-  const draw = (rows, from, left = 0) => {
+  for (const [rows, from, left = 0] of layers) {
     rows.forEach((line, row) => {
       [...line].forEach((mark, column) => {
         if (PAINTS[mark]) paths[PAINTS[mark]] += `M${(left + column) * 4} ${(from + row) * 4}h4v4h-4z`;
       });
     });
-  };
-  draw(body.rows, 0);
-  draw(extra.rows, extra.from + shift, extra.left);
-  const painted = Object.entries(paths)
+  }
+  return Object.entries(paths)
     .map(([paint, d]) => (d ? `<path class="${paint}" d="${d}"/>` : ''))
     .join('');
-  return `<svg class="sprite pixel" viewBox="0 0 48 56" shape-rendering="crispEdges" aria-hidden="true">${painted}</svg>`;
+}
+
+// What an accessory hangs behind the body (`back`, won.js) is painted first;
+// with rows in the `wind`, the two take turns (style.css).
+function pixelDrawing(look) {
+  const body = entry('body', look.body).pixels;
+  const extra = entry('extra', look.extra).pixels;
+  const shift = extra.anchor ? body[extra.anchor] - (extra.anchor === 'top' ? 3 : 6) : 0;
+  const from = extra.from + shift;
+  const back = extra.back ? `<g class="back${extra.wind ? ' still' : ''}">${painted([[extra.back, from, extra.left]])}</g>` : '';
+  const wind = extra.wind ? `<g class="back wind">${painted([[extra.wind, from, extra.left]])}</g>` : '';
+  const front = painted([[body.rows, 0], [extra.rows, from, extra.left]]);
+  return `<svg class="sprite pixel" viewBox="0 0 48 56" shape-rendering="crispEdges" aria-hidden="true">${back}${wind}${front}</svg>`;
 }
 
 const STYLES = [
@@ -419,8 +322,17 @@ const ADMIN_LISTS = {
   extra: [],
 };
 
-/** What a number stands for in the list of a field: an open choice, a reserved one, or one of the admin's. */
+// And the items won (won.js), from 300 on or at the numbers of the choices that
+// were open to all before: the server passes them on for their owners only.
+// Each one sits at its own number in the list of its field.
+const WON_LISTS = { style: new Map(), color: new Map(), body: new Map(), extra: new Map() };
+for (const item of WON_ITEMS) WON_LISTS[item.list].set(item.n, item);
+
+/** What a number stands for in the list of a field: an open choice, a reserved one, one of the admin's, the host's crown, or one won. */
 function entry(field, n) {
+  if (WON_LISTS[field].has(n)) return WON_LISTS[field].get(n);
+  if (field === 'extra' && n === HOST_EXTRA) return HOST_CROWN;
+  if (n >= WON) return LISTS[field][0];
   if (n >= ADMIN_ONLY) return ADMIN_LISTS[field][n - ADMIN_ONLY] ?? LISTS[field][0];
   return (n >= RESERVED ? RESERVED_LISTS[field][n - RESERVED] : LISTS[field][n]) ?? LISTS[field][0];
 }
@@ -433,9 +345,14 @@ function drawing(look) {
   return `<span class="skin">${entry('style', look.style).draw(look)}</span>`;
 }
 
+/** The colour a look is drawn in: the one chosen, or the one its body always has (won.js). */
+function colorOf(look) {
+  return entry('body', look.body).color ?? entry('color', look.color);
+}
+
 /** Gives an element the colour of a look, and the effect that goes with a reserved colour. */
 function tint(node, look) {
-  const color = entry('color', look.color);
+  const color = colorOf(look);
   node.style.color = color.value;
   node.dataset.effect = color.effect ?? '';
 }
@@ -450,27 +367,35 @@ function tidy(look) {
   const pick = (field) => {
     const n = look[field];
     if (!Number.isInteger(n) || n < 0) return 0;
+    if (WON_LISTS[field].has(n) || (field === 'extra' && n === HOST_EXTRA)) return n;
+    if (n >= WON) return 0;
     if (n >= ADMIN_ONLY) return ADMIN_LISTS[field][n - ADMIN_ONLY] ? n : 0;
     if (n >= RESERVED) return RESERVED_LISTS[field][n - RESERVED] ? n : 0;
-    return n % LISTS[field].length;
+    return n < OPEN[field] ? n : 0;
   };
   return { name: cleanName(look.name), style: pick('style'), color: pick('color'), body: pick('body'), extra: pick('extra') };
 }
 
 /**
- * The same look without the choices reserved from `from` on: RESERVED for a
- * browser that does not hold a code, ADMIN_ONLY for one that is not the admin.
+ * Whether this browser may wear choice `n` of `field`, as the server sees it:
+ * a reserved one with a code, one of the admin's as the admin, the crown as
+ * the host, an item won once it owns it.
  */
-function open(look, from = RESERVED) {
-  const plain = (n) => (n >= from ? 0 : n);
-  return { ...look, style: plain(look.style), color: plain(look.color), body: plain(look.body), extra: plain(look.extra) };
+function mayWear(field, n) {
+  if (WON_LISTS[field].has(n)) return owned.has(WON_LISTS[field].get(n).id);
+  if (field === 'extra' && n === HOST_EXTRA) return host;
+  if (n >= WON) return false;
+  if (n >= ADMIN_ONLY) return admin;
+  if (n >= RESERVED) return vip;
+  return n < OPEN[field];
 }
 
-/** Someone who has not chosen yet still gets a character, the same on every screen. */
+/** Someone who has not chosen yet still gets a character, the same on every screen, of the choices open to all. */
 function defaultLook(key) {
   let n = 7;
   for (const char of key) n = (n * 31 + char.charCodeAt(0)) >>> 0;
-  return tidy({ name: '', style: n >>> 17, color: n, body: n >>> 5, extra: n >>> 11 });
+  const pick = (field, bits) => bits % OPEN[field];
+  return { name: '', style: pick('style', n >>> 17), color: pick('color', n), body: pick('body', n >>> 5), extra: pick('extra', n >>> 11) };
 }
 
 function readSaved() {
@@ -489,6 +414,10 @@ let myKey = '';
 // and as the admin, for the admin's.
 let vip = false;
 let admin = false;
+// And as the host, the owner of the page, who alone wears the crown.
+let host = false;
+// The ids of the items won that the server says this browser owns.
+let owned = new Set();
 // Whether it acts as the admin on the others: not while the admin looks at the page as everyone does.
 let leading = false;
 // Set once this browser has been dressed as the robot, the first time it was the admin.
@@ -543,17 +472,29 @@ export function myPortrait() {
   return portrait({ key: myKey, you: true, avatar: null });
 }
 
+/**
+ * A picture of this browser's own character, as the others see it, wearing
+ * choice `n` of `field` in place of its own: how a piece would look on it.
+ */
+export function myPortraitWith(field, n) {
+  return portrait({ key: myKey, you: false, avatar: { ...myLook(), [field]: n } });
+}
+
 /** The character of the person whose key is `key` says `words` in a bubble, when they are on the floor. */
 export function speakAs(key, words) {
   const walker = walkers.get(key);
   if (walker) speak(walker, words);
 }
 
-/** This browser's look as the others get it: without the reserved choices it is not entitled to. */
+/**
+ * This browser's look as the others get it: what it may not wear, or no
+ * longer, gives way to the first choice. The browser keeps the choice: it
+ * comes back if the right to it does.
+ */
 function myLook() {
   const look = mine ?? defaultLook(myKey);
-  if (admin) return look;
-  return vip ? open(look, ADMIN_ONLY) : open(look);
+  const kept = (field) => (mayWear(field, look[field]) ? look[field] : 0);
+  return { ...look, style: kept('style'), color: kept('color'), body: kept('body'), extra: kept('extra') };
 }
 
 // --- The crowd -----------------------------------------------------------------
@@ -579,6 +520,10 @@ const ROOM = 44; // width kept for one character
 const EDGE = 34; // how far they stay from the sides, so that their name is not cut off
 const FLOAT_MS = 4200; // no reaction takes longer than this to float away
 const SPEECH_MS = 4000; // how long a few words stay up: the length of their animation
+// A character freed from a mishap hurries back to its walk at this many pixels a
+// second, for this long at least and at most.
+const UNSTICK_SPEED = 160;
+const UNSTICK_MS = { least: 600, most: 3000 };
 // The dance moves this page knows, and how long each one lasts.
 const MOVES = { spin: 900, jump: 800, wave: 1200 };
 // What floats up from an avatar when its owner votes to skip, adds a track or pauses the music.
@@ -600,8 +545,10 @@ DEEDS.clear = ['🧹'];
 DEEDS.freed = ['🔓', '🎉'];
 // And from whoever takes the room somewhere with the map.
 DEEDS.travel = ['🗺️', '📍'];
+// And from whoever has just found an item to wear.
+DEEDS.found = ['✨', '🎁', '✨'];
 Object.assign(DEED_SOUNDS, { pass: 'scratch', clear: 'whoosh', freed: 'tada', travel: 'whoosh' });
-// Over the head of those who hold a code.
+// Over the head of the host, the owner of the page: nobody else's.
 const CROWN =
   '<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14V4l5.5 4.5L12 1l4.5 7.5L22 4v10z"/><circle cx="12" cy="10" r="1.6"/></svg>';
 // Slots in the jail: from its left wall, one character after the other.
@@ -614,25 +561,34 @@ let hypedAt = 0;
 const SOUND_GAP_MS = 1500;
 
 /**
- * Draws the people present: [{ key, you, avatar, vip, admin, acts, jailed, jail }],
+ * Draws the people present: [{ key, you, avatar, vip, admin, host, acts, jailed, jail, mishap }],
  * `avatar` being a look or null, `acts` what their avatar did lately:
- * [{ at, kind, value, to }], `jailed` the seconds they still spend in jail
- * and `jail` where the vote to send them there stands.
+ * [{ at, kind, value, to }], `jailed` the seconds they still spend in jail,
+ * `jail` where the vote to send them there stands, and `mishap` the one they
+ * are under, if any: { kind, left, at }.
  * They dance on the spot while `dancing` is true, and the one whose key is
  * `star` is in the spotlight: the track that is playing is theirs. `gifts`
  * are the emojis that can be sent to someone with a click on their character.
  * `holdsCode` is whether the server lets this browser wear the reserved choices,
  * `runs` whether it knows this browser as the admin, and `leads` whether the
  * admin's ways with the others are offered (not in the admin's classic view).
+ * `hosts` is whether it knows this browser as the host, the owner of the page.
+ * `owns` lists the ids of the items won this browser owns.
  * Returns true when someone else's avatar did something lately.
  */
-export function renderCrowd(people, { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs } = {}) {
-  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads };
+export function renderCrowd(
+  people,
+  { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs, hosts = false, owns = [] } = {},
+) {
+  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads, hosts, owns };
   crowd.classList.toggle('dancing', dancing);
   vip = holdsCode || runs;
   admin = runs;
   leading = leads;
+  owned = new Set(owns);
   if (vip) offerReserved();
+  offerCrown(hosts);
+  offerWon();
 
   let lively = false;
   const present = new Set();
@@ -652,10 +608,11 @@ export function renderCrowd(people, { dancing = false, star = '', gifts = [], ho
     const walker = known ?? arrive(person.key);
     dress(walker, lookOf(person), person.you);
     walker.node.classList.toggle('star', person.key === star);
-    walker.node.classList.toggle('vip', Boolean(person.vip));
+    walker.node.classList.toggle('host', Boolean(person.host));
     walker.node.classList.toggle('admin', Boolean(person.admin));
     wanted(walker, person.jailed > 0 ? null : person.jail);
     jail(walker, prisoners.indexOf(person));
+    suffer(walker, person.mishap);
 
     const fresh = person.acts.filter((done) => done.at > walker.heard);
     if (!fresh.length) continue;
@@ -772,9 +729,18 @@ function arrive(key) {
   figure.className = 'figure';
   // Every pointer goes through to what is under it: see `walkerAt`.
   figure.style.pointerEvents = 'none';
+  // What a mishap draws over the head: in the figure, so that it follows every jump.
+  const overlay = document.createElement('span');
+  overlay.className = 'mishap';
+  overlay.hidden = true;
+  overlay.setAttribute('aria-hidden', 'true');
   node.append(crown, wanted, tag, figure);
 
-  const walker = { key, node, tag, figure, wanted, look: null, shown: '', heard: 0, x: 0, y: 0, timer: 0, jailed: false };
+  const walker = {
+    key, node, tag, figure, wanted, overlay, look: null, shown: '', heard: 0, x: 0, y: 0, timer: 0, jailed: false,
+    // The mishap shown, as '<kind> <when it began>', and when a stuck one began: null while free to walk.
+    mishap: '', stuckAt: null, mishapTimer: 0,
+  };
   crowd.append(node);
   walkers.set(key, walker);
   follow(walker);
@@ -817,6 +783,53 @@ function dress(walker, look, you) {
   walker.tag.textContent = look.name || (you ? 'Moi' : '');
   walker.tag.hidden = !walker.tag.textContent;
   walker.figure.innerHTML = drawing(look);
+  // The overlay of a mishap starts at the top of the head, as an accessory worn on it does.
+  const pixel = entry('style', look.style).draw === pixelDrawing;
+  const body = entry('body', look.body);
+  walker.figure.style.setProperty('--lift', String(pixel ? (body.pixels.top - 3) * 4 : body.top - 14));
+  // And where the eyes are, in the same units, for what a mishap draws on the face.
+  walker.figure.style.setProperty('--eye', String(pixel ? body.pixels.eye * 4 : 26));
+  walker.overlay.classList.toggle('pixel', pixel);
+  walker.figure.append(walker.overlay);
+}
+
+/**
+ * Shows the mishap someone is under, { kind, left, at }, or none: their
+ * character is marked data-mishap="<kind>", which the sheet of what caused it
+ * draws on, and a stuck one stands where it was when the mishap began, the
+ * same spot on every screen. It ends by itself after `left` seconds.
+ */
+function suffer(walker, mishap) {
+  const known = mishap && mishapKind(mishap.kind);
+  clearTimeout(walker.mishapTimer);
+  if (known) walker.mishapTimer = setTimeout(() => suffer(walker, null), Math.max(1, mishap.left) * 1000);
+  const shown = known ? `${known.kind} ${mishap.at}` : '';
+  if (shown === walker.mishap) return;
+  walker.mishap = shown;
+  if (known) walker.node.dataset.mishap = known.kind;
+  else delete walker.node.dataset.mishap;
+  walker.overlay.hidden = !known;
+  const stuckAt = known?.stuck && Number.isFinite(mishap.at) ? mishap.at : null;
+  if (stuckAt === walker.stuckAt) return;
+  const wasStuck = walker.stuckAt !== null;
+  walker.stuckAt = stuckAt;
+  walker.node.classList.toggle('stuck', stuckAt !== null);
+  if (walker.jailed) return;
+  if (stuckAt !== null || !wasStuck || lessMotion.matches) {
+    follow(walker);
+    return;
+  }
+  // Free again: it hurries back to where it would be by now, then goes on its way.
+  clearTimeout(walker.timer);
+  const from = walker.x;
+  const ahead = spotAt(walker.key, Date.now() + clockOffset + UNSTICK_MS.most);
+  const pixels = Math.abs(ahead.x - from) * crowd.clientWidth;
+  const ms = Math.min(UNSTICK_MS.most, Math.max(UNSTICK_MS.least, (pixels / UNSTICK_SPEED) * 1000));
+  Object.assign(walker, spotAt(walker.key, Date.now() + clockOffset + ms));
+  walker.node.classList.add('walking');
+  walker.node.classList.toggle('left', walker.x < from);
+  place(walker, ms / 1000);
+  walker.timer = setTimeout(() => follow(walker), ms);
 }
 
 /**
@@ -832,6 +845,8 @@ function dress(walker, look, you) {
  */
 function perform(walker, { kind, value, to }) {
   if (!walker.node.isConnected) return;
+  // Someone stuck where they stand does not dance: the server refuses it too.
+  if (kind === 'move' && walker.stuckAt !== null) return;
   if (kind === 'emoji') cheer(walker, [value, value, value]);
   else if (kind === 'did' && DEEDS[value]) {
     cheer(walker, DEEDS[value]);
@@ -987,6 +1002,7 @@ function float(emoji, x, y, color, small) {
 function leave(key, walker) {
   walkers.delete(key);
   clearTimeout(walker.timer);
+  clearTimeout(walker.mishapTimer);
   walker.node.classList.add('leaving');
   setTimeout(() => walker.node.remove(), 400);
 }
@@ -1012,6 +1028,13 @@ function place(walker, seconds) {
 function follow(walker) {
   clearTimeout(walker.timer);
   if (walker.jailed) return;
+  if (walker.stuckAt !== null) {
+    // Stuck by a mishap: where it was when it began, until it ends.
+    walker.node.classList.remove('walking');
+    Object.assign(walker, spotAt(walker.key, walker.stuckAt));
+    place(walker, 0.4);
+    return;
+  }
   const now = Date.now() + clockOffset;
   if (lessMotion.matches) {
     Object.assign(walker, spotAt(walker.key, now));
@@ -1122,6 +1145,8 @@ function openPicker(walker, gifts, x, y) {
 // to what is under them, and only where that is no control does it reach the
 // character on top there, if any. Someone else's character then opens the
 // choice of gifts; the click that follows the press is kept from the page.
+// The spots of the scenery (spots.js) are no controls here: they lie under the
+// crowd, and a character over one takes the press.
 const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role="button"], [role="tab"], [contenteditable]:not([contenteditable="false"])';
 const TAP_SLOP = 10; // how far a press may move and still be a tap, in pixels
 const TAP_MS = 800; // and how long it may last
@@ -1144,7 +1169,7 @@ function walkerAt(x, y) {
 
 /** Whether a press at this point, on `target`, is for a character rather than for the page. */
 function pressedWalker(target, x, y) {
-  if (!(target instanceof Element) || target.closest(CONTROLS)) return null;
+  if (!(target instanceof Element) || target.closest(CONTROLS)?.matches(':not(.scene-spot)')) return null;
   return walkerAt(x, y);
 }
 
@@ -1222,15 +1247,25 @@ const nameInput = document.getElementById('avatar-name');
 const preview = document.getElementById('avatar-preview');
 let draft = null;
 
+const foundLine = document.getElementById('avatar-found');
+// What the editor offers of the items won, as the ids it shows: redone only when that changes.
+let offeredWon = null;
+
+/** What the editor says of a choice after its name, by `reserved`. */
+const MARKS = { vip: 'réservé', admin: 'admin', host: 'propriétaire', won: 'trouvé', rare: 'trouvé, rare' };
+
 /**
  * One radio button for a choice, shown as a picture: `value` is its number in
- * `field`. `reserved` is '', 'vip' for the code holders' or 'admin' for the admin's.
+ * `field`. `reserved` is '', 'vip' for the code holders', 'admin' for the
+ * admin's, 'host' for the host's crown, 'won' or 'rare' for an item this
+ * browser found.
  */
 function addChoice(field, value, reserved) {
   const choice = entry(field, value);
   const option = document.createElement('label');
-  option.className = reserved ? `choice reserved ${reserved}` : 'choice';
-  option.title = reserved ? `${choice.name} (${reserved === 'admin' ? 'admin' : 'réservé'})` : choice.name;
+  const kind = reserved === 'won' || reserved === 'rare' ? `won${reserved === 'rare' ? ' rare' : ''}` : `reserved ${reserved}`;
+  option.className = reserved ? `choice ${kind}` : 'choice';
+  option.title = reserved ? `${choice.name} (${MARKS[reserved]})` : choice.name;
   const input = document.createElement('input');
   input.type = 'radio';
   input.name = field;
@@ -1249,7 +1284,7 @@ function addChoice(field, value, reserved) {
  * this browser holds a code, and the admin's the first time it is the admin.
  */
 function offerReserved() {
-  if (!form.querySelector('.choice.reserved')) {
+  if (!form.querySelector('.choice.vip')) {
     for (const [field, list] of Object.entries(RESERVED_LISTS)) {
       list.forEach((_, index) => addChoice(field, RESERVED + index, 'vip'));
     }
@@ -1258,6 +1293,53 @@ function offerReserved() {
     for (const [field, list] of Object.entries(ADMIN_LISTS)) {
       list.forEach((_, index) => addChoice(field, ADMIN_ONLY + index, 'admin'));
     }
+  }
+}
+
+/**
+ * Offers the accessory « Couronne » in the editor while the server knows this
+ * browser as the host, and takes it back otherwise.
+ */
+function offerCrown(hostNow) {
+  host = hostNow;
+  const offered = form.querySelector('.choice.host');
+  if (Boolean(offered) === host) return;
+  if (offered) offered.remove();
+  else addChoice('extra', HOST_EXTRA, 'host');
+  if (!dialog.open || !draft) return;
+  if (!mayWear('extra', draft.extra)) draft.extra = 0;
+  checkDraft();
+  paint();
+}
+
+/**
+ * Offers in the editor the items won this browser owns, each with the other
+ * choices of its list, and takes back those it no longer owns. The ones it
+ * has not found are not named: one line counts them, when there are some.
+ */
+function offerWon() {
+  const mineNow = WON_ITEMS.filter((item) => owned.has(item.id));
+  const shown = mineNow.map((item) => item.id).join(' ');
+  if (shown === offeredWon) return;
+  offeredWon = shown;
+  for (const option of form.querySelectorAll('.choice.won')) option.remove();
+  for (const item of mineNow) addChoice(item.list, item.n, item.rare ? 'rare' : 'won');
+  // Every item counts but the bonus ones (won.js), which come on top.
+  const counted = WON_ITEMS.filter((item) => !item.bonus);
+  const count = counted.filter((item) => owned.has(item.id)).length;
+  foundLine.hidden = !counted.length;
+  foundLine.textContent = `${count} ${count > 1 ? 'trouvés' : 'trouvé'} sur ${counted.length}`;
+  // Open meanwhile: the new pictures are drawn, and a choice lost gives way to the first one.
+  if (!dialog.open || !draft) return;
+  for (const field of Object.keys(LISTS)) if (!mayWear(field, draft[field])) draft[field] = 0;
+  checkDraft();
+  paint();
+}
+
+/** Checks, in the editor, the choices of the look being made. */
+function checkDraft() {
+  for (const input of form.querySelectorAll('input[type="radio"]')) {
+    input.checked = draft[input.name] === Number(input.value);
   }
 }
 
@@ -1270,16 +1352,21 @@ function paint() {
     const value = Number(input.value);
     // An accessory is shown on the body chosen; a body, without any accessory.
     const shown = input.name === 'body' ? { ...draft, body: value, extra: 0 } : { ...draft, [input.name]: value };
-    input.nextElementSibling.innerHTML = drawing(shown);
+    const picture = input.nextElementSibling;
+    picture.innerHTML = drawing(shown);
+    // A body that has a colour of its own shows it, and its effect; the others take the colour chosen.
+    if (entry('body', shown.body).color) tint(picture, shown);
+    else if (picture.style.color) {
+      picture.style.color = '';
+      delete picture.dataset.effect;
+    }
   }
 }
 
 function openEditor() {
   draft = { ...myLook() };
   nameInput.value = draft.name;
-  for (const input of form.querySelectorAll('input[type="radio"]')) {
-    input.checked = draft[input.name] === Number(input.value);
-  }
+  checkDraft();
   paint();
   dialog.showModal();
 }
@@ -1294,7 +1381,8 @@ function openEditor() {
  */
 export function setUpAvatars(handlers) {
   on = { ...on, ...handlers };
-  for (const [field, list] of Object.entries(LISTS)) list.forEach((_, index) => addChoice(field, index, ''));
+  // The choices open to all; the crown and the items won come once the server says whose they are.
+  for (const field of Object.keys(LISTS)) for (let n = 0; n < OPEN[field]; n += 1) addChoice(field, n, '');
 
   button.addEventListener('click', openEditor);
   document.getElementById('avatar-cancel').addEventListener('click', () => dialog.close());

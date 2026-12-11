@@ -1991,7 +1991,7 @@ code {
   white-space: nowrap;
 }
 
-/* The crown of those who hold a code: gold, over their head, gently rocking. */
+/* The crown of the host, the owner of the page: gold, over their head, gently rocking. Nobody else wears it. */
 .walker .crown {
   display: none;
   width: 22px;
@@ -2000,7 +2000,7 @@ code {
   animation: crown-rock 2.4s ease-in-out infinite;
 }
 
-.walker.vip .crown {
+.walker.host .crown {
   display: block;
 }
 
@@ -2089,9 +2089,27 @@ code {
 }
 
 .figure {
+  position: relative;
   display: block;
   width: 40px;
   transition: width 0.4s ease;
+}
+
+/* A mishap (mishaps.js): a box the size of the drawing, moved up or down to
+   the top of the head (--lift, in the 48 by 56 units of the drawing, as an
+   accessory worn on the head is), that the sheet of what caused it draws on,
+   with .pixel for the pixel style; --eye is the top of the eyes, in the same
+   units, from the top of the drawing. A stuck character stands still, and
+   does not dance. */
+.mishap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--lift, 0) * 100% / 56));
+}
+
+.walker.stuck .sprite {
+  animation: none !important;
 }
 
 /* The track that is playing is theirs: they stand in a spotlight, a record
@@ -2167,6 +2185,92 @@ code {
   to { filter: brightness(1.3) drop-shadow(0 0 6px #fff3b0); }
 }
 
+/* The jackpot of the counter downstairs: the green of the felt turns to gold,
+   flashes white as a payout lamp, and goes back. */
+[data-effect="jackpot"] .skin,
+.pick[data-effect="jackpot"]::before {
+  animation: fx-jackpot 2.6s ease-in-out infinite;
+}
+
+@keyframes fx-jackpot {
+  0%, 100% { color: #2fdc8a; filter: brightness(1); }
+  38% { color: #ffd34d; filter: brightness(1.15); }
+  48% { color: #fff8d6; filter: brightness(1.5) drop-shadow(0 0 7px #ffe066); }
+  58% { color: #ffd34d; filter: brightness(1.15); }
+  80% { color: #2fdc8a; filter: brightness(1); }
+}
+
+/* The disco of the mirror ball of the game hall: the character is made of
+   small mirrors, lit and dim tiles that slide across it under a slow band of
+   light, while its colour drifts from magenta to violet to cyan and back; now
+   and then a white glint flashes on a mirror. The wrap grows by 10px on each
+   side, and gives them back, so that its tiles also cover the glow and a hat. */
+[data-effect="disco"] .skin {
+  position: relative;
+  margin: -10px;
+  padding: 10px;
+  mask:
+    repeating-conic-gradient(#000 0 25%, rgb(0 0 0 / 0.66) 0 50%) 0 0 / 16.667% 14.286%,
+    linear-gradient(115deg, rgb(0 0 0 / 0.8) 35%, #000 50%, rgb(0 0 0 / 0.8) 65%) 100% 0 / 300% 100%;
+  mask-composite: intersect;
+  filter: brightness(1.12);
+  animation: fx-disco 7s ease-in-out infinite, fx-disco-facets 12s linear infinite;
+}
+
+/* Inside a character in « Néon », the mirrors catch some of the colour. */
+[data-effect="disco"] .sprite .body {
+  fill: color-mix(in srgb, currentColor 30%, #150d2e);
+}
+
+[data-effect="disco"] .skin::before,
+[data-effect="disco"] .skin::after {
+  content: "";
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle, #fff 0 12%, rgb(255 255 255 / 0.6) 20%, transparent 34%),
+    linear-gradient(#fff, #fff) 50% 0 / 1.5px 100% no-repeat,
+    linear-gradient(#fff, #fff) 0 50% / 100% 1.5px no-repeat;
+  animation: fx-disco-glint 2.8s steps(1, end) infinite, fx-disco-twinkle 0.7s ease-in-out infinite alternate;
+}
+
+[data-effect="disco"] .skin::after {
+  animation-delay: -1.4s, -0.35s;
+  animation-direction: reverse, alternate;
+}
+
+@keyframes fx-disco {
+  0%, 100% { color: #ff3fd0; }
+  33% { color: #a160ff; }
+  66% { color: #2fe0ff; }
+}
+
+@keyframes fx-disco-facets {
+  from { mask-position: 0 0, 100% 0; }
+  to { mask-position: 100% 100%, 0 0; }
+}
+
+/* Where a glint flashes, on the body, and how long: half the time, none. */
+@keyframes fx-disco-glint {
+  0% { left: 38%; top: 46%; opacity: 1; }
+  12% { opacity: 0; }
+  25% { left: 62%; top: 60%; opacity: 1; }
+  37% { opacity: 0; }
+  50% { left: 46%; top: 72%; opacity: 1; }
+  62% { opacity: 0; }
+  75% { left: 58%; top: 40%; opacity: 1; }
+  87% { opacity: 0; }
+}
+
+@keyframes fx-disco-twinkle {
+  from { scale: 0.5; }
+  to { scale: 1.15; }
+}
+
 /* A character takes the colour of what holds it. */
 .sprite {
   display: block;
@@ -2240,6 +2344,346 @@ code {
 
 .px-gold {
   fill: #ffe066;
+}
+
+/* What the pieces of the counter downstairs are made of (won.js): the green
+   of the felt, the chips, the cards and their ink, gold. */
+.sprite .felt {
+  fill: rgb(47 220 138 / 0.35);
+  stroke: #2fdc8a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.sprite .felt-band {
+  stroke: #2fdc8a;
+  stroke-width: 2;
+}
+
+.sprite .cards rect {
+  fill: #fffaf0;
+  stroke: #1a1026;
+  stroke-width: 1;
+}
+
+.sprite .ink {
+  fill: #1a1026;
+}
+
+.sprite .red-ink {
+  fill: #e0244f;
+}
+
+.sprite .chain {
+  fill: none;
+  stroke: #ffe066;
+  stroke-width: 2.2;
+  stroke-dasharray: 2.4 1.2;
+  stroke-linecap: round;
+}
+
+.sprite .medal {
+  fill: #ffe066;
+  stroke: #8a6a1a;
+  stroke-width: 1;
+}
+
+.sprite .ring {
+  fill: none;
+  stroke-width: 1.3;
+  stroke-dasharray: 3 2.4;
+  opacity: 0.75;
+}
+
+.sprite .notch {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.6;
+}
+
+.sprite .pip {
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sprite .suit {
+  fill: currentColor;
+  stroke: none;
+}
+
+.sprite .lever {
+  fill: #ff4a5a;
+  stroke: #ffd6da;
+  stroke-width: 1.2;
+}
+
+.sprite .reels {
+  fill: #fffaf0;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.sprite .reel-line {
+  fill: none;
+  stroke: #1a1026;
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+}
+
+.sprite .reels ~ .eyes {
+  fill: #1a1026;
+}
+
+.sprite .seven {
+  fill: none;
+  stroke: #e0244f;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.px-green {
+  fill: #2fdc8a;
+}
+
+.px-red {
+  fill: #ff4a5a;
+}
+
+/* The bobble hat of the slopes (won.js): red knit, a white cuff and pompom. */
+.sprite .knit {
+  fill: rgb(255 74 90 / 0.4);
+  stroke: #ff4a5a;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.sprite .knit-rib {
+  fill: none;
+  stroke: #ff4a5a;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.sprite .cuff {
+  fill: #f5f1ff;
+  stroke: #ffd6da;
+  stroke-width: 1.2;
+}
+
+.sprite .pompom {
+  fill: #fff;
+  stroke: #ffd6da;
+  stroke-width: 1.2;
+  stroke-dasharray: 1.6 1;
+}
+
+/* The inspector's cap of the metro (won.js): navy, a black band and peak
+   edged with light, and a gold badge. */
+.sprite .cap-crown {
+  fill: rgb(58 80 200 / 0.55);
+  stroke: #8fa8ff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.sprite .cap-band,
+.sprite .cap-peak {
+  fill: #0a0617;
+  stroke: #8fa8ff;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.sprite .cap-badge {
+  fill: #ffe066;
+  stroke: #fff3b0;
+  stroke-width: 0.8;
+}
+
+.px-navy {
+  fill: #3a50c8;
+}
+
+/* The cape (won.js): deep crimson behind the body, with a brighter edge. It
+   sways from the shoulders; walking, it trails behind. In pixels, its two
+   drawings take turns, by jumps. */
+.sprite .cape {
+  fill: #8e1238;
+  stroke: #ff5a7e;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.sprite .cape-fold {
+  fill: none;
+  stroke: #ff5a7e;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.px-cape {
+  fill: #a3163d;
+}
+
+.sprite .cape-sway {
+  transform-box: view-box;
+  transform-origin: 24px 25px;
+  animation: cape-sway 1.8s ease-in-out infinite alternate;
+}
+
+.walking .cape-sway {
+  animation: cape-trail 0.36s ease-in-out infinite alternate;
+}
+
+.walking.left .cape-sway {
+  animation-name: cape-trail-left;
+}
+
+@keyframes cape-sway {
+  from { transform: skewX(-4deg); }
+  to { transform: skewX(4deg) scaleX(1.03); }
+}
+
+@keyframes cape-trail {
+  from { transform: skewX(-9deg) scaleX(1.02); }
+  to { transform: skewX(-14deg) scaleX(1.06); }
+}
+
+@keyframes cape-trail-left {
+  from { transform: skewX(9deg) scaleX(1.02); }
+  to { transform: skewX(14deg) scaleX(1.06); }
+}
+
+.sprite.pixel .back.still {
+  animation: cape-still 1.2s steps(1, end) infinite;
+}
+
+.sprite.pixel .back.wind {
+  opacity: 0;
+  animation: cape-wind 1.2s steps(1, end) infinite;
+}
+
+.walking .sprite.pixel .back:is(.still, .wind) {
+  animation-duration: 0.6s;
+}
+
+@keyframes cape-still {
+  50% { opacity: 0; }
+}
+
+@keyframes cape-wind {
+  50% { opacity: 1; }
+}
+
+/* The motorbike helmet of the expressway (won.js): a red shell, a white
+   stripe, a dark visor that lets the eyes show through, and a glint on it. */
+.sprite .helmet {
+  fill: #4a1023;
+  stroke: #ff4a5a;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.sprite .helmet-stripe {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.sprite .helmet-visor {
+  fill: rgb(8 4 22 / 0.62);
+  stroke: #f5f1ff;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.sprite .helmet-pivot {
+  fill: #f5f1ff;
+}
+
+.sprite .helmet-glint {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.sprite .helmet-vent {
+  fill: none;
+  stroke: #ff4a5a;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1.6 1.4;
+}
+
+/* The golden lucky cat (won.js): its raised paw, white, the pads of it, its red collar. */
+.sprite .maneki-paw {
+  fill: #fff8e0;
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+
+.sprite .maneki-pad {
+  fill: none;
+  stroke: #ff8fb8;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.sprite .maneki-collar {
+  fill: none;
+  stroke: #e0244f;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+/* The boxing gloves of the pit (won.js): red leather, its creases, a white cuff. */
+.sprite .glove {
+  fill: #d42a45;
+  stroke: #ff8a9a;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.sprite .glove-line {
+  fill: none;
+  stroke: #ffc2cb;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.sprite .glove-cuff {
+  fill: #f5f1ff;
+  stroke: #ffd6da;
+  stroke-width: 1;
+}
+
+/* The box of popcorn of the drive-in (won.js): red and white stripes, and popcorn. */
+.sprite .pop-box {
+  fill: #fff6ea;
+}
+
+.sprite .pop-stripe {
+  fill: #ff4a5a;
+}
+
+.sprite .pop-rim {
+  fill: none;
+  stroke: #ffd6da;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.sprite .pop-corn {
+  fill: #fff8dc;
+  stroke: #ffe066;
+  stroke-width: 0.9;
 }
 
 /* Walking: the body bobs, the feet take turns, the eyes look where it goes. */
@@ -2395,8 +2839,51 @@ code {
   border-color: #ffd34d;
 }
 
+/* An item this browser found: lit in violet, with a star in its corner, gold when it is rare. */
+.choice.won input:not(:checked) + .pick {
+  border-color: rgb(var(--violet-rgb) / 0.8);
+  box-shadow: 0 0 10px rgb(var(--violet-rgb) / 0.35);
+}
+
+.choice.won::after {
+  content: "★";
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--violet-text);
+  text-shadow: 0 0 6px var(--violet);
+  pointer-events: none;
+}
+
+.choice.won.rare::after {
+  color: #ffd34d;
+  text-shadow: 0 0 6px #ffd34d;
+}
+
+/* How many items to find this browser has found. */
+.found-count {
+  margin: 2px 0 0;
+  font: 600 0.72rem var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--violet-text);
+}
+
+.found-count::before {
+  content: "★ ";
+}
+
 .pick[data-effect="rainbow"]::before {
   background: conic-gradient(#ff4fa3, #ffe066, #7dff8a, #3df0e0, #5cb8ff, #a98bff, #ff4fa3);
+}
+
+/* The swatch of the colour Disco: a small mirror ball, in the colour of the moment. */
+.pick[data-effect="disco"]::before {
+  background:
+    radial-gradient(circle at 34% 30%, #fff 0 1.5px, transparent 2.5px),
+    repeating-conic-gradient(currentColor 0 25%, color-mix(in srgb, currentColor 50%, #fff) 0 50%) 0 0 / 6px 6px;
+  animation: fx-disco 7s ease-in-out infinite;
 }
 
 .choice input:checked + .pick {

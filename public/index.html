@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/scenery.css">
 <link rel="stylesheet" href="/effects.css">
 <link rel="stylesheet" href="/map.css">
+<link rel="stylesheet" href="/spots.css">
 </head>
 <body>
 <!-- The place behind the page: scenery.css draws it, scenery.js changes it with each track. -->
@@ -125,7 +126,9 @@
     <div class="palm p3"><i class="a"></i><i class="b"></i></div>
     <div class="palm p2"><i class="a"></i><i class="b"></i></div>
     <div class="rail"></div>
+    <div class="rod"><i class="line"><b class="float"></b></i></div>
     <div class="quay"></div>
+    <div class="pail"></div>
     <div class="lamp l1"></div><div class="lamp l2"></div><div class="lamp l3"></div><div class="lamp l4"></div>
     <div class="bulbs"></div>
     <div class="vendor"></div>
@@ -494,7 +497,9 @@
     <div class="sunbeams"></div>
     <div class="fogbank"></div>
     <div class="specimen"><b></b><i></i><u></u></div>
+    <i class="shoot middle"></i>
     <div class="kapok"></div>
+    <i class="shoot left"></i>
     <div class="royal"><i></i></div>
     <div class="growrack">
       <u></u>
@@ -511,6 +516,7 @@
       <div class="pollinator"><i></i></div>
       <u class="moth"></u><u class="moth"></u>
     </div>
+    <i class="shoot right"></i>
     <div class="seep"></div>
     <div class="fronds"></div>
   </div>
@@ -629,6 +635,7 @@
         <u class="needle"></u><u class="needle"></u>
         <div class="standby"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <b class="host"></b>
+        <div class="dial-tuner"><i></i><b></b><u></u></div>
       </div>
     </div>
     <div class="patrol"><i></i></div>
@@ -693,6 +700,9 @@
 </div>
 <!-- The scene's answers to what people do: effects.js builds them when they happen, effects.css draws them. -->
 <div id="effects" class="effects" aria-hidden="true"></div>
+<!-- Things in the scenery that answer a click: spots.js builds them, spots.css lays them
+     over the scene, under the page. -->
+<div id="spots" class="spots"></div>
 
 <main class="app">
   <header class="top">
@@ -1013,6 +1023,8 @@
       <legend>Accessoire</legend>
       <div id="avatar-extra" class="choices"></div>
     </fieldset>
+    <!-- How many of the items to find this browser has found (avatars.js): hidden while there are none to find. -->
+    <p id="avatar-found" class="found-count" hidden></p>
     <div class="row">
       <button id="avatar-cancel" class="ghost" type="button">Annuler</button>
       <button class="button" type="submit">Enregistrer</button>
@@ -1098,6 +1110,9 @@
     </div>
   </form>
 </dialog>
+
+<!-- The same things, for the keyboard: after the page, so that Tab reaches them last. -->
+<div id="spot-keys" class="spot-keys"></div>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script type="module" src="/app.js"></script>

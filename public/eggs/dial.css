@@ -1,0 +1,166 @@
+/* The tuner on the console of the pirate radio (eggs/dial.js): the receiver
+   itself, under the monitor of the console, its two spots, the needle the
+   page moves, the signal it lights for how close the station is, and the
+   bubble of what comes through.
+
+   The receiver is drawn here, in the window of the console: 62 by 19, from
+   110px from its left and 48px from its top (.console in scenery.css: 174 by
+   68, 21px from the left of the studio and 127px from its foot). The studio,
+   .shack, is 262 by 378, at --sx - 125px from the left and 126px from the
+   bottom, scaled by --k from the middle of its foot: the receiver spans 131px
+   to 193px of it across, 231px to 250px down, and 131px is that middle. A
+   phone shows the studio, and the receiver with it. */
+
+/* Over the receiver, 2px wider each way, cut in two halves: the left one
+   turns the needle down the band, the right one up. */
+.scene-spot[data-spot="dial-down"],
+.scene-spot[data-spot="dial-up"] {
+  bottom: calc(126px + 126px * var(--k));
+  width: calc(33px * var(--k));
+  height: calc(23px * var(--k));
+}
+.scene-spot[data-spot="dial-down"] { left: calc(var(--sx) + 6px - 2px * var(--k)); }
+.scene-spot[data-spot="dial-up"] { left: calc(var(--sx) + 6px + 31px * var(--k)); }
+
+/* The receiver: a dark box framed as the monitor that stands on it, a dial
+   window lit amber with its scale, a grille, the signal (<u>), the needle
+   (<i>) and the knob (<b>). Over the dark of the room when the music is
+   paused: its own lamp keeps it lit. */
+.scenery .dial-tuner {
+  z-index: 2;
+  left: 110px;
+  top: 48px;
+  width: 62px;
+  height: 19px;
+  --step: 12;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='19' viewBox='0 0 62 19'%3E%3Crect x='.5' y='.5' width='61' height='18' rx='1.5' fill='%23110b20' stroke='%235a5088'/%3E%3Cpath fill='none' stroke='%23d79a64' stroke-opacity='.8' d='M.5 1.5h61'/%3E%3Crect x='3.3' y='2.8' width='41.4' height='10.4' fill='%232a1606' stroke='%23d79a64' stroke-width='.6'/%3E%3Cpath fill='none' stroke='%23ffd9a0' stroke-width='.5' d='M4.5 4v2.4M8.4 4v1.2M12.3 4v1.2M16.2 4v1.2M20.1 4v2.4M24 4v1.2M27.9 4v1.2M31.8 4v1.2M35.7 4v1.2M39.6 4v2.4M43.5 4v1.2'/%3E%3Cpath fill='none' stroke='%23ffd9a0' stroke-opacity='.5' stroke-width='.4' d='M4 11.6h40'/%3E%3Cpath fill='none' stroke='%233a2c6c' stroke-width='1.2' stroke-dasharray='1 1.2' d='M20.5 16.3h24'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+.scenery .dial-tuner > * { position: absolute; }
+/* The glow of the dial window: it warms up and flickers as a voice comes
+   through, and turns green on the station. */
+.scenery .dial-tuner::before {
+  content: "";
+  position: absolute;
+  left: 3.6px;
+  top: 3px;
+  width: 40.8px;
+  height: 10px;
+  background: radial-gradient(closest-side, rgb(255 190 90 / 0.9), rgb(255 150 60 / 0.35));
+  opacity: 0.32;
+  mix-blend-mode: screen;
+  transition: opacity 0.3s ease, background 0.3s ease;
+}
+.scenery .dial-tuner[data-level="voice"]::before { opacity: 0.5; }
+.scenery .dial-tuner[data-level="near"]::before { opacity: 0.75; }
+.scenery .dial-tuner[data-level="station"]::before {
+  opacity: 0.95;
+  background: radial-gradient(closest-side, rgb(170 255 190 / 0.95), rgb(61 240 160 / 0.4));
+}
+.scenery .dial-tuner[data-level="station"] { box-shadow: 0 0 6px rgb(120 255 170 / 0.7); }
+.scenery .dial-tuner[data-crackle]:is([data-level="static"], [data-level="voice"])::before { animation: dial-crackle 0.5s steps(5) 1; }
+.scenery .dial-tuner[data-crackle][data-level="near"]::before { animation: dial-crackle 0.5s steps(2) 1; }
+@keyframes dial-crackle {
+  20% { opacity: 0.1; }
+  40% { opacity: 0.6; }
+  60% { opacity: 0.2; }
+  80% { opacity: 0.5; }
+}
+
+/* The needle, on the step the server told: 24 steps across the scale. */
+.scenery .dial-tuner i {
+  z-index: 1;
+  left: calc(4.2px + var(--step) * 39px / 23);
+  top: 2.6px;
+  width: 1px;
+  height: 11px;
+  background: #ff3b5c;
+  box-shadow: 0 0 2px #ff7a8e;
+  transition: left 0.35s ease-out;
+}
+.scenery .dial-tuner[data-crackle][data-level="static"] i { animation: dial-jitter 0.3s steps(3) 1; }
+@keyframes dial-jitter {
+  33% { translate: 0.6px 0; }
+  66% { translate: -0.6px 0; }
+}
+
+/* The knob: a quarter turn of it every six steps. */
+.scenery .dial-tuner b {
+  left: 47.5px;
+  top: 3.5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='5.4' fill='%232a2050' stroke='%238f84c4' stroke-width='.8' stroke-dasharray='1.2 .7'/%3E%3Ccircle cx='6' cy='6' r='3.4' fill='%23362a66'/%3E%3Cpath stroke='%23ffd9a0' stroke-width='1.1' stroke-linecap='round' d='M6 6V2.2'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  rotate: calc((var(--step) - 12) * 15deg);
+  transition: rotate 0.35s ease-out;
+}
+
+/* The signal: four bars, rising, lit one more as the station comes closer. */
+.scenery .dial-tuner u,
+.scenery .dial-tuner u::before {
+  background: repeating-linear-gradient(90deg, #3a2c6c 0 2.6px, transparent 2.6px 3.6px);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+.scenery .dial-tuner u { left: 4px; top: 14px; width: 14.4px; height: 3.6px; }
+.scenery .dial-tuner u::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 25%;
+  background: repeating-linear-gradient(90deg, #ff8a3d 0 2.6px, transparent 2.6px 3.6px);
+  clip-path: none;
+  opacity: 0.55;
+}
+.scenery .dial-tuner[data-level] u::before { opacity: 1; }
+.scenery .dial-tuner[data-level="voice"] u::before { width: 50%; background-color: transparent; background-image: repeating-linear-gradient(90deg, #ffc458 0 2.6px, transparent 2.6px 3.6px); }
+.scenery .dial-tuner[data-level="near"] u::before { width: 75%; background-image: repeating-linear-gradient(90deg, #ffe066 0 2.6px, transparent 2.6px 3.6px); }
+.scenery .dial-tuner[data-level="station"] u::before { width: 100%; background-image: repeating-linear-gradient(90deg, #7dff9a 0 2.6px, transparent 2.6px 3.6px); }
+
+/* What comes through, in a bubble over the receiver, as the sign of the
+   studio writes: mono letters on the dark, amber for static, pink for the
+   station. It stands over the middle of the receiver: the right edge of the
+   left half. */
+.dial-says {
+  position: absolute;
+  left: 100%;
+  bottom: calc(100% + 10px);
+  width: max-content;
+  max-width: 200px;
+  padding: 4px 10px;
+  font: 700 0.72rem/1.35 var(--mono);
+  color: #fff3e2;
+  text-align: center;
+  background: #0d0820;
+  border: 1.5px solid #ffb478;
+  border-radius: 10px;
+  box-shadow: 0 0 12px rgb(255 160 90 / 0.5);
+  pointer-events: none;
+  translate: -50% 0;
+  animation: dial-says var(--ms, 2.6s) ease-in-out forwards;
+}
+.dial-says::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  background: inherit;
+  border: solid #ffb478;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.dial-says[data-level="station"] {
+  color: #fff;
+  border-color: #ff4fa3;
+  box-shadow: 0 0 14px rgb(255 79 163 / 0.7);
+}
+.dial-says[data-level="station"]::after { border-color: #ff4fa3; }
+@keyframes dial-says {
+  0% { opacity: 0; transform: translateY(6px) scale(0.6); }
+  8% { opacity: 1; transform: scale(1.05); }
+  14% { transform: scale(1); }
+  88% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-6px); }
+}

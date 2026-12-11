@@ -131,7 +131,8 @@ function call(path, { method = 'GET', headers = {}, body } = {}) {
 /** One visitor's browser: it keeps its cookies, and sends its avatar with each poll as the page does. */
 function browser(name = '', headers = {}) {
   const jar = new Map();
-  const look = encodeURIComponent(JSON.stringify({ name, style: 1, color: 2, body: 3, extra: 0 }));
+  // Choices open to all: nothing to keep of what was worn before they were to be won (lib/wardrobe.js keepWorn).
+  const look = encodeURIComponent(JSON.stringify({ name, style: 1, color: 2, body: 1, extra: 0 }));
   const open = async (handler, path, options = {}) => {
     const cookie = [...jar].map(([key, value]) => `${key}=${value}`).join('; ');
     const res = await handler(

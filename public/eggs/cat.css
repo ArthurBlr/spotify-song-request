@@ -1,0 +1,136 @@
+/* The cat on the rail of the rooftop pool (eggs/cat.js): the spot over it,
+   its moods when stroked, and the words it leaves in the air. The cat is the
+   one of the scenery (.cat in scenery.css, an svg of 40 by 34 drawn 38px
+   wide); cat.js marks it with data-cat: `purr` and `heart` for a stroke that
+   counted, `fled` when it runs off, `gone` while it keeps away, `back` when
+   it climbs back on the rail. */
+
+/* Over the cat, from its ears to its paws and the end of its tail: the same
+   place as .cat, --cat-x being shared with the roof (scenery.css). Gone while
+   the cat keeps away from this page. */
+.scene-spot[data-spot="cat"] {
+  left: var(--cat-x);
+  bottom: calc(var(--horizon) + 21px);
+  width: 38px;
+  height: calc(38px * 34 / 40);
+}
+.scene-spot[data-spot="cat"].away { display: none; }
+
+/* --- Purring: the eyes half closed, the body swelling softly, the tail slow. */
+.scenery .cat:is([data-cat="purr"], [data-cat="heart"]) .eyes { animation: cat-content 1.9s ease-in-out; }
+.scenery .cat:is([data-cat="purr"], [data-cat="heart"]) .fur {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: cat-purr 0.38s ease-in-out 5;
+}
+.scenery .cat:is([data-cat="purr"], [data-cat="heart"]) .tail { animation: cat-sway 1.9s ease-in-out; }
+@keyframes cat-content {
+  0%, 100% { transform: scaleY(1); }
+  14%, 82% { transform: scaleY(0.3); }
+}
+@keyframes cat-purr {
+  50% { transform: scale(1.035, 1.025); }
+}
+@keyframes cat-sway {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+
+/* --- Running off: it bristles, hops along the rail, and ducks out of sight
+   behind it; the tail stands up a moment longer, lashes, and goes last.
+   Below the rail, where the cat drops, nothing of it is drawn. */
+.scenery .cat:is([data-cat="fled"], [data-cat="back"]) { clip-path: inset(-80px -80px 0 -80px); }
+.scenery .cat[data-cat="fled"] { animation: cat-hop 2.2s ease-in-out forwards; }
+.scenery .cat[data-cat="fled"] .fur {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: cat-duck 2.2s ease-in forwards;
+}
+.scenery .cat[data-cat="fled"] .eyes { animation: cat-stare 2.2s ease-in forwards; }
+.scenery .cat[data-cat="fled"] .tail {
+  filter: drop-shadow(0 0 1px #8f7fe0);
+  animation: cat-tail-last 2.2s ease-in-out forwards;
+}
+.scenery .cat[data-cat="gone"] { visibility: hidden; }
+/* Each part moves by `transform` alone: Chrome mixes it badly with `translate`
+   on the shapes of an svg. */
+@keyframes cat-hop {
+  0%, 15% { translate: 0 0; }
+  5% { translate: 0 -4px; }
+  25% { translate: -14px -9px; }
+  35%, 100% { translate: -24px 0; }
+}
+@keyframes cat-duck {
+  0% { transform: none; }
+  8%, 35% { transform: scale(1.14, 1.1); }
+  52%, 100% { transform: translateY(40px); }
+}
+@keyframes cat-stare {
+  0% { transform: none; }
+  8%, 35% { transform: translateY(-1px) scale(1.25, 1.7); }
+  52%, 100% { transform: translateY(40px); }
+}
+@keyframes cat-tail-last {
+  0% { transform: rotate(-8deg); }
+  8%, 35% { transform: rotate(-34deg); }
+  52% { transform: translate(-2px, 6px) rotate(-34deg); }
+  62% { transform: translate(-2px, 6px) rotate(4deg); }
+  72% { transform: translate(-2px, 6px) rotate(-28deg); }
+  82% { transform: translate(-2px, 7px) rotate(-12deg); }
+  100% { transform: translate(-2px, 44px) rotate(-12deg); }
+}
+
+/* --- Back on the rail: the ears first, then the eyes, the tail last. */
+.scenery .cat[data-cat="back"] :is(.fur, .eyes) { animation: cat-climb 0.7s ease-out backwards; }
+.scenery .cat[data-cat="back"] .tail { animation: cat-climb 0.6s ease-out 0.45s backwards; }
+@keyframes cat-climb {
+  from { transform: translateY(40px); }
+  to { transform: none; }
+}
+
+/* --- What it says, over its head, in the gold of its eyes; the hiss in pink,
+   the heart in the pink of the parasol. */
+.scenery .cat-says {
+  left: calc(var(--cat-x) + 19px);
+  bottom: calc(var(--horizon) + 56px);
+  translate: -50% 0;
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--gold);
+  text-shadow: 0 0 6px rgb(255 224 102 / 0.8);
+  pointer-events: none;
+  animation: cat-says 1.9s ease-out forwards;
+}
+.scenery .cat-says.hiss {
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 0 0 4px #ff4fa3, 0 0 10px rgb(255 79 163 / 0.9);
+  animation-name: cat-says, cat-hiss;
+  animation-duration: 1.9s, 0.1s;
+  animation-iteration-count: 1, 6;
+}
+.scenery .cat-says.heart::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  width: 16px;
+  height: 14px;
+  translate: -50% 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath d='M8 13.2S1 8.8 1 4.6C1 2.4 2.7 1 4.5 1 6 1 7.3 1.9 8 3.2 8.7 1.9 10 1 11.5 1 13.3 1 15 2.4 15 4.6 15 8.8 8 13.2 8 13.2z' fill='%23ff4fa3' fill-opacity='.35' stroke='%23ffd0e6' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 4px #ff4fa3);
+  animation: cat-heart 0.5s ease-in-out infinite alternate;
+}
+@keyframes cat-says {
+  0% { opacity: 0; transform: translateY(6px) scale(0.6); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+@keyframes cat-hiss {
+  50% { margin-left: 2px; }
+}
+@keyframes cat-heart {
+  to { scale: 1.2; }
+}

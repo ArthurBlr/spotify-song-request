@@ -1,0 +1,136 @@
+/* The snow cannon by the slopes (eggs/cannon.js): the spot over it, the blast
+   of snow a press fires, the bobble hat that flies out of it, and what being
+   buried leaves on whoever stood in front: their avatar turned to snow, on a
+   big snowball, with a carrot, two twigs and a scarf of their colour, in both
+   styles of avatar. */
+
+/* Over the cannon (.canon in scenery.css: 90 by 96, --px from the right of
+   the place), cut to its barrel, its mast and the snow at its foot. On a
+   phone it stands smaller, between the refuge and the pylon. */
+.scene-spot[data-spot="canon"] {
+  right: calc(var(--px) + 160px);
+  bottom: 148px;
+  width: 90px;
+  height: 96px;
+  --shape: polygon(24.4% 37.5%, 35.6% 12.5%, 86.7% 33.3%, 75.6% 62.5%, 62.2% 62.5%, 62.2% 91.7%, 93.3% 100%, 22.2% 100%, 52.2% 91.7%, 52.2% 54.2%, 26.7% 45.8%);
+}
+@media (max-width: 620px) {
+  .scene-spot[data-spot="canon"] { right: 104px; bottom: 136px; width: 72px; height: 76.8px; }
+}
+
+/* The blast: a cloud that bursts out of the mouth (at 32% and 29% of the
+   box) towards the foot of the slope, and flakes thrown further. */
+.canon-blast {
+  position: absolute;
+  left: 32%;
+  top: 29%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.canon-blast::before {
+  content: "";
+  position: absolute;
+  right: -10px;
+  top: -50px;
+  width: 230px;
+  height: 140px;
+  background: radial-gradient(ellipse 100% 70% at 100% 36%, #fff 0 12%, rgb(232 240 255 / 0.9) 30%, rgb(232 240 255 / 0.4) 58%, transparent 74%);
+  clip-path: polygon(100% 28%, 0 0, 0 100%, 100% 44%);
+  transform-origin: 100% 36%;
+  filter: drop-shadow(0 0 8px rgb(232 240 255 / 0.8));
+  animation: egg-canon-cloud 1.4s ease-out forwards;
+}
+.canon-blast i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--size, 4px);
+  height: var(--size, 4px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px #e8f0ff;
+  opacity: 0;
+  animation: egg-canon-flake 1.1s ease-out forwards;
+}
+@keyframes egg-canon-cloud {
+  0% { opacity: 0; transform: scale(0.15, 0.4); }
+  12% { opacity: 1; transform: scale(0.7, 0.9); }
+  45% { opacity: 0.9; transform: scale(1, 1); }
+  100% { opacity: 0; transform: scale(1.15, 1.3) translate(-10px, 14px); }
+}
+@keyframes egg-canon-flake {
+  0% { opacity: 1; transform: translate(0, 0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+/* The hat in flight, out of the mouth. */
+.canon-hat {
+  position: absolute;
+  left: calc(32% - 14px);
+  top: calc(29% - 10px);
+  width: 28px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px rgb(255 74 90 / 0.7));
+}
+.canon-hat svg { display: block; width: 100%; overflow: visible; }
+
+/* --- Buried: a snowman ----------------------------------------------------------------- */
+
+/* The character turns to snow: white all over, its eyes and its mouth made of
+   coal, its accessory frosted. It sits, a little smaller, on a big snowball
+   that hides its feet. */
+.walker[data-mishap="snowman"] .skin {
+  transform-origin: 50% 0;
+  scale: 0.8;
+}
+.walker[data-mishap="snowman"] .sprite {
+  filter: drop-shadow(0 0 4px rgb(220 235 255 / 0.9));
+}
+.walker[data-mishap="snowman"] .sprite :is(.body, .foot, .solid) {
+  fill: #eef4ff;
+  stroke: #a9c4ff;
+}
+.walker[data-mishap="snowman"] .sprite .eyes { fill: #1a1026; }
+.walker[data-mishap="snowman"] .sprite .line { stroke: #1a1026; }
+.walker[data-mishap="snowman"] .sprite .foot { visibility: hidden; }
+.walker[data-mishap="snowman"] .px-body { fill: #eef4ff; }
+
+/* The snowball, the twigs and the carrot, in the units of the drawing (48 by
+   56), from the top of the figure: the box of .mishap starts at the top of
+   the head (--lift), moved back up here. Drawn a little wider and taller
+   than the figure. */
+.walker[data-mishap="snowman"] .mishap::before,
+.walker[data-mishap="snowman"] .mishap::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.walker[data-mishap="snowman"] .mishap::before {
+  left: -25%;
+  width: 150%;
+  top: calc((var(--lift, 0) + 4) * -100% / 56);
+  height: calc(100% * 64 / 56);
+  background: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -4 72 64'%3E%3Cg fill='none' stroke='%237a4a2a' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M9 40.5L-2 31M2.4 34.8L-.6 30.4M2.4 34.8L-2.6 35.4M39 40.5L50 31M45.6 34.8L48.6 30.4M45.6 34.8L50.6 35.4'/%3E%3C/g%3E%3Cpath d='M24 37.5c11 0 18 5.5 18 11.5S35 59 24 59 6 55 6 49s7-11.5 18-11.5z' fill='%23eef4ff' stroke='%23a9c4ff' stroke-width='2'/%3E%3Cpath d='M12 50.5q12 6 24 0' fill='none' stroke='%23c9dbff' stroke-width='1.4' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='45' r='1.6' fill='%231a1026'/%3E%3Ccircle cx='24' cy='51' r='1.6' fill='%231a1026'/%3E%3Cpath d='M23 27.3l10.5 1.6-10.5 1.7z' fill='%23ff8a3d' stroke='%23c4581a' stroke-width='.8' stroke-linejoin='round'/%3E%3Cpath d='M26 27.9v2.1M29 28.4v1.1' stroke='%23c4581a' stroke-width='.6'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 3px rgb(220 235 255 / 0.7));
+}
+.walker[data-mishap="snowman"] .mishap.pixel::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -4 72 64' shape-rendering='crispEdges'%3E%3Cpath d='M0 32h4v4H0zM4 36h4v4H4zM-4 28h4v4h-4zM44 32h4v4h-4zM40 36h4v4h-4zM48 28h4v4h-4zM-4 36h4v4h-4zM52 36h4v4h-4z' fill='%237a4a2a'/%3E%3Cpath d='M12 40h24v4h4v4h4v8h-4v4H8v-4H4v-8h4v-4h4z' fill='%23eef4ff'/%3E%3Cpath d='M8 52h4v4h24v-4h4v4h-4v4H12v-4H8z' fill='%23a9c4ff'/%3E%3Cpath d='M22 44h4v4h-4zM22 52h4v4h-4z' fill='%231a1026'/%3E%3Cpath d='M23 26h7v3h-7z' fill='%23ff8a3d'/%3E%3Cpath d='M30 26h3v3h-3z' fill='%23c4581a'/%3E%3C/svg%3E");
+  filter: none;
+}
+/* The scarf, of the colour of its owner, round the neck. */
+.walker[data-mishap="snowman"] .mishap::after {
+  left: 18%;
+  width: 64%;
+  top: calc((var(--lift, 0) - 35) * -100% / 56);
+  height: calc(100% * 9 / 56);
+  background: currentColor;
+  -webkit-mask: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 9'%3E%3Cpath d='M1 2.5Q15 5 29 2.5v3Q15 8 1 5.5zM20 5h4l1 4h-4z'/%3E%3C/svg%3E");
+  mask: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 9'%3E%3Cpath d='M1 2.5Q15 5 29 2.5v3Q15 8 1 5.5zM20 5h4l1 4h-4z'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 2px currentColor);
+}
+.walker[data-mishap="snowman"] .mishap.pixel::after {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 9' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h30v3H0zM20 5h3v4h-3z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 9' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h30v3H0zM20 5h3v4h-3z'/%3E%3C/svg%3E");
+  filter: none;
+}

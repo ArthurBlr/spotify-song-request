@@ -1,0 +1,119 @@
+/* The vending machine of the metro platform (eggs/dispenser.js): its spot,
+   and what a coin plays in it on the page of whoever slipped it: the coin
+   into the slot, a can from the lit shelves into the tray, the cap, or the
+   machine shuddering over the coin it keeps.
+
+   The machine is .dispenser in scenery.css: 92 by 168, its right edge
+   24px + 146px * --near from the right of the screen, 101px up, scaled by
+   --near from that corner; its body is the 78px on the right of the drawing,
+   from 4px under its top. What is drawn here is placed in the units of that
+   drawing: the lit shelves are 18px to 52px across and 30px to 110px down,
+   the slot 58px across and 118px down, the tray 22px to 84px across and 140px
+   to 158px down. A phone shows no machine in scenery.css: it shows it here,
+   at the right of the platform, with its spot. */
+.scene-spot[data-spot="dispenser"] {
+  right: calc(24px + 146px * var(--near));
+  bottom: 101px;
+  width: calc(78px * var(--near));
+  height: calc(164px * var(--near));
+}
+@media (max-width: 620px) {
+  .scenery [data-set="metro"] .dispenser { display: block; right: 14px; }
+  .scene-spot[data-spot="dispenser"] { right: 14px; }
+}
+
+/* The coin, gold, slides into the slot. */
+.scenery .dispenser-slot { left: 52px; top: 120px; width: 10px; height: 7px; overflow: hidden; }
+.scenery .dispenser-coin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff7c8, #ffe066 45%, #c99a1e);
+  box-shadow: 0 0 4px rgb(255 224 102 / 0.8);
+  animation: dispenser-coin 0.45s ease-in forwards;
+}
+@keyframes dispenser-coin {
+  0% { translate: -6px 0; opacity: 0; }
+  30% { translate: -2px 0; opacity: 1; scale: 1; }
+  100% { translate: 6px 0; scale: 0.2 1; opacity: 0; }
+}
+
+/* What drops: a can of the drink, in its colours (--can, --band), with its
+   rim, a light on its side and the band of its label; or the cap. */
+.scenery .dispenser-drop {
+  position: absolute;
+  width: 5px;
+  height: 12px;
+  box-sizing: border-box;
+  border-top: 1.5px solid #dfe4f2;
+  border-bottom: 1px solid #8a90a8;
+  border-radius: 1px;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.55) 0 1px, transparent 1px 3.6px, rgb(0 0 0 / 0.3) 3.6px),
+    linear-gradient(transparent 3.5px, var(--band, #fff) 3.5px 6.5px, transparent 6.5px),
+    var(--can, #c9cfe6);
+}
+.scenery .dispenser-drop.cap {
+  width: 13px;
+  height: 8px;
+  border: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='16' viewBox='0 0 26 16'%3E%3Cpath fill='%233a50c8' stroke='%238fa8ff' stroke-width='1.4' stroke-linejoin='round' d='M1.5 4.5Q13-1 24.5 4.5L21.5 8.5h-17z'/%3E%3Crect x='4.5' y='8' width='17' height='3' rx='.8' fill='%230a0617' stroke='%238fa8ff'/%3E%3Cpath fill='%230a0617' stroke='%238fa8ff' d='M3.5 11Q13 16 22.5 11Q13 13 3.5 11z'/%3E%3Cpath fill='%23ffe066' d='M13 1.6l2 1.2v2.2L13 6.2l-2-1.2V2.8z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  filter: drop-shadow(0 0 2px rgb(143 168 255 / 0.8));
+}
+
+/* From the shelves: it leaves the bottom row, leans out and falls behind the
+   front of the machine. A second cap only gets as far as the glass. */
+.scenery .dispenser-chute { left: 18px; top: 30px; width: 34px; height: 80px; overflow: hidden; }
+.scenery .dispenser-chute .dispenser-drop {
+  left: 9px;
+  top: 67px;
+  animation: dispenser-fall 0.65s cubic-bezier(0.5, 0, 1, 0.5) forwards;
+}
+.scenery .dispenser-chute .dispenser-drop.cap { left: 5px; top: 70px; }
+@keyframes dispenser-fall {
+  0% { transform: none; }
+  30% { transform: translateX(1px) rotate(12deg); }
+  100% { transform: translate(2px, 34px) rotate(40deg); }
+}
+.scenery .dispenser-chute[data-stuck] .dispenser-drop { animation: dispenser-stuck 0.9s ease-out forwards; }
+@keyframes dispenser-stuck {
+  0% { transform: none; }
+  40% { transform: translateX(1px) rotate(14deg); }
+  70% { transform: translate(1px, 3px) rotate(28deg); }
+  85% { transform: translate(1px, 2px) rotate(24deg); }
+  100% { transform: translate(1px, 3px) rotate(26deg); }
+}
+
+/* Into the tray: it drops in on its side, bounces once and lies there, lit
+   by the machine, until it is taken. */
+.scenery .dispenser-tray { left: 22px; top: 140px; width: 62px; height: 18px; overflow: hidden; transition: opacity 0.4s ease; }
+.scenery .dispenser-tray[data-gone] { opacity: 0; }
+.scenery .dispenser-tray .dispenser-drop {
+  left: 26px;
+  top: 4px;
+  rotate: 90deg;
+  filter: drop-shadow(0 0 2px rgb(var(--cyan-rgb) / 0.6));
+  animation: dispenser-land 0.5s ease-out both;
+}
+.scenery .dispenser-tray .dispenser-drop.cap { left: 23px; top: 8px; rotate: none; filter: drop-shadow(0 0 2px rgb(143 168 255 / 0.8)); }
+@keyframes dispenser-land {
+  0% { translate: 0 -16px; }
+  55% { translate: 0 2px; }
+  75% { translate: 0 -2px; }
+  100% { translate: 0 1px; }
+}
+
+/* The coin kept: the machine shudders. */
+.scenery .dispenser[data-shake] { animation: dispenser-shake 0.1s steps(2) 6; }
+@keyframes dispenser-shake {
+  from { translate: -1px 0; }
+  to { translate: 1px 0; }
+}
+
+/* The platform stands still while the music is paused (scenery.css), but
+   not the machine when it is fed. */
+:root .scenery [data-set="metro"] .dispenser :is(.dispenser-coin, .dispenser-drop),
+:root .scenery [data-set="metro"] .dispenser[data-shake] { animation-play-state: running; }

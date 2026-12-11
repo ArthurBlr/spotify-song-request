@@ -19,12 +19,15 @@ import { promisify } from 'node:util';
 import { brotliCompress, brotliCompressSync, constants, gzip, gzipSync } from 'node:zlib';
 
 import * as cover from './api/cover.js';
+import * as egg from './api/egg.js';
 import * as events from './api/events.js';
 import * as lyrics from './api/lyrics.js';
 import * as people from './api/people.js';
 import * as queue from './api/queue.js';
 import * as search from './api/search.js';
 import * as secret from './api/secret.js';
+import * as secretShop from './api/secret-shop.js';
+import * as secretTable from './api/secret-table.js';
 import * as stream from './api/stream.js';
 import { getConfig, missingSettings } from './lib/config.js';
 import { chooseEncoding, RAW } from './lib/http.js';
@@ -200,7 +203,7 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
-const routes = new Map(Object.entries({ cover, events, lyrics, people, queue, search, secret, stream }));
+const routes = new Map(Object.entries({ cover, egg, events, lyrics, people, queue, search, secret, 'secret-shop': secretShop, 'secret-table': secretTable, stream }));
 
 /**
  * Address the per-IP limits count for. At a host every connection comes from
@@ -348,7 +351,7 @@ async function handleStatic(req, res, url) {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host ?? `localhost:${PORT}`}`);
-    const name = url.pathname.match(/^\/api\/([a-z]+)$/)?.[1];
+    const name = url.pathname.match(/^\/api\/([a-z]+(?:-[a-z]+)*)$/)?.[1];
     if (routes.has(name)) await handleApi(req, res, url, name);
     else if (url.pathname.startsWith('/api/')) res.writeHead(404).end('Not found');
     else await handleStatic(req, res, url);

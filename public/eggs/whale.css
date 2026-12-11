@@ -1,0 +1,77 @@
+/* The whale of light over the bay of the pier (eggs/whale.js): its spot, and
+   how it answers a press.
+
+   The box is the whale's (.whale in scenery.css: the same place and size,
+   about the sun) and plays the same round, scene-breach, so that it rises,
+   arcs and dives with the drawing; whale.js keeps the two in step. A second
+   animation lets the box take a click only while the whale is well out of
+   the water, and its shape is the whale's outline, a little wider. */
+.scene-spot[data-spot="whale"] {
+  left: calc(var(--sun-x) - 230px);
+  bottom: 196px;
+  width: 220px;
+  height: 92px;
+  visibility: hidden;
+  animation: scene-breach 80s linear -58s infinite, egg-whale-out 80s linear -58s infinite;
+  --shape: polygon(100% 43%, 90% 20%, 72% 15%, 48% 14%, 31% 24%, 15% 36%, 3% 20%, 0% 35%, 4% 49%, 0% 66%, 4% 75%, 15% 61%, 45% 78%, 47% 100%, 75% 78%, 86% 70%, 100% 50%);
+}
+/* The whale's round fades the box in and out with it: the one for the
+   keyboard stays unseen all the same until it has the focus. */
+.spot-keys .scene-spot[data-spot="whale"]:not(:focus-visible) { opacity: 0 !important; }
+@keyframes egg-whale-out {
+  from, 1% { visibility: hidden; }
+  1.2%, 7.6% { visibility: visible; }
+  7.8%, to { visibility: hidden; }
+}
+/* Without motion the whale rests at the top of its leap (scenery.css), and so
+   does its box. */
+@media (prefers-reduced-motion: reduce) {
+  .scene-spot[data-spot="whale"] { visibility: visible; transform: translate(30px, -4px) rotate(-3deg); }
+}
+
+/* The answer: a spout of light from the blowhole, three jets that fan out and
+   fall away, and a shiver of light along the body. */
+.whale-spout {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.whale-spout i {
+  position: absolute;
+  left: 81%;
+  top: 24%;
+  width: 3px;
+  height: 22px;
+  margin: -22px 0 0 -1.5px;
+  border-radius: 2px;
+  background: linear-gradient(#f2fffe, rgb(var(--cyan-rgb) / 0.7) 60%, rgb(var(--cyan-rgb) / 0));
+  box-shadow: 0 0 6px 1px rgb(var(--cyan-rgb) / 0.7);
+  transform-origin: 50% 100%;
+  animation: egg-whale-jet 1.1s ease-out forwards;
+}
+.whale-spout .a { --turn: -26deg; }
+.whale-spout .b { --turn: 0deg; height: 28px; margin-top: -28px; }
+.whale-spout .c { --turn: 26deg; animation-delay: 0.06s; }
+.whale-spout .d {
+  left: 6%;
+  top: 18%;
+  width: 92%;
+  height: 56%;
+  margin: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(232 255 253 / 0.55), rgb(var(--cyan-rgb) / 0.25) 60%, transparent);
+  box-shadow: none;
+  animation: egg-whale-shiver 0.9s ease-out forwards;
+}
+@keyframes egg-whale-jet {
+  from { opacity: 1; transform: rotate(var(--turn)) translateY(4px) scaleY(0.2); }
+  45% { opacity: 1; }
+  to { opacity: 0; transform: rotate(var(--turn)) translateY(-16px) scaleY(1); }
+}
+@keyframes egg-whale-shiver {
+  0% { opacity: 0; transform: translateX(0); }
+  15% { opacity: 1; transform: translateX(-2px); }
+  35% { transform: translateX(2px); }
+  55% { opacity: 0.7; transform: translateX(-1px); }
+  to { opacity: 0; transform: translateX(0); }
+}

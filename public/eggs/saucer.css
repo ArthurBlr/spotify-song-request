@@ -1,0 +1,237 @@
+/* The saucer that crashed on the moon (eggs/saucer.js): the spot over its
+   hull, what it answers a knock with (a hollow « toc », its lamps, its
+   hatch), and the tractor beam that lifts whoever it caught, in both styles
+   of avatar. */
+
+/* Over the saucer (.saucer in scenery.css: the same box, its frame 400 by
+   150), cut to the hull and the dome; on a phone, where it lies smaller in
+   the corner right of the base, too. */
+.scene-spot[data-spot="saucer"] {
+  left: calc(max(0px, 25vw - 242px - clamp(340px, 26vw, 470px) / 2) + clamp(340px, 26vw, 470px) - 14px);
+  bottom: 68px;
+  width: calc(clamp(340px, 26vw, 470px) * 0.8);
+  aspect-ratio: 400 / 150;
+  --shape: polygon(26.25% 75.3%, 28% 66.7%, 35% 53.3%, 41.25% 44%, 44.5% 37.3%, 50% 36%, 56.25% 40%, 63.75% 42.7%, 67.5% 46.7%, 68% 54.7%, 63.75% 66.7%, 55% 78.7%, 47.5% 84%, 37.5% 84%, 28.75% 81.3%);
+}
+@media (max-width: 620px) {
+  .scene-spot[data-spot="saucer"] { left: calc(100% - 160px); bottom: 92px; width: 200px; }
+}
+
+/* A knock: the word rises from the hull, hollow, in the pale violet of its plates. */
+.saucer-toc {
+  position: absolute;
+  left: var(--x, 50%);
+  top: 30%;
+  font: italic 800 21px/1 var(--display);
+  letter-spacing: 0.06em;
+  color: #efe8ff;
+  -webkit-text-stroke: 1px #8a7ad6;
+  text-shadow: 0 0 8px rgb(169 152 230 / 0.9);
+  pointer-events: none;
+  rotate: var(--tilt, 0deg);
+  animation: egg-saucer-toc 1.3s ease-out forwards;
+}
+@keyframes egg-saucer-toc {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }
+  12% { opacity: 1; transform: translate(-50%, -4px) scale(1.15); }
+  24% { transform: translate(-50%, -6px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -30px) scale(1); }
+}
+
+/* Its lamps: they flicker at a knock, one blinks while it stays silent, and
+   all of them flare when it answers with the beam. Even when the music is
+   off and the wreck is dark. */
+.scenery .saucer[data-egg="toc"] .saucer-lamps { animation: egg-saucer-flicker 0.7s steps(1) both; }
+.scenery .saucer[data-egg="rest"] .saucer-lamps { animation: egg-saucer-off 1s steps(1) both; }
+.scenery .saucer[data-egg="rest"] .saucer-lamps + .saucer-lamps + .saucer-lamps { animation: egg-saucer-blink 1s steps(1) both; }
+.scenery .saucer[data-egg="flare"] .saucer-lamps { animation: egg-saucer-flare 1.6s ease-out both; }
+.scenery .saucer[data-egg="toc"] { animation: egg-saucer-jolt 0.25s ease-out; }
+@keyframes egg-saucer-flicker {
+  0% { opacity: 0.15; }
+  20% { opacity: 1; }
+  40% { opacity: 0.05; }
+  60% { opacity: 0.9; }
+  80% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+@keyframes egg-saucer-off {
+  0%, 100% { opacity: 0.1; }
+}
+@keyframes egg-saucer-blink {
+  0%, 40%, 80% { opacity: 1; }
+  20%, 60%, 100% { opacity: 0.1; }
+}
+@keyframes egg-saucer-flare {
+  0% { opacity: 1; filter: brightness(2.4) drop-shadow(0 0 6px #dffcf8); }
+  100% { opacity: 1; filter: none; }
+}
+@keyframes egg-saucer-jolt {
+  40% { translate: 0 1px; }
+}
+
+/* The hatch: its lid slides open over the hull, the light of the cabin comes
+   out, and a small alien rises to hand something over, or only shows its
+   antennae and waves them. */
+.saucer-hatch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.saucer-hatch .hole { fill: #05020f; stroke: #8f84c4; stroke-width: 0.8; }
+.saucer-hatch .lip { fill: none; stroke: #efe8ff; stroke-width: 0.9; stroke-opacity: 0.8; }
+.saucer-hatch .lid {
+  fill: #a698e6;
+  stroke: #efe8ff;
+  stroke-width: 0.9;
+  animation: egg-hatch-lid 4.2s ease-in-out both;
+}
+.saucer-hatch .glow {
+  fill: #3df0e0;
+  opacity: 0;
+  filter: blur(4px);
+  animation: egg-hatch-glow 4.2s ease-in-out both;
+}
+.saucer-hatch .alien {
+  transform: translateY(14px);
+  animation: egg-hatch-rise 4.2s ease-in-out both;
+}
+.saucer-hatch :is(.head, .bulb) { fill: #7dff8a; filter: drop-shadow(0 0 2px #7dff8a); }
+.saucer-hatch .feeler { fill: none; stroke: #7dff8a; stroke-width: 1.2; stroke-linecap: round; }
+.saucer-hatch .eye { fill: #05020f; }
+.saucer-hatch[data-state="wave"] :is(.lid, .glow, .alien) { animation-duration: 3.4s; }
+.saucer-hatch[data-state="wave"] .alien { animation-name: egg-hatch-peek; }
+.saucer-hatch[data-state="wave"] :is(.feeler, .bulb) {
+  transform-box: view-box;
+  transform-origin: 0 -9.5px;
+  animation: egg-hatch-wave 0.5s ease-in-out 0.9s 4 alternate both;
+}
+.saucer-hatch[data-state="wave"] :is(.feeler, .bulb).r { animation-direction: alternate-reverse; }
+@keyframes egg-hatch-lid {
+  0%, 100% { transform: translate(0, 0); }
+  12%, 86% { transform: translate(17px, 1.5px); }
+}
+@keyframes egg-hatch-glow {
+  0%, 100% { opacity: 0; }
+  14%, 84% { opacity: 0.55; }
+}
+@keyframes egg-hatch-rise {
+  0%, 14% { transform: translateY(14px); }
+  28%, 74% { transform: translateY(0); }
+  46% { transform: translateY(-2px); }
+  52% { transform: translateY(0); }
+  88%, 100% { transform: translateY(14px); }
+}
+/* Only the antennae come out, and the top of the head. */
+@keyframes egg-hatch-peek {
+  0%, 14% { transform: translateY(14px); }
+  26%, 76% { transform: translateY(7px); }
+  90%, 100% { transform: translateY(14px); }
+}
+@keyframes egg-hatch-wave {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+/* What it hands over: a spark that leaves the hatch and flies off. */
+.saucer-hatch .gift { fill: #fff6cf; opacity: 0; filter: drop-shadow(0 0 3px #ffe066); }
+.saucer-hatch[data-state="alien"] .gift { animation: egg-hatch-gift 4.2s ease-out both; }
+@keyframes egg-hatch-gift {
+  0%, 40% { opacity: 0; transform: translate(0, -4px) scale(0.4); }
+  46% { opacity: 1; transform: translate(0, -16px) scale(1.4); }
+  70% { opacity: 1; transform: translate(10px, -40px) scale(1); }
+  80%, 100% { opacity: 0; transform: translate(14px, -56px) scale(0.6); }
+}
+
+/* --- The tractor beam, on whoever it caught ------------------------------------------- */
+
+/* The character is lifted off the ground (BEAM_LIFT, 34px) and floats there,
+   swaying a little; pixels do not sway. Its name goes up with it. */
+.walker[data-mishap="beam"]:not(.jailed, .leaving) {
+  animation: walker-in 0.4s ease-out, egg-beam-rise 1.6s ease-out both, egg-beam-float 2.6s ease-in-out 1.6s infinite alternate;
+}
+.walker[data-mishap="beam"]:not(.jailed) .figure:not(:has(.pixel)) {
+  transform-origin: 50% 60%;
+  animation: egg-beam-sway 3.4s ease-in-out infinite;
+}
+.walker[data-mishap="beam"] .sprite {
+  filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 9px rgb(125 255 207 / 0.75));
+}
+@keyframes egg-beam-rise {
+  from { translate: 0 0; }
+  to { translate: 0 -34px; }
+}
+@keyframes egg-beam-float {
+  from { translate: 0 -34px; }
+  to { translate: 0 -40px; }
+}
+@keyframes egg-beam-sway {
+  0%, 100% { rotate: -6deg; }
+  50% { rotate: 6deg; }
+}
+
+/* The cone of light, from high above down to the ground under the feet, with
+   rings that climb it, behind the character and its name. The box of .mishap
+   starts at the top of the head (--lift): the cone is drawn from the bottom
+   of the drawing, 34px over the ground. */
+.walker[data-mishap="beam"] .mishap { z-index: -1; }
+.walker[data-mishap="beam"] .mishap::before,
+.walker[data-mishap="beam"] .mishap::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.walker[data-mishap="beam"] .mishap::before {
+  left: -60%;
+  right: -60%;
+  bottom: calc(var(--lift, 0) * 100% / 56 - 36px);
+  height: 240px;
+  background:
+    repeating-linear-gradient(to top, transparent 0 13px, rgb(214 255 240 / 0.5) 13px 15px),
+    linear-gradient(to top, rgb(125 255 207 / 0.5), rgb(61 240 224 / 0.22) 40%, rgb(61 240 224 / 0.06) 80%, transparent);
+  background-size: 100% 30px, 100% 100%;
+  clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
+  mask-image: linear-gradient(to top, #000 45%, transparent);
+  animation: egg-beam-rings 1.2s linear infinite;
+}
+.walker[data-mishap="beam"] .mishap.pixel::before {
+  background:
+    repeating-linear-gradient(to top, transparent 0 12px, rgb(214 255 240 / 0.4) 12px 16px),
+    linear-gradient(to top, rgb(125 255 207 / 0.3) 0 25%, rgb(61 240 224 / 0.18) 25% 60%, rgb(61 240 224 / 0.07) 60%);
+  background-size: 100% 32px, 100% 100%;
+  clip-path: polygon(42% 0, 58% 0, 58% 12.5%, 64% 12.5%, 64% 25%, 70% 25%, 70% 37.5%, 76% 37.5%, 76% 50%, 82% 50%, 82% 62.5%, 88% 62.5%, 88% 75%, 94% 75%, 94% 87.5%, 100% 87.5%, 100% 100%, 0 100%, 0 87.5%, 6% 87.5%, 6% 75%, 12% 75%, 12% 62.5%, 18% 62.5%, 18% 50%, 24% 50%, 24% 37.5%, 30% 37.5%, 30% 25%, 36% 25%, 36% 12.5%, 42% 12.5%);
+  -webkit-mask-image: linear-gradient(to top, #000 0 50%, rgb(0 0 0 / 0.5) 50% 75%, transparent 75%);
+  mask-image: linear-gradient(to top, #000 0 50%, rgb(0 0 0 / 0.5) 50% 75%, transparent 75%);
+  animation: egg-beam-rings-pixel 1.2s steps(4) infinite;
+}
+/* Where the beam meets the ground: a pool of light, and the dust it lifts. */
+.walker[data-mishap="beam"] .mishap::after {
+  left: -55%;
+  right: -55%;
+  bottom: calc(var(--lift, 0) * 100% / 56 - 42px);
+  height: 14px;
+  background:
+    radial-gradient(1.5px 1.5px at 20% 30%, #e6fff6 99%, transparent),
+    radial-gradient(1.5px 1.5px at 74% 10%, #e6fff6 99%, transparent),
+    radial-gradient(closest-side, rgb(200 255 235 / 0.8), rgb(125 255 207 / 0.35) 55%, transparent);
+  animation: egg-beam-pool 1.8s ease-in-out infinite alternate;
+}
+.walker[data-mishap="beam"] .mishap.pixel::after {
+  background:
+    linear-gradient(#e6fff6 0 0) 20% 20% / 4px 4px no-repeat,
+    linear-gradient(#e6fff6 0 0) 76% 0 / 4px 4px no-repeat,
+    linear-gradient(to right, transparent 10%, rgb(125 255 207 / 0.35) 10% 24%, rgb(200 255 235 / 0.7) 24% 76%, rgb(125 255 207 / 0.35) 76% 90%, transparent 90%) 0 60% / 100% 6px no-repeat;
+  animation: egg-beam-pool 1.8s steps(2) infinite alternate;
+}
+@keyframes egg-beam-rings {
+  to { background-position: 0 -30px, 0 0; }
+}
+@keyframes egg-beam-rings-pixel {
+  to { background-position: 0 -32px, 0 0; }
+}
+@keyframes egg-beam-pool {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}

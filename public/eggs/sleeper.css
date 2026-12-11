@@ -1,0 +1,125 @@
+/* The one who sleeps on the bench of the metro (eggs/sleeper.js): the spot
+   over them, the bubble they answer in, and what a blow leaves on whoever
+   woke them: the top of a broken bottle stuck on the head, a bump, and stars
+   turning around it, in both styles of avatar. */
+
+/* Over the sleeper on the bench (.bench in scenery.css: 144 by 96, its right
+   edge 24px from the right of the screen, 100px up, scaled by --near from
+   that corner): from their head to their feet. A phone has no bench. */
+.scene-spot[data-spot="sleeper"] {
+  right: calc(24px + 18px * var(--near));
+  bottom: calc(100px + 36px * var(--near));
+  width: calc(88px * var(--near));
+  height: calc(36px * var(--near));
+}
+@media (max-width: 620px) {
+  .scene-spot[data-spot="sleeper"] { display: none; }
+}
+
+/* What they say, in a bubble over their head, as the screens of the platform
+   write: mono letters, cyan light on the dark. It grows to the left, so that
+   it stays on the screen, its tail over the head. */
+.sleeper-says {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  max-width: 190px;
+  padding: 4px 10px;
+  font: 700 0.72rem/1.35 var(--mono);
+  color: #e8fffd;
+  text-align: center;
+  background: #0d0820;
+  border: 1.5px solid #3df0e0;
+  border-radius: 10px;
+  box-shadow: 0 0 12px rgb(61 240 224 / 0.55);
+  pointer-events: none;
+  animation: sleeper-says 3.2s ease-in-out forwards;
+}
+.sleeper-says::after {
+  content: "";
+  position: absolute;
+  right: calc(76px * var(--near) - 4px);
+  bottom: -5px;
+  width: 7px;
+  height: 7px;
+  background: inherit;
+  border: solid #3df0e0;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.sleeper-says.angry {
+  color: #fff;
+  border-color: #ff4fa3;
+  box-shadow: 0 0 14px rgb(255 79 163 / 0.7);
+}
+.sleeper-says.angry::after { border-color: #ff4fa3; }
+@keyframes sleeper-says {
+  0% { opacity: 0; transform: translateY(6px) scale(0.5); }
+  8% { opacity: 1; transform: scale(1.08); }
+  14% { transform: scale(1); }
+  86% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+.sleeper-says.angry { animation-name: sleeper-says, sleeper-shout; animation-duration: 3.2s, 0.12s; animation-iteration-count: 1, 6; }
+@keyframes sleeper-shout {
+  50% { translate: 2px 0; }
+}
+
+/* The blow: over the head, in the box the avatar gives (.mishap in style.css),
+   whose units are those of the drawing, 48 by 56, the top of the head at 14
+   (12 in pixels). Drawn a little higher than the box, for the neck. */
+.walker[data-mishap="shard"] .mishap::before,
+.walker[data-mishap="shard"] .mishap::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: no-repeat center / 100% 100%;
+}
+.walker[data-mishap="shard"] .mishap::before {
+  left: 0;
+  right: 0;
+  top: -25%;
+  bottom: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -14 48 70'%3E %3Cpath d='M14.5 17.5q-1-6.5 3.2-6.8 4.2.1 3.4 6.6z' fill='%23ff4fa3' stroke='%23ffd0e6' stroke-width='1.2'/%3E %3Cg transform='translate(0 3) rotate(24 30 14)'%3E %3Cpath d='M22.5 16.5 24 9q.6-3.6 4-5V-3h5V4q3.4 1.4 4 5l1.5 7.5-2.6-2.4-1.6 3.6-2.2-4-2.4 4.2-2.2-4.4-1.8 3.4z' fill='rgba(90,230,130,.38)' stroke='%238dffae' stroke-width='1.5' stroke-linejoin='round'/%3E %3Crect x='27' y='-7' width='7' height='4.2' rx='1.2' fill='rgba(90,230,130,.55)' stroke='%238dffae' stroke-width='1.4'/%3E %3Cpath d='M29.4-1.6v7.4' stroke='%23fff' stroke-width='1.3' stroke-linecap='round' opacity='.9'/%3E %3C/g%3E %3Cpath d='M42 10l3.5-2M43 14.5h4M39.5 6.5l1.5-3.4' stroke='%23fff' stroke-width='1.3' stroke-linecap='round'/%3E %3C/svg%3E");
+  filter: drop-shadow(0 0 2px #7dff8a);
+  transform-origin: 62% 45%;
+  animation: shard-wobble 2.2s ease-in-out infinite;
+}
+.walker[data-mishap="shard"] .mishap.pixel::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -14 48 70'%3E%3Cg shape-rendering='crispEdges'%3E%3Crect x='28' y='-4' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='32' y='-4' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='28' y='0' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='32' y='0' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='24' y='4' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='28' y='4' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='32' y='4' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='36' y='4' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='24' y='8' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='28' y='8' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='32' y='8' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='36' y='8' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='24' y='12' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='32' y='12' width='4' height='4' fill='%233fbf64'/%3E%3Crect x='28' y='-8' width='4' height='4' fill='%23b8ffc4'/%3E%3Crect x='32' y='-8' width='4' height='4' fill='%23b8ffc4'/%3E%3Crect x='28' y='0' width='4' height='4' fill='%23ffffff'/%3E%3Crect x='28' y='4' width='4' height='4' fill='%23ffffff'/%3E%3Crect x='8' y='8' width='4' height='4' fill='%23ff4fa3'/%3E%3Crect x='12' y='8' width='4' height='4' fill='%23ff4fa3'/%3E%3Crect x='8' y='4' width='4' height='4' fill='%23ff4fa3'/%3E%3Crect x='12' y='4' width='4' height='4' fill='%23ffd0e6'/%3E%3Crect x='44' y='4' width='4' height='4' fill='%23ffffff'/%3E%3Crect x='40' y='-4' width='4' height='4' fill='%23ffffff'/%3E%3Crect x='44' y='12' width='4' height='4' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E");
+  filter: none;
+  animation: shard-jolt 1.1s steps(1) infinite;
+}
+/* The stars, in a flat ring around the head. */
+.walker[data-mishap="shard"] .mishap::after {
+  left: -20%;
+  right: -20%;
+  top: 9%;
+  height: 25%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-34 -7 68 14'%3E%3Cpath transform='translate(-27 1) scale(1.4)' d='M0-3.2l.9 2.2 2.3.1-1.8 1.5.6 2.3L0 1.6l-2 1.3.6-2.3-1.8-1.5 2.3-.1z' fill='%23ffe066'/%3E%3Cpath transform='translate(27 1) scale(1.4)' d='M0-3.2l.9 2.2 2.3.1-1.8 1.5.6 2.3L0 1.6l-2 1.3.6-2.3-1.8-1.5 2.3-.1z' fill='%23ffe066'/%3E%3Cpath transform='translate(-8 -3)' d='M0-3.2l.9 2.2 2.3.1-1.8 1.5.6 2.3L0 1.6l-2 1.3.6-2.3-1.8-1.5 2.3-.1z' fill='%23fff3b0'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 3px #ffe066);
+  animation: shard-stars 1.4s ease-in-out infinite;
+}
+.walker[data-mishap="shard"] .mishap.pixel::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-34 -7 68 14' shape-rendering='crispEdges'%3E%3Cpath d='M-30-5h4v12h-4zM-34-1h12v4h-12zM26-5h4v12h-4zM22-1h12v4h-12z' fill='%23ffe066'/%3E%3Cpath d='M-10-5h4v4h-4z' fill='%23fff3b0'/%3E%3C/svg%3E");
+  animation-timing-function: steps(3, jump-none);
+}
+@keyframes shard-wobble {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(5deg); }
+}
+/* Pixels never lean: they jolt, by one square of the grid. */
+@keyframes shard-jolt {
+  50% { transform: translateX(8.333%); }
+}
+@keyframes shard-stars {
+  0%, 100% { transform: scaleX(1) translateY(0); opacity: 1; }
+  25% { transform: scaleX(-0.4) translateY(-2px); opacity: 0.6; }
+  50% { transform: scaleX(-1) translateY(0); opacity: 1; }
+  75% { transform: scaleX(0.4) translateY(2px); opacity: 0.6; }
+}
+/* Dazed: the outlined character leans a little; pixels never lean. */
+.walker[data-mishap="shard"] .sprite:not(.pixel) {
+  transform-origin: 50% 100%;
+  rotate: -4deg;
+}

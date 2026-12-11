@@ -1060,6 +1060,50 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 .scenery .oncoming .lamps { fill: #fff6dc; filter: drop-shadow(0 0 6px #fff1cc); }
 .scenery .oncoming .reach { fill: url(#racer-reach); }
 
+/* The motorbike that splits the lanes (scenery.js BIKE): a red bike, its
+   rider in a red jacket with a cyan line down the back and over a white
+   helmet, its tail light drawn out behind it on the road, and its shadow. */
+.scenery .biker { width: 90px; margin-left: -45px; }
+.scenery .biker svg { display: block; width: 100%; overflow: visible; }
+.scenery .biker path { stroke-linejoin: round; stroke-linecap: round; }
+.scenery .biker::before {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 94%;
+  height: 24px;
+  background: radial-gradient(40% 8px at 50% 10px, rgb(3 1 10 / 0.9), transparent), radial-gradient(50% 12px at 50% 10px, rgb(255 45 85 / 0.35), transparent);
+}
+.scenery .biker::after {
+  content: "";
+  position: absolute;
+  left: 38%;
+  right: 38%;
+  top: 68%;
+  height: 120%;
+  background: linear-gradient(rgb(255 45 85 / 0.75), rgb(255 45 85 / 0.25) 40%, transparent);
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  filter: blur(1.5px);
+  z-index: -1;
+}
+.scenery .biker .tyre { fill: #05030c; }
+.scenery .biker .fairing { fill: #b0183c; stroke: #ff4a6a; stroke-width: 1.6; }
+.scenery .biker .cowl { fill: #d81f48; stroke: #ff8aa0; stroke-width: 1.6; }
+.scenery .biker .leg { fill: none; stroke: #3a2468; stroke-width: 7; }
+.scenery .biker .arm { fill: none; stroke: #8a1a40; stroke-width: 6; }
+.scenery .biker .bars { fill: none; stroke: #6d5aa8; stroke-width: 2.4; }
+.scenery .biker .mirror { fill: #1c1240; stroke: var(--cyan); stroke-width: 1.2; }
+.scenery .biker .pipe { fill: #4a3a80; stroke: #8f84c4; stroke-width: 1; }
+.scenery .biker .flame { stroke: var(--cyan); stroke-width: 3; filter: drop-shadow(0 0 3px var(--cyan)); animation: scene-bike-flame 0.12s steps(2) infinite; }
+.scenery .biker .tail { stroke: #ff2d55; stroke-width: 5; filter: drop-shadow(0 0 4px #ff2d55); }
+.scenery .biker .blink { stroke: #ffb020; stroke-width: 4; filter: drop-shadow(0 0 3px #ffb020); }
+.scenery .biker .plate { fill: rgb(255 224 102 / 0.85); }
+.scenery .biker .jacket { fill: #8a1a40; stroke: #ff6a8a; stroke-width: 1.6; }
+.scenery .biker .lid { fill: #ece6ff; stroke: var(--cyan); stroke-width: 1.8; }
+.scenery .biker .spine { fill: none; stroke: var(--cyan); stroke-width: 2.4; filter: drop-shadow(0 0 2px var(--cyan)); }
+@keyframes scene-bike-flame { to { opacity: 0.4; } }
+
 /* On a phone the road is seen from closer to its middle: the car comes in. */
 @media (max-width: 620px) {
   .scenery .racer { width: 150px; margin-left: 4px; }
@@ -1458,6 +1502,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   7.2% { opacity: 0.8; transform: translate(110px, 50px) rotate(20deg) scale(0.95); }
   8.2%, 100% { opacity: 0; transform: translate(130px, 90px) rotate(26deg) scale(0.9); }
 }
+/* Without motion, the hologram stays up, still, at the top of its leap. */
+@media (prefers-reduced-motion: reduce) {
+  .scenery .whale { opacity: 0.85; transform: translate(30px, -4px) rotate(-3deg); }
+}
 
 /* A strand below the promenade: the sand, wet where the waves have just been. */
 .scenery .sand {
@@ -1618,6 +1666,53 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   background: radial-gradient(closest-side, rgb(var(--cyan-rgb) / 0.3), transparent);
 }
 
+/* A fishing rod left in its holder on the rail, on the left of the promenade,
+   just past the first lamp, where the cards of the page still leave it in
+   view: a dark rod with a pink stripe and a reel lit in cyan. Its line hangs
+   into the water, where a float with a red light bobs on the swell. --rod-x is
+   where its box starts, which its spot reads too (eggs/fishing.css). */
+.scenery [data-set="sea"],
+.scene-spot[data-place="sea"] { --rod-x: calc(20% + 90px); }
+.scenery .rod { left: var(--rod-x); bottom: 60px; width: 160px; height: 190px; filter: drop-shadow(0 0 2px rgb(var(--pink-rgb) / 0.45)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='190' viewBox='0 0 160 190'%3E%3Cpath fill='%23120720' d='M16 166h14v4.5H16zM19.5 170.5h4V190h-4z'/%3E%3Cpath fill='%231b0d33' d='M12.3 186.9L131.5 7.7l1 .6L15.7 189.1z'/%3E%3Cpath fill='%23120720' stroke='%23ff4fa3' stroke-opacity='.55' stroke-width='.8' d='M10.8 185.9L31.4 154.6l5.4 3.6-20.6 31.3z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='.9' stroke-linecap='round' d='M35.5 156.5L131.6 8.4'/%3E%3Cg fill='none' stroke='%238f84c4' stroke-width='.9'%3E%3Ccircle cx='63' cy='117.2' r='1.7'/%3E%3Ccircle cx='86.6' cy='81.2' r='1.4'/%3E%3Ccircle cx='110.2' cy='45.2' r='1.1'/%3E%3Ccircle cx='125.5' cy='21.8' r='.9'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23ffd9e6' stroke-opacity='.45' stroke-width='.6' d='M40 160L63 118.9 86.6 82.6 110.2 46.3 125.5 22.7 132 9'/%3E%3Cpath fill='%23120720' d='M33 160.5l3.5-2.3 2.2 2.6-3.2 2z'/%3E%3Ccircle cx='39' cy='164' r='5.2' fill='%23120720' stroke='%233df0e0' stroke-width='1.2'/%3E%3Ccircle cx='39' cy='164' r='1.3' fill='%233df0e0'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1' stroke-linecap='round' d='M39 164l5.5 2.8'/%3E%3Ccircle cx='45' cy='167' r='1.3' fill='%23ff4fa3'/%3E%3C/svg%3E"); }
+.scenery .rod .line {
+  position: absolute;
+  left: 131.5px;
+  top: 9px;
+  width: 1px;
+  height: 116px;
+  background: linear-gradient(rgb(255 217 230 / 0.55), rgb(255 217 230 / 0.3));
+  transform-origin: 50% 0;
+}
+/* The rings the float spreads on the water, where the line goes in. */
+.scenery .rod .line::after {
+  content: "";
+  position: absolute;
+  left: -10px;
+  bottom: -5px;
+  width: 21px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 217 230 / 0.3);
+}
+.scenery .rod .float {
+  position: absolute;
+  left: -3px;
+  bottom: -8px;
+  width: 7px;
+  height: 11px;
+  border-radius: 3.5px 3.5px 2.5px 2.5px;
+  background: linear-gradient(#ff3b5c 0 45%, #1b0d33 45% 58%, #f5f1ff 58%);
+  box-shadow: 0 0 7px 1px rgb(255 59 92 / 0.6);
+  animation: scene-bob 2.3s ease-in-out infinite alternate;
+}
+@keyframes scene-bob {
+  from { transform: translateY(-1.5px); }
+  to { transform: translateY(1.5px); }
+}
+/* Its bucket, on the quay at the foot of the holder: dark tin with a pink
+   band, a rim lit in cyan, and the tail of the day's only catch sticking out. */
+.scenery .pail { left: calc(var(--rod-x) - 27px); bottom: 37px; width: 34px; height: 36px; filter: drop-shadow(0 0 3px rgb(var(--cyan-rgb) / 0.45)); background: 0 0 / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='30' viewBox='0 0 28 30'%3E%3Cpath fill='none' stroke='%238f84c4' stroke-width='1.1' stroke-linecap='round' d='M3.6 11Q14 -4 24.4 11'/%3E%3Cpath fill='%231b0d33' stroke='%23120720' stroke-width='.8' d='M3 11h22l-3 18.4H6z'/%3E%3Cpath fill='%232d1b52' d='M4.2 12.5h2.2l2 16.5H6.6z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.8' d='M4.5 19h19l-.35 2.3H4.85z'/%3E%3Cellipse cx='14' cy='11' rx='11' ry='2.7' fill='%230c3a44' stroke='%233df0e0' stroke-width='1.1'/%3E%3Cpath fill='%237ff3ea' d='M15.5 11.2l1.6-4.6-2.3-3.4 3.6 1.5 3.2-2.4-.9 4.2-2 5z'/%3E%3Cpath fill='none' stroke='%23e6fffd' stroke-opacity='.7' stroke-width='.7' stroke-linecap='round' d='M6.5 11.2h4.5'/%3E%3Ccircle cx='3.6' cy='11' r='1.1' fill='%238f84c4'/%3E%3Ccircle cx='24.4' cy='11' r='1.1' fill='%238f84c4'/%3E%3C/svg%3E"); }
+
 /* When the music stops, the fair closes: the wheel halts and goes dark, its screen
    dims, and the bulbs of the promenade sink to a glow. */
 .scenery .fair::before,
@@ -1642,6 +1737,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   .scenery .bulbs { background-size: 100% 100%; }
   .scenery .fair { left: -410px; --k: 0.8; }
   .scenery .palm.p2 { left: auto; right: -40px; --k: 0.72; }
+  .scenery [data-set="sea"],
+  .scene-spot[data-place="sea"] { --rod-x: 30px; }
 }
 
 /* --- 3. The street at night ---------------------------------------------------------- */
@@ -2548,8 +2645,17 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 }
 
 /* The cat watches the city from the rail, clear of the parasol. Its
-   tail flicks now and then. */
-.scenery .cat { left: max(var(--sun-x) - 10px, 83% + 140px); bottom: calc(var(--horizon) + 21px); width: 38px; overflow: visible; }
+   tail flicks now and then. --cat-x is where it sits, which its hidden spot
+   reads too (eggs/cat.css). Where the palm, kept on the screen, would
+   come over it, it sits on the other side of the parasol; on a phone, near
+   the edge. */
+.scenery [data-set="roof"],
+.scene-spot[data-place="roof"] { --cat-x: max(var(--sun-x) - 10px, 83% + 140px); }
+@media (max-width: 1540px) {
+  .scenery [data-set="roof"],
+  .scene-spot[data-place="roof"] { --cat-x: calc(83% - 54px); }
+}
+.scenery .cat { left: var(--cat-x); bottom: calc(var(--horizon) + 21px); width: 38px; overflow: visible; }
 .scenery .cat .fur { fill: var(--ink); stroke: #4a3d80; stroke-width: 1; }
 .scenery .cat .tail { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; transform-origin: 24px 30px; animation: scene-roof-tail 23s ease-in-out infinite; }
 .scenery .cat .eyes { stroke: var(--gold); stroke-width: 2.8; stroke-linecap: round; transform-box: fill-box; transform-origin: 50% 50%; animation: scene-roof-wink 7s linear infinite; }
@@ -2699,7 +2805,9 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   .scenery :is(.festoon, .springboard, .cables) { display: none; }
 }
 @media (max-width: 620px) {
-  .scenery :is(.buvette, .loungers, .pot, .ladder, .cat, .float.ball, .courier) { display: none; }
+  .scenery :is(.buvette, .loungers, .pot, .ladder, .float.ball, .courier) { display: none; }
+  .scenery [data-set="roof"],
+  .scene-spot[data-place="roof"] { --cat-x: calc(100% - 62px); }
   .scenery .highrise:is(.west, .east) > :is(i, s),
   .scenery .highrise.east > b { display: none; }
   .scenery .float.donut { left: calc(20% + 32px); }
@@ -3092,9 +3200,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* On a moon, the jail of the crowd is an airlock. */
 :root[data-place="space"] .cell::before { content: "SAS"; background: var(--cyan); box-shadow: 0 0 14px 3px rgb(var(--cyan-rgb) / 0.8); }
 
+/* A phone keeps the saucer, smaller, in the corner right of the base. */
 @media (max-width: 620px) {
-  .scenery :is(.rover, .space-yard, .relay, .skyline, .saucer) { display: none; }
+  .scenery :is(.rover, .space-yard, .relay, .skyline) { display: none; }
   .scenery .outpost { width: 300px; --aim: 50deg; }
+  .scenery .saucer { left: calc(100% - 160px); bottom: 92px; width: 200px; }
 }
 
 /* --- 6. The desert -------------------------------------------------------------------- */
@@ -3127,7 +3237,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    side of a wide screen, --vp where the road meets the horizon, --sw the width
    of the screen of the drive-in and --sx its middle: in the margin where the
    sun went down, but held back from the right edge of a narrow window. */
-.scenery [data-set="desert"] {
+.scenery [data-set="desert"],
+.scene-spot[data-place="desert"] {
   --m: max(0px, calc(50vw - 485px));
   --vp: calc(50% - 160px);
   --sw: clamp(210px, calc(var(--m) - 50px), 380px);
@@ -3756,8 +3867,12 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 :root[data-place="desert"] .cell::before { content: "SHÉRIF"; background: #ffe066; box-shadow: 0 0 14px 3px rgb(255 224 102 / 0.7); }
 
 @media (max-width: 620px) {
-  .scenery [data-set="desert"] { --vp: 24%; --sw: 196px; --sx: calc(100% - 110px); }
-  .scenery :is(.pylon, .weed, .snackbar, .throw) { display: none; }
+  .scenery [data-set="desert"],
+  .scene-spot[data-place="desert"] { --vp: 24%; --sw: 196px; --sx: calc(100% - 110px); }
+  .scenery :is(.pylon, .weed, .throw) { display: none; }
+  /* The snack bar stays, smaller, by the road, in front of the foot of the
+     screen, without its beam. */
+  .scenery .snackbar { left: calc(var(--vp) + 58px); bottom: 152px; z-index: 1; scale: 0.62; transform-origin: 0 100%; }
 }
 
 /* --- 7. The pit ---------------------------------------------------------------------- */
@@ -4500,7 +4615,6 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
     radial-gradient(ellipse 7px 54px at calc(50% + 380px) 84px, rgb(var(--cyan-rgb) / 0.24), transparent),
     radial-gradient(ellipse 40px 70px at calc(50% - 60px) 92px, rgb(255 79 163 / 0.24), transparent),
     radial-gradient(ellipse 30px 64px at calc(50% + 170px) 92px, rgb(var(--cyan-rgb) / 0.2), transparent),
-    radial-gradient(ellipse 9px 70px at calc(100% - var(--m) * 0.42) 84px, rgb(var(--cyan-rgb) / 0.26), transparent),
     linear-gradient(rgb(var(--cyan-rgb) / 0.18), transparent 70px) right 24px top 14px / calc(50% - 454px) 70px no-repeat;
   transition: opacity 1.2s ease;
 }
@@ -4801,10 +4915,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   border-inline: 1px solid #7a6a62;
 }
 
-/* The lucky cat on the sill beckons, slowly. */
+/* The lucky cat on the middle table, beside the teapot, beckons, slowly. It
+   stands in the middle of the room, which every screen shows. */
 .scenery .maneki {
-  left: calc(100% - var(--m) * 0.42);
-  bottom: 273px;
+  left: calc(50% - 100px);
+  bottom: 259px;
   width: 34px;
   height: 44px;
   margin-left: -17px;
@@ -5298,7 +5413,7 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* Where the margins are too narrow for the kitchen and the window, on a phone
    too, the room keeps its middle: the round window, a table, the lanterns. */
 @media (max-width: 1127px) {
-  .scenery :is(.galley, .vista, .maneki, .aquarium, .etiquette, .soupirail, .vigie) { display: none; }
+  .scenery :is(.galley, .vista, .aquarium, .etiquette, .soupirail, .vigie) { display: none; }
 }
 
 /* --- 13. The laundromat -------------------------------------------------------------- */
@@ -5339,8 +5454,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    how much it does: the back wall runs from one corner to the other. The
    laundry in the drums is drawn once per colour over one --drum, with a heap
    slumped for when they stop; --rim is the rim of a door, --dry the glass of
-   a dryer, --bay four bays of the back wall. */
-.scenery [data-set="laundry"] {
+   a dryer, --bay four bays of the back wall. The hidden spots of the place
+   read the same numbers (eggs/dryer.css). */
+.scenery [data-set="laundry"],
+.scene-spot[data-place="laundry"] {
   --m: max(0px, calc(50vw - 485px));
   --goal: clamp(64px, calc(var(--m) * 0.3), 300px);
   --cx: var(--goal);
@@ -5360,7 +5477,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    and the pier, 104px from the middle, past the 10px of pipes. The right
    one, --cxr, gives more of the margin to the side wall of the pressing. */
 @supports (width: round(up, 1px, 1px)) {
-  .scenery [data-set="laundry"] { --cx: max(44px, calc(50vw - 114px - round(nearest, calc(50vw - 114px - var(--goal)), 92px))); }
+  .scenery [data-set="laundry"],
+  .scene-spot[data-place="laundry"] { --cx: max(44px, calc(50vw - 114px - round(nearest, calc(50vw - 114px - var(--goal)), 92px))); }
 }
 /* The floor: wet checkered tiles. The rows of tubes lie on it as long pale
    streaks that run to the vanishing point; the pink of the sign comes in from
@@ -5956,9 +6074,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    then run from the edges of the screen, the room has no depth left to show,
    and the board hangs over the pier. */
 @media (max-width: 620px) {
-  .scenery [data-set="laundry"] { --cx: 0px; --cxr: var(--cx); }
+  .scenery [data-set="laundry"],
+  .scene-spot[data-place="laundry"] { --cx: 0px; --cxr: var(--cx); }
   @supports (width: round(up, 1px, 1px)) {
-    .scenery [data-set="laundry"] { --cx: calc(50vw - 114px - round(up, calc(50vw - 114px), 92px)); }
+    .scenery [data-set="laundry"],
+    .scene-spot[data-place="laundry"] { --cx: calc(50vw - 114px - round(up, calc(50vw - 114px), 92px)); }
   }
   .scenery :is(.shopglass, .sidewall, .paypost, .hangsign, .buzztube, .clerk, .presssign, .vending, .settee, .banquette, .sitter, .basket, .wetsign),
   .scenery .pressing::before { display: none; }
@@ -5998,8 +6118,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    wide screen: the refuge stands in the left one, --rx from the edge, and the
    pylon of the lift in the right one, --px from the edge. The cable leaves
    the station 220px right of the middle, 350px up, and climbs 20 degrees:
-   --top is how high it passes over the pylon. */
-.scenery [data-set="ski"] {
+   --top is how high it passes over the pylon. The hidden spots of the place
+   read the same numbers (spots.css). */
+.scenery [data-set="ski"],
+.scene-spot[data-place="ski"] {
   --m: max(0px, calc(50vw - 485px));
   --rx: clamp(142px, var(--m) * 0.42, 260px);
   --px: clamp(132px, var(--m) / 2, 300px);
@@ -6613,9 +6735,11 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
   .scenery .megapole { left: 0; }
   .scenery .refuge { left: -14px; transform: scale(0.7); transform-origin: 0 100%; }
   .scenery .afficheur { right: 6px; }
-  .scenery :is(.gare, .fanions, .canon, .couloir, .secours),
+  .scenery :is(.gare, .fanions, .couloir, .secours),
   .scenery .refuge::before,
   .scenery .refuge::after { display: none; }
+  /* The snow cannon stays, smaller, between the refuge and the pylon. */
+  .scenery .canon { right: 104px; bottom: 136px; scale: 0.8; transform-origin: 100% 100%; }
 }
 
 /* --- 15. The greenhouse -------------------------------------------------------------- */
@@ -6695,8 +6819,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* Where things stand. --m is the margin the page leaves on each side of a
    wide screen; the farm and the jungle stand each in the middle of one, at
    the scale --k (1 at the foot of the screen), deeper where the margin is
-   narrow. --sun is how wide the sun is, as on the tint. */
-.scenery [data-set="greenhouse"] {
+   narrow. --sun is how wide the sun is, as on the tint. The hidden spots of
+   the place read the same numbers. */
+.scenery [data-set="greenhouse"],
+.scene-spot[data-place="greenhouse"] {
   --m: max(0px, calc(50vw - 485px));
   --sun: clamp(260px, 17vw, 400px);
   --k: clamp(0.5, 0.36 + tan(atan2(var(--m), 1350px)), 0.74);
@@ -7390,8 +7516,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 /* Where things stand. --m is the margin the page leaves on each side of a
    wide screen; each bay stands in the middle of one, at the depth --k (the
    scale of what stands there: 1 at the foot of the screen), deeper where the
-   margin is narrow, so that its car fits in it. */
-.scenery [data-set="garage"] {
+   margin is narrow, so that its car fits in it. The hidden spots of the place
+   read the same numbers (spots.css). */
+.scenery [data-set="garage"],
+.scene-spot[data-place="garage"] {
   --m: max(0px, calc(50vw - 485px));
   --k: clamp(0.5, 0.36 + tan(atan2(var(--m), 1350px)), 0.74);
   /* Where the middle of each bay stands on the floor, in the units of the
@@ -9203,8 +9331,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 
 /* --m is the margin the page leaves on each side of a wide screen, and --holo
    the size of the hologram, which must fit in the mouth of the tunnel there;
-   --near is the size of the bench and the machine, which must fit in the right one. */
-.scenery [data-set="metro"] {
+   --near is the size of the bench and the machine, which must fit in the right one.
+   The hidden spots of the place read the same numbers (spots.css). */
+.scenery [data-set="metro"],
+.scene-spot[data-place="metro"] {
   --m: max(0px, calc(50vw - 485px));
   --holo: clamp(0.8, tan(atan2(var(--m), 330px)), 1.2);
   --near: clamp(1, tan(atan2(var(--m), 265px)), 1.3);
@@ -10012,8 +10142,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    sun, and climbs out of the screen. Between them, at the edge of the deck, a
    field of antennas and what the crew lives on. --m is the margin the page
    leaves on each side of a wide screen; the cabin and the mast each stand in
-   the middle of one. The far tops of the shared city show behind the smog. */
-.scenery [data-set="radio"] {
+   the middle of one. The far tops of the shared city show behind the smog.
+   The hidden spots of the place read the same numbers (spots.css). */
+.scenery [data-set="radio"],
+.scene-spot[data-place="radio"] {
   --m: max(0px, calc(50vw - 485px));
   --sx: max(var(--m) / 2, 129px);
   --tx: max(var(--m) / 2, 132px);
@@ -10463,7 +10595,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 
 /* A phone shows the cabin and, beside it, the mast, with the board higher up it. */
 @media (max-width: 620px) {
-  .scenery [data-set="radio"] { --sx: 112px; --tx: 50px; }
+  .scenery [data-set="radio"],
+  .scene-spot[data-place="radio"] { --sx: 112px; --tx: 50px; }
   .scenery .ledboard { left: calc(50% - 150px); bottom: 272px; }
   .scenery :is(.airship, .arcs, .surge, .windsock, .patrol, .feeder) { display: none; }
 }
@@ -10502,8 +10635,10 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
    and far enough from the page for its raised hand to clear it.
    The gate stands in the right one, around --gx where the sun comes up, at
    the scale --kg; the hall in the middle, at the scale --kc. The eye is 285px
-   above the foot of the screen. */
-.scenery [data-set="temple"] {
+   above the foot of the screen. The hidden spots of the place read the same
+   numbers (spots.css). */
+.scenery [data-set="temple"],
+.scene-spot[data-place="temple"] {
   --m: max(0px, calc(50vw - 485px));
   --k: clamp(0.58, min(tan(atan2(var(--m), 265px)), tan(atan2(100vh - 160px, 560px))), 1.3);
   --sx: max(80px, min(var(--m) * 0.5 + 16px, var(--m) - 110px * var(--k)));
@@ -11067,7 +11202,8 @@ html[data-music="off"] .scenery .racer { --lamp: #ff1744; --glow: rgb(255 23 68 
 
 /* A phone keeps the colossus, the flag, the gate and the hall between them. */
 @media (max-width: 620px) {
-  .scenery [data-set="temple"] { --k: 0.6; --sx: 88px; --kg: 0.58; --gx: calc(100% - 84px); --kc: 0.6; }
+  .scenery [data-set="temple"],
+  .scene-spot[data-place="temple"] { --k: 0.6; --sx: 88px; --kg: 0.58; --gx: calc(100% - 84px); --kc: 0.6; }
   .scenery :is(.temple-petals, .temple-lanes, .temple-courier, .temple-censer, .temple-pilgrim, .temple-veil) { display: none; }
 }
 

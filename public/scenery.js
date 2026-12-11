@@ -100,6 +100,35 @@ const ONCOMING =
   '<div class="oncoming"><svg viewBox="0 0 160 120"><path class="reach" d="M18 70h124l40 50H-22z"/><path class="shell" d="M14 70q-4 0-4-4l3-22q1-6 7-8l14-4 10-18q2-3 6-3h60q4 0 6 3l10 18 14 4q6 2 7 8l3 22q0 4-4 4z"/>' +
   '<path class="glass" d="M52 16h56l10 18H42z"/><path class="lamps" d="M18 48h26v8H18zM116 48h26v8h-26z"/></svg></div>';
 
+// A motorbike seen from behind: its tyre, its tail and the red bar of its
+// light, the rider bent over the tank, arms out to the bars and their mirrors.
+const BIKE =
+  '<div class="biker"><svg viewBox="0 0 90 150">' +
+  '<path class="tyre" d="M39 116h12v29q0 5-6 5t-6-5z"/>' +
+  '<path class="fairing" d="M21 76q-3 15 9 25h6V79zM69 76q3 15-9 25h-6V79z"/>' +
+  '<path class="leg" d="M37 86l-11 9 3 16M53 86l11 9-3 16"/>' +
+  '<path class="arm" d="M38 58l-19 12M52 58l19 12"/>' +
+  '<path class="bars" d="M13 70h10M67 70h10M17 70l-3-8M73 70l3-8"/>' +
+  '<path class="mirror" d="M9 60.5q0-3 4.5-3t4.5 3-4.5 3-4.5-3zM72 60.5q0-3 4.5-3t4.5 3-4.5 3-4.5-3z"/>' +
+  '<path class="pipe" d="M56 109l11-4v6l-11 3z"/><path class="flame" d="M67 108h5"/>' +
+  '<path class="cowl" d="M32 112h26l-4-24q-9-5-18 0z"/>' +
+  '<path class="tail" d="M37 101h16"/><path class="blink" d="M30.5 106h.1M59.5 106h.1"/>' +
+  '<path class="plate" d="M40 113h10v6H40z"/>' +
+  '<path class="jacket" d="M34 89q-4-21 2-34 9-6 18 0 6 13 2 34z"/><path class="spine" d="M45 57v29"/>' +
+  '<circle class="lid" cx="45" cy="46" r="10.5"/><path class="spine" d="M45 35.5v8"/>' +
+  '</svg></div>';
+// It comes by every 20 to 30 s of driving, from behind you, between your lane
+// and the outer one, and is gone into the haze: a little more than ten
+// seconds on screen. On a phone it rides closer to the middle, where the
+// screen still shows it. It goes over the rest of the road, under your car.
+const BIKE_EVERY_MS = 20_000;
+const BIKE_MORE_MS = 10_000;
+const BIKE_SPEED = 110;
+const BIKE_LANE = 300;
+const BIKE_LANE_PHONE = 230;
+const BIKE_Z = 1_500_000;
+const phone = matchMedia('(max-width: 620px)');
+
 let signs = [['File vide', 'Demande un titre']];
 let signsShown = 0;
 let trip = 0; // goes up each time the road stops: what was on its way then is forgotten
@@ -330,13 +359,25 @@ function traffic() {
   });
 }
 
+/** Now and then, the motorbike, overtaking you from behind. */
+function bikes() {
+  wait(BIKE_EVERY_MS + Math.random() * BIKE_MORE_MS, () => {
+    const x = phone.matches ? BIKE_LANE_PHONE : BIKE_LANE;
+    convey(drawn(BIKE), { x, now: PASSED - 70, to: FAR + 60, speed: BIKE_SPEED, z: BIKE_Z });
+    bikes();
+  });
+}
+
 function startRoad() {
   odometer = road.animate([], { duration: 1000, iterations: Infinity });
   if (still) odometer.pause();
   else keep(odometer);
   laid = Math.ceil((START + GONE) / SLICE);
   lay();
-  if (!still) traffic();
+  if (!still) {
+    traffic();
+    bikes();
+  }
 }
 
 function stopRoad() {
