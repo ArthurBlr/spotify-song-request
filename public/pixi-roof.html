@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Essai PixiJS : le toit</title>
+<style>html, body { margin: 0; height: 100%; background: #0a0617; overflow: hidden } canvas { display: block }</style>
+<body>
+<script type="module">
+// A trial: the rooftop of scenery.css drawn in one WebGL canvas with PixiJS, to compare
+// its look and its cost with the CSS one. Each plane is a photograph of the CSS plane
+// alone (public/pixi/roof/, with roof.json saying where each goes); the moves are
+// recoded by hand from the @keyframes of scenery.css. A fixed 1920 × 1080 view, the
+// roof as it shows without music.
+//   ?fps=30   caps the frame rate
+//   ?free     lets go of the images once the graphics card holds them
+//   ?music    also runs what the music sets going (searchlights, drone, floats, fish, lit letters)
+//   ?at=12.5  holds every move at that second, to set beside the CSS page
+import * as PIXI from '/pixi/pixi.min.mjs';
+
+const params = new URLSearchParams(location.search);
+const music = params.has('music');
+const at = params.has('at') ? Number(params.get('at')) : null;
+const W = 1920;
+const H = 1080;
+const app = new PIXI.Application();
+// No collection of idle textures: once their images are let go (?free), they could not come back.
+await app.init({ width: W, height: H, resolution: devicePixelRatio, autoDensity: true, antialias: false, background: 0x0a0617, preference: 'webgl', textureGCActive: false });
+document.body.append(app.canvas);
+// A window of another size shows the whole view, scaled to fit and centred. At 1920 × 1080
+// nothing is set: the canvas is measured as it is.
+function fit() {
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  app.canvas.style.transformOrigin = '0 0';
+  app.canvas.style.transform = k === 1 ? '' : `translate(${(innerWidth - W * k) / 2}px, ${(innerHeight - H * k) / 2}px) scale(${k})`;
+}
+fit();
+addEventListener('resize', fit);
+if (params.get('fps')) app.ticker.maxFPS = Number(params.get('fps'));
+
+const DIR = '/pixi/roof/';
+const geo = await (await fetch(`${DIR}roof.json`)).json();
+// Each image decoded here into an ImageBitmap, its colours already multiplied by its alpha as
+// WebGL blends them, so that ?free holds the very object to close.
+const loaded = {};
+await Promise.all(Object.values(geo).map(async (g) => {
+  const blob = await (await fetch(DIR + g.file)).blob();
+  const resource = await createImageBitmap(blob, { premultiplyAlpha: 'premultiply' });
+  const resolution = Number(/@(\d)x\./.exec(g.file)[1]);
+  loaded[DIR + g.file] = new PIXI.Texture({ source: new PIXI.ImageSource({ resource, resolution, alphaMode: 'premultiplied-alpha' }) });
+}));
+const stage = app.stage;
+const moves = [];
+const drawn = [];
+let planes = 0;
+
+// --- Time, as CSS animations count it ------------------------------------------------------
+
+function bezier(x1, y1, x2, y2) {
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i += 1) {
+      const dx = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3 - x;
+      const d = 3 * x1 * (1 - t) ** 2 + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t;
+      if (Math.abs(dx) < 1e-5 || Math.abs(d) < 1e-6) break;
+      t -= dx / d;
+    }
+    return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
+  };
+}
+const E = { linear: (x) => x, inOut: bezier(0.42, 0, 0.58, 1), out: bezier(0, 0, 0.58, 1), rise: bezier(0.2, 0.7, 0.2, 1), step: (x) => (x < 1 ? 0 : 1) };
+/** Where an animation of `dur` seconds, started `delay` seconds late (negative: early), is at `t`: 0 to 1. */
+function prog(t, dur, delay = 0, dir = 'normal') {
+  const local = Math.max(0, t - delay) / dur;
+  const n = Math.floor(local);
+  let p = local - n;
+  if (dir === 'alternate' && n % 2) p = 1 - p;
+  else if (dir === 'reverse') p = 1 - p;
+  return p;
+}
+/** The value at `p` of keyframes [[offset, value], …], each step eased by `ease`. */
+function key(p, frames, ease = E.linear) {
+  let i = 0;
+  while (i < frames.length - 2 && p > frames[i + 1][0]) i += 1;
+  const [o0, v0] = frames[i];
+  const [o1, v1] = frames[i + 1];
+  return v0 + (v1 - v0) * (o1 > o0 ? ease((p - o0) / (o1 - o0)) : 1);
+}
+const began = performance.now();
+const clock = () => at ?? (performance.now() - began) / 1000;
+/** A move: run on every frame, or, for what the music sets going while there is none, set once where the CSS page holds it. */
+function move(fn, running = true) {
+  if (running) moves.push(fn);
+  else fn(0);
+}
+
+// --- Planes --------------------------------------------------------------------------------
+
+function group(parent = stage) {
+  const c = new PIXI.Container();
+  parent.addChild(c);
+  return c;
+}
+/** The photograph `name` where it was taken; one with an origin turns and scales about it. */
+function plane(name, parent = stage, opts = {}) {
+  const g = geo[name];
+  if (!g) return null;
+  const s = new PIXI.Sprite(loaded[DIR + g.file]);
+  s.position.set(g.x, g.y);
+  if (g.origin) {
+    s.pivot.set(g.origin[0] - g.x, g.origin[1] - g.y);
+    s.position.set(g.origin[0], g.origin[1]);
+  }
+  Object.assign(s, opts);
+  parent.addChild(s);
+  planes += 1;
+  return s;
+}
+/** One period of a sliding pattern, repeated across the box it slides in. */
+function tiling(name, parent = stage) {
+  const g = geo[name];
+  if (!g) return null;
+  const texture = loaded[DIR + g.file];
+  const s = new PIXI.TilingSprite({ texture, width: g.tile.drawnW, height: g.h });
+  s.position.set(g.tile.drawnX, g.y);
+  s.tilePosition.x = g.tile.phase;
+  s.phase = g.tile.phase;
+  s.period = texture.width;
+  parent.addChild(s);
+  planes += 1;
+  return s;
+}
+/** A texture drawn here rather than photographed, `w` × `h` page pixels at twice their size. */
+function canvasTexture(w, h, draw, scaleMode = 'linear') {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(w * 2);
+  canvas.height = Math.ceil(h * 2);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+  draw(ctx, w, h);
+  drawn.push(canvas);
+  return new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: canvas, resolution: 2, scaleMode }) });
+}
+
+// The sky: the base and the blue hour of the roof, one wash.
+plane('sky');
+
+// The vault: two fields of stars that breathe, three points that flare, an aircraft now and
+// then. It fades in at the start, to 0.15 on the roof.
+const vault = group();
+move((t) => { vault.alpha = 0.15 * E.out(Math.min(1, t / 3.2)); });
+[[1, 3.7, -2], [2, 7.1, -5]].forEach(([k, dur, delay]) => {
+  const s = plane(`stars${k}`, vault);
+  move((t) => { s.alpha = key(prog(t, dur, delay, 'alternate'), [[0, 0.7], [1, 0.3]], E.inOut); });
+});
+[[1, 4.6, 0], [2, 5.1, -2], [3, 7.3, -6]].forEach(([k, dur, delay]) => {
+  const s = plane(`flare${k}`, vault);
+  move((t) => {
+    const p = prog(t, dur, delay, 'alternate');
+    s.scale.set(key(p, [[0, 0.3], [1, 0.85]], E.inOut));
+    s.angle = key(p, [[0, -8], [1, 8]], E.inOut);
+    s.alpha = key(p, [[0, 0.2], [1, 0.8]], E.inOut);
+  });
+});
+// The aircraft (redrawn: it is off screen when the page opens): a light and its red, and a strobe.
+const aircraft = group(vault);
+const body = new PIXI.Sprite(canvasTexture(8, 5, (c) => {
+  c.fillStyle = '#ff5a6e'; c.beginPath(); c.arc(5.5, 2.5, 1, 0, 7); c.fill();
+  c.fillStyle = '#ffd6e4'; c.beginPath(); c.arc(1.5, 1.5, 1.5, 0, 7); c.fill();
+}));
+const strobe = new PIXI.Sprite(canvasTexture(28, 28, (c) => {
+  const g = c.createRadialGradient(14, 14, 0, 14, 14, 14);
+  g.addColorStop(0, '#fff'); g.addColorStop(0.25, '#fff'); g.addColorStop(0.4, 'rgb(255 255 255 / 0.6)'); g.addColorStop(1, 'rgb(255 255 255 / 0)');
+  c.fillStyle = g; c.fillRect(0, 0, 28, 28);
+}));
+strobe.position.set(1.5 - 14, 1.5 - 14);
+aircraft.addChild(body, strobe);
+planes += 2;
+move((t) => {
+  const p = prog(t, 170, -95);
+  aircraft.visible = p < 0.38;
+  if (!aircraft.visible) return;
+  aircraft.position.set(key(p, [[0, -20], [0.38, W + 20]]), 800 * 0.12 + key(p, [[0, 0], [0.38, -36]]));
+  strobe.alpha = prog(t, 1.4) < 0.09 ? 1 : 0;
+});
+
+// The smog over the city, screened at half strength, and its two searchlights (still without music).
+const smog = group();
+smog.alpha = 0.5;
+plane('smog', smog, { blendMode: 'screen' });
+[[1, 43, 0, 4, 24], [2, 57, -21, -20, 8]].forEach(([k, dur, delay, from, to]) => {
+  const s = plane(`search${k}`, smog, { blendMode: 'screen' });
+  move((t) => {
+    s.angle = key(prog(t, dur, delay, 'alternate'), [[0, from], [1, to]], E.inOut);
+    s.alpha = music ? 1 : 0.4;
+  }, music);
+});
+
+// The far city: it rises into place at the start; air traffic, floors switched off and on, lamps.
+const city = group();
+move((t) => { const k = E.rise(Math.min(1, t / 2)); city.y = 46 * (1 - k); city.alpha = k; });
+plane('city', city);
+[[1, 64, 'normal'], [2, 46, 'reverse']].forEach(([k, dur, dir]) => {
+  const s = tiling(`airlane${k}`, city);
+  move((t) => { s.tilePosition.x = s.phase + 600 * prog(t, dur, 0, dir); });
+});
+[[23, 0], [31, -7], [37, -14], [29, -21], [41, -28], [26, -9], [34, -8], [43, -6], [28, 0], [39, -24], [33, -4], [47, -30]].forEach(([dur, delay], i) => {
+  const s = plane(`floor${i + 1}`, city);
+  if (s) move((t) => { s.alpha = prog(t, dur, delay) < 0.62 ? 1 : 0; });
+});
+[[2.6, 0], [3.1, -0.7], [2.3, -1.4], [3.4, -2.1], [2.8, 0], [3.7, -3.5], [2.5, -1.7], [3, -1.9], [2.9, -2.7], [3.3, -3]].forEach(([dur, delay], i) => {
+  const s = plane(`lamp${i + 1}`, city);
+  if (s) move((t) => { s.alpha = key(prog(t, dur, delay), [[0, 1], [0.55, 1], [0.7, 0.12], [0.88, 0.12], [1, 1]], E.inOut); });
+});
+
+// The roof: the towers across the void and the haze at their feet, then the flying traffic.
+plane('spires');
+[[1, 64, 'normal', 320], [2, 52, 'reverse', 320], [3, 96, 'normal', 220]].forEach(([k, dur, dir, lane]) => {
+  const s = tiling(`lane${k}`);
+  move((t) => { s.tilePosition.x = s.phase - lane * (1 - prog(t, dur, 0, dir)); });
+});
+
+// The flats on the left: a screen of waves and a ticker, each sliding by one period.
+plane('west');
+const wave = tiling('wave');
+move((t) => { wave.tilePosition.x = -wave.period * prog(t, 7); });
+plane('westscan');
+const ticker = tiling('ticker');
+move((t) => { ticker.tilePosition.x = -ticker.period * prog(t, 30); });
+
+// The offices on the right, and their hologram: it breathes and stutters, its globe turns.
+plane('east');
+const holo = group();
+plane('holo', holo);
+const globe = plane('globe', holo);
+move((t) => {
+  holo.alpha = key(prog(t, 29, -11), [[0, 0.85], [0.45, 1], [0.88, 0.85], [0.91, 0.3], [0.92, 0.9], [0.93, 0.4], [0.94, 0.85], [1, 0.85]], E.inOut);
+  globe.scale.x = key(prog(t, 6, 0, 'alternate'), [[0, 1], [1, -1]], E.inOut);
+});
+
+// The terrace and its railing, and the cat on the rail: its tail flicks, it blinks.
+plane('terrace');
+plane('cat');
+const tail = plane('cattail');
+const eyes = plane('cateyes');
+move((t) => {
+  tail.angle = key(prog(t, 23), [[0, -8], [0.86, -8], [0.895, 16], [0.93, -12], [0.965, 12], [1, -8]], E.inOut);
+  eyes.scale.y = key(prog(t, 7), [[0, 1], [0.95, 1], [0.975, 0.1], [1, 1]]);
+});
+
+// The letters on their truss, the cables, the bar and the loungers; the letters light with music.
+plane('mid');
+if (music) { plane('signlit'); plane('signglow'); }
+// The garlands: two sets of bulbs on each, glowing in turn.
+for (const side of ['west', 'east']) {
+  [['before', 0], ['after', -1.7]].forEach(([ps, delay]) => {
+    const s = plane(`festoon-${side}-${ps}`);
+    move((t) => { s.alpha = key(prog(t, 3.4, delay, 'alternate'), [[0, 0.35], [1, 1]], E.inOut); });
+  });
+}
+
+// The drone of the bar: its light blinks; with music it hovers, and takes a glass across now and then.
+const drone = group();
+const droneBody = group(drone);
+plane('courier', droneBody);
+const droneLight = plane('courierlight', droneBody);
+move((t) => { droneLight.alpha = prog(t, 1.6) < 0.5 ? 1 : 0.15; });
+const trip = 0.66 * W + 83;
+move((t) => {
+  const p = prog(t, 47, -30);
+  const ease = E.inOut;
+  drone.x = key(p, [[0, 0], [0.78, 0], [0.83, trip / 2], [0.87, trip], [0.9, trip], [0.95, trip / 2], [1, 0]], ease);
+  drone.y = key(p, [[0, 0], [0.78, 0], [0.83, -70], [0.87, 40], [0.9, 40], [0.95, -70], [1, 0]], ease);
+  droneBody.y = -5 * E.inOut(prog(t, 3.2, 0, 'alternate'));
+}, music);
+
+// The pool, the springboard, the ladders, the glass front and the pots: held still without music.
+plane('pool');
+[['lilo', 70, -30, -26], ['ball', 44, -12, 18], ['donut', 58, 0, 36]].forEach(([name, dur, delay, dx]) => {
+  const s = plane(`float-${name}`);
+  const x = s.x;
+  move((t) => { s.x = x + dx * E.inOut(prog(t, dur, delay, 'alternate')); }, music);
+});
+// The fish of light over the water, in their faint cone.
+const shoal = group();
+plane('shoal', shoal);
+move((t) => {
+  shoal.alpha = music ? key(prog(t, 23), [[0, 0.85], [0.45, 1], [0.88, 0.85], [0.91, 0.3], [0.92, 0.9], [0.93, 0.4], [0.94, 0.85], [1, 0.85]], E.inOut) : 0.25;
+}, music);
+[[1, 15, 0, -10, 104], [2, 19, -7, -58, 52], [3, 24, -15, -96, 18]].forEach(([k, dur, delay, from, to]) => {
+  const s = plane(`fish${k}`, shoal);
+  const [x, y] = [s.x, s.y];
+  move((t) => {
+    const p = prog(t, dur, delay);
+    s.position.set(x + key(p, [[0, from], [0.5, (from + to) / 2], [1, to]]), y + key(p, [[0, 4], [0.5, -3], [1, 3]]));
+    s.alpha = key(p, [[0, 0], [0.15, 1], [0.85, 1], [1, 0]]);
+  }, music);
+});
+// Palms of neon in their pots, swaying.
+[[1, 0], [2, -1.8]].forEach(([k, delay]) => {
+  const s = plane(`palm${k}`);
+  move((t) => { s.angle = key(prog(t, 4, delay, 'alternate'), [[0, -1.6], [1, 1.6]], E.inOut); });
+});
+
+// The scanlines of style.css over everything (redrawn): one line in three, counted from the
+// bottom of the screen, down to 140px above the floor, then fading over those 140px.
+const lines = new PIXI.TilingSprite({ texture: canvasTexture(4, 3, (c) => { c.fillStyle = 'rgb(0 0 0 / 0.13)'; c.fillRect(0, 2, 4, 1); }, 'nearest'), width: W, height: 740 });
+const fading = new PIXI.TilingSprite({
+  texture: canvasTexture(4, 140, (c) => { for (let y = 0; y < 140; y += 1) if ((740 + y) % 3 === 2) { c.fillStyle = `rgb(0 0 0 / ${0.13 * (1 - (y + 0.5) / 140)})`; c.fillRect(0, y, 4, 1); } }, 'nearest'),
+  width: W,
+  height: 140,
+});
+fading.y = 740;
+stage.addChild(lines, fading);
+planes += 2;
+
+// --- Running -------------------------------------------------------------------------------
+
+let frames = 0;
+for (const m of moves) m(clock());
+app.ticker.add(() => {
+  frames += 1;
+  const t = clock();
+  for (const m of moves) m(t);
+});
+// Once the graphics card holds every texture (all are drawn on the first frame, the hidden
+// ones too, for that frame), their images can be let go.
+if (params.has('free')) {
+  const kept = [];
+  const show = (c) => { kept.push([c, c.visible, c.alpha]); c.visible = true; c.alpha = 1; c.children.forEach(show); };
+  show(stage);
+  app.renderer.render(stage);
+  for (const [c, visible, alpha] of kept) { c.visible = visible; c.alpha = alpha; }
+  for (const texture of Object.values(loaded)) {
+    const image = texture.source.resource;
+    if (typeof image?.close === 'function') image.close();
+    else if (image instanceof HTMLImageElement) image.src = '';
+  }
+  for (const canvas of drawn) { canvas.width = 0; canvas.height = 0; }
+}
+let gpu = '';
+try {
+  const gl = app.renderer.gl;
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+} catch {}
+window.__frames = () => frames;
+window.__info = { renderer: app.renderer.name ?? String(app.renderer.type), gpu, planes, moving: moves.length, size: [app.canvas.width, app.canvas.height], music, free: params.has('free') };
+</script>

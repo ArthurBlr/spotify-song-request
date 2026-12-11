@@ -1,0 +1,525 @@
+{
+ "sky": {
+  "file": "sky@1x.png",
+  "x": 0,
+  "y": 0,
+  "w": 1920,
+  "h": 1080
+ },
+ "stars1": {
+  "file": "stars1@1x.png",
+  "x": 5,
+  "y": 4,
+  "w": 1915,
+  "h": 472
+ },
+ "stars2": {
+  "file": "stars2@1x.png",
+  "x": 79,
+  "y": 24,
+  "w": 1770,
+  "h": 461
+ },
+ "flare1": {
+  "file": "flare1@2x.png",
+  "x": 104,
+  "y": 165,
+  "w": 22,
+  "h": 22,
+  "origin": [
+   115.19,
+   176
+  ]
+ },
+ "flare2": {
+  "file": "flare2@2x.png",
+  "x": 1356,
+  "y": 33,
+  "w": 14,
+  "h": 14,
+  "origin": [
+   1363.19,
+   40
+  ]
+ },
+ "flare3": {
+  "file": "flare3@2x.png",
+  "x": 1823,
+  "y": 85,
+  "w": 22,
+  "h": 22,
+  "origin": [
+   1833.59,
+   96
+  ]
+ },
+ "smog": {
+  "file": "smog@1x.png",
+  "x": 0,
+  "y": 647,
+  "w": 1920,
+  "h": 293
+ },
+ "search1": {
+  "file": "search1@1x.png",
+  "x": 100,
+  "y": 535,
+  "w": 185,
+  "h": 405,
+  "origin": [
+   192,
+   940
+  ]
+ },
+ "search2": {
+  "file": "search2@1x.png",
+  "x": 1559,
+  "y": 421,
+  "w": 185,
+  "h": 519,
+  "origin": [
+   1651.19,
+   940
+  ]
+ },
+ "city": {
+  "file": "city@2x.png",
+  "x": 0,
+  "y": 742,
+  "w": 1920,
+  "h": 198
+ },
+ "airlane1": {
+  "file": "airlane1@2x.png",
+  "x": 0,
+  "y": 835,
+  "w": 600,
+  "h": 4,
+  "tile": {
+   "period": 600,
+   "drawnX": 0,
+   "drawnW": 1920,
+   "phase": 0
+  }
+ },
+ "airlane2": {
+  "file": "airlane2@2x.png",
+  "x": 0,
+  "y": 841,
+  "w": 600,
+  "h": 4,
+  "tile": {
+   "period": 600,
+   "drawnX": 0,
+   "drawnW": 1920,
+   "phase": 0
+  }
+ },
+ "floor3": {
+  "file": "floor3@2x.png",
+  "x": 55,
+  "y": 885,
+  "w": 44,
+  "h": 7
+ },
+ "floor4": {
+  "file": "floor4@2x.png",
+  "x": 151,
+  "y": 919,
+  "w": 44,
+  "h": 7
+ },
+ "floor5": {
+  "file": "floor5@2x.png",
+  "x": 262,
+  "y": 919,
+  "w": 44,
+  "h": 7
+ },
+ "floor6": {
+  "file": "floor6@2x.png",
+  "x": 359,
+  "y": 919,
+  "w": 44,
+  "h": 7
+ },
+ "floor7": {
+  "file": "floor7@2x.png",
+  "x": 518,
+  "y": 907,
+  "w": 44,
+  "h": 6
+ },
+ "floor8": {
+  "file": "floor8@2x.png",
+  "x": 660,
+  "y": 895,
+  "w": 44,
+  "h": 6
+ },
+ "floor9": {
+  "file": "floor9@2x.png",
+  "x": 738,
+  "y": 895,
+  "w": 44,
+  "h": 6
+ },
+ "floor10": {
+  "file": "floor10@2x.png",
+  "x": 926,
+  "y": 895,
+  "w": 44,
+  "h": 6
+ },
+ "floor11": {
+  "file": "floor11@2x.png",
+  "x": 1230,
+  "y": 907,
+  "w": 44,
+  "h": 6
+ },
+ "lamp2": {
+  "file": "lamp2@2x.png",
+  "x": 46,
+  "y": 740,
+  "w": 23,
+  "h": 20
+ },
+ "lamp3": {
+  "file": "lamp3@2x.png",
+  "x": 298,
+  "y": 740,
+  "w": 23,
+  "h": 14
+ },
+ "lamp4": {
+  "file": "lamp4@2x.png",
+  "x": 471,
+  "y": 740,
+  "w": 23,
+  "h": 14
+ },
+ "lamp5": {
+  "file": "lamp5@2x.png",
+  "x": 771,
+  "y": 775,
+  "w": 23,
+  "h": 23
+ },
+ "lamp6": {
+  "file": "lamp6@2x.png",
+  "x": 935,
+  "y": 756,
+  "w": 23,
+  "h": 23
+ },
+ "lamp7": {
+  "file": "lamp7@2x.png",
+  "x": 1264,
+  "y": 756,
+  "w": 23,
+  "h": 23
+ },
+ "lamp8": {
+  "file": "lamp8@2x.png",
+  "x": 1508,
+  "y": 741,
+  "w": 23,
+  "h": 23
+ },
+ "lamp9": {
+  "file": "lamp9@2x.png",
+  "x": 1700,
+  "y": 796,
+  "w": 23,
+  "h": 23
+ },
+ "spires": {
+  "file": "spires@2x.png",
+  "x": 0,
+  "y": 317,
+  "w": 1920,
+  "h": 567
+ },
+ "lane1": {
+  "file": "lane1@2x.png",
+  "x": 0,
+  "y": 715,
+  "w": 320,
+  "h": 13,
+  "tile": {
+   "period": 320,
+   "drawnX": 0,
+   "drawnW": 1920,
+   "phase": 0
+  }
+ },
+ "lane2": {
+  "file": "lane2@2x.png",
+  "x": 0,
+  "y": 670,
+  "w": 320,
+  "h": 13,
+  "tile": {
+   "period": 320,
+   "drawnX": 0,
+   "drawnW": 1920,
+   "phase": 0
+  }
+ },
+ "lane3": {
+  "file": "lane3@2x.png",
+  "x": 120,
+  "y": 634,
+  "w": 220,
+  "h": 7,
+  "tile": {
+   "period": 220,
+   "drawnX": 0,
+   "drawnW": 1920,
+   "phase": 120
+  }
+ },
+ "west": {
+  "file": "west@2x.png",
+  "x": 0,
+  "y": 0,
+  "w": 226,
+  "h": 886
+ },
+ "wave": {
+  "file": "wave@2x.png",
+  "x": 34,
+  "y": 500,
+  "w": 62,
+  "h": 36,
+  "tile": {
+   "period": 62,
+   "drawnX": 34,
+   "drawnW": 120,
+   "phase": 0
+  }
+ },
+ "westscan": {
+  "file": "westscan@2x.png",
+  "x": 34,
+  "y": 484,
+  "w": 120,
+  "h": 64
+ },
+ "ticker": {
+  "file": "ticker@2x.png",
+  "x": 18,
+  "y": 563,
+  "w": 387.422,
+  "h": 16,
+  "tile": {
+   "period": 387.422,
+   "drawnX": 18,
+   "drawnW": 152,
+   "phase": 0
+  }
+ },
+ "east": {
+  "file": "east@2x.png",
+  "x": 1602,
+  "y": 0,
+  "w": 318,
+  "h": 886
+ },
+ "holo": {
+  "file": "holo@2x.png",
+  "x": 1602,
+  "y": 428,
+  "w": 116,
+  "h": 133
+ },
+ "globe": {
+  "file": "globe@2x.png",
+  "x": 1629,
+  "y": 431,
+  "w": 62,
+  "h": 74,
+  "origin": [
+   1660,
+   468
+  ]
+ },
+ "terrace": {
+  "file": "terrace@2x.png",
+  "x": 0,
+  "y": 844,
+  "w": 1920,
+  "h": 236
+ },
+ "cat": {
+  "file": "cat@2x.png",
+  "x": 1738,
+  "y": 829,
+  "w": 22,
+  "h": 30
+ },
+ "cattail": {
+  "file": "cattail@2x.png",
+  "x": 1755,
+  "y": 845,
+  "w": 16,
+  "h": 13,
+  "origin": [
+   1756.39,
+   855.2
+  ]
+ },
+ "cateyes": {
+  "file": "cateyes@2x.png",
+  "x": 1743,
+  "y": 840,
+  "w": 13,
+  "h": 4,
+  "origin": [
+   1748.79,
+   841.9
+  ]
+ },
+ "mid": {
+  "file": "mid@2x.png",
+  "x": 148,
+  "y": 663,
+  "w": 1645,
+  "h": 281
+ },
+ "signlit": {
+  "file": "signlit@2x.png",
+  "x": 773,
+  "y": 721,
+  "w": 373,
+  "h": 131
+ },
+ "signglow": {
+  "file": "signglow@2x.png",
+  "x": 724,
+  "y": 827,
+  "w": 473,
+  "h": 94
+ },
+ "festoon-west-before": {
+  "file": "festoon-west-before@2x.png",
+  "x": 338,
+  "y": 749,
+  "w": 430,
+  "h": 92
+ },
+ "festoon-west-after": {
+  "file": "festoon-west-after@2x.png",
+  "x": 367,
+  "y": 765,
+  "w": 361,
+  "h": 77
+ },
+ "festoon-east-before": {
+  "file": "festoon-east-before@2x.png",
+  "x": 1151,
+  "y": 748,
+  "w": 412,
+  "h": 72
+ },
+ "festoon-east-after": {
+  "file": "festoon-east-after@2x.png",
+  "x": 1188,
+  "y": 763,
+  "w": 347,
+  "h": 58
+ },
+ "courier": {
+  "file": "courier@2x.png",
+  "x": 318,
+  "y": 752,
+  "w": 48,
+  "h": 29
+ },
+ "courierlight": {
+  "file": "courierlight@2x.png",
+  "x": 332,
+  "y": 750,
+  "w": 20,
+  "h": 20
+ },
+ "pool": {
+  "file": "pool@2x.png",
+  "x": 69,
+  "y": 872,
+  "w": 1812,
+  "h": 120
+ },
+ "float-lilo": {
+  "file": "float-lilo@2x.png",
+  "x": 1276,
+  "y": 883,
+  "w": 60,
+  "h": 19
+ },
+ "float-ball": {
+  "file": "float-ball@2x.png",
+  "x": 818,
+  "y": 891,
+  "w": 16,
+  "h": 17
+ },
+ "float-donut": {
+  "file": "float-donut@2x.png",
+  "x": 551,
+  "y": 900,
+  "w": 50,
+  "h": 28
+ },
+ "shoal": {
+  "file": "shoal@2x.png",
+  "x": 616,
+  "y": 830,
+  "w": 150,
+  "h": 84
+ },
+ "fish1": {
+  "file": "fish1@2x.png",
+  "x": 628,
+  "y": 834,
+  "w": 38,
+  "h": 16
+ },
+ "fish2": {
+  "file": "fish2@2x.png",
+  "x": 676,
+  "y": 848,
+  "w": 38,
+  "h": 16
+ },
+ "fish3": {
+  "file": "fish3@2x.png",
+  "x": 714,
+  "y": 858,
+  "w": 28,
+  "h": 12
+ },
+ "palm1": {
+  "file": "palm1@2x.png",
+  "x": 85,
+  "y": 812,
+  "w": 105,
+  "h": 141,
+  "origin": [
+   132.99,
+   946
+  ]
+ },
+ "palm2": {
+  "file": "palm2@2x.png",
+  "x": 1765,
+  "y": 806,
+  "w": 105,
+  "h": 141,
+  "origin": [
+   1812.19,
+   940
+  ]
+ }
+}
