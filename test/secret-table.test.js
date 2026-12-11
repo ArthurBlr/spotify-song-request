@@ -23,7 +23,6 @@ import {
   debit,
   BET_MS,
   dumpPurse,
-  HANDS_MAX,
   holdsPurse,
   leaveSeat,
   LOAN_EVERY_MS,
@@ -32,11 +31,11 @@ import {
   movesOf,
   OWNERS_MAX,
   play,
+  PLACES,
   PLAY_MS,
   resetPurse,
   restorePurse,
   SEAT_MS,
-  SEATS_SHOWN,
   seatsBeside,
   settlePurse,
   TAKEOVER_MAX,
@@ -519,7 +518,7 @@ test('one round for everyone seated: one dealer, each their own hand, all paid o
   assert.deepEqual([named(hers.player), named(hers.dealer), hers.hole, hers.totals.dealer.total], [['10♠', '6♠'], ['9♥'], true, 9]);
   const [his] = beside(ann, now + 1000);
   assert.deepEqual([his.visitorId, his.phase, his.bet, his.chips, named(his.cards), his.standing], ['ben-1', 'play', 100, STAKE - 100, ['9♠', '9♣'], false]);
-  assert.deepEqual(Object.keys(his).sort(), ['bet', 'cards', 'chips', 'doubled', 'outcome', 'phase', 'standing', 'visitorId', 'won']);
+  assert.deepEqual(Object.keys(his).sort(), ['bet', 'cards', 'chips', 'doubled', 'outcome', 'phase', 'place', 'standing', 'visitorId', 'won']);
   assert.doesNotMatch(JSON.stringify([hers, dealt, beside(ann, now + 1000), beside(ben, now + 1000)]), /"rank":"7"/);
 
   // Ann draws and stands: she waits for Ben, and the dealer's card stays down.
@@ -642,20 +641,44 @@ test('a bust is known at once and waits for nobody; blackjacks are settled with 
   assert.deepEqual([sees(dan, now).outcome, chipsOf(dan.owner), chipsOf(eve.owner)], ['push', STAKE, STAKE - 100]);
 });
 
-test(`the table takes ${HANDS_MAX} hands, shows ${SEATS_SHOWN} neighbours, one per owner, and a bet in the air comes back after a restart`, () => {
+test(`the table has ${PLACES} places: each seat keeps its own, and one more browser only looks until one is free`, () => {
   const now = 5_000_000;
-  const players = tableOf([], Array.from({ length: HANDS_MAX + 2 }, (_, i) => `p${i}`), now);
-  for (const who of players.slice(0, HANDS_MAX)) assert.equal(does(who, 'deal', now, { bet: 10 }).error, undefined);
-  assert.equal(does(players[HANDS_MAX], 'deal', now, { bet: 10 }).error, 'full');
-  // Those who bet first, then who is only seated; never oneself, even from a second browser.
+  // Seventeen or eighteen for each of the seven, and seventeen for the dealer.
+  const cards = ['10♠', '10♥', '10♦', '10♣', 'V♠', 'V♥', 'V♦', '9♥', '7♠', '7♥', '7♦', '7♣', '8♠', '8♥', '8♦', '8♣'];
+  const players = tableOf(cards, Array.from({ length: PLACES + 2 }, (_, i) => `p${i}`), now);
+  // The places go in the order people sat down; past the last one, there is none.
+  assert.deepEqual(players.map((who) => sees(who, now).place), [0, 1, 2, 3, 4, 5, 6, null, null]);
+  for (const who of players.slice(0, PLACES - 1)) assert.equal(does(who, 'deal', now, { bet: 10 }).error, undefined);
+  assert.equal(does(players[PLACES], 'deal', now, { bet: 10 }).error, 'full');
+  // Who has no place is not waited for: with the last bet of those who have one, the cards.
+  assert.equal(does(players[PLACES - 1], 'deal', now, { bet: 10 }).table.round.phase, 'play');
+  // Around the table by place; never oneself, even from a second browser, which sits at the same place.
   takeSeat('p0-2', players[0].owner, now);
-  assert.deepEqual(beside(players[0], now).map((seat) => seat.visitorId), ['p1-1', 'p2-1', 'p3-1', 'p4-1', 'p5-1', 'p6-1']);
-  assert.deepEqual(seatsBeside('p8-1', 'v:p8', { now, may: (id) => id !== 'p7-1' }).map((seat) => seat.visitorId).slice(0, 2), ['p0-1', 'p1-1']);
-  assert.equal(beside(players[HANDS_MAX], now).length, SEATS_SHOWN);
+  assert.deepEqual(beside(players[0], now).map((seat) => [seat.place, seat.visitorId]), [1, 2, 3, 4, 5, 6].map((place) => [place, `p${place}-1`]));
+  assert.deepEqual(seatsBeside('p0-2', 'v:p0', { now }).map((seat) => seat.place), [1, 2, 3, 4, 5, 6]);
+  // Who has no place sees the seven who have one, and is seen by nobody.
+  assert.deepEqual(beside(players[PLACES], now).map((seat) => seat.place), [0, 1, 2, 3, 4, 5, 6]);
   // Written now, every bet is back in its purse.
   const kept = Object.fromEntries(dumpPurse().owners.map(([owner, , chips]) => [owner, chips]));
   assert.equal(kept['v:p0'], STAKE);
   assert.equal(chipsOf('v:p0'), STAKE - 10);
+
+  // p2 gets up: the hand stays at its place while the round is played, and the others see how it ends.
+  leaveSeat('p2-1', now);
+  for (const who of players.slice(0, PLACES - 1)) if (who.id !== 'p2-1') does(who, 'stand', now);
+  assert.equal(look(players[0].owner, now).round.phase, 'play');
+  assert.equal(sees(players[PLACES], now).place, null);
+  does(players[PLACES - 1], 'stand', now);
+  assert.equal(look(players[0].owner, now).round.phase, 'done');
+  assert.deepEqual(beside(players[0], now).map((seat) => [seat.place, seat.phase]).slice(0, 2), [[1, 'done'], [2, 'done']]);
+  // The round over, the place of who is gone goes to the first who waits for one, and the cards left there with it.
+  assert.equal(sees(players[PLACES], now).place, 2);
+  assert.deepEqual(beside(players[0], now).map((seat) => [seat.place, seat.visitorId, seat.phase]).slice(0, 2), [[1, 'p1-1', 'done'], [2, 'p7-1', 'bet']]);
+  assert.equal(does(players[PLACES], 'deal', now + 1000, { bet: 10 }).error, undefined);
+  assert.equal(sees(players[PLACES + 1], now + 1000).place, null);
+  // The others kept theirs.
+  assert.deepEqual(players.slice(0, 2).map((who) => sees(who, now + 1000).place), [0, 1]);
+  assert.deepEqual(beside(players[0], now + 1000).map((seat) => [seat.place, seat.visitorId]).slice(0, 2), [[1, 'p1-1'], [2, 'p7-1']]);
 });
 
 test('whole rounds keep the count of the chips right, for everyone against the same dealer', () => {

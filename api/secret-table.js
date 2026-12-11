@@ -1,9 +1,9 @@
 // The table of the back room: one table, one dealer, played together by those who are down there.
 // GET  /api/secret-table                 -> { table }: the table as this browser may see it, its own hand in it.
 // GET  /api/secret-table?seats=1         -> { table, seats }: the same from a page that has the table open. It
-//   holds a seat for a few seconds, and `seats` are the others around the table, those who play the round
-//   first: [{ key, name, avatar, chips, phase, bet, doubled, cards, standing, outcome, won }]. The page asks
-//   again every second: that is also what moves the round on. With &watch=1 the page only watches: the
+//   holds a seat for a few seconds, at a place of the table it keeps (`table.place`), and `seats` are the
+//   others around it: [{ place, key, name, avatar, chips, phase, bet, doubled, cards, standing, outcome,
+//   won }]. The page asks again every second: that is also what moves the round on. With &watch=1 the page only watches: the
 //   cards of the others do not wait for its bet.
 // POST /api/secret-table { move, … }     -> { table, seats } after the move, one of:
 //   { move: 'sit', chips }   sits down; `chips` are those the browser kept before, taken the first time only;

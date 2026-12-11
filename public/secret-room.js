@@ -8,8 +8,8 @@
 // this page shows what it answers, and decides nothing but the bet it puts
 // forward. blackjack.js gives the totals it writes; here are the cards, the
 // dealer and his lines. The table is one for everyone down here: the same
-// dealer and the same round, each player their own hand, the others' shown
-// under the cloth. Beside the table, the counter (secret-shop.js), where the
+// dealer and the same round, each player their own hand at their own place
+// around the cloth. Beside the table, the counter (secret-shop.js), where the
 // chips buy things to wear.
 
 import { portrait } from './avatars.js';
@@ -278,7 +278,7 @@ async function sayBelow() {
 // One table for everyone down here (api/secret-table.js): one dealer, one round
 // at a time, each player their own hand. The page holds a seat while the table
 // is open and looks at it every LOOK_MS: what the server answers is laid on the
-// cloth, the new cards one after the other, and the others' hands under it.
+// cloth, the new cards one after the other, and the others' hands at their places.
 
 const LOOK_MS = 1000;
 // Between two cards of a deal, and between two the dealer draws.
@@ -297,7 +297,6 @@ let shownEnd = -1; // the round whose end this page has shown
 let revealing = 0; // the wait while the dealer turns his card and draws
 let queued = null; // what the server said meanwhile
 let missed = 0; // the rounds dealt without this page since it last bet
-let seatsShown = ''; // the seats on screen, as the server sent them
 const totals = { bank: [], mine: [] }; // the totals to come, one per card on its way
 
 const part = (name) => panel.querySelector(`.bj-${name}`);
@@ -473,36 +472,67 @@ function seatState({ phase, bet: staked, doubled, won, outcome, standing }) {
   return table.round.phase === 'play' ? 'regarde' : 'mise…';
 }
 
-function seatNode(seat) {
-  const done = seat.phase === 'done';
-  const name = seat.name || 'Anonyme';
-  const node = el('li', 'bj-seat');
-  if (seat.outcome) node.dataset.outcome = seat.outcome;
-  node.append(portrait(seat), el('span', 'bj-seat-name', name));
-  const cards = node.appendChild(el('span', 'bj-seat-cards'));
-  cards.setAttribute('role', 'group');
-  cards.setAttribute('aria-label', `La main de ${name}`);
-  cards.append(...seat.cards.map(card));
-  if (seat.cards.length) {
-    const { total } = bj.handValue(seat.cards);
-    const sum = node.appendChild(el('span', 'bj-seat-total', done ? String(total) : reading(seat.cards)));
-    sum.classList.toggle('over', total > 21);
-    sum.classList.toggle('best', total === 21);
+// The places around the table (lib/secret-table.js). This page's own is drawn at the
+// bottom, with its cards large; the others follow round the table from there.
+const PLACES = 7;
+const spotsShown = new WeakMap(); // spot -> what it shows, as the server sent it
+
+/** Shows at `spot` the neighbour `seat`, or a free place without one: the cards already down stay, the new ones land. */
+function fillSpot(spot, seat) {
+  const told = seat ? JSON.stringify([seat, table.round.phase]) : '';
+  if (spotsShown.get(spot) === told) return;
+  spotsShown.set(spot, told);
+  spot.classList.toggle('free', !seat);
+  spot.dataset.outcome = seat?.outcome ?? '';
+  if (!seat) {
+    spot.replaceChildren();
+    spot.dataset.key = '';
+    spot.removeAttribute('aria-label');
+    return;
   }
-  const state = node.appendChild(el('span', 'bj-seat-state', seatState(seat)));
+  const name = seat.name || 'Anonyme';
+  if (spot.dataset.key !== seat.key || !spot.firstChild) {
+    // Someone else sits here now.
+    spot.dataset.key = seat.key;
+    const hand = el('span', 'bj-spot-hand');
+    hand.appendChild(el('span', 'bj-spot-cards')).setAttribute('role', 'group');
+    hand.append(el('span', 'bj-spot-total'));
+    const who = el('span', 'bj-spot-who');
+    who.append(el('span'), el('span', 'bj-spot-name'));
+    spot.replaceChildren(hand, who, el('span', 'bj-spot-state'), el('b', 'bj-spot-chips'));
+  }
+  const [hand, who, state, chips] = spot.children;
+  const [cards, sum] = hand.children;
+  spot.setAttribute('aria-label', name);
+  who.firstChild.replaceWith(portrait(seat));
+  who.lastChild.textContent = name;
+  cards.setAttribute('aria-label', `La main de ${name}`);
+  const down = [...cards.children];
+  if (down.length > seat.cards.length || down.some((one, i) => one.dataset.card !== cardKey(seat.cards[i]))) cards.replaceChildren();
+  for (let i = cards.children.length; i < seat.cards.length; i += 1) cards.append(card(seat.cards[i]));
+  const { total } = bj.handValue(seat.cards);
+  sum.hidden = !seat.cards.length;
+  sum.textContent = seat.phase === 'done' ? String(total) : reading(seat.cards);
+  sum.classList.toggle('over', total > 21);
+  sum.classList.toggle('best', total === 21);
+  state.textContent = seatState(seat);
   if (seat.outcome) state.setAttribute('aria-label', `${RESULTS[seat.outcome]}, ${state.textContent}`);
-  node.appendChild(el('b', 'bj-seat-chips', count(seat.chips))).setAttribute('aria-label', `${count(seat.chips)} jetons`);
-  return node;
+  else state.removeAttribute('aria-label');
+  chips.textContent = count(seat.chips);
+  chips.setAttribute('aria-label', `${count(seat.chips)} jetons`);
 }
 
-/** Shows the others at the table: nothing moves when nothing changed. */
+/** Shows the others around the table, each at their place as seen from this one. */
 function showSeats() {
-  const told = JSON.stringify([others, table.round.phase]);
-  if (told === seatsShown) return;
-  seatsShown = told;
-  const row = part('seats');
-  row.hidden = !others.length;
-  row.replaceChildren(...others.map(seatNode));
+  const mine = table.place;
+  // Without a place of its own (the table is full), this page looks from the side: the seven are all others.
+  part('felt').classList.toggle('looking', mine === null);
+  const around = new Map(others.map((seat) => [mine === null ? seat.place : (seat.place - mine + PLACES) % PLACES, seat]));
+  for (const spot of panel.querySelectorAll('.bj-spot')) {
+    const at = Number(spot.dataset.at);
+    spot.hidden = at === 0 && mine !== null;
+    fillSpot(spot, spot.hidden ? null : around.get(at));
+  }
 }
 
 // --- What the server says --------------------------------------------------------------
@@ -787,11 +817,11 @@ function buildTable() {
   }
   felt.appendChild(el('p', 'bj-result')).setAttribute('role', 'status');
 
-  // The others around the table, when there are some.
-  const seats = panel.appendChild(el('ul', 'bj-seats'));
-  seats.setAttribute('aria-label', 'Les autres joueurs à la table');
-  seats.hidden = true;
-  seatsShown = '';
+  // The places of the others around the table: free until someone sits there.
+  const around = felt.appendChild(el('div', 'bj-spots'));
+  around.setAttribute('role', 'group');
+  around.setAttribute('aria-label', 'Les autres joueurs à la table');
+  for (let at = 0; at < PLACES; at += 1) around.appendChild(el('div', 'bj-spot free')).dataset.at = at;
 
   const bets = panel.appendChild(el('div', 'bj-controls'));
   for (const value of bj.CHIPS) {
