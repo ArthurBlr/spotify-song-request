@@ -15,7 +15,9 @@
 //   `jailed` is the seconds this browser still has to spend in jail. `vip` is whether this
 //   browser holds a code. `owns` lists the ids of the avatar items it won (lib/wardrobe.js),
 //   kept for its person when it came with a link: it is there only once it found one. `chips`
-//   is the count of the purse it holds (lib/secret-table.js), there only for who has one. `admin` is there, true, for the browser that runs the page; when one
+//   is the count of the purse it holds (lib/secret-table.js), there only for who has one. `backRoom` is the seconds
+//   the back room stays open to this browser (lib/secret.js), there only for a browser it is open to: the
+//   map shows it its door. `admin` is there, true, for the browser that runs the page; when one
 //   has just shown an admin code that did not count, `adminRefused` says why: 'wrong', or 'wait'
 //   after too many wrong ones. Neither is there for anyone else, nor is `backup`, which tells the
 //   admin whether the room is kept across restarts: 'active', 'waiting' while Redis cannot be
@@ -156,6 +158,7 @@ import {
   voteToSkip,
   wear,
 } from '../lib/room.js';
+import { passLeft } from '../lib/secret.js';
 import { chipsOf, holdsPurse, settlePurse } from '../lib/secret-table.js';
 import { PlaylistError, readPlaylist } from '../lib/sources.js';
 import { status as backupStatus } from '../lib/store.js';
@@ -398,6 +401,8 @@ export function GET(request) {
   const trip = tripSeen();
   const found = owns(owner);
   const purse = settlePurse(visitor.id, link.person?.id ?? null);
+  // A guest gets no way down (api/secret.js): no door either.
+  const backRoom = guest || !visitor.id ? 0 : passLeft(visitor.id);
   return withCookie(
     json({
       playing: playing ? { ...shownTrack(playing), stream: soundUrl(playing.uri, cfg) } : null,
@@ -439,6 +444,8 @@ export function GET(request) {
       ...(found.length && { owns: found }),
       // Only for who has a purse: what is in it.
       ...(holdsPurse(purse) && { chips: chipsOf(purse) }),
+      // Only for a browser the back room is open to: the others get what they always did.
+      ...(backRoom > 0 && { backRoom }),
       // Only for the admin, or a browser that just showed an admin code: the others get what they always did.
       ...(admin && { admin: true, backup: backupStatus().state, copy: copyStatus(), mode: currentMode() }),
       // Only for the host, the owner of the page: the crown is theirs to wear.

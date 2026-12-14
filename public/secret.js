@@ -4,6 +4,13 @@
 // back room under his kitchen to this browser, and to no other. The room
 // itself, its drawing and its card table are only fetched on the way down
 // (secret-room.js, secret.css): nobody else pays for them.
+//
+// While it is open to this browser, the map shows it its door too, by the
+// noodle counter: the poll says so to this browser alone (`backRoom`, api/
+// queue.js), and choosing the door takes this browser alone down, once the
+// server has said it may (api/secret.js { below }).
+
+import { placeApart } from './map.js';
 
 let api = null;
 let toast = null;
@@ -159,6 +166,7 @@ async function talk() {
   const state = await ask();
   if (!state) return;
   if (state.open) {
+    placeApart(DOOR);
     toast(state.line);
     goDown();
     return;
@@ -178,24 +186,92 @@ async function answer(text) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ answer: text.trim().slice(0, 80) }),
   });
-  if (state) render(state);
+  if (!state) return;
+  // The door is on the map from now on, without waiting for the next poll.
+  if (state.open) placeApart(DOOR);
+  render(state);
 }
 
 // --- The way down ---------------------------------------------------------------
 
 let room = null;
+let down = false; // whether this page is down there now
 
 async function goDown(sweep = true) {
   if (dialog?.open) dialog.close();
   try {
     room ??= await import('./secret-room.js');
-    await room.enter({ sweep, api, left: () => (session.below = false) });
+    await room.enter({
+      sweep,
+      api,
+      left: () => {
+        down = false;
+        session.below = false;
+      },
+    });
+    down = true;
     session.below = true;
   } catch (err) {
     console.error(err);
     session.below = false;
     toast('L’escalier est encombré. Réessaie dans un instant.', 'error');
   }
+}
+
+/** Back up to the room, as « Remonter » does. */
+function goUp() {
+  if (down) room?.leave();
+}
+
+// --- Its door on the map ------------------------------------------------------------
+
+/**
+ * The door, by the noodle counter: the server is asked first, and a browser
+ * the back room is not open to (any more) is turned back with its word.
+ */
+async function throughTheDoor() {
+  if (down) return true;
+  try {
+    await api('/api/secret', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ below: true }),
+    });
+  } catch (err) {
+    if (err.code === 'closed') placeApart(null);
+    toast(err.message, 'error');
+    return false;
+  }
+  await goDown();
+  return down;
+}
+
+const DOOR = {
+  key: 'backroom',
+  x: 812,
+  y: 448,
+  name: 'Arrière-salle',
+  to: 'dans l’arrière-salle',
+  hour: 'Sous les nouilles',
+  tint: '#ff4fa3',
+  blurb: 'Le rideau du fond, l’escalier, et une table de blackjack.',
+  icon: 'M6 21V4.5Q6 3 7.5 3h9Q18 3 18 4.5V21M3 21h18M14.5 11.5v1.5',
+  ask: 'Descendre dans l’arrière-salle ?',
+  action: 'Descendre',
+  alone: 'Y descendre, sans emmener la salle',
+  go: throughTheDoor,
+  here: () => down,
+  back: goUp,
+};
+
+/**
+ * Follows what each poll says of the back room: the seconds it stays open
+ * to this browser, 0 when it is not. Its door is on the map as long as it is
+ * open; once it closes, a page still down there comes back up.
+ */
+export function followPass(seconds) {
+  placeApart(seconds > 0 ? DOOR : null);
+  if (!(seconds > 0)) goUp();
 }
 
 // --- His corner -------------------------------------------------------------------

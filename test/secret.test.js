@@ -175,7 +175,9 @@ test('the back room is open to the browser that answered, and to no other', asyn
   assert.deepEqual(poll.journal, []);
   assert.doesNotMatch(JSON.stringify(poll), /secret|cuistot|rideau/i);
   const mine = await (await alice(queue, '/api/queue')).json();
-  assert.deepEqual(Object.keys(mine).sort(), Object.keys(poll).sort());
+  // Alice's own poll has one thing more, for her map: how long the back room stays open to her.
+  assert.ok(mine.backRoom > 0);
+  assert.deepEqual(Object.keys(mine).filter((key) => key !== 'backRoom').sort(), Object.keys(poll).sort());
 });
 
 test('an answer is taken whatever its case, accents, punctuation or article, alone or in a short sentence', async () => {
@@ -446,4 +448,110 @@ test('the back room is a room apart: down there one sees who is down there, and 
   }
   assert.equal((await sees(carol)).length, 3);
   assert.equal((await sees(bob)).length, 3);
+});
+
+// --- Its door on the map ---------------------------------------------------------------
+// The poll tells a browser the back room is open to, and it alone, for its map
+// to show the door; going through it is the way down the page already takes
+// (POST /api/secret { below: true }), which the server checks.
+
+/** What a poll says to this browser. */
+async function polls(open) {
+  const res = await open(queue, '/api/queue');
+  const text = await res.text();
+  told.push(text);
+  return JSON.parse(text);
+}
+
+/** This browser says it goes down, or back up. */
+async function goes(open, below) {
+  const res = await open(reply, '/api/secret', { method: 'POST', body: { below } });
+  return { status: res.status, ...(await res.json()) };
+}
+
+/** Opens the back room to this browser, as a visitor does: the cook's question, and its answer. */
+async function unlock(open) {
+  const { question } = await comes(open);
+  assert.equal((await answers(open, answersTo(question)[0])).right, true);
+}
+
+test('the door is on the map of the browser the back room is open to, and of no other', async (t) => {
+  const clock = stopClock(t);
+  const [alice, bob] = [browser(), browser()];
+  assert.equal((await polls(alice)).backRoom, undefined);
+  await unlock(alice);
+  assert.equal((await polls(alice)).backRoom, PASS_MS / 1000);
+  clock.tick(60_000);
+  assert.equal((await polls(alice)).backRoom, PASS_MS / 1000 - 60);
+  // Bob, who only asked the cook, and a browser that never did, have no door.
+  await comes(bob);
+  assert.equal((await polls(bob)).backRoom, undefined);
+  assert.equal((await polls(browser())).backRoom, undefined);
+});
+
+test('without the unlock, the door is refused as the way down always was', async () => {
+  const open = browser();
+  await comes(open);
+  const refused = await goes(open, true);
+  assert.equal(refused.status, 403);
+  assert.equal(refused.error, 'closed');
+  // Still upstairs, among the others.
+  const other = browser();
+  await polls(open);
+  assert.equal((await polls(other)).people.length, 2);
+});
+
+test('with it, the door takes this browser alone down, and others who have it meet it there', async () => {
+  const [alice, bob, carol] = [browser(), browser(), browser()];
+  for (const open of [alice, bob, carol]) await polls(open);
+  for (const open of [alice, bob]) await unlock(open);
+  assert.deepEqual(await goes(alice, true), { status: 200, below: true });
+  // The room stays where it is: only Alice left it.
+  assert.equal((await polls(carol)).people.length, 2);
+  assert.deepEqual(await goes(bob, true), { status: 200, below: true });
+  assert.equal((await polls(alice)).people.length, 2);
+  assert.deepEqual((await polls(carol)).people.map((person) => person.you), [true]);
+  // And back up.
+  assert.deepEqual(await goes(alice, false), { status: 200, below: false });
+  assert.equal((await polls(carol)).people.length, 2);
+});
+
+test('once the back room closes, the door leaves the map and is refused', async (t) => {
+  const clock = stopClock(t);
+  const open = browser();
+  await polls(open);
+  await unlock(open);
+  assert.deepEqual(await goes(open, true), { status: 200, below: true });
+  clock.tick(PASS_MS - 1000);
+  assert.equal((await polls(open)).backRoom, 1);
+  clock.tick(1000);
+  assert.equal((await polls(open)).backRoom, undefined);
+  const refused = await goes(open, true);
+  assert.equal(refused.status, 403);
+  assert.equal(refused.error, 'closed');
+});
+
+test('what the others receive does not change when someone gets the door, nor when they go through it', async (t) => {
+  stopClock(t);
+  const [alice, bob] = [browser(), browser()];
+  await polls(alice);
+  await polls(bob);
+  const before = await polls(bob);
+
+  await unlock(alice);
+  await polls(alice);
+  // To Bob, nothing at all has changed.
+  assert.deepEqual(await polls(bob), before);
+
+  // Alice goes down: Bob no longer sees her, as with the way down from the counter, and nothing else.
+  assert.equal((await goes(alice, true)).status, 200);
+  await polls(alice);
+  const after = await polls(bob);
+  assert.deepEqual(Object.keys(after).sort(), Object.keys(before).sort());
+  assert.equal(after.backRoom, undefined);
+  assert.deepEqual(after.journal, before.journal);
+  assert.deepEqual(after.chat, before.chat);
+  assert.equal(after.present, before.present);
+  assert.deepEqual(after.people, before.people.filter((person) => person.you));
+  assert.doesNotMatch(JSON.stringify(after), /backRoom|secret|cuistot|rideau|below/i);
 });
