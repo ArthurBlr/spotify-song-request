@@ -32,3 +32,19 @@ test('the snapshot of a playlist of ten thousand tracks says which are still to 
   // The next one is the one that was next.
   assert.equal((await drawNext()).uri, uri(left.at(-1)));
 });
+
+test('a track drawn is handed over before anything else can draw the next one', async () => {
+  const { playlist } = keep({ key: 'youtube:playlist:short', source: 'youtube', name: 'Courte', image: null, tracks: tracks(5) });
+  launch(playlist.id);
+  const order = [];
+  // What waits on the promise comes a moment later: time enough for another draw to slip in.
+  const draw = drawNext(Date.now(), (request) => order.push(`taken ${request.uri}`));
+  const other = Promise.resolve()
+    .then(() => {})
+    .then(() => order.push(drawNext() ? 'another draw' : 'no draw'));
+  draw.then(() => order.push('promise'));
+  const request = await draw;
+  await other;
+  assert.equal(order[0], `taken ${request.uri}`);
+  assert.equal(order.length, 3);
+});
