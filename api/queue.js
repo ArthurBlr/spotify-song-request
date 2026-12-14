@@ -223,9 +223,10 @@ function feed(now) {
   // A short playlist cannot line up more tracks than it has besides the one that plays.
   const wanted = Math.max(1, Math.min(AHEAD, playlist.tracks.length - 1));
   if (queued().filter((one) => one.playlist).length >= wanted) return;
-  drawNext(now)?.then((request) => {
+  // Lined up the moment it is found: a step that comes in between would draw one too many.
+  drawNext(now, (request) => {
     // Refused when the track plays or waits already: the next visit draws another.
-    if (request && enqueue({ ...request, by: null, avatar: null }) === 'added') step();
+    if (enqueue({ ...request, by: null, avatar: null }) === 'added') step();
   });
 }
 
