@@ -2869,6 +2869,15 @@ code {
   content: "★ ";
 }
 
+/* The chips this browser holds, under it. */
+.found-count.purse {
+  color: #ffe066;
+}
+
+.found-count.purse::before {
+  content: "◆ ";
+}
+
 .pick[data-effect="rainbow"]::before {
   background: conic-gradient(#ff4fa3, #ffe066, #7dff8a, #3df0e0, #5cb8ff, #a98bff, #ff4fa3);
 }

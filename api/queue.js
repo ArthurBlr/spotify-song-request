@@ -14,7 +14,8 @@
 //   ids of every message kept, for the page to drop those taken out since.
 //   `jailed` is the seconds this browser still has to spend in jail. `vip` is whether this
 //   browser holds a code. `owns` lists the ids of the avatar items it won (lib/wardrobe.js),
-//   kept for its person when it came with a link: it is there only once it found one. `admin` is there, true, for the browser that runs the page; when one
+//   kept for its person when it came with a link: it is there only once it found one. `chips`
+//   is the count of the purse it holds (lib/secret-table.js), there only for who has one. `admin` is there, true, for the browser that runs the page; when one
 //   has just shown an admin code that did not count, `adminRefused` says why: 'wrong', or 'wait'
 //   after too many wrong ones. Neither is there for anyone else, nor is `backup`, which tells the
 //   admin whether the room is kept across restarts: 'active', 'waiting' while Redis cannot be
@@ -154,6 +155,7 @@ import {
   voteToSkip,
   wear,
 } from '../lib/room.js';
+import { chipsOf, holdsPurse, settlePurse } from '../lib/secret-table.js';
 import { PlaylistError, readPlaylist } from '../lib/sources.js';
 import { status as backupStatus } from '../lib/store.js';
 import { keepWorn, owns, settleOwner, wonNumbers } from '../lib/wardrobe.js';
@@ -394,6 +396,7 @@ export function GET(request) {
   const background = inBackground();
   const trip = tripSeen();
   const found = owns(owner);
+  const purse = settlePurse(visitor.id, link.person?.id ?? null);
   return withCookie(
     json({
       playing: playing ? { ...shownTrack(playing), stream: soundUrl(playing.uri, cfg) } : null,
@@ -433,6 +436,8 @@ export function GET(request) {
       vip,
       // Only once this browser has found something: the items it may wear on top of the others.
       ...(found.length && { owns: found }),
+      // Only for who has a purse: what is in it.
+      ...(holdsPurse(purse) && { chips: chipsOf(purse) }),
       // Only for the admin, or a browser that just showed an admin code: the others get what they always did.
       ...(admin && { admin: true, backup: backupStatus().state, mode: currentMode() }),
       // Only for the host, the owner of the page: the crown is theirs to wear.

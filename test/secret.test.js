@@ -397,3 +397,53 @@ test('no answer ever leaves the server, nor its hash', async (t) => {
   assert.ok(!everything.some((word) => real.includes(hashOf(word))), 'the real answer is in what the server said');
   assert.doesNotMatch(told.join(' '), /"(answers?|hash(es)?)"/);
 });
+
+test('the back room is a room apart: down there one sees who is down there, and upstairs does not see them', async (t) => {
+  const clock = stopClock(t);
+  const [alice, bob, carol] = [browser(), browser(), browser()];
+  const says = async (open, below) => {
+    const res = await open(reply, '/api/secret', { method: 'POST', body: { below } });
+    const text = await res.text();
+    told.push(text);
+    return { status: res.status, ...JSON.parse(text) };
+  };
+  const sees = async (open) => (await (await open(queue, '/api/queue')).json()).people;
+  for (const open of [alice, bob, carol]) await sees(open);
+  assert.equal((await sees(alice)).length, 3);
+
+  // The back room is not open to Alice yet: she is nowhere but upstairs.
+  const early = await says(alice, true);
+  assert.equal(early.status, 403);
+  assert.equal(early.error, 'closed');
+  assert.equal((await sees(bob)).length, 3);
+
+  for (const open of [alice, bob]) {
+    const { question } = await comes(open);
+    assert.equal((await answers(open, answersTo(question)[0])).right, true);
+  }
+  // Open to her, she is upstairs until her page says it went down.
+  assert.equal((await sees(carol)).length, 3);
+  assert.deepEqual(await says(alice, true), { status: 200, below: true });
+  assert.deepEqual((await sees(alice)).map((person) => person.you), [true]);
+  assert.equal((await sees(bob)).length, 2);
+  assert.equal((await sees(carol)).length, 2);
+
+  // Bob joins her: they see each other, and Carol is alone upstairs.
+  assert.deepEqual(await says(bob, true), { status: 200, below: true });
+  assert.equal((await sees(alice)).length, 2);
+  assert.equal((await sees(bob)).length, 2);
+  assert.deepEqual((await sees(carol)).map((person) => person.you), [true]);
+  // Everyone still listens: the count is the room's.
+  assert.equal((await (await carol(queue, '/api/queue')).json()).present, 3);
+
+  // Alice goes back up; Bob's page stops saying where it is, and he is back upstairs after a while.
+  assert.deepEqual(await says(alice, false), { status: 200, below: false });
+  assert.equal((await sees(carol)).length, 2);
+  assert.deepEqual((await sees(bob)).map((person) => person.you), [true]);
+  for (let passed = 0; passed < 100_000; passed += 20_000) {
+    clock.tick(20_000);
+    for (const open of [alice, bob, carol]) await sees(open);
+  }
+  assert.equal((await sees(carol)).length, 3);
+  assert.equal((await sees(bob)).length, 3);
+});

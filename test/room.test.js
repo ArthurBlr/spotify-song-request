@@ -3,8 +3,10 @@ import { beforeEach, test } from 'node:test';
 
 import {
   act,
+  APART_MS,
   cleanAvatar,
   closeVote,
+  comeBack,
   crown,
   HOST_EXTRA,
   jailedFor,
@@ -17,8 +19,10 @@ import {
   presentCount,
   presentPeople,
   resetRoom,
+  roomOf,
   skipTally,
   soundWait,
+  stayApart,
   voteToJail,
   voteToSkip,
   wear,
@@ -358,4 +362,63 @@ test('the journal keeps the last thirty lines, the latest first, with who did ea
   const lines = journalOf('a');
   assert.equal(lines.length, 30);
   assert.equal(lines[0].text, 'ligne 39');
+});
+
+test('people in a room apart see each other and nobody else, and the main room does not see them', () => {
+  for (const id of ['a', 'b', 'c', 'd']) markPresent(id, 0);
+  const seenBy = (id, now = 1_000) => presentPeople(id, now).map((person) => person.key).sort();
+  const keys = (...ids) => ids.map((id) => presentPeople(id, 1_000).find((person) => person.you).key).sort();
+  const everyone = seenBy('a');
+  assert.equal(everyone.length, 4);
+
+  assert.equal(stayApart('c', 'cellar', 1_000), true);
+  assert.equal(stayApart('d', 'cellar', 1_000), true);
+  assert.equal(roomOf('c', 1_000), 'cellar');
+  assert.equal(roomOf('a', 1_000), null);
+  assert.deepEqual(seenBy('a'), keys('a', 'b'));
+  assert.deepEqual(seenBy('c'), keys('c', 'd'));
+  // Another room apart is apart from that one too.
+  assert.equal(stayApart('b', 'attic', 1_000), true);
+  assert.deepEqual(seenBy('b'), keys('b'));
+  assert.deepEqual(seenBy('a'), keys('a'));
+  // Everyone still counts as present: the music is the same for all.
+  assert.equal(presentCount(1_000), 4);
+
+  comeBack('d', 1_000);
+  assert.equal(roomOf('d', 1_000), null);
+  assert.deepEqual(seenBy('a'), keys('a', 'd'));
+  assert.deepEqual(seenBy('c'), keys('c'));
+});
+
+test('a room apart is left once the browser stops saying it is there; nobody is there without the page open', () => {
+  markPresent('a', 0);
+  markPresent('b', 0);
+  assert.equal(stayApart('b', 'cellar', 0), true);
+  assert.equal(stayApart('nobody', 'cellar', 0), false);
+  assert.equal(stayApart('a', '', 0), false);
+  assert.equal(roomOf('nobody', 0), null);
+
+  markPresent('a', 30_000);
+  markPresent('b', 30_000);
+  assert.equal(roomOf('b', APART_MS - 1), 'cellar');
+  assert.equal(presentPeople('a', 60_000).length, 1);
+  // Saying it again keeps them there.
+  assert.equal(stayApart('b', 'cellar', 60_000), true);
+  assert.equal(roomOf('b', APART_MS + 1), 'cellar');
+  markPresent('a', 60_000 + APART_MS);
+  markPresent('b', 60_000 + APART_MS);
+  assert.equal(roomOf('b', 60_000 + APART_MS), null);
+  assert.equal(presentPeople('a', 60_000 + APART_MS).length, 2);
+});
+
+test('a gift goes to someone in the same room only', () => {
+  for (const id of ['a', 'b', 'c']) markPresent(id, 0);
+  const keyOfB = presentPeople('b', 0).find((person) => person.you).key;
+  const keyOfC = presentPeople('c', 0).find((person) => person.you).key;
+  stayApart('c', 'cellar', 0);
+  assert.equal(act('a', 'gift', '👏', { to: keyOfB, now: 1 }), true);
+  assert.equal(act('a', 'gift', '👏', { to: keyOfC, now: 2 }), false);
+  stayApart('a', 'cellar', 3);
+  assert.equal(act('a', 'gift', '👏', { to: keyOfC, now: 4 }), true);
+  assert.equal(act('a', 'gift', '👏', { to: keyOfB, now: 5 }), false);
 });

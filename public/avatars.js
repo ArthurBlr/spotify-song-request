@@ -573,14 +573,15 @@ const SOUND_GAP_MS = 1500;
  * `runs` whether it knows this browser as the admin, and `leads` whether the
  * admin's ways with the others are offered (not in the admin's classic view).
  * `hosts` is whether it knows this browser as the host, the owner of the page.
- * `owns` lists the ids of the items won this browser owns.
+ * `owns` lists the ids of the items won this browser owns, and `chips` is the
+ * count of its purse, null without one.
  * Returns true when someone else's avatar did something lately.
  */
 export function renderCrowd(
   people,
-  { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs, hosts = false, owns = [] } = {},
+  { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs, hosts = false, owns = [], chips = null } = {},
 ) {
-  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads, hosts, owns };
+  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads, hosts, owns, chips };
   crowd.classList.toggle('dancing', dancing);
   vip = holdsCode || runs;
   admin = runs;
@@ -589,6 +590,7 @@ export function renderCrowd(
   if (vip) offerReserved();
   offerCrown(hosts);
   offerWon();
+  showPurse(chips);
 
   let lively = false;
   const present = new Set();
@@ -1250,6 +1252,15 @@ let draft = null;
 const foundLine = document.getElementById('avatar-found');
 // What the editor offers of the items won, as the ids it shows: redone only when that changes.
 let offeredWon = null;
+
+const purseLine = document.getElementById('avatar-chips');
+
+/** Writes in the editor the chips this browser holds: nothing for one without a purse. */
+function showPurse(chips) {
+  const held = Number.isSafeInteger(chips) && chips >= 0;
+  purseLine.hidden = !held;
+  if (held) purseLine.textContent = `${chips.toLocaleString('fr-FR')} ${chips > 1 ? 'jetons' : 'jeton'}`;
+}
 
 /** What the editor says of a choice after its name, by `reserved`. */
 const MARKS = { vip: 'réservé', admin: 'admin', host: 'propriétaire', won: 'trouvé', rare: 'trouvé, rare' };

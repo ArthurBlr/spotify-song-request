@@ -1,6 +1,7 @@
 // Blackjack as the dealer of the back room plays it: the rules and nothing
-// else. No page here, so that `npm test` plays it too; secret-room.js lays the
-// cards on the felt.
+// else. No page here, so that `npm test` plays it too; the server deals the
+// table with them (lib/secret-table.js), and secret-room.js lays the cards on
+// the felt.
 //
 // A shoe of four decks, shuffled again when under one deck is left. The dealer
 // draws to 16 and stands on every 17. A blackjack pays 3 to 2. The player may
@@ -87,110 +88,9 @@ export function payout(outcome, bet) {
 }
 
 /**
- * A table for one player: its shoe, the player's chips, and the hand in play.
- * `phase` is 'bet' between two hands, 'play' while the player decides, 'done'
- * once the hand is settled: `outcome` then says how, and `won` what came back.
- * `shuffled` is true for the hand that opened a fresh shoe.
+ * Whether `bet` is one the table takes from a player who holds `chips`, and
+ * whose own `phase` is not 'play': whole chips, within the limits of the table.
  */
-export function newTable({ chips = STAKE, random = Math.random } = {}) {
-  return {
-    random,
-    shoe: newShoe(random),
-    chips,
-    bet: 0,
-    player: [],
-    dealer: [],
-    phase: 'bet',
-    outcome: null,
-    won: 0,
-    doubled: false,
-    shuffled: false,
-  };
-}
-
-/** Whether `bet` is one the table takes from this player now. */
-export function canBet(table, bet) {
-  return table.phase !== 'play' && Number.isInteger(bet) && bet >= MIN_BET && bet <= MAX_BET && bet % MIN_BET === 0 && bet <= table.chips;
-}
-
-function settle(table) {
-  table.outcome = outcomeOf(table.player, table.dealer);
-  table.won = payout(table.outcome, table.bet);
-  table.chips += table.won;
-  table.phase = 'done';
-}
-
-/** The dealer turns the hole card and draws as the house rules say, then the hand is settled. */
-function dealerPlays(table) {
-  while (dealerDraws(table.dealer)) table.dealer.push(table.shoe.pop());
-  settle(table);
-}
-
-/**
- * Takes the bet and deals: two cards each, the dealer's second one face down
- * for the page. A blackjack on either side ends the hand at once. False when
- * the bet is not one the table takes.
- */
-export function deal(table, bet) {
-  if (!canBet(table, bet)) return false;
-  table.shuffled = table.shoe.length < LOW_SHOE;
-  if (table.shuffled) table.shoe = newShoe(table.random);
-  table.chips -= bet;
-  table.bet = bet;
-  table.doubled = false;
-  table.outcome = null;
-  table.won = 0;
-  const { shoe } = table;
-  table.player = [shoe.pop()];
-  table.dealer = [shoe.pop()];
-  table.player.push(shoe.pop());
-  table.dealer.push(shoe.pop());
-  table.phase = 'play';
-  if (isBlackjack(table.player) || isBlackjack(table.dealer)) settle(table);
-  return true;
-}
-
-/** One more card for the player; over twenty-one, the hand is lost. */
-export function hit(table) {
-  if (table.phase !== 'play') return false;
-  table.player.push(table.shoe.pop());
-  if (isBust(table.player)) settle(table);
-  else if (handValue(table.player).total === 21) dealerPlays(table);
-  return true;
-}
-
-/** The player stands: the dealer plays. */
-export function stand(table) {
-  if (table.phase !== 'play') return false;
-  dealerPlays(table);
-  return true;
-}
-
-/** Doubling is for the first two cards, with the chips to match the bet. */
-export function canDouble(table) {
-  return table.phase === 'play' && table.player.length === 2 && table.chips >= table.bet;
-}
-
-/** Doubles the bet for one card, and one only: then the dealer plays. */
-export function double(table) {
-  if (!canDouble(table)) return false;
-  table.chips -= table.bet;
-  table.bet *= 2;
-  table.doubled = true;
-  table.player.push(table.shoe.pop());
-  if (isBust(table.player)) settle(table);
-  else dealerPlays(table);
-  return true;
-}
-
-/** Broke: not enough chips left for the smallest bet, and no hand in play. */
-export function isBroke(table) {
-  return table.phase !== 'play' && table.chips < MIN_BET;
-}
-
-/** The house lends a broke player what it takes to sit down again. */
-export function borrow(table) {
-  if (!isBroke(table)) return false;
-  table.chips += LOAN;
-  return true;
+export function canBet({ phase, chips }, bet) {
+  return phase !== 'play' && Number.isInteger(bet) && bet >= MIN_BET && bet <= MAX_BET && bet % MIN_BET === 0 && bet <= chips;
 }
