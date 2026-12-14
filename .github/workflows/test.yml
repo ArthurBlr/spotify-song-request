@@ -1,6 +1,7 @@
-# Runs the tests on every push and pull request. The page has no dependency:
-# the first job installs nothing. The second drives the page in Chromium
-# (e2e/), with Playwright, the project's only dev dependency.
+# Runs the tests on every push and pull request. The server has no dependency:
+# the first job installs nothing. The second builds the parts of the page
+# written in Svelte (ui/) and drives the page in Chromium (e2e/), with
+# Playwright: dev dependencies only.
 name: Tests
 
 on:
