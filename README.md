@@ -195,7 +195,7 @@ Quelques règles évitent les abus :
 - Chaque personne attend 20 secondes entre deux sons de la boîte, et toute la salle en entend 4 au plus en 30 secondes. Tant qu'il faut attendre, les boutons sont éteints et la boîte dit combien de secondes il reste.
 - Dans le chat, chaque navigateur écrit 5 messages au plus en 10 secondes, sauf l'admin. Un message sans pseudo est refusé.
 - La file compte 50 titres demandés au plus.
-- La page garde 30 playlists au plus, et les 500 premiers titres de chacune. Spotify n'en donne que 100, Apple Music 300.
+- La page garde 30 playlists au plus, 10 000 titres par playlist et 50 000 pour toutes ensemble. Ce que chaque service donne compte avant : Deezer donne tout, page par page ; YouTube 5 000 titres, le plus long qu'il permette (`youtubePlaylistLoadLimit` dans `lavalink/application.yml` : 100 titres par page, 600 en tout sans ce réglage) ; Spotify n'en donne que 100 et Apple Music 300, les seuls que leurs pages publiques montrent sans compte développeur.
 
 ## Les paroles
 

@@ -14,6 +14,9 @@ server:
 lavalink:
   server:
     password: ${LAVALINK_PASSWORD}
+    # A playlist of YouTube is read a hundred tracks at a time, six times
+    # unless told otherwise: fifty reads the longest YouTube allows, 5 000 tracks.
+    youtubePlaylistLoadLimit: 50
     # The plugin in plugins/ replaces the YouTube source that comes with
     # Lavalink, and the page asks for nothing else.
     sources:

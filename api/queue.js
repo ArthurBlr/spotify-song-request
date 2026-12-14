@@ -626,6 +626,9 @@ async function addPlaylist(request, visitor, link) {
   if (outcome === 'full') {
     return fail(409, 'library_full', 'Il y a déjà beaucoup de playlists ici : il faut en supprimer une avant.');
   }
+  if (outcome === 'heavy') {
+    return fail(409, 'library_heavy', 'Les playlists d’ici comptent déjà trop de titres pour celle-ci : il faut en supprimer une avant.');
+  }
   const updated = outcome === 'updated';
   const count = playlist.tracks.length;
   act(visitor.id, 'did', 'add');

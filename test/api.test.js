@@ -1445,6 +1445,59 @@ test('a playlist of Deezer, Spotify or Apple Music is read from what each one sh
   assert.equal(lavalink.count('/v4/loadtracks'), 0);
 });
 
+/** Deezer as it answers for a playlist of `count` tracks: the first page with what it is, then the others. */
+function deezerList(count, asked = []) {
+  const rows = (from, limit) =>
+    Array.from({ length: Math.max(0, Math.min(limit, count - from)) }, (_, n) => ({
+      title_short: `Piste ${from + n + 1}`,
+      duration: 200,
+      artist: { name: 'Alpha' },
+    }));
+  return (url) => {
+    asked.push(`${url.pathname}${url.search}`);
+    const limit = Number(url.searchParams.get('limit'));
+    if (url.pathname.endsWith('/tracks')) return reply(200, { data: rows(Number(url.searchParams.get('index')), limit), total: count });
+    return reply(200, { title: 'Longue', nb_tracks: count, tracks: { data: rows(0, limit) } });
+  };
+}
+
+test('a long playlist of Deezer is read whole, a page after the other', async () => {
+  const asked = [];
+  lavalink.sites['api.deezer.com'] = deezerList(1203, asked);
+  const res = await post(call('/api/queue', bring('https://www.deezer.com/playlist/7')));
+  assert.equal((await res.json()).count, 1203);
+  assert.deepEqual(asked, ['/playlist/7?limit=500', '/playlist/7/tracks?index=500&limit=500', '/playlist/7/tracks?index=1000&limit=500']);
+
+  // A page that does not come: no half playlist, and the one that was here stays as it was.
+  const pages = deezerList(1700);
+  lavalink.sites['api.deezer.com'] = (url) => (url.searchParams.get('index') === '1000' ? reply(200, { error: { code: 4 } }) : pages(url));
+  const failed = await post(call('/api/queue', bring('https://www.deezer.com/playlist/7')));
+  assert.equal(failed.status, 503);
+  assert.equal((await failed.json()).error, 'source_unreachable');
+  assert.deepEqual((await seen()).playlists.map((one) => one.count), [1203]);
+});
+
+test('a playlist keeps ten thousand tracks, and all of them together fifty thousand', async () => {
+  const asked = [];
+  lavalink.sites['api.deezer.com'] = deezerList(12_000, asked);
+  for (let n = 1; n <= 5; n += 1) {
+    const res = await post(call('/api/queue', bring(`https://www.deezer.com/playlist/${n}`)));
+    assert.equal((await res.json()).count, 10_000);
+  }
+  // Nothing is asked past the ten thousandth track.
+  assert.equal(asked.length, 5 * 20);
+
+  lavalink.sites['api.deezer.com'] = deezerList(1);
+  const refused = await post(call('/api/queue', bring('https://www.deezer.com/playlist/6')));
+  assert.equal(refused.status, 409);
+  assert.equal((await refused.json()).error, 'library_heavy');
+  // One of them read again is no heavier, and a shorter one makes room.
+  const again = await post(call('/api/queue', bring('https://www.deezer.com/playlist/5')));
+  assert.deepEqual((await again.json()).count, 1);
+  assert.equal((await post(call('/api/queue', bring('https://www.deezer.com/playlist/6')))).status, 200);
+  assert.deepEqual((await seen()).playlists.map((one) => one.count), [1, 1, 10_000, 10_000, 10_000, 10_000]);
+});
+
 test('a track of a playlist from elsewhere is found on YouTube Music when its turn comes', async () => {
   lavalink.sites['api.deezer.com'] = () =>
     reply(200, { title: 'Années 60', tracks: { data: [{ title_short: 'Hey Jude', duration: 201, artist: { name: 'Alpha' } }] } });
