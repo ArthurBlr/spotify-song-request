@@ -196,6 +196,44 @@ test('a storage that fails says it once, is tried again, and two days without a 
   assert.equal(lines.every((line) => !line.includes('never in a log') && !line.includes('KEYID')), true);
 });
 
+test('copies stopped while the storage is being asked say nothing more, and nothing breaks', async () => {
+  const storage = fakeBucket();
+  const { lines, log } = logbook();
+  // The storage holds its answer while `held`, until `answer()`.
+  let held = true;
+  let answer = null;
+  const fetch = (address, init) => (held ? new Promise((resolve) => (answer = () => resolve(storage.fetch(address, init)))) : storage.fetch(address, init));
+  const starting = { settings: SETTINGS, fetch, log, now: () => T0, firstLookMs: 60_000 };
+
+  // While the bucket is read for the first time, whether it then answers or refuses.
+  for (const down of [null, () => new Response('<Error><Code>AccessDenied</Code></Error>', { status: 403 })]) {
+    answer = null;
+    const started = startCopies(parts({ one: { v: 1 } }), starting);
+    await until(() => answer);
+    stopCopies();
+    storage.down = down;
+    answer();
+    assert.equal(await started, false);
+    assert.deepEqual(lines, []);
+    assert.deepEqual(copyStatus(), { state: 'off', last: null });
+  }
+  storage.down = null;
+
+  // While a copy is on its way: it ends, and is in the bucket.
+  held = false;
+  assert.equal(await startCopies(parts({ one: { v: 1 } }), starting), true);
+  held = true;
+  answer = null;
+  const copying = copyNow();
+  await until(() => answer);
+  stopCopies();
+  held = false;
+  answer();
+  assert.equal(await copying, copyName(T0));
+  assert.deepEqual([...storage.files.keys()], [copyName(T0)]);
+  assert.deepEqual(copyStatus(), { state: 'off', last: null });
+});
+
 test('no copy is made of a room that Redis has not given back yet', async (t) => {
   const redis = await fakeRedis({ password: 'pw' });
   t.after(() => redis.close());
