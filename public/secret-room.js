@@ -10,11 +10,15 @@
 // dealer and his lines. The table is one for everyone down here: the same
 // dealer and the same round, each player their own hand at their own place
 // around the cloth. Beside the table, the counter (secret-shop.js), where the
-// chips buy things to wear.
+// chips buy things to wear. In the room itself, two more things answer a press:
+// the old wheel on the wall, which comes down to the cloth (secret-roulette.js),
+// and the arcade cabinet by the vault (secret-arcade.js).
 
 import { portrait } from './avatars.js';
 import * as bj from './blackjack.js';
 import { stepAside } from './scenery.js';
+import { arcadeOpen, closeArcade, openArcade } from './secret-arcade.js';
+import { closeRoulette, openRoulette, rouletteOpen } from './secret-roulette.js';
 import { closeShop, dropShop, openShop, shopOpen } from './secret-shop.js';
 
 // As long as the sweep of scenery.js from one place to the next.
@@ -36,7 +40,9 @@ const SET = `<div class="set" data-set="secret">
   <div class="den-lockers"></div>
   <div class="den-heavy"></div>
   <div class="den-bucket"><i></i></div>
+  <div class="den-arcade"><i></i></div>
   <div class="den-rat"></div>
+  <div class="den-wheel"></div>
   <div class="den-dealer"><i></i></div>
   <div class="den-felt"></div>
   <div class="den-cone"></div>
@@ -218,6 +224,7 @@ export async function enter({ sweep = true, api: server, left } = {}) {
   shop.setAttribute('aria-label', 'Le comptoir');
   hud.append(button('chip den-up', '↑ Remonter', leave));
   (document.getElementById('crowd') ?? document.body.lastElementChild).before(hud);
+  addProps();
   // The chips on the button are the server's, from the first look.
   sitDown().then(() => showChips(), () => {});
   sayBelow();
@@ -232,6 +239,9 @@ function leave() {
   panel?.remove();
   panel = null;
   dropShop();
+  closeRoulette();
+  closeArcade();
+  removeProps();
   hud.remove();
   hud = null;
   clearInterval(lending);
@@ -856,6 +866,7 @@ function toggleTable() {
   if (!inside) return;
   const sit = hud.querySelector('.den-sit');
   if (shopOpen()) foldShop(false);
+  closeProps();
   if (panel?.open) {
     panel.close();
     getUp();
@@ -913,11 +924,83 @@ function toggleShop() {
     foldShop();
     return;
   }
-  if (panel?.open) {
-    panel.close();
-    getUp();
-    hud.querySelector('.den-sit').setAttribute('aria-expanded', 'false');
-  }
+  foldTable();
+  closeProps();
   hud.querySelector('.den-shop-chip').setAttribute('aria-expanded', 'true');
   openShop({ api, before: hud, chips: chipsFromShop, fold: () => foldShop() }).catch(() => {});
+}
+
+/** Closes the table, if it is open: its seat is let go. */
+function foldTable() {
+  if (!panel?.open) return;
+  panel.close();
+  getUp();
+  hud.querySelector('.den-sit').setAttribute('aria-expanded', 'false');
+}
+
+// --- The wheel on the wall, and the cabinet by the vault -----------------------------------
+// Two things of the drawing that answer a press, laid over it as the spots of
+// spots.js are: one box under the page for the pointer, one after it for the
+// keyboard. They are in the page only while this browser is down here.
+
+const PROPS = [
+  { id: 'den-wheel', label: 'La vieille roue au mur', open: toggleRoulette },
+  { id: 'den-arcade', label: 'La borne d’arcade', open: toggleArcade },
+];
+let props = [];
+
+function addProps() {
+  removeProps();
+  const pads = document.getElementById('spots');
+  const keys = document.getElementById('spot-keys');
+  for (const { id, label, open } of PROPS) {
+    for (const [holder, forKeys] of [[pads, false], [keys, true]]) {
+      if (!holder) continue;
+      const node = el('button', 'scene-spot');
+      node.type = 'button';
+      node.dataset.spot = id;
+      node.dataset.place = 'secret';
+      if (forKeys) {
+        node.setAttribute('aria-label', label);
+      } else {
+        node.tabIndex = -1;
+        node.setAttribute('aria-hidden', 'true');
+        node.append(el('i'));
+      }
+      node.addEventListener('click', open);
+      holder.append(node);
+      props.push(node);
+    }
+  }
+}
+
+function removeProps() {
+  for (const node of props) node.remove();
+  props = [];
+}
+
+/** Closes the wheel and the cabinet. */
+function closeProps() {
+  closeRoulette();
+  closeArcade();
+}
+
+/** Brings the wheel down to the cloth, the table and the counter put away; or puts it back. */
+function toggleRoulette() {
+  if (!inside) return;
+  if (rouletteOpen()) return closeRoulette();
+  foldTable();
+  if (shopOpen()) foldShop(false);
+  closeArcade();
+  openRoulette({ api, before: hud, chips: chipsFromShop }).catch(() => {});
+}
+
+/** Opens the cabinet, everything else put away; or closes it. */
+function toggleArcade() {
+  if (!inside) return;
+  if (arcadeOpen()) return closeArcade();
+  foldTable();
+  if (shopOpen()) foldShop(false);
+  closeRoulette();
+  openArcade({ before: hud });
 }

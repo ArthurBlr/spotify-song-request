@@ -29,6 +29,7 @@ import * as queue from './api/queue.js';
 import * as search from './api/search.js';
 import * as secret from './api/secret.js';
 import * as secretShop from './api/secret-shop.js';
+import * as secretRoulette from './api/secret-roulette.js';
 import * as secretTable from './api/secret-table.js';
 import * as stream from './api/stream.js';
 import { getConfig, missingSettings } from './lib/config.js';
@@ -208,7 +209,7 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
-const routes = new Map(Object.entries({ board, cover, egg, events, health, lyrics, people, queue, search, secret, 'secret-shop': secretShop, 'secret-table': secretTable, stream }));
+const routes = new Map(Object.entries({ board, cover, egg, events, health, lyrics, people, queue, search, secret, 'secret-roulette': secretRoulette, 'secret-shop': secretShop, 'secret-table': secretTable, stream }));
 
 /**
  * Address the per-IP limits count for. At a host every connection comes from
