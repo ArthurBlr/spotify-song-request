@@ -1610,6 +1610,15 @@ function bumpButton(track) {
 /** How the admin card says whether the room is kept across restarts (`backup` in a poll). */
 const BACKUP = { active: 'active', waiting: 'en attente', off: 'désactivée' };
 
+/** How the admin card says where the copies of the room stand (`copy` in a poll): { state, last }. */
+function copyText(copy) {
+  if (!copy || copy.state === 'off') return 'désactivée';
+  const trouble = { late: 'en retard', failing: 'en échec' }[copy.state];
+  if (!copy.last) return trouble ?? 'aucune encore';
+  const made = new Date(copy.last).toLocaleString('fr-FR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return trouble ? `${trouble}, la dernière le ${made}` : `le ${made}`;
+}
+
 /** What the admin card shows, to leave the list of people alone when a poll brings the same. */
 let adminShown = '';
 
@@ -1638,6 +1647,8 @@ function renderAdmin(data) {
   setText($('admin-list'), background ? `« ${background.name} » en fond` : 'aucune playlist');
   // Whether the room comes back after a restart of the server: kept in Redis, or in memory only.
   setText($('admin-backup'), BACKUP[data.backup] ?? 'désactivée');
+  // The copy of the room kept away from Redis, one a day (lib/copies.js).
+  setText($('admin-copy'), copyText(data.copy));
   // Who may act: everyone, or only those with a personal link (lib/people.js).
   roomMode = data.mode === 'invite' ? 'invite' : 'open';
   setText(
