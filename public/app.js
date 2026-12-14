@@ -17,7 +17,7 @@ import { followLyrics, lyricLine, lyricMoved, lyricsPanel, setUpLyrics } from '.
 import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
 import { announce, setMusic, setUpScenery, travel } from './scenery.js';
-import { setUpSecret } from './secret.js';
+import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
@@ -1261,6 +1261,7 @@ async function refreshQueue() {
     // Each new track takes the room to another place, and so does a trip on the map.
     travel(uri, data.turn, data.trip);
     renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: asAdmin(), guest: guestNow });
+    followPass(data.backRoom ?? 0);
     announce(roadSigns(data.next));
     // They dance while the music plays and stop when it is paused. Whoever asked for the track is in the spotlight.
     const dancing = Boolean(data.playing) && !data.progress?.paused;

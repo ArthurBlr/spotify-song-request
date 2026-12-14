@@ -338,6 +338,57 @@
   to { scale: 2.4; opacity: 0; }
 }
 
+/* A place this browser alone has: no pin but a door, smaller, standing up,
+   its sign faltering like an old neon. */
+.map .pin.apart .mark {
+  width: 22px;
+  height: 28px;
+  border-radius: 11px 11px 3px 3px;
+  rotate: none;
+  animation: map-falter 5s steps(1) infinite;
+}
+
+.map .pin.apart .mark svg {
+  width: 14px;
+  height: 14px;
+  rotate: none;
+}
+
+.map .pin.apart {
+  transform: translate(-50%, -14px);
+}
+
+.map .pin.apart .label {
+  font-size: 0.6rem;
+  font-style: italic;
+  color: var(--tint);
+}
+
+.map .pin.apart.here .mark {
+  animation: none;
+}
+
+@keyframes map-falter {
+  0%, 88%, 91%, 100% { opacity: 1; }
+  89%, 92% { opacity: 0.4; }
+}
+
+/* From the place apart, where the room is: the way back, marked by name. */
+.map .pin.room::before {
+  content: "La salle";
+  position: absolute;
+  bottom: calc(100% + 6px);
+  padding: 2px 8px;
+  font: 700 0.62rem var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text);
+  background: rgb(10 6 23 / 0.88);
+  border: 1px solid var(--tint);
+  border-radius: 999px;
+}
+
 /* While the room waits, the other places are out of reach: dimmed, their edge broken. */
 .map .locked .mark {
   color: color-mix(in srgb, var(--tint) 45%, #4a4470);
@@ -547,6 +598,39 @@
     content: "Ici";
     bottom: calc(100% + 4px);
     padding: 1px 6px;
+  }
+
+  .map .pin.apart .mark {
+    width: 16px;
+    height: 20px;
+  }
+
+  .map .pin.apart .mark svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .map .pin.room::before {
+    content: "Salle";
+    bottom: calc(100% + 4px);
+    padding: 1px 6px;
+  }
+
+  .map-list .apart .mark {
+    border-radius: 14px 14px 4px 4px;
+    rotate: none;
+  }
+
+  .map-list .apart .mark svg {
+    rotate: none;
+  }
+
+  .map-list .apart .label {
+    font-style: italic;
+  }
+
+  .map-list .room {
+    border-color: var(--tint);
   }
 
   .map-list {

@@ -230,8 +230,8 @@ export async function enter({ sweep = true, api: server, left } = {}) {
   sayBelow();
 }
 
-/** Back up to wherever the room is by now. */
-function leave() {
+/** Back up to wherever the room is by now: « Remonter », or the map (secret.js). */
+export function leave() {
   if (!inside) return;
   inside = false;
   getUp();

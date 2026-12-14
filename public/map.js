@@ -5,6 +5,10 @@
 // `travel` field of POST /api/queue) and every page follows it (scenery.js).
 // After a trip nobody travels for two minutes, except the admin; the map shows
 // how long is left. Drawn here and in map.css: no image to download.
+//
+// A page may also give the map a place of its own (placeApart): one more pin,
+// drawn for this browser alone, that takes this browser alone there. While the
+// page is there, the map says so, and the place of the room is the way back.
 
 import { placeShown } from './scenery.js';
 
@@ -67,6 +71,13 @@ let boss = false; // the admin, whom the wait does not bind
 let chosen = null; // the place the confirmation asks about
 let tipped = null; // the place whose tooltip shows
 let ticking = 0;
+let apart = null; // the place this browser alone has, when it has one (placeApart)
+
+/** A place by its name: one of the room's, or the one apart. */
+const spotOf = (name) => (apart && name === apart.key ? apart : SPOTS[name]);
+const isApart = (name) => Boolean(apart) && name === apart.key;
+/** Where this page is: the place apart while it is there, the room's place otherwise. */
+const whereAmI = () => (apart?.here() ? apart.key : placeShown());
 
 /** A random number generator that draws the same city every time. */
 function seeded(seed) {
@@ -181,7 +192,7 @@ ${blocks()}
 }
 
 function icon(name) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] ?? spotOf(name)?.icon ?? ''}"/></svg>`;
 }
 
 /** Seconds as the map says them: 1:35. */
@@ -201,30 +212,46 @@ function lockedBecause() {
   return left && !boss ? `Prochain départ dans ${clock(left)}` : '';
 }
 
+/**
+ * Why `name` is out of reach now, or '': the place apart takes nobody else,
+ * and going back up to the room takes nobody either, so neither waits.
+ */
+function lockedFor(name) {
+  if (isApart(name) || (whereAmI() !== placeShown() && name === placeShown())) return '';
+  return lockedBecause();
+}
+
 /** Puts the pins, the list and the status in step with where the room is and how long it waits. */
 function paint() {
   if (!dialog) return;
-  const here = placeShown();
+  const room = placeShown();
+  const here = whereAmI();
+  const away = here !== room;
   const left = secondsLeft();
   const locked = lockedBecause();
   const status = $('map-status');
-  status.textContent = jailed || guest
-    ? locked
-    : left
-      ? boss
-        ? `Admin : pas d’attente pour toi · les autres ${clock(left)}`
-        : locked
-      : 'Prêt au départ : choisis un lieu';
-  status.dataset.state = locked ? 'locked' : 'ready';
+  status.textContent = away
+    ? `Rien que toi ici · la salle est ${SPOTS[room].to}`
+    : jailed || guest
+      ? locked
+      : left
+        ? boss
+          ? `Admin : pas d’attente pour toi · les autres ${clock(left)}`
+          : locked
+        : 'Prêt au départ : choisis un lieu';
+  status.dataset.state = locked && !away ? 'locked' : 'ready';
   dialog.style.setProperty('--wait', left && !boss ? String(left / 120) : '0');
   for (const button of dialog.querySelectorAll('[data-spot]')) {
     const name = button.dataset.spot;
     const isHere = name === here;
+    const theRoom = away && name === room;
+    const out = lockedFor(name);
     button.classList.toggle('here', isHere);
-    button.classList.toggle('locked', Boolean(locked) && !isHere);
+    button.classList.toggle('room', theRoom);
+    button.classList.toggle('locked', Boolean(out) && !isHere);
     button.setAttribute('aria-current', isHere ? 'location' : 'false');
     const state = button.querySelector('.state');
-    state.textContent = isHere ? ', vous êtes ici' : locked ? `, ${locked}` : '';
+    state.textContent = isHere ? ', vous êtes ici' : theRoom ? ', la salle est ici' : out ? `, ${out}` : '';
   }
   if (chosen) confirmFor(chosen, false);
   if (tipped) tip(tipped);
@@ -242,14 +269,23 @@ function tip(name) {
     tipNode.hidden = true;
     return;
   }
-  const spot = SPOTS[name];
+  const spot = spotOf(name);
   tipNode.querySelector('b').textContent = spot.name;
   tipNode.querySelector('.hour').textContent = spot.hour;
   tipNode.querySelector('p').textContent = spot.blurb;
-  const locked = lockedBecause();
+  const here = whereAmI();
+  const away = here !== placeShown();
+  const locked = lockedFor(name);
   const next = tipNode.querySelector('.next');
-  next.textContent = name === placeShown() ? 'Vous êtes ici' : locked || `Emmener tout le monde ${spot.to}`;
-  next.classList.toggle('locked', Boolean(locked) && name !== placeShown());
+  next.textContent =
+    name === here
+      ? 'Vous êtes ici'
+      : isApart(name)
+        ? spot.alone
+        : away && name === placeShown()
+          ? 'Remonter : la salle est ici'
+          : locked || `${away ? 'Remonter et emmener' : 'Emmener'} tout le monde ${spot.to}`;
+  next.classList.toggle('locked', Boolean(locked) && name !== here);
   tipNode.style.setProperty('--tint', spot.tint);
   tipNode.style.left = `${(spot.x / WIDE) * 100}%`;
   tipNode.style.top = `${(spot.y / HIGH) * 100}%`;
@@ -263,24 +299,40 @@ function tip(name) {
 function confirmFor(name, focus = true) {
   chosen = name;
   for (const button of dialog.querySelectorAll('[data-spot]')) button.classList.toggle('chosen', button.dataset.spot === name);
-  const spot = SPOTS[name];
+  const spot = spotOf(name);
   const panel = $('map-confirm');
-  const here = name === placeShown();
-  const locked = lockedBecause();
+  const where = whereAmI();
+  const away = where !== placeShown();
+  const here = name === where;
+  // Back up to the room, from the place apart: nothing to wait for.
+  const up = away && name === placeShown();
+  const locked = lockedFor(name);
   panel.style.setProperty('--tint', spot.tint);
   panel.querySelector('.map-confirm-icon').innerHTML = icon(name);
-  $('map-confirm-title').textContent = here ? `Tout le monde est déjà ${spot.to}` : `Emmener tout le monde ${spot.to} ?`;
-  $('map-confirm-text').textContent = `${spot.blurb} ${spot.hour}.`;
+  $('map-confirm-title').textContent = isApart(name)
+    ? here
+      ? `Tu es déjà ${spot.to}`
+      : spot.ask
+    : here
+      ? `Tout le monde est déjà ${spot.to}`
+      : up
+        ? `Remonter ${spot.to} ?`
+        : `${away ? 'Remonter et emmener' : 'Emmener'} tout le monde ${spot.to} ?`;
+  $('map-confirm-text').textContent = up ? `La salle est là-haut. ${spot.blurb}` : `${spot.blurb} ${spot.hour}.`;
   const go = $('map-go');
   go.hidden = here;
   go.disabled = Boolean(locked);
-  go.textContent = guest
-    ? 'Réservé aux liens personnels'
-    : locked && !jailed
-      ? `Départ dans ${clock(secondsLeft())}`
-      : jailed
-        ? 'Pas depuis la prison'
-        : 'Y aller';
+  go.textContent = isApart(name)
+    ? spot.action
+    : up
+      ? 'Remonter'
+      : guest
+        ? 'Réservé aux liens personnels'
+        : locked && !jailed
+          ? `Départ dans ${clock(secondsLeft())}`
+          : jailed
+            ? 'Pas depuis la prison'
+            : 'Y aller';
   $('map-stay').textContent = here ? 'Fermer' : 'Annuler';
   panel.hidden = false;
   if (!focus) return;
@@ -302,7 +354,20 @@ async function depart() {
   const go = $('map-go');
   go.disabled = true;
   go.textContent = 'Départ…';
-  const gone = await leave(name);
+  const own = apart;
+  const away = whereAmI() !== placeShown();
+  let gone;
+  if (isApart(name)) {
+    // This browser alone goes there: the room stays where it is.
+    gone = await own.go();
+  } else if (away && name === placeShown()) {
+    own.back();
+    gone = true;
+  } else {
+    // The room leaves; this browser goes back up and leaves with it.
+    gone = await leave(name);
+    if (gone && away) own?.back();
+  }
   if (gone) {
     dismiss();
     // The map steps aside: the room is seen leaving behind it.
@@ -312,26 +377,39 @@ async function depart() {
   }
 }
 
-/** The pins over the drawing, and the same places as a list, for a phone. */
-function build() {
-  const names = Object.keys(SPOTS);
-  const pins = names
-    .map((name) => {
-      const spot = SPOTS[name];
-      return `<button type="button" class="pin" data-spot="${name}" style="left:${(spot.x / WIDE) * 100}%;top:${(spot.y / HIGH) * 100}%;--tint:${spot.tint}">
+/** The pin of a place over the drawing. */
+function pin(name) {
+  const spot = spotOf(name);
+  return `<button type="button" class="pin${isApart(name) ? ' apart' : ''}" data-spot="${name}" style="left:${(spot.x / WIDE) * 100}%;top:${(spot.y / HIGH) * 100}%;--tint:${spot.tint}">
 <span class="mark">${icon(name)}</span><span class="label">${spot.name}</span><span class="sr-only">, ${spot.hour}. ${spot.blurb}</span><span class="sr-only state"></span></button>`;
+}
+
+/** The places as a list, for a phone: around the map, from west to east, for a list that reads like the map. */
+function listed() {
+  const names = [...Object.keys(SPOTS), ...(apart ? [apart.key] : [])];
+  return names
+    .sort((a, b) => spotOf(a).x - spotOf(b).x)
+    .map((name) => {
+      const spot = spotOf(name);
+      return `<li><button type="button"${isApart(name) ? ' class="apart"' : ''} data-spot="${name}" style="--tint:${spot.tint}"><span class="mark">${icon(name)}</span>
+<span class="label">${spot.name}<small>${spot.hour}</small></span><span class="sr-only state"></span></button></li>`;
     })
     .join('');
-  // Around the map, in the order of the places from west to east, for a list that reads like the map.
-  const list = [...names]
-    .sort((a, b) => SPOTS[a].x - SPOTS[b].x)
-    .map(
-      (name) => `<li><button type="button" data-spot="${name}" style="--tint:${SPOTS[name].tint}"><span class="mark">${icon(name)}</span>
-<span class="label">${SPOTS[name].name}<small>${SPOTS[name].hour}</small></span><span class="sr-only state"></span></button></li>`,
-    )
-    .join('');
+}
+
+/** The pins over the drawing, and the same places as a list, for a phone. */
+function build() {
+  const pins = [...Object.keys(SPOTS), ...(apart ? [apart.key] : [])].map(pin).join('');
   $('map-board').innerHTML = `${drawing()}<div class="map-pins">${pins}</div>`;
-  $('map-list').innerHTML = list;
+  $('map-list').innerHTML = listed();
+}
+
+/** Puts the pin of the place apart on the map, or takes it away, and the list with it. */
+function drawApart() {
+  dialog.querySelector('.map-pins .pin.apart')?.remove();
+  if (apart) dialog.querySelector('.map-pins').insertAdjacentHTML('beforeend', pin(apart.key));
+  $('map-list').innerHTML = listed();
+  arrangeFor();
 }
 
 /** On a phone the list is what one goes through with the keyboard; elsewhere, the pins. */
@@ -349,7 +427,7 @@ export function openMap() {
   dismiss();
   dialog.showModal();
   paint();
-  const here = dialog.querySelector(`${narrow.matches ? '.map-list' : '.map-pins'} [data-spot="${placeShown()}"]`);
+  const here = dialog.querySelector(`${narrow.matches ? '.map-list' : '.map-pins'} [data-spot="${whereAmI()}"]`);
   if (!narrow.matches) {
     here?.focus();
     return;
@@ -369,11 +447,11 @@ export function openMap() {
 /** Scrolls the map to its top, then just far enough for the pin of the current place to show under its head. */
 function showHere() {
   dialog.scrollTop = 0;
-  const pin = dialog.querySelector(`.map-pins [data-spot="${placeShown()}"]`);
-  if (!pin) return;
+  const mark = dialog.querySelector(`.map-pins [data-spot="${whereAmI()}"]`);
+  if (!mark) return;
   const view = dialog.getBoundingClientRect();
   const head = dialog.querySelector('.map-head').getBoundingClientRect();
-  const box = pin.getBoundingClientRect();
+  const box = mark.getBoundingClientRect();
   // Room for its « Ici » over it, and a little under it.
   if (box.bottom + 12 > view.bottom) dialog.scrollTop = (box.top + box.bottom) / 2 - (head.bottom + view.bottom) / 2;
 }
@@ -390,6 +468,27 @@ export function renderMap({ wait = 0, jailed: inJail = false, admin = false, gue
   boss = admin;
   guest = watching;
   if (dialog?.open) paint();
+}
+
+/**
+ * Gives this browser a place of its own on the map, or takes it away (null).
+ * `spot` is drawn as the others are, { key, x, y, name, to, hour, tint, blurb,
+ * icon }, with an `icon` path of its own; `ask`, `action` and `alone` are the
+ * words of its question, its button and its tooltip. `go()` takes this browser
+ * there, a promise of whether it went; `here()` says whether it is there; and
+ * `back()` brings it back to the room.
+ */
+export function placeApart(spot) {
+  if (spot === apart) return;
+  if (apart && (chosen === apart.key || tipped === apart.key)) {
+    chosen = null;
+    $('map-confirm').hidden = true;
+    tip(null);
+  }
+  apart = spot;
+  if (!dialog) return;
+  drawApart();
+  if (dialog.open) paint();
 }
 
 /** Builds the map. `go(name)` posts a trip to the place `name`: a promise of whether the room left. */
