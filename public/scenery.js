@@ -69,7 +69,7 @@ const FAR = 1100; // where things come out of the haze
 const GONE = -430;
 const PASSED = -260; // where a car has left the bottom of the screen
 const SIDE = 660; // from the middle of the road to its sides
-const ROOF = 480; // the height of the tunnel, that of its walls in scenery.css
+const ROOF = 480; // the height of the tunnel, that of its walls in scenery/grid.css
 const LANES = [160, 440]; // the middles of the two lanes on each side of the barrier
 const CAR_AT = 140; // how far up the sheet your car is
 // The stretches, in slices, and the length of their drawing: a span of the
@@ -398,7 +398,7 @@ let throttle = 1; // where the pace is heading from, from 0 to 1
 let driving = true;
 let easing = 0;
 let stepped = 0;
-// The animations of scenery.css that are the road going by.
+// The animations of scenery/grid.css that are the road going by.
 const ROAD_MOVES = new Set(['scene-road-lanes', 'scene-road-ripple', 'scene-road-cruise', 'scene-road-purr']);
 
 function setPace() {
@@ -492,10 +492,88 @@ function bill(lines) {
   if (under) under.textContent = also ? `${more} ${also}` : '';
 }
 
+// --- The sheets of the places -----------------------------------------------------------------
+// scenery.css holds what every place shares; each place has a sheet of its own,
+// scenery/<name>.css, loaded the first time the page goes there and kept. The
+// next place of the round is loaded a while after each arrival, a trip of the
+// map as soon as someone asks for it (app.js), and a change waits for the sheet
+// of the place it brings before it shows.
+
+// The order the sheets stand in, after scenery.css and before the sheets that
+// follow it in index.html: where a rule of one overrides a rule of another, the
+// later one wins, as when they were sections of one file in this order.
+const SHEETS = [
+  'grid', 'sea', 'street', 'roof', 'space', 'desert', 'pit', 'noodles',
+  'laundry', 'ski', 'greenhouse', 'garage', 'gamehall', 'metro', 'radio', 'temple',
+];
+// How long a change waits for a sheet that is late: past this, it shows anyway,
+// and the place takes its look when the sheet arrives. A sheet weighs about 20 kB.
+const LATE_MS = 4000;
+// How long after a place has come the next one of the round is loaded: well
+// clear of the change itself, and long before the track ends.
+const NEXT_AFTER_MS = 10_000;
+
+const sheets = new Map(); // name -> { link, ready: a promise, done once loaded or failed }
+const loaded = new Set(); // the names whose sheet is there
+let changes = 0; // counts the changes asked for: only the last one shows
+let nextSheet = 0;
+
+/** Loads the sheet of the place `name`, once: a promise of when it can be drawn. */
+export function preparePlace(name) {
+  if (!SHEETS.includes(name)) return Promise.resolve();
+  const known = sheets.get(name);
+  if (known) return known.ready;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = `/scenery/${name}.css`;
+  const ready = new Promise((resolve) => {
+    link.onload = () => {
+      loaded.add(name);
+      resolve();
+    };
+    // Gone with the network: tried again the next time the page goes there.
+    link.onerror = () => {
+      sheets.delete(name);
+      link.remove();
+      resolve();
+    };
+  });
+  // After scenery.css and the sheets that come before it in SHEETS, before the others.
+  const rank = SHEETS.indexOf(name);
+  const before = [...sheets].filter(([other]) => SHEETS.indexOf(other) < rank).sort(([a], [b]) => SHEETS.indexOf(a) - SHEETS.indexOf(b));
+  (before.at(-1)?.[1].link ?? document.querySelector('link[href="/scenery.css"]')).after(link);
+  sheets.set(name, { link, ready });
+  return ready;
+}
+
 // --- From one place to the next ---------------------------------------------------------------
 
-/** Shows the place `index`: drawn over the last one behind a tube of light, or at once. */
+/**
+ * Shows the place `index`, once its sheet is there: drawn over the last one
+ * behind a tube of light, or at once. A change asked for in the meantime
+ * takes its turn.
+ */
 function show(index, sweep) {
+  const mine = (changes += 1);
+  place = index;
+  const name = PLACES[index];
+  if (loaded.has(name)) {
+    draw(index, sweep);
+    return;
+  }
+  let waited = false;
+  const late = setTimeout(() => {
+    waited = true;
+    if (mine === changes) draw(index, sweep);
+  }, LATE_MS);
+  preparePlace(name).then(() => {
+    clearTimeout(late);
+    if (!waited && mine === changes) draw(index, sweep);
+  });
+}
+
+/** Draws the place `index`, over the last one behind a tube of light, or at once. */
+function draw(index, sweep) {
   // A browser that stepped aside stays there: only where the room is gets noted.
   if (aside && shown === aside) {
     place = index;
@@ -515,6 +593,9 @@ function show(index, sweep) {
   place = index;
   shown = to;
   to.classList.add('on');
+  // The next place of the round, ready long before it comes.
+  clearTimeout(nextSheet);
+  nextSheet = setTimeout(() => preparePlace(PLACES[(index + 1) % PLACES.length]), NEXT_AFTER_MS);
   // A tint that is not drawn (`gone`, scenery.css) comes back at its opacity of 0, to fade in from there.
   if (coming?.classList.contains('gone')) {
     coming.classList.remove('gone');
@@ -665,8 +746,7 @@ export function setUpScenery() {
   pinned = asked >= 0;
   // …/?place=sea&late shows it at its second hour.
   if (new URLSearchParams(location.search).has('late')) lap = 1;
-  // index.html shows the grid until this runs.
-  sets[0].classList.remove('on');
+  // Until the sheet of the place has come, only the sky that every place shares is drawn.
   show(pinned ? asked : 0, false);
   if (HOME.includes(location.hostname)) offerNextPlace();
 }

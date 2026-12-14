@@ -1,0 +1,670 @@
+/* The sheet of one place, desert: scenery.js loads it when the page goes
+   there, after scenery.css, which holds what every place shares. */
+
+/* --- 6. The desert -------------------------------------------------------------------- */
+
+/* The hour: dusk outside the wall of the megacity, the sun just gone under the
+   horizon behind the screen of the drive-in. Dust in the air catches the last
+   light; the towers stand behind the wall in the haze, their lights coming on,
+   and the first stars are out. The smog of the city glows less against a sky
+   still this bright, and its searchlights are not lit yet. */
+:root[data-place="desert"] .scenery { --sun-shift: 290px; --city-drop: 48px; }
+:root[data-place="desert"] .scenery .city { --far: rgb(170 70 128); --mist: rgb(255 150 140); }
+:root[data-place="desert"] .scenery .smog { opacity: 0.45; }
+:root[data-place="desert"] .scenery .smog i { opacity: 0; animation-play-state: paused; }
+:root[data-place="desert"] .scenery .vault { opacity: 0.55; }
+.scenery .tint.desert {
+  --h: calc(100% - var(--horizon));
+  background:
+    radial-gradient(ellipse 240px 4px at 17% calc(var(--h) - 168px), rgb(255 150 160 / 0.45), transparent),
+    radial-gradient(ellipse 260px 8px at 17.5% calc(var(--h) - 174px), rgb(70 24 100 / 0.5), transparent),
+    radial-gradient(ellipse 330px 5px at 50% calc(var(--h) - 104px), rgb(255 170 140 / 0.5), transparent),
+    radial-gradient(ellipse 350px 9px at 50.5% calc(var(--h) - 111px), rgb(96 32 116 / 0.5), transparent),
+    radial-gradient(ellipse 200px 3px at 72% calc(var(--h) - 236px), rgb(255 130 170 / 0.35), transparent),
+    radial-gradient(ellipse 220px 7px at 72.5% calc(var(--h) - 241px), rgb(60 20 96 / 0.45), transparent),
+    radial-gradient(ellipse 640px 220px at var(--sun-x) var(--h), rgb(255 186 120 / 0.6), rgb(255 110 140 / 0.2) 55%, transparent 75%),
+    linear-gradient(#070418 0, #0e062a calc(var(--h) - 560px), #1d0a45 calc(var(--h) - 420px), #3a1260 calc(var(--h) - 290px), #6a1d72 calc(var(--h) - 185px), #a8336f calc(var(--h) - 100px), #e8657a calc(var(--h) - 38px), #ffa774 var(--h));
+}
+:root[data-place="desert"] .scenery .tint.desert { opacity: 1; }
+
+/* Where things stand. --m is the width of the margin the page leaves on each
+   side of a wide screen, --vp where the road meets the horizon, --sw the width
+   of the screen of the drive-in and --sx its middle: in the margin where the
+   sun went down, but held back from the right edge of a narrow window. */
+.scenery [data-set="desert"],
+.scene-spot[data-place="desert"] {
+  --m: max(0px, calc(50vw - 485px));
+  --vp: calc(50% - 160px);
+  --sw: clamp(210px, calc(var(--m) - 50px), 380px);
+  --sx: min(var(--sun-x), 100% - var(--sw) / 2 - 24px);
+}
+
+/* The wall round the city, far off on the horizon, with the gate where the road
+   goes in; the lights on its masts pulse slowly. */
+.scenery .rampart {
+  left: 0;
+  right: 0;
+  bottom: var(--horizon);
+  height: 60px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='60' viewBox='0 0 100 60'%3E%3Cdefs%3E%3CradialGradient id='l' cy='1' r='.9'%3E%3Cstop offset='0' stop-color='%23ffe6a8' stop-opacity='.9'/%3E%3Cstop offset='.4' stop-color='%23ff7ab8' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23ff7ab8' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='o' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a1a52'/%3E%3Cstop offset='1' stop-color='%23ffd890'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='50' cy='60' rx='50' ry='22' fill='url(%23l)'/%3E%3Cpath fill='%23140a28' d='M18 60V8h16v52zM66 60V8h16v52z'/%3E%3Cpath fill='%231c0e36' d='M18 16H82v12H18z'/%3E%3Cpath fill='url(%23o)' d='M34 28H66V60H34z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.8' d='M20 22.5H80'/%3E%3Cpath fill='none' stroke='%23ff3b5c' stroke-width='2.4' stroke-linecap='round' d='M26 7h.01M74 7h.01'/%3E%3C/svg%3E") calc(50% - 160px) 100% / 100px 60px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='40' viewBox='0 0 640 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235a2868'/%3E%3Cstop offset='1' stop-color='%233a1650'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M0 40V13H640V40z'/%3E%3Cpath fill='%2364307a' d='M0 40V10h9v30zM160 40V10h9v30zM320 40V10h9v30zM480 40V10h9v30z'/%3E%3Cpath fill='%2340184e' d='M236 40V0h10v40zM232 0h18v4H232z'/%3E%3Cpath fill='none' stroke='%2305020c' stroke-opacity='.6' d='M40 14V40M80 14V40M120 14V40M200 14V40M280 14V40M360 14V40M400 14V40M440 14V40M520 14V40M560 14V40M600 14V40'/%3E%3Cpath fill='none' stroke='%23ff7ab8' stroke-opacity='.5' d='M0 13.5H640'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.6' stroke-dasharray='2 10' d='M0 17H640'/%3E%3Cpath fill='none' stroke='%2340184e' stroke-width='1.5' d='M85 13V3M405 13V3'/%3E%3C/svg%3E") 0 100% / 640px 40px repeat-x;
+}
+.scenery .rampart::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 29px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='16' viewBox='0 0 640 16'%3E%3Cg fill='%23ff8a3d'%3E%3Ccircle cx='85' cy='8' r='4' fill-opacity='.3'/%3E%3Ccircle cx='85' cy='8' r='1.6'/%3E%3Ccircle cx='405' cy='8' r='4' fill-opacity='.3'/%3E%3Ccircle cx='405' cy='8' r='1.6'/%3E%3C/g%3E%3Cg fill='%23ff3b5c'%3E%3Ccircle cx='241' cy='5' r='3.6' fill-opacity='.3'/%3E%3Ccircle cx='241' cy='5' r='1.5'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 640px 16px repeat-x;
+  animation: scene-desert-warn 2.6s ease-in-out infinite alternate;
+}
+@keyframes scene-desert-warn { from { opacity: 0.25; } }
+/* The dust over the far sand: it takes the wall and the foot of the towers into
+   the colour of the sky. */
+.scenery .duskhaze { left: 0; right: 0; bottom: var(--horizon); height: 120px; background: linear-gradient(to top, rgb(255 150 140 / 0.5), rgb(255 120 150 / 0.14) 40%, transparent 75%); }
+/* Mesas, nearer than the wall, in the middle of the plain and behind the screen. */
+.scenery .buttes {
+  left: 0;
+  right: 0;
+  bottom: var(--horizon);
+  height: 70px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='70' viewBox='0 0 900 70'%3E%3Cpath fill='%23a4467c' d='M0 70V63L70 61L96 54L104 42L107 35L188 33L194 41L214 49L262 55L330 57L356 51L368 40L372 31L408 30L412 37L428 47L482 55L560 59L616 55L636 45L644 24L666 22L670 31L688 47L756 58L840 64L900 66V70z'/%3E%3Cpath fill='none' stroke='%23ffc09a' stroke-opacity='.7' d='M107 35.5L188 33.5M372 31.5L408 30.5M644 24.5L666 22.5'/%3E%3Cpath fill='%2371276b' d='M0 70L110 68L176 63L204 61L214 53L222 47L296 46L302 53L338 62L420 66L512 65L552 61L562 55L604 53L612 59L676 66L780 69L900 70z'/%3E%3Cpath fill='none' stroke='%23ff9fb8' stroke-opacity='.55' d='M222 47.5L296 46.5M562 55.5L604 53.5'/%3E%3C/svg%3E") calc(50% - 60px) 100% / 900px 70px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='34' viewBox='0 0 520 34'%3E%3Cpath fill='%2393407a' d='M0 34L70 31L110 26L118 18L190 17L197 24L250 29L360 31L440 28L520 30V34z'/%3E%3Cpath fill='none' stroke='%23ffc09a' stroke-opacity='.6' d='M118 18.5L190 17.5'/%3E%3C/svg%3E") 100% 100% / 520px 34px no-repeat;
+}
+
+/* The sand, lit by the last of the sky far off and dark at your feet, rippled
+   by the wind on the tilted sheet of the floor. */
+.scenery .sands {
+  background:
+    radial-gradient(ellipse 760px 70px at var(--sun-x) 0, rgb(255 184 140 / 0.42), transparent),
+    linear-gradient(#c45c86 0, #93387a 14px, #5a2068 48px, #2e1248 100px, #170a2c 150px, #0d061c);
+}
+.scenery .ripples {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='48' viewBox='0 0 240 48'%3E%3Cg fill='none'%3E%3Cpath stroke='%230a0420' stroke-opacity='.45' stroke-width='2.2' d='M0 17Q30 11 60 17T120 17T180 17T240 17M-120 41Q-90 35 -60 41T0 41T60 41T120 41T180 41T240 41T300 41'/%3E%3Cpath stroke='%23ffb0d6' stroke-opacity='.22' stroke-width='1.4' d='M0 14Q30 8 60 14T120 14T180 14T240 14M-120 38Q-90 32 -60 38T0 38T60 38T120 38T180 38T240 38T300 38'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 48px;
+  -webkit-mask-image: linear-gradient(transparent 4%, #000 40%);
+  mask-image: linear-gradient(transparent 4%, #000 40%);
+}
+/* The light of the screen on the sand in front of it, in the colour of what plays. */
+.scenery .screenlight { left: calc(var(--sx) - 520px); top: 0; width: 900px; height: 100%; }
+.scenery .screenlight i {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 54% 58% at 56% 24%, var(--c), transparent 72%);
+  opacity: 0;
+  animation: scene-desert-glow-cool 42s ease-in-out infinite;
+  --c: rgb(150 214 255 / 0.6);
+}
+.scenery .screenlight i + i { opacity: 1; animation-name: scene-desert-glow-warm; --c: rgb(255 170 120 / 0.68); }
+.scenery .screenlight i + i + i { opacity: 0; animation-name: scene-desert-glow-pink; --c: rgb(255 110 190 / 0.64); }
+@keyframes scene-desert-glow-cool {
+  0%, 15.5% { opacity: 1; }
+  17.5%, 48.5% { opacity: 0; }
+  51%, 65.5% { opacity: 1; }
+  67.5%, 98.5% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes scene-desert-glow-warm {
+  0%, 15.5% { opacity: 0; }
+  17.5%, 48.5% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+@keyframes scene-desert-glow-pink {
+  0%, 65.5% { opacity: 0; }
+  67.5%, 98.5% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Scrub on the plain, left of the road. */
+.scenery .scrub { left: calc(var(--vp) - 1000px); bottom: 92px; width: 1000px; height: 112px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='112' viewBox='0 0 1000 112'%3E%3Cg fill='none' stroke='%231c2450'%3E%3Cpath stroke-width='1.7' stroke-dasharray='4.9 1.4' d='M150 18H470'/%3E%3Cpath stroke-width='1.9' stroke-dasharray='5.3 1.5' d='M180 27H460'/%3E%3Cpath stroke-width='2.1' stroke-dasharray='5.7 1.6' d='M210 36H450'/%3E%3Cpath stroke-width='2.2' stroke-dasharray='6.2 1.8' d='M240 45H440'/%3E%3C/g%3E%3Cg fill='none' stroke='%235ff4e8' stroke-opacity='.4' stroke-width='.7'%3E%3Cpath stroke-dasharray='4.9 1.4' d='M150 17.2H470'/%3E%3Cpath stroke-dasharray='5.3 1.5' d='M180 26.1H460'/%3E%3Cpath stroke-dasharray='5.7 1.6' d='M210 35H450'/%3E%3Cpath stroke-dasharray='6.2 1.8' d='M240 43.9H440'/%3E%3C/g%3E%3Cpath fill='%231c1034' d='M546 92Q552 76 600 70L650 66Q664 66 661 75L648 89z'/%3E%3Cpath fill='%23160c2a' d='M630 68l12-15h7l-4 15z'/%3E%3Cpath fill='none' stroke='%23ff9ccc' stroke-opacity='.5' d='M552 78Q570 71 600 70.5L650 66.5'/%3E%3Cpath fill='%230c0618' d='M572 80h6v3h-6zM586 78h6v3h-6zM600 77h6v3h-6z'/%3E%3Cpath fill='%231a0b2e' d='M536 96Q566 82 604 90Q634 94 672 98z'/%3E%3Cpath fill='%231a0b2e' d='M319.4 14.6q0.3 -3 2.7 -2.7q1.3 -2 3.4 -1q2.3 -0.3 2.7 3.7zM7 19.3q0.4 -3.2 2.8 -2.8q1.4 -2.1 3.5 -1.1q2.5 -0.4 2.8 3.9zM224.3 21.8V6.2a0.9 0.9 0 0 1 1.9 0V21.8zM226.2 13.5h1.8v-3.2a0.7 0.7 0 0 1 1.4 0v4.7h-3.2zM224.3 15.9h-1.8v-2.5a0.7 0.7 0 0 0 -1.4 0v4h3.2zM808.2 23.4q0.4 -3.3 2.9 -2.9q1.5 -2.2 3.7 -1.1q2.6 -0.4 2.9 4zM789.3 24.3q0.4 -3.3 3 -3q1.5 -2.2 3.7 -1.1q2.6 -0.4 3 4.1zM726.9 28.9q0.4 -3.5 3.1 -3.1q1.5 -2.3 3.9 -1.2q2.7 -0.4 3.1 4.2zM856.3 34.6q0.4 -3.6 3.6 -4.1q4.1 0.4 5.3 4.1zM459.8 34.7q-0.4 -4.5 2 -4.9q2.4 0.4 2 4.9zM327.2 36.7q0.4 -3.7 3.3 -3.3q1.7 -2.5 4.1 -1.2q2.9 -0.4 3.3 4.5zM924.1 38.5q0.4 -3.8 3.4 -3.4q1.7 -2.5 4.2 -1.3q2.9 -0.4 3.4 4.6zM68.5 38.6q0.4 -3.8 3.4 -3.4q1.7 -2.5 4.2 -1.3q2.9 -0.4 3.4 4.6zM707.8 39.7q0.4 -3.8 3.4 -3.4q1.7 -2.5 4.2 -1.3q3 -0.4 3.4 4.7zM860.3 41.3q0.4 -3.9 3.4 -3.4q1.7 -2.6 4.3 -1.3q3 -0.4 3.4 4.7zM877.2 43.8q0.4 -3.9 3.5 -3.5q1.8 -2.6 4.4 -1.3q3.1 -0.4 3.5 4.8zM741.9 45.1q0.4 -4 3.5 -3.5q1.8 -2.7 4.4 -1.3q3.1 -0.4 3.5 4.9zM474.8 47.6q0.5 -4.1 4.1 -4.5q4.5 0.5 5.9 4.5zM492.7 50.8q0.5 -4.2 3.7 -3.7q1.8 -2.8 4.6 -1.4q3.2 -0.5 3.7 5.1zM805.4 55.5q-0.5 -5.3 2.4 -5.7q2.9 0.5 2.4 5.7zM850.4 55.8q0.5 -4.3 4.3 -4.8q4.8 0.5 6.2 4.8zM163.4 60q0.5 -4.5 4 -4q2 -3 4.9 -1.5q3.5 -0.5 4 5.4zM505.9 60.3q0.5 -4.5 4.5 -5q5 0.5 6.4 5zM450 61.9V40.1a1.3 1.3 0 0 1 2.6 0V61.9zM452.6 50.4h2.5v-4.5a1 1 0 0 1 2 0v6.5h-4.5zM450 53.6h-2.5v-3.5a1 1 0 0 0 -2 0v5.5h4.5zM160.5 62.4q-0.5 -5.5 2.5 -6q3 0.5 2.5 6zM135.1 62.4q0.5 -4.5 4 -4q2 -3 5 -1.5q3.5 -0.5 4 5.5zM126.2 64.5q0.5 -4.6 4.6 -5.1q5.1 0.5 6.6 5.1zM398.4 65.6q0.5 -4.6 4.6 -5.1q5.1 0.5 6.7 5.1zM620.1 66.4q0.5 -4.7 4.1 -4.1q2.1 -3.1 5.2 -1.6q3.6 -0.5 4.1 5.7zM580.5 69.3q0.5 -4.7 4.2 -4.2q2.1 -3.2 5.3 -1.6q3.7 -0.5 4.2 5.8zM64.6 71.7q0.5 -4.8 4.8 -5.4q5.4 0.5 7 5.4zM590.1 75q0.5 -4.9 4.9 -5.5q5.5 0.5 7.1 5.5zM338.2 75.2q0.5 -4.9 4.4 -4.4q2.2 -3.3 5.5 -1.6q3.8 -0.5 4.4 6zM548.2 75.7q0.5 -4.9 4.4 -4.4q2.2 -3.3 5.5 -1.6q3.8 -0.5 4.4 6zM456.6 82.7q-0.6 -6.3 2.9 -6.9q3.4 0.6 2.9 6.9zM674 83V58a1.5 1.5 0 0 1 3 0V83zM677 69.8h2.9v-5.2a1.2 1.2 0 0 1 2.3 0v7.5h-5.2zM674 73.5h-2.9v-4a1.2 1.2 0 0 0 -2.3 0v6.3h5.2zM141.5 84q0.6 -5.2 4.6 -4.6q2.3 -3.5 5.8 -1.7q4.1 -0.6 4.6 6.4zM574.1 93.4q0.6 -5.5 4.9 -4.9q2.4 -3.7 6.1 -1.8q4.3 -0.6 4.9 6.7zM167.2 95.6q0.6 -5.6 5 -5q2.5 -3.7 6.2 -1.9q4.3 -0.6 5 6.8zM541.6 106q-0.7 -7.2 3.3 -7.9q3.9 0.7 3.3 7.9z'/%3E%3Cpath fill='none' stroke='%23ff9ccc' stroke-opacity='.4' stroke-width='1' stroke-linecap='round' d='M322.5 11.7q1.7 -1.3 3.4 -0.2M10.2 16.3q1.8 -1.4 3.5 -0.2M226.2 21.8V6.3M811.5 20.3q1.8 -1.5 3.7 -0.2M792.7 21.2q1.8 -1.5 3.7 -0.2M730.3 25.6q1.9 -1.5 3.9 -0.2M859.1 30.8q3.2 0 4.5 2.4M462.3 30q1.6 1.2 1.6 3.7M330.9 33.2q2.1 -1.7 4.1 -0.2M927.8 35q2.1 -1.7 4.2 -0.3M72.3 35q2.1 -1.7 4.2 -0.3M711.6 36.2q2.1 -1.7 4.2 -0.3M864.1 37.7q2.1 -1.7 4.3 -0.3M881.1 40.1q2.2 -1.8 4.4 -0.3M745.9 41.4q2.2 -1.8 4.4 -0.3M478 43.4q3.6 0 5 2.7M496.8 46.9q2.3 -1.8 4.6 -0.3M808.2 50q1.9 1.4 1.9 4.3M853.8 51.2q3.8 0 5.3 2.9M167.8 55.8q2.5 -2 4.9 -0.3M509.4 55.6q4 0 5.5 3M452.6 61.9V40.3M163.5 56.5q2 1.5 2 4.5M139.6 58.2q2.5 -2 5 -0.3M129.7 59.7q4.1 0 5.6 3.1M402 60.7q4.1 0 5.7 3.1M624.8 62.1q2.6 -2.1 5.2 -0.3M585.3 64.8q2.6 -2.1 5.3 -0.3M68.3 66.6q4.3 0 5.9 3.2M593.9 69.8q4.4 0 6 3.3M343.1 70.6q2.7 -2.2 5.5 -0.3M553.1 71.1q2.7 -2.2 5.5 -0.3M460 76q2.3 1.7 2.3 5.2M677 83V58.3M146.7 79.1q2.9 -2.3 5.8 -0.3M579.6 88.3q3.1 -2.4 6.1 -0.4M172.8 90.4q3.1 -2.5 6.2 -0.4M545.6 98.4q2.6 2 2.6 5.9'/%3E%3C/svg%3E") 0 0 / 1000px 112px no-repeat; }
+
+/* The road to the city, and the power line along it. */
+.scenery .highway { left: calc(var(--vp) - 600px); bottom: 0; width: 1000px; height: 460px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='460' viewBox='0 0 1000 460'%3E%3Cdefs%3E%3ClinearGradient id='t' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236a3070'/%3E%3Cstop offset='.25' stop-color='%233a1a52'/%3E%3Cstop offset='1' stop-color='%23140a26'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23t)' d='M318 460L597 260H605L812 460z'/%3E%3Cpath fill='none' stroke='%23ff7ab8' stroke-opacity='.35' stroke-width='1.5' d='M336 460L598 261M794 460L604 261'/%3E%3Cpath fill='%23ffe066' fill-opacity='.55' d='M562 470L569.5 428.3L574.3 428.3L568 470zM575.5 395.5L578.9 376.8L582.2 376.8L579.4 395.5zM581.9 360L583.8 349.5L586.4 349.5L584.8 360zM585.7 339.2L586.9 332.5L589 332.5L587.9 339.2zM588.1 325.6L589 320.9L590.7 320.9L590 325.6zM589.9 316L590.5 312.5L592 312.5L591.5 316zM591.2 308.8L591.6 306.2L593 306.2L592.6 308.8zM592.2 303.3L592.5 301.2L593.7 301.2L593.4 303.3zM593 298.9L593.3 297.2L594.3 297.2L594.1 298.9zM593.6 295.3L593.9 293.9L594.8 293.9L594.6 295.3zM594.2 292.3L594.4 291.1L595.3 291.1L595.1 292.3zM594.6 289.8L594.8 288.8L595.6 288.8L595.5 289.8zM595 287.6L595.2 286.8L595.9 286.8L595.8 287.6zM595.3 285.8L595.5 285L596.2 285L596.1 285.8zM595.6 284.1L595.8 283.5L596.4 283.5L596.3 284.1zM595.9 282.7L596 282.1L596.6 282.1L596.5 282.7z'/%3E%3Cpath fill='none' stroke='%230c0518' stroke-opacity='.85' stroke-width='1.3' d='M236.5 166Q290.3 205.9 344 193.8M287.5 166Q333.7 205.9 379.9 193.8M344 193.8Q373.2 219.7 402.4 208.9M379.9 193.8Q405 219.7 430.2 208.9M402.4 208.9Q420.8 227.8 439.2 218.4M430.2 208.9Q445.9 227.8 461.7 218.4M439.2 218.4Q451.8 233.2 464.4 224.9M461.7 218.4Q472.6 233.2 483.4 224.9M464.4 224.9Q473.6 237 482.7 229.7M483.4 224.9Q491.3 237 499.2 229.7M482.7 229.7Q489.7 239.9 496.7 233.3M499.2 229.7Q505.2 239.9 511.2 233.3M496.7 233.3Q502.2 242.1 507.7 236.1M511.2 233.3Q516 242.1 520.7 236.1M507.7 236.1Q512.2 243.9 516.6 238.4M520.7 236.1Q524.5 243.9 528.3 238.4M516.6 238.4Q520.3 245.4 524 240.3M528.3 238.4Q531.5 245.4 534.6 240.3M524 240.3Q527 246.6 530.1 241.9M534.6 240.3Q537.3 246.6 539.9 241.9M530.1 241.9Q532.7 247.6 535.3 243.3M539.9 241.9Q542.1 247.6 544.4 243.3M535.3 243.3Q537.6 248.5 539.8 244.4M544.4 243.3Q546.3 248.5 548.3 244.4M539.8 244.4Q541.8 249.2 543.7 245.4M548.3 244.4Q549.9 249.2 551.6 245.4M543.7 245.4Q545.4 249.9 547.2 246.3M551.6 245.4Q553.1 249.9 554.6 246.3M547.2 246.3Q548.7 250.5 550.2 247.1M554.6 246.3Q555.9 250.5 557.2 247.1M550.2 247.1Q551.6 251 552.9 247.8M557.2 247.1Q558.4 251 559.5 247.8M552.9 247.8Q554.1 251.5 555.3 248.5M559.5 247.8Q560.6 251.5 561.6 248.5'/%3E%3Cpath fill='none' stroke='%2307030f' stroke-width='2.6' d='M262 192Q312 242.1 362 212.1M362 212.1Q389.1 245.7 416.3 223M416.3 223Q433.4 248.2 450.4 229.9M450.4 229.9Q462.2 250 473.9 234.6M473.9 234.6Q482.4 251.3 491 238.1M491 238.1Q497.5 252.3 504 240.7M504 240.7Q509.1 253.1 514.2 242.7M514.2 242.7Q518.3 253.7 522.5 244.4M522.5 244.4Q525.9 254.3 529.3 245.8M529.3 245.8Q532.1 254.7 535 246.9M535 246.9Q537.4 255.1 539.9 247.9M539.9 247.9Q541.9 255.4 544 248.7M544 248.7Q545.9 255.7 547.7 249.5M547.7 249.5Q549.3 256 550.9 250.1M550.9 250.1Q552.3 256.2 553.7 250.7M553.7 250.7Q555 256.4 556.2 251.2M556.2 251.2Q557.3 256.6 558.5 251.6'/%3E%3Cpath fill='%23140a24' d='M259.3 482L260.1 152H263.9L264.8 482zM360 416.3L360.6 183.9H363.3L363.9 416.3zM414.8 380.7L415.3 201.3H417.4L417.8 380.7zM449.2 358.2L449.6 212.2H451.3L451.7 358.2zM472.9 342.8L473.2 219.7H474.6L474.9 342.8zM490.1 331.6L490.3 225.2H491.6L491.9 331.6zM503.2 323.1L503.4 229.3H504.5L504.8 323.1zM513.5 316.3L513.7 232.6H514.7L514.9 316.3zM521.8 310.9L522 235.2H522.9L523.1 310.9zM528.7 306.4L528.9 237.4H529.7L529.9 306.4zM534.5 302.7L534.6 239.2H535.4L535.5 302.7zM539.4 299.5L539.5 240.8H540.2L540.3 299.5zM543.6 296.8L543.7 242.1H544.4L544.5 296.8zM547.3 294.4L547.4 243.3H548L548.1 294.4zM550.5 292.3L550.6 244.3H551.2L551.3 292.3zM553.3 290.4L553.4 245.2H554L554.1 290.4zM555.8 288.8L555.9 246H556.5L556.6 288.8zM558.1 287.3L558.2 246.7H558.8L558.9 287.3z'/%3E%3Cpath fill='none' stroke='%23140a24' stroke-width='3' stroke-linecap='round' d='M232 166H292M340.8 193.8H383.1M400 208.9H432.6M437.2 218.4H463.7M462.7 224.9H485.1M481.3 229.7H500.6M495.5 233.3H512.5M506.6 236.1H521.8M515.6 238.4H529.4M523 240.3H535.6M529.2 241.9H540.8M534.5 243.3H545.2M539.1 244.4H549M543 245.4H552.3M546.5 246.3H555.2M549.6 247.1H557.8M552.3 247.8H560.1M554.8 248.5H562.2'/%3E%3Cpath fill='none' stroke='%23ff9ac4' stroke-opacity='.45' stroke-width='1' d='M263.9 152L264.8 482M363.3 183.9L363.9 416.3M417.4 201.3L417.8 380.7M451.3 212.2L451.7 358.2M474.6 219.7L474.9 342.8M491.6 225.2L491.9 331.6M504.5 229.3L504.8 323.1M514.7 232.6L514.9 316.3M522.9 235.2L523.1 310.9M529.7 237.4L529.9 306.4M535.4 239.2L535.5 302.7M540.2 240.8L540.3 299.5M544.4 242.1L544.5 296.8M548 243.3L548.1 294.4M551.2 244.3L551.3 292.3M554 245.2L554.1 290.4M556.5 246L556.6 288.8M558.8 246.7L558.9 287.3'/%3E%3Cpath fill='%231e1238' stroke='%235ff4e8' stroke-opacity='.35' stroke-width='.8' d='M363.9 196.6h6.3v10.6h-6.3zM474.9 226.4h3.4v5.6h-3.4zM514.9 237.2h2.3v3.8h-2.3zM535.5 242.7h1.7v2.9h-1.7zM548.1 246.1h1.4v2.3h-1.4zM556.6 248.3h1.2v1.9h-1.2z'/%3E%3Cpath fill='%23140a24' d='M260 152l-6-12h3l5 10z'/%3E%3Cellipse cx='250' cy='136' rx='12' ry='5' transform='rotate(-35 250 136)' fill='%231e1238' stroke='%23ff9ac4' stroke-opacity='.5'/%3E%3C/svg%3E") 0 0 / 1000px 460px no-repeat; }
+
+/* The rows of cars, turned to the screen. The edges of their roofs and their
+   windows catch its light, more the nearer they are to it. */
+.scenery :is(.backrows, .frontrows) { right: 0; }
+.scenery .backrows { left: calc(var(--vp) + 60px); bottom: 146px; height: 40px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='40' viewBox='0 0 1000 40'%3E%3Cdefs%3E%3Cg id='sedan'%3E%3Cellipse cx='33' cy='27' rx='34' ry='2.6' fill='%2306020e' fill-opacity='.55'/%3E%3Cpath fill='%231a0c30' d='M2 26L3 15L4 10L8 14H9L13 6L47 4.8L54 11.4L62 10.6L63.5 20.5L37.5 26zM33 14L35 9.5L37.5 14z'/%3E%3Cpath fill='%233a1c66' d='M37.5 14L62 10.6L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%234a2470' d='M11.6 13.4L14.6 7.6H30L32 13.4z'/%3E%3Cpath fill='%235e1a3e' d='M3.6 17h5v2h-5zM31 17h5v2h-5z'/%3E%3Cpath fill='%2308040f' d='M5 25h7v3H5zM29 25h7v3h-7zM55 21h5v3h-5z'/%3E%3C/g%3E%3Cg id='coupe'%3E%3Cellipse cx='33' cy='27' rx='34' ry='2.6' fill='%2306020e' fill-opacity='.55'/%3E%3Cpath fill='%231a0c30' d='M2 26L3 14.5L10 14L15 7.6L44 6.6L52 11.6L62 10.8L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%233a1c66' d='M37.5 14L62 10.8L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%234a2470' d='M12.6 13.6L16 8.6H30L32 13.6z'/%3E%3Cpath fill='%235e1a3e' d='M3.4 16.5h6v1.8h-6zM30.6 16.5h6v1.8h-6z'/%3E%3Cpath fill='%2308040f' d='M5 25h7v3H5zM29 25h7v3h-7zM55 21h5v3h-5z'/%3E%3C/g%3E%3Cg id='van'%3E%3Cellipse cx='33' cy='27' rx='34' ry='2.6' fill='%2306020e' fill-opacity='.55'/%3E%3Cpath fill='%231a0c30' d='M2 26L2.6 6.5L36.4 6.2L62 4.6L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%233a1c66' d='M36.4 6.2L62 4.6L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%234a2470' d='M6 9.5h11v6H6zM21 9.5h11v6H21z'/%3E%3Cpath fill='%235e1a3e' d='M3.4 19h3v4h-3zM32.6 19h3v4h-3z'/%3E%3Cpath fill='%2308040f' d='M5 25h7v3H5zM29 25h7v3h-7zM55 21h5v3h-5z'/%3E%3C/g%3E%3Cg id='pickup'%3E%3Cellipse cx='33' cy='27' rx='34' ry='2.6' fill='%2306020e' fill-opacity='.55'/%3E%3Cpath fill='%231a0c30' d='M2 26L2.6 14H8L10 7H30L32 14H37.5L62 10.8L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%233a1c66' d='M37.5 14L62 10.8L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%234a2470' d='M11.5 13L12.8 8.6H28.6L29.8 13z'/%3E%3Cpath fill='%235e1a3e' d='M3.4 17h4v3h-4zM32 17h4v3h-4z'/%3E%3Cpath fill='%2308040f' d='M5 25h7v3H5zM29 25h7v3h-7zM55 21h5v3h-5z'/%3E%3C/g%3E%3Cpath id='strip' d='M38.4 24.4L63.2 19.2v1.1L38.4 25.6z'/%3E%3Cpath id='bar' d='M5 15.2h28v1.1H5z'/%3E%3Cpath id='patch' fill='%234c2240' d='M43 14.4l9-1.3v6.4l-9 1.6z'/%3E%3Cg id='blocks'%3E%3Cpath fill='%231a0c30' d='M2 26L3 15L4 10L8 14H9L13 6L47 4.8L54 11.4L62 10.6L63.5 20.5L37.5 26zM33 14L35 9.5L37.5 14z'/%3E%3Cpath fill='%233a1c66' d='M37.5 14L62 10.6L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%230a0514' d='M11.6 13.4L14.6 7.6H30L32 13.4z'/%3E%3Cpath fill='%233c2e5a' d='M5 26h6v2.4H5zM29 26h6v2.4h-6zM55 22h5v2.4h-5z'/%3E%3C/g%3E%3Cg id='post'%3E%3Cpath fill='none' stroke='%2340306e' stroke-width='1.6' d='M0 28V12'/%3E%3Cpath fill='%232b1d52' d='M-2.6 8h5.2v5h-5.2z'/%3E%3Cpath fill='%23ff4fa3' d='M-1 9.6h2v1.4h-2z'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23coupe' transform='translate(0 17.1) scale(0.6745)'/%3E%3Cuse href='%23patch' transform='translate(0 17.1) scale(0.6745)'/%3E%3Cuse href='%23post' transform='translate(59.8 16.4) scale(0.7)'/%3E%3Cuse href='%23coupe' transform='translate(65.1 16.7) scale(0.6878)'/%3E%3Cuse href='%23strip' fill='%23ff4fa3' transform='translate(65.1 16.7) scale(0.6878)'/%3E%3Cuse href='%23post' transform='translate(124.9 16.4) scale(0.7)'/%3E%3Cuse href='%23sedan' transform='translate(126.4 15.9) scale(0.7182999999999999)'/%3E%3Cuse href='%23post' transform='translate(186.1 16.4) scale(0.7)'/%3E%3Cuse href='%23pickup' transform='translate(188.4 16.3) scale(0.7031000000000001)'/%3E%3Cuse href='%23post' transform='translate(248.1 16.4) scale(0.7)'/%3E%3Cuse href='%23post' transform='translate(311.1 16.4) scale(0.7)'/%3E%3Cuse href='%23sedan' transform='translate(311.3 16.4) scale(0.7012)'/%3E%3Cuse href='%23strip' fill='%233df0e0' transform='translate(311.3 16.4) scale(0.7012)'/%3E%3Cuse href='%23post' transform='translate(371 16.4) scale(0.7)'/%3E%3Cuse href='%23sedan' transform='translate(381 17.2) scale(0.673)'/%3E%3Cuse href='%23sedan' transform='translate(450.6 15.9) scale(0.7168)'/%3E%3Cuse href='%23patch' transform='translate(450.6 15.9) scale(0.7168)'/%3E%3Cuse href='%23post' transform='translate(510.4 16.4) scale(0.7)'/%3E%3Cuse href='%23pickup' transform='translate(520.8 16.8) scale(0.6862999999999999)'/%3E%3Cuse href='%23post' transform='translate(580.5 16.4) scale(0.7)'/%3E%3Cuse href='%23pickup' transform='translate(590.4 15.8) scale(0.721)'/%3E%3Cuse href='%23strip' fill='%233df0e0' transform='translate(590.4 15.8) scale(0.721)'/%3E%3Cuse href='%23post' transform='translate(650.2 16.4) scale(0.7)'/%3E%3Cuse href='%23coupe' transform='translate(660.1 16.4) scale(0.7005)'/%3E%3Cuse href='%23patch' transform='translate(660.1 16.4) scale(0.7005)'/%3E%3Cuse href='%23post' transform='translate(719.8 16.4) scale(0.7)'/%3E%3Cuse href='%23van' transform='translate(729.5 15.9) scale(0.7173999999999999)'/%3E%3Cuse href='%23post' transform='translate(789.2 16.4) scale(0.7)'/%3E%3Cuse href='%23sedan' transform='translate(789.7 17) scale(0.6781)'/%3E%3Cuse href='%23bar' fill='%23ff4fa3' transform='translate(789.7 17) scale(0.6781)'/%3E%3Cuse href='%23post' transform='translate(849.5 16.4) scale(0.7)'/%3E%3Cuse href='%23coupe' transform='translate(853.4 16.6) scale(0.6932)'/%3E%3Cuse href='%23strip' fill='%233df0e0' transform='translate(853.4 16.6) scale(0.6932)'/%3E%3Cuse href='%23post' transform='translate(913.2 16.4) scale(0.7)'/%3E%3Cuse href='%23sedan' transform='translate(984.5 16.2) scale(0.7082)'/%3E%3Cuse href='%23post' transform='translate(1044.3 16.4) scale(0.7)'/%3E%3Cpath fill='none' stroke='%23ff9ccc' stroke-opacity='.12' stroke-width='2.1' d='M0 37H1000'/%3E%3C/svg%3E") 100% 0 / 1000px 40px repeat-x; }
+.scenery .frontrows { left: calc(var(--vp) + 110px); bottom: 92px; height: 74px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='74' viewBox='0 0 1200 74'%3E%3Cdefs%3E%3Cg id='sedan'%3E%3Cellipse cx='33' cy='27' rx='34' ry='2.6' fill='%2306020e' fill-opacity='.55'/%3E%3Cpath fill='%231a0c30' d='M2 26L3 15L4 10L8 14H9L13 6L47 4.8L54 11.4L62 10.6L63.5 20.5L37.5 26zM33 14L35 9.5L37.5 14z'/%3E%3Cpath fill='%233a1c66' d='M37.5 14L62 10.6L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%234a2470' d='M11.6 13.4L14.6 7.6H30L32 13.4z'/%3E%3Cpath fill='%235e1a3e' d='M3.6 17h5v2h-5zM31 17h5v2h-5z'/%3E%3Cpath fill='%2308040f' d='M5 25h7v3H5zM29 25h7v3h-7zM55 21h5v3h-5z'/%3E%3C/g%3E%3Cg id='coupe'%3E%3Cellipse cx='33' cy='27' rx='34' ry='2.6' fill='%2306020e' fill-opacity='.55'/%3E%3Cpath fill='%231a0c30' d='M2 26L3 14.5L10 14L15 7.6L44 6.6L52 11.6L62 10.8L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%233a1c66' d='M37.5 14L62 10.8L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%234a2470' d='M12.6 13.6L16 8.6H30L32 13.6z'/%3E%3Cpath fill='%235e1a3e' d='M3.4 16.5h6v1.8h-6zM30.6 16.5h6v1.8h-6z'/%3E%3Cpath fill='%2308040f' d='M5 25h7v3H5zM29 25h7v3h-7zM55 21h5v3h-5z'/%3E%3C/g%3E%3Cg id='van'%3E%3Cellipse cx='33' cy='27' rx='34' ry='2.6' fill='%2306020e' fill-opacity='.55'/%3E%3Cpath fill='%231a0c30' d='M2 26L2.6 6.5L36.4 6.2L62 4.6L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%233a1c66' d='M36.4 6.2L62 4.6L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%234a2470' d='M6 9.5h11v6H6zM21 9.5h11v6H21z'/%3E%3Cpath fill='%235e1a3e' d='M3.4 19h3v4h-3zM32.6 19h3v4h-3z'/%3E%3Cpath fill='%2308040f' d='M5 25h7v3H5zM29 25h7v3h-7zM55 21h5v3h-5z'/%3E%3C/g%3E%3Cg id='pickup'%3E%3Cellipse cx='33' cy='27' rx='34' ry='2.6' fill='%2306020e' fill-opacity='.55'/%3E%3Cpath fill='%231a0c30' d='M2 26L2.6 14H8L10 7H30L32 14H37.5L62 10.8L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%233a1c66' d='M37.5 14L62 10.8L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%234a2470' d='M11.5 13L12.8 8.6H28.6L29.8 13z'/%3E%3Cpath fill='%235e1a3e' d='M3.4 17h4v3h-4zM32 17h4v3h-4z'/%3E%3Cpath fill='%2308040f' d='M5 25h7v3H5zM29 25h7v3h-7zM55 21h5v3h-5z'/%3E%3C/g%3E%3Cpath id='strip' d='M38.4 24.4L63.2 19.2v1.1L38.4 25.6z'/%3E%3Cpath id='bar' d='M5 15.2h28v1.1H5z'/%3E%3Cpath id='patch' fill='%234c2240' d='M43 14.4l9-1.3v6.4l-9 1.6z'/%3E%3Cg id='blocks'%3E%3Cpath fill='%231a0c30' d='M2 26L3 15L4 10L8 14H9L13 6L47 4.8L54 11.4L62 10.6L63.5 20.5L37.5 26zM33 14L35 9.5L37.5 14z'/%3E%3Cpath fill='%233a1c66' d='M37.5 14L62 10.6L63.5 20.5L37.5 26z'/%3E%3Cpath fill='%230a0514' d='M11.6 13.4L14.6 7.6H30L32 13.4z'/%3E%3Cpath fill='%233c2e5a' d='M5 26h6v2.4H5zM29 26h6v2.4h-6zM55 22h5v2.4h-5z'/%3E%3C/g%3E%3Cg id='post'%3E%3Cpath fill='none' stroke='%2340306e' stroke-width='1.6' d='M0 28V12'/%3E%3Cpath fill='%232b1d52' d='M-2.6 8h5.2v5h-5.2z'/%3E%3Cpath fill='%23ff4fa3' d='M-1 9.6h2v1.4h-2z'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23sedan' transform='translate(0 16.1) scale(0.8533)'/%3E%3Cuse href='%23strip' fill='%23ff4fa3' transform='translate(0 16.1) scale(0.8533)'/%3E%3Cuse href='%23post' transform='translate(72.6 16.2) scale(0.85)'/%3E%3Cuse href='%23coupe' transform='translate(73.6 16.2) scale(0.8499)'/%3E%3Cuse href='%23patch' transform='translate(73.6 16.2) scale(0.8499)'/%3E%3Cuse href='%23pickup' transform='translate(147.6 16.8) scale(0.8285)'/%3E%3Cuse href='%23post' transform='translate(220.1 16.2) scale(0.85)'/%3E%3Cuse href='%23coupe' transform='translate(230.5 15.6) scale(0.8701)'/%3E%3Cuse href='%23post' transform='translate(303 16.2) scale(0.85)'/%3E%3Cuse href='%23sedan' transform='translate(308.9 17.1) scale(0.8187000000000001)'/%3E%3Cuse href='%23post' transform='translate(381.4 16.2) scale(0.85)'/%3E%3Cuse href='%23post' transform='translate(465.8 16.2) scale(0.85)'/%3E%3Cuse href='%23sedan' transform='translate(472.8 16.4) scale(0.8433999999999999)'/%3E%3Cuse href='%23post' transform='translate(545.4 16.2) scale(0.85)'/%3E%3Cuse href='%23sedan' transform='translate(553.2 15.9) scale(0.8617)'/%3E%3Cuse href='%23post' transform='translate(625.8 16.2) scale(0.85)'/%3E%3Cuse href='%23sedan' transform='translate(629.2 15.3) scale(0.8832000000000001)'/%3E%3Cuse href='%23post' transform='translate(701.8 16.2) scale(0.85)'/%3E%3Cuse href='%23pickup' transform='translate(705.1 15.9) scale(0.8599)'/%3E%3Cuse href='%23patch' transform='translate(705.1 15.9) scale(0.8599)'/%3E%3Cuse href='%23post' transform='translate(777.7 16.2) scale(0.85)'/%3E%3Cuse href='%23coupe' transform='translate(787.9 16.5) scale(0.839)'/%3E%3Cuse href='%23post' transform='translate(860.4 16.2) scale(0.85)'/%3E%3Cuse href='%23sedan' transform='translate(862 15.8) scale(0.8633)'/%3E%3Cuse href='%23sedan' transform='translate(939.2 15.9) scale(0.8623999999999999)'/%3E%3Cuse href='%23post' transform='translate(1011.8 16.2) scale(0.85)'/%3E%3Cuse href='%23coupe' transform='translate(1103.1 15.8) scale(0.8625)'/%3E%3Cuse href='%23patch' transform='translate(1103.1 15.8) scale(0.8625)'/%3E%3Cuse href='%23post' transform='translate(1175.7 16.2) scale(0.85)'/%3E%3Cuse href='%23post' transform='translate(1252.8 16.2) scale(0.85)'/%3E%3Cpath fill='none' stroke='%23ff9ccc' stroke-opacity='.12' stroke-width='2.5' d='M0 41.3H1200'/%3E%3Cuse href='%23sedan' transform='translate(-34.1 42.3) scale(0.9886)'/%3E%3Cuse href='%23post' transform='translate(54.3 42) scale(1)'/%3E%3Cuse href='%23coupe' transform='translate(55.8 42.1) scale(0.9964)'/%3E%3Cuse href='%23post' transform='translate(144.1 42) scale(1)'/%3E%3Cuse href='%23van' transform='translate(151.3 41.4) scale(1.0204)'/%3E%3Cuse href='%23post' transform='translate(239.6 42) scale(1)'/%3E%3Cuse href='%23pickup' transform='translate(245.2 42.1) scale(0.9951)'/%3E%3Cuse href='%23patch' transform='translate(245.2 42.1) scale(0.9951)'/%3E%3Cuse href='%23post' transform='translate(333.6 42) scale(1)'/%3E%3Cuse href='%23sedan' transform='translate(338.4 41.7) scale(1.0095)'/%3E%3Cuse href='%23bar' fill='%23ff4fa3' transform='translate(338.4 41.7) scale(1.0095)'/%3E%3Cuse href='%23post' transform='translate(426.7 42) scale(1)'/%3E%3Cuse href='%23sedan' transform='translate(434.7 42.2) scale(0.9921)'/%3E%3Cuse href='%23patch' transform='translate(434.7 42.2) scale(0.9921)'/%3E%3Cuse href='%23post' transform='translate(523 42) scale(1)'/%3E%3Cuse href='%23van' transform='translate(533.3 42) scale(0.9995)'/%3E%3Cuse href='%23post' transform='translate(621.6 42) scale(1)'/%3E%3Cuse href='%23blocks' transform='translate(628.5 39.3) scale(1.0232999999999999)'/%3E%3Cuse href='%23post' transform='translate(716.8 42) scale(1)'/%3E%3Cuse href='%23sedan' transform='translate(723 41.3) scale(1.0239)'/%3E%3Cuse href='%23strip' fill='%23ff4fa3' transform='translate(723 41.3) scale(1.0239)'/%3E%3Cuse href='%23post' transform='translate(811.3 42) scale(1)'/%3E%3Cuse href='%23van' transform='translate(812.9 42.4) scale(0.9873999999999999)'/%3E%3Cuse href='%23sedan' transform='translate(916.3 41.6) scale(1.016)'/%3E%3Cuse href='%23patch' transform='translate(916.3 41.6) scale(1.016)'/%3E%3Cuse href='%23coupe' transform='translate(1015 41.3) scale(1.0248)'/%3E%3Cuse href='%23strip' fill='%23ff4fa3' transform='translate(1015 41.3) scale(1.0248)'/%3E%3Cuse href='%23sedan' transform='translate(1110 42.9) scale(0.9696)'/%3E%3Cuse href='%23post' transform='translate(1198.3 42) scale(1)'/%3E%3Cpath fill='none' stroke='%23ff9ccc' stroke-opacity='.12' stroke-width='3' d='M0 71.5H1200'/%3E%3C/svg%3E") 100% 0 / 1200px 74px repeat-x; }
+.scenery :is(.backrows, .frontrows) {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 90px);
+  mask-image: linear-gradient(90deg, transparent, #000 90px);
+}
+.scenery :is(.backrows, .frontrows)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='40' viewBox='0 0 1000 40'%3E%3Cdefs%3E%3Cg id='sedan'%3E%3Cpath fill='none' stroke='%23ffe6f2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M31 6L47 4.8L54 11.4M37.5 14L62 10.6'/%3E%3Cpath fill='%23ffc6e4' fill-opacity='.5' d='M11.6 13.4L14.6 7.6H30L32 13.4z'/%3E%3C/g%3E%3Cg id='coupe'%3E%3Cpath fill='none' stroke='%23ffe6f2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M30 7.4L44 6.6L52 11.6M37.5 14L62 10.8'/%3E%3Cpath fill='%23ffc6e4' fill-opacity='.5' d='M12.6 13.6L16 8.6H30L32 13.6z'/%3E%3C/g%3E%3Cg id='van'%3E%3Cpath fill='none' stroke='%23ffe6f2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M2.6 6.5L36.4 6.2L62 4.6'/%3E%3Cpath fill='%23ffc6e4' fill-opacity='.5' d='M6 9.5h11v6H6zM21 9.5h11v6H21z'/%3E%3C/g%3E%3Cg id='pickup'%3E%3Cpath fill='none' stroke='%23ffe6f2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M10 7H30L32 14M37.5 14L62 10.8'/%3E%3Cpath fill='%23ffc6e4' fill-opacity='.5' d='M11.5 13L12.8 8.6H28.6L29.8 13z'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23coupe' transform='translate(0 17.1) scale(0.6745)'/%3E%3Cuse href='%23coupe' transform='translate(65.1 16.7) scale(0.6878)'/%3E%3Cuse href='%23sedan' transform='translate(126.4 15.9) scale(0.7182999999999999)'/%3E%3Cuse href='%23pickup' transform='translate(188.4 16.3) scale(0.7031000000000001)'/%3E%3Cuse href='%23sedan' transform='translate(311.3 16.4) scale(0.7012)'/%3E%3Cuse href='%23sedan' transform='translate(381 17.2) scale(0.673)'/%3E%3Cuse href='%23sedan' transform='translate(450.6 15.9) scale(0.7168)'/%3E%3Cuse href='%23pickup' transform='translate(520.8 16.8) scale(0.6862999999999999)'/%3E%3Cuse href='%23pickup' transform='translate(590.4 15.8) scale(0.721)'/%3E%3Cuse href='%23coupe' transform='translate(660.1 16.4) scale(0.7005)'/%3E%3Cuse href='%23van' transform='translate(729.5 15.9) scale(0.7173999999999999)'/%3E%3Cuse href='%23sedan' transform='translate(789.7 17) scale(0.6781)'/%3E%3Cuse href='%23coupe' transform='translate(853.4 16.6) scale(0.6932)'/%3E%3Cuse href='%23sedan' transform='translate(984.5 16.2) scale(0.7082)'/%3E%3C/svg%3E") 100% 0 / 1000px 40px repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent 15%, #000 85%);
+  mask-image: linear-gradient(90deg, transparent 15%, #000 85%);
+}
+.scenery .frontrows::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='74' viewBox='0 0 1200 74'%3E%3Cdefs%3E%3Cg id='sedan'%3E%3Cpath fill='none' stroke='%23ffe6f2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M31 6L47 4.8L54 11.4M37.5 14L62 10.6'/%3E%3Cpath fill='%23ffc6e4' fill-opacity='.5' d='M11.6 13.4L14.6 7.6H30L32 13.4z'/%3E%3C/g%3E%3Cg id='coupe'%3E%3Cpath fill='none' stroke='%23ffe6f2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M30 7.4L44 6.6L52 11.6M37.5 14L62 10.8'/%3E%3Cpath fill='%23ffc6e4' fill-opacity='.5' d='M12.6 13.6L16 8.6H30L32 13.6z'/%3E%3C/g%3E%3Cg id='van'%3E%3Cpath fill='none' stroke='%23ffe6f2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M2.6 6.5L36.4 6.2L62 4.6'/%3E%3Cpath fill='%23ffc6e4' fill-opacity='.5' d='M6 9.5h11v6H6zM21 9.5h11v6H21z'/%3E%3C/g%3E%3Cg id='pickup'%3E%3Cpath fill='none' stroke='%23ffe6f2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M10 7H30L32 14M37.5 14L62 10.8'/%3E%3Cpath fill='%23ffc6e4' fill-opacity='.5' d='M11.5 13L12.8 8.6H28.6L29.8 13z'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23sedan' transform='translate(0 16.1) scale(0.8533)'/%3E%3Cuse href='%23coupe' transform='translate(73.6 16.2) scale(0.8499)'/%3E%3Cuse href='%23pickup' transform='translate(147.6 16.8) scale(0.8285)'/%3E%3Cuse href='%23coupe' transform='translate(230.5 15.6) scale(0.8701)'/%3E%3Cuse href='%23sedan' transform='translate(308.9 17.1) scale(0.8187000000000001)'/%3E%3Cuse href='%23sedan' transform='translate(472.8 16.4) scale(0.8433999999999999)'/%3E%3Cuse href='%23sedan' transform='translate(553.2 15.9) scale(0.8617)'/%3E%3Cuse href='%23sedan' transform='translate(629.2 15.3) scale(0.8832000000000001)'/%3E%3Cuse href='%23pickup' transform='translate(705.1 15.9) scale(0.8599)'/%3E%3Cuse href='%23coupe' transform='translate(787.9 16.5) scale(0.839)'/%3E%3Cuse href='%23sedan' transform='translate(862 15.8) scale(0.8633)'/%3E%3Cuse href='%23sedan' transform='translate(939.2 15.9) scale(0.8623999999999999)'/%3E%3Cuse href='%23coupe' transform='translate(1103.1 15.8) scale(0.8625)'/%3E%3Cuse href='%23sedan' transform='translate(-34.1 42.3) scale(0.9886)'/%3E%3Cuse href='%23coupe' transform='translate(55.8 42.1) scale(0.9964)'/%3E%3Cuse href='%23van' transform='translate(151.3 41.4) scale(1.0204)'/%3E%3Cuse href='%23pickup' transform='translate(245.2 42.1) scale(0.9951)'/%3E%3Cuse href='%23sedan' transform='translate(338.4 41.7) scale(1.0095)'/%3E%3Cuse href='%23sedan' transform='translate(434.7 42.2) scale(0.9921)'/%3E%3Cuse href='%23van' transform='translate(533.3 42) scale(0.9995)'/%3E%3Cuse href='%23sedan' transform='translate(723 41.3) scale(1.0239)'/%3E%3Cuse href='%23van' transform='translate(812.9 42.4) scale(0.9873999999999999)'/%3E%3Cuse href='%23sedan' transform='translate(916.3 41.6) scale(1.016)'/%3E%3Cuse href='%23coupe' transform='translate(1015 41.3) scale(1.0248)'/%3E%3Cuse href='%23sedan' transform='translate(1110 42.9) scale(0.9696)'/%3E%3C/svg%3E") 100% 0 / 1200px 74px repeat-x; }
+
+/* The snack bar in the middle of the lot, with the projection booth on its roof:
+   noodles, open all night, and a socket for the cars. */
+.scenery .snackbar { left: calc(var(--vp) + 250px); bottom: 136px; width: 180px; height: 72px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120' viewBox='0 0 300 120'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%23ffcf7a' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23ffcf7a' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff1c4'/%3E%3Cstop offset='1' stop-color='%23ffb85c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='140' cy='114' rx='150' ry='10' fill='url(%23g)'/%3E%3Cpath fill='%23211040' d='M22 58H272V114H22z'/%3E%3Cpath fill='%232e1858' d='M272 58L292 53V108L272 114z'/%3E%3Cpath fill='%23160a2c' d='M232 22H276V50H232z'/%3E%3Cpath fill='%23241248' d='M276 22L288 19V48L276 50z'/%3E%3Cpath fill='%23e9f8ff' d='M279 28L286 26.4V33L279 34.6z'/%3E%3Cpath fill='none' stroke='%238f84c4' stroke-width='1.2' d='M232 22.5H276L288 19.5'/%3E%3Cpath fill='%231a0c34' d='M10 48H296V56H10z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='2' d='M10 56.5H296'/%3E%3Cpath fill='url(%23w)' d='M36 66H92V92H36zM106 66H162V92H106zM176 66H218V92H176z'/%3E%3Cpath fill='%232a1550' d='M36 90H218V96H36z'/%3E%3Cpath fill='%231a0c30' d='M52 92a6 6 0 0 1 12 0zM60 84a4 4 0 1 1 0.1 0zM124 92a7 7 0 0 1 14 0zM131 83a4.5 4.5 0 1 1 0.1 0zM150 92a6 6 0 0 1 12 0zM156 84a4 4 0 1 1 0.1 0zM196 92a6 6 0 0 1 12 0zM202 84a4 4 0 1 1 0.1 0z'/%3E%3Cpath fill='%23120826' stroke='%233df0e0' stroke-width='1.6' d='M236 70H258V112H236z'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='3' stroke-linecap='round' stroke-dasharray='0 13' d='M14 52.5H294'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.scenery .snackbar b {
+  position: absolute;
+  left: 26px;
+  bottom: 46px;
+  padding: 1px 6px 0;
+  font: italic 800 15px/1 var(--display);
+  letter-spacing: 0.08em;
+  color: #eafffb;
+  border: 1.5px solid var(--cyan);
+  border-radius: 3px;
+  background: #0c0620;
+  text-shadow: 0 0 6px var(--cyan);
+  box-shadow: 0 0 8px rgb(var(--cyan-rgb) / 0.6);
+}
+.scenery .snackbar b:first-child { font-style: normal; letter-spacing: 0.02em; }
+.scenery .snackbar b + b { left: 116px; bottom: 54px; padding: 1px 3px 0; font: 700 9px/1 var(--mono); color: #1a0b10; background: var(--gold); border-color: var(--gold); text-shadow: none; box-shadow: 0 0 8px rgb(255 224 102 / 0.6); }
+.scenery .snackbar b + b + b { left: auto; right: -2px; bottom: 30px; color: #ffe0f0; background: #0c0620; border-color: var(--pink); text-shadow: 0 0 5px var(--pink); box-shadow: 0 0 8px rgb(255 79 163 / 0.55); }
+
+/* The beam of the projector, from the booth to the screen. Its box runs from
+   the window of the booth to the far corner of the screen; the clip draws the
+   cone between the window and the face. Dust drifts in it. */
+.scenery .throw {
+  left: calc(var(--vp) + 419px);
+  bottom: 188px;
+  width: calc(var(--sx) + var(--sw) * 0.47 - var(--vp) - 419px);
+  height: calc(var(--sw) * 0.46 + 40px);
+  clip-path: polygon(0 calc(100% - 4px), calc(100% - var(--sw) * 0.9) 0, 100% 0, 100% calc(100% - 40px), 0 100%);
+  transition: opacity 1.6s ease;
+}
+/* The light flickers on a layer of its own, so that the beam can still sink
+   as a whole while the music is paused. */
+.scenery .throw::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, rgb(235 248 255 / 0.5), rgb(200 230 255 / 0.16) 30%, rgb(255 210 240 / 0.08) 80%, rgb(255 210 240 / 0.14));
+  animation: scene-desert-flicker 5s ease-in-out infinite alternate;
+}
+.scenery .throw i {
+  position: absolute;
+  inset: 0 -200px 0 0;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.6) 0 0.7px, transparent 1.3px) 0 0 / 41px 29px,
+    radial-gradient(circle, rgb(255 255 255 / 0.45) 0 0.6px, transparent 1.2px) 13px 9px / 67px 37px,
+    radial-gradient(circle, rgb(255 230 245 / 0.35) 0 0.9px, transparent 1.6px) 29px 17px / 97px 53px;
+  animation: scene-desert-motes 40s linear infinite;
+}
+@keyframes scene-desert-flicker {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0.8; }
+}
+@keyframes scene-desert-motes { to { transform: translateX(-200px); } }
+
+/* The screen: a giant panel salvaged from the city, on a patched steel tower,
+   turned towards the cars; cables run down to a generator at its foot. */
+.scenery .cinema {
+  left: calc(var(--sx) - var(--sw) / 2);
+  bottom: 168px;
+  width: var(--sw);
+  height: calc(var(--sw) * 0.476 + 60px);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='60' viewBox='0 0 64 60'%3E%3Cpath fill='none' stroke='%2307030e' stroke-width='2.4' d='M46 0C44 20 32 26 24 40M53 0C51 24 38 30 28 40M38 0C36 14 26 24 15 40'/%3E%3Cpath fill='none' stroke='%233a2a66' stroke-width='.8' d='M45.4 6h2M41 22h2.4M31 30h2.4'/%3E%3Cpath fill='%231c1034' d='M2 60V42h26v18z'/%3E%3Cpath fill='%232c1a50' d='M2 42l3-3h26l-3 3z'/%3E%3Cpath fill='%23120a24' d='M28 60V42l3-3v18z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.75' d='M4 58l5-5h3l-5 5zM11 58l5-5h3l-5 5zM18 58l5-5h3l-5 5z'/%3E%3Cpath fill='none' stroke='%231c1034' stroke-width='2' d='M8 39v-6'/%3E%3Ccircle cx='24' cy='46' r='1.3' fill='%23ff8a3d'/%3E%3Cpath fill='none' stroke='%2307030e' stroke-width='1.6' d='M30 57C42 59 52 56 64 58'/%3E%3C/svg%3E") 0 100% / 64px 60px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%232c1f58' stroke-width='2' d='M24 0L56 20L88 0L120 20L152 0L176 15M24 20H176M24 40H176M24 20L56 40L88 20L120 40L152 20L176 35M24 40L56 60M88 40L56 60M88 40L120 60M152 40L120 60M152 40L176 55M56 0L24 20M120 0L88 20M176 5L152 20M56 20L24 40M120 20L88 40M176 25L152 40'/%3E%3Cpath fill='%231a1036' d='M18 0h9v60h-9zM173 0h9v60h-9zM96 0h8v60h-8z'/%3E%3Cpath fill='none' stroke='%239d8fe0' stroke-opacity='.6' d='M18.5 0v60M96.5 0v60M173.5 0v60'/%3E%3Cpath fill='%23ffe066' fill-opacity='.7' d='M18 50h9v3h-9zM18 56h9v3h-9zM96 50h8v3h-8zM96 56h8v3h-8zM173 50h9v3h-9zM173 56h9v3h-9z'/%3E%3Cpath fill='%233a2a5e' d='M120 22h14v8h-14zM40 38h12v6H40z'/%3E%3C/svg%3E") 50% 100% / 100% 60px no-repeat;
+  transform: perspective(900px) rotateY(-20deg);
+}
+/* The light of the face in the dusty air around it. */
+.scenery .cinema::before {
+  content: "";
+  position: absolute;
+  inset: -50px -60px 20px;
+  background: radial-gradient(closest-side, rgb(255 232 244 / 0.22), transparent);
+}
+.scenery .film {
+  position: absolute;
+  inset: 0 0 60px;
+  overflow: hidden;
+  container-type: size;
+  background: #120a24;
+  /* Its frame, the depth of the box on the right, and the top edge in the glow of the city. */
+  box-shadow: 0 0 0 5px #1a0e32, 7px 3px 0 5px #0d0620, 0 -6px 0 2px rgb(255 90 170 / 0.3);
+}
+/* The panel is made of tiles, eight by four: their seams, one tile dead and one
+   half dead, clamps where they were bolted back, tape across a corner; and the
+   picture is a little dim at its edges. */
+.scenery .film::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ffe066' fill-opacity='.85' d='M0 20L20 0h9L0 29z'/%3E%3Cpath fill='%231a0b10' fill-opacity='.85' d='M5 17l4-4 3 3-4 4zM12 10l4-4 3 3-4 4zM19 3l3-3h3l-3 3zM0 24l2-2 3 3-2 2z'/%3E%3C/svg%3E") 0 0 / 34px 34px no-repeat,
+    linear-gradient(#3a2a5e, #1e1238) 33% 0 / 12px 5px no-repeat,
+    linear-gradient(#3a2a5e, #1e1238) 70% 100% / 12px 5px no-repeat,
+    linear-gradient(#07040e, #140a26) 85.714% 0 / 12.5% 25% no-repeat,
+    repeating-linear-gradient(rgb(255 79 163 / 0.3) 0 1px, rgb(8 4 18 / 0.82) 1px 3px) 14.286% 100% / 12.5% 25% no-repeat,
+    repeating-linear-gradient(90deg, rgb(6 3 14 / 0.5) 0 1px, transparent 1px 12.5%),
+    repeating-linear-gradient(rgb(6 3 14 / 0.5) 0 1px, transparent 1px 25%),
+    radial-gradient(ellipse 70% 70% at 50% 50%, transparent 60%, rgb(10 4 24 / 0.45));
+}
+/* Now and then the picture tears for a moment: a band of it slips sideways. */
+.scenery .film::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 40%;
+  height: 10%;
+  background:
+    repeating-linear-gradient(transparent 0 1px, rgb(255 255 255 / 0.3) 1px 2px),
+    linear-gradient(90deg, rgb(61 240 224 / 0.5), rgb(255 79 163 / 0.45) 60%, transparent);
+  opacity: 0;
+  animation: scene-desert-tear 37s linear infinite;
+}
+@keyframes scene-desert-tear {
+  0%, 96.9%, 98.3%, 100% { opacity: 0; transform: none; }
+  97% { opacity: 1; transform: translateX(-8%); }
+  97.4% { opacity: 0.8; transform: translate(6%, 140%); }
+  97.8% { opacity: 1; transform: translate(-3%, -60%); }
+}
+/* Six takes of 7s each, cut one after the other: the countdown, the title,
+   a drive at sunset, a rocket, a dancer, and what the queue plays next. Each
+   take, and what happens once in it, runs on the same loop from the start of
+   its turn; what repeats in a take loops on its own. */
+.scenery .take {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-size: 100% 100%;
+  opacity: 0;
+  animation: scene-desert-take 42s step-end var(--at) infinite;
+  --at: calc(var(--k) * 7s - 42s);
+}
+.scenery .take > * { position: absolute; }
+@keyframes scene-desert-take {
+  0% { opacity: 1; }
+  16.667%, 100% { opacity: 0; }
+}
+/* The countdown: a hand sweeps round once a second and the figure goes down. */
+.scenery .take:nth-child(1) { --k: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='l'%3E%3Cstop offset='0' stop-color='%23e8dcc4'/%3E%3Cstop offset='.7' stop-color='%23a89a82'/%3E%3Cstop offset='1' stop-color='%235e5446'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23l)' d='M0 0H210V100H0z'/%3E%3Cg fill='none' stroke='%232a241c' stroke-opacity='.75'%3E%3Cpath stroke-width='1' d='M0 50H210M105 0V100'/%3E%3Ccircle cx='105' cy='50' r='41' stroke-width='2'/%3E%3Ccircle cx='105' cy='50' r='34' stroke-width='1.2'/%3E%3C/g%3E%3Cpath fill='%232a241c' fill-opacity='.5' d='M14 10h3v3h-3zM193 87h3v3h-3zM40 76h1v1h-1zM170 22h1.5v1.5h-1.5z'/%3E%3C/svg%3E"); }
+.scenery .take:nth-child(1) i {
+  left: 50%;
+  top: 50%;
+  width: 82cqh;
+  height: 82cqh;
+  margin: -41cqh;
+  border-radius: 50%;
+  background: conic-gradient(rgb(40 32 22 / 0.4) 0 90deg, transparent 0);
+  animation: scene-desert-sweep 1s linear infinite;
+}
+.scenery .take:nth-child(1) b {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 50cqh;
+  margin-top: -25cqh;
+  overflow: hidden;
+  font: 700 50cqh/1 var(--display);
+  text-align: center;
+  color: #231d15;
+}
+.scenery .take:nth-child(1) b::before {
+  content: "7\A 6\A 5\A 4\A 3\A 2\A 1";
+  display: block;
+  white-space: pre;
+  animation: scene-desert-count 42s var(--at) infinite;
+}
+@keyframes scene-desert-sweep { to { transform: rotate(1turn); } }
+@keyframes scene-desert-count {
+  0% { transform: translateY(0); animation-timing-function: steps(7, end); }
+  16.667%, 100% { transform: translateY(-7em); }
+}
+/* The title of the film over a sunset, coming slowly closer. */
+.scenery .take:nth-child(2) { --k: 1; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231c0b40'/%3E%3Cstop offset='.45' stop-color='%236a1f7a'/%3E%3Cstop offset='.75' stop-color='%23ff6f8e'/%3E%3Cstop offset='1' stop-color='%23ffc56e'/%3E%3C/linearGradient%3E%3ClinearGradient id='u' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff3a6'/%3E%3Cstop offset='.5' stop-color='%23ff9a52'/%3E%3Cstop offset='1' stop-color='%23ff3fa8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23s)' d='M0 0H210V70H0z'/%3E%3Ccircle cx='105' cy='66' r='36' fill='url(%23u)'/%3E%3Cpath fill='%23b8387a' d='M67 64.2h76v1.3h-76zM67 70.3h76v2.5h-76zM67 76.4h76v3.8h-76zM67 82.6h76v5h-76zM67 88.7h76v6.3h-76zM67 94.8h76v7.6h-76z'/%3E%3Cpath fill='%232a0d44' d='M0 70H210V100H0z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.8' stroke-width='.8' d='M105 70L-60 100M105 70L0 100M105 70L52 100M105 70L158 100M105 70L210 100M105 70L270 100M0 73H210M0 78H210M0 86H210M0 98H210'/%3E%3Cpath fill='%2345155e' d='M0 70V63L20 62L26 56L52 55L58 63L80 66L104 70zM130 70L150 64L156 59L184 58L188 64L210 65V70z'/%3E%3C/svg%3E"); }
+.scenery .take:nth-child(2) b {
+  left: 0;
+  right: 0;
+  top: 18cqh;
+  font: italic 900 30cqh/1 var(--display);
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(#ffffff 20%, #bfe9ff 46%, #4a2a8e 50%, #ff9ad5 56%, #fff3c4 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 2px #ff4fa3);
+  animation: scene-desert-closer 42s ease-out var(--at) infinite;
+}
+@keyframes scene-desert-closer {
+  0% { transform: scale(0.94); }
+  16.667%, 100% { transform: scale(1.05); }
+}
+/* A drive at sunset: the lines of the road and the cactuses come at you. */
+.scenery .take:nth-child(3) { --k: 2; opacity: 1; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231c0b40'/%3E%3Cstop offset='.45' stop-color='%236a1f7a'/%3E%3Cstop offset='.75' stop-color='%23ff6f8e'/%3E%3Cstop offset='1' stop-color='%23ffc56e'/%3E%3C/linearGradient%3E%3ClinearGradient id='u' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff3a6'/%3E%3Cstop offset='.5' stop-color='%23ff9a52'/%3E%3Cstop offset='1' stop-color='%23ff3fa8'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235a2266'/%3E%3Cstop offset='1' stop-color='%231a0a2e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23s)' d='M0 0H210V58H0z'/%3E%3Ccircle cx='105' cy='52' r='30' fill='url(%23u)'/%3E%3Cpath fill='%23b8387a' d='M73 50.5h64v1.1h-64zM73 55.6h64v2.1h-64zM73 60.7h64v3.2h-64zM73 65.8h64v4.2h-64zM73 70.9h64v5.3h-64zM73 76h64v6.3h-64z'/%3E%3Cpath fill='%233a1252' d='M0 58V44L18 43L22 36L44 35L48 42L70 46L92 56L105 58zM120 58L150 49L156 41L180 40L184 46L210 48V58z'/%3E%3Cpath fill='%2322093a' d='M0 58H210V100H0z'/%3E%3Cpath fill='url(%23r)' d='M101 58H109L172 100H38z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='.9' d='M101 58L38 100M109 58L172 100'/%3E%3C/svg%3E"); }
+.scenery .take:nth-child(3) i {
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100' preserveAspectRatio='none'%3E%3Cpath fill='%23ffe066' d='M105 58.4h0v0.1h0zM105 58.5h0.1v0.2h-0.1zM105 58.8h0.1v0.2h-0.1zM104.9 59.2h0.1v0.4h-0.1zM104.9 59.8h0.2v0.5h-0.2zM104.9 60.7h0.3v0.8h-0.3zM104.8 62h0.4v1.2h-0.4zM104.7 64h0.6v1.8h-0.6zM104.5 67h0.9v2.7h-0.9zM104.3 71.5h1.4v4h-1.4zM104 78.3h2v6.1h-2zM103.5 88.4h3v9.1h-3zM102.7 103.6h4.6v13.7h-4.6z'/%3E%3Cpath fill='%2312061f' d='M104.1 58.4V58h0V58.4zM104.1 58.2h-0.1v-0.1h0v0.1h0zM104.1 58.2h0.1v-0.1h0v0.1h0zM103.6 58.5V58.1h0.1V58.5zM103.6 58.3h-0.1v-0.1h0v0.1h0.1zM103.7 58.3h0.1v-0.1h0v0.1h-0.1zM102.9 58.8V58.1h0.1V58.8zM102.9 58.5h-0.2v-0.2h0.1v0.1h0.1zM103 58.4h0.1v-0.2h-0.1v0.1h-0.1zM101.8 59.2V58.1h0.1V59.2zM101.8 58.7h-0.2v-0.3h0.1v0.2h0.1zM102 58.6h0.2v-0.3h-0.1v0.2h-0.1zM100.3 59.8V58.2h0.2V59.8zM100.3 59.1h-0.4v-0.5h0.1v0.3h0.2zM100.5 58.9h0.3v-0.4h-0.1v0.3h-0.2zM97.9 60.7V58.3h0.3V60.7zM97.9 59.6h-0.5v-0.7h0.2v0.4h0.3zM98.2 59.3h0.5v-0.7h-0.2v0.4h-0.3zM94.3 62V58.4h0.5V62zM94.3 60.4h-0.8v-1.1h0.3v0.6h0.5zM94.9 60h0.7v-1h-0.3v0.6h-0.4zM89 64V58.6h0.8V64zM89 61.6h-1.2v-1.6h0.5v1h0.7zM89.8 61h1.1v-1.5h-0.5v0.9h-0.6zM81 67V58.9h1.1V67zM81 63.4h-1.8v-2.4h0.7v1.5h1.1zM82.2 62.5h1.6v-2.3h-0.7v1.4h-0.9zM69 71.5V59.4h1.7V71.5zM69 66h-2.7v-3.6h1.1v2.2h1.6zM70.8 64.8h2.4v-3.4h-1.1v2.1h-1.3zM51.1 78.3V60h2.6V78.3zM51.1 70h-4v-5.5h1.6v3.3h2.4zM53.6 68.2h3.6v-5.1h-1.6v3.1h-2zM24.1 88.4V61h3.8V88.4zM24.1 76.1h-6v-8.2h2.5v4.9h3.6zM27.9 73.3h5.5v-7.7h-2.5v4.6h-3zM-16.3 103.6V62.6h5.7V103.6zM-16.3 85.1h-9v-12.3h3.7v7.4h5.3zM-10.6 81h8.2v-11.5h-3.7v7h-4.5z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  transform-origin: 50% 58%;
+  animation: scene-desert-rush 1.6s linear infinite;
+}
+.scenery .take:nth-child(3) u {
+  left: 50%;
+  bottom: 5%;
+  width: 26%;
+  height: 26%;
+  margin-left: -13%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cpath fill='%230e0620' d='M4 26q-3 0-3-3l1-9q1-4 5-5l9-2 6-6h14l6 6 9 2q4 1 5 5l1 9q0 3-3 3z'/%3E%3Cpath fill='%23ff9a6b' fill-opacity='.7' d='M22 3h16l5 5H17z'/%3E%3Cpath fill='%23ff3b5c' d='M6 15h12v3H6zM42 15h12v3H42z'/%3E%3Cpath fill='none' stroke='%23ff8ab8' stroke-width='.8' d='M7 9l9-2 6-6h14l6 6 9 2'/%3E%3Cpath fill='%2305020c' d='M5 26h9v4H5zM46 26h9v4h-9z'/%3E%3C/svg%3E") 50% 100% / contain no-repeat;
+  animation: scene-desert-bob 0.8s ease-in-out infinite alternate;
+}
+@keyframes scene-desert-rush { to { transform: scale(1.5); } }
+@keyframes scene-desert-bob { to { transform: translateY(-2%); } }
+/* A rocket lifts off from the desert at night. */
+.scenery .take:nth-child(4) { --k: 3; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='n' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23050318'/%3E%3Cstop offset='.7' stop-color='%231b1660'/%3E%3Cstop offset='1' stop-color='%233a5bb0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23n)' d='M0 0H210V84H0z'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='12' r='.7'/%3E%3Ccircle cx='46' cy='30' r='.5'/%3E%3Ccircle cx='70' cy='8' r='.8'/%3E%3Ccircle cx='96' cy='22' r='.5'/%3E%3Ccircle cx='150' cy='10' r='.7'/%3E%3Ccircle cx='176' cy='34' r='.6'/%3E%3Ccircle cx='196' cy='14' r='.5'/%3E%3Ccircle cx='32' cy='48' r='.5'/%3E%3Ccircle cx='164' cy='52' r='.4'/%3E%3Ccircle cx='84' cy='44' r='.4'/%3E%3C/g%3E%3Ccircle cx='42' cy='26' r='13' fill='%23cfe8ff' fill-opacity='.9'/%3E%3Ccircle cx='47' cy='23' r='12' fill='%230b0628'/%3E%3Cpath fill='%230a0618' d='M0 84L30 82L40 78L60 77L70 81L110 84H210V100H0z'/%3E%3Cpath fill='none' stroke='%232a2460' stroke-width='1.2' d='M104 84V44M112 84V44M104 50h8M104 58h8M104 66h8M104 74h8M104 44l8 6M112 50l-8 8M104 58l8 8M112 66l-8 8M112 54h6'/%3E%3Cpath fill='%23ff3b5c' d='M107 42h2v2h-2z'/%3E%3C/svg%3E"); }
+.scenery .take:nth-child(4) i {
+  left: 54.5%;
+  top: 40%;
+  width: 7.6%;
+  height: 44%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 44'%3E%3Cpath fill='%23e9e2ff' d='M8 0Q13 6 13 18V34H3V18Q3 6 8 0z'/%3E%3Cpath fill='%23ff4fa3' d='M3 26L0 36V40L3 37zM13 26L16 36V40L13 37zM6.5 34h3v6h-3z'/%3E%3Cpath fill='%233df0e0' d='M8 12a2.4 2.4 0 1 0 .1 0z'/%3E%3Cpath fill='%239a8ee6' d='M10 6Q13 12 13 18V34H11V18Q11 11 10 6z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  animation: scene-desert-lift 42s cubic-bezier(0.55, 0, 0.9, 0.6) var(--at) infinite;
+}
+.scenery .take:nth-child(4) i::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 90%;
+  height: 50%;
+  border-radius: 50% 50% 50% 50% / 20% 20% 80% 80%;
+  background: linear-gradient(#fff6cf, #ffe066 30%, #ff7a3c 70%, transparent);
+  transform-origin: 50% 0;
+  animation: scene-desert-flame 0.18s ease-in-out infinite alternate;
+}
+.scenery .take:nth-child(4) b {
+  left: 40%;
+  right: 40%;
+  bottom: 6%;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 236 214 / 0.9), rgb(255 160 120 / 0.5) 50%, transparent);
+  animation: scene-desert-smoke 42s ease-out var(--at) infinite;
+}
+/* 0% rather than 0: blending a length with a percentage, Safari keeps a calc() for good at each frame. */
+@keyframes scene-desert-lift {
+  0%, 2% { transform: translateY(0%); }
+  16.667%, 100% { transform: translateY(-160%); }
+}
+@keyframes scene-desert-flame { to { transform: scaleY(0.7); } }
+@keyframes scene-desert-smoke {
+  0% { transform: scale(0.4); opacity: 0.4; }
+  4% { opacity: 1; }
+  16.667%, 100% { transform: scale(2.4, 1.6); opacity: 0.2; }
+}
+/* A dancer under a spotlight. */
+.scenery .take:nth-child(5) { --k: 4; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff7ac0' stop-opacity='.65'/%3E%3Cstop offset='1' stop-color='%23ff4fa3' stop-opacity='.05'/%3E%3C/linearGradient%3E%3CradialGradient id='p' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%23ffd6ec'/%3E%3Cstop offset='.4' stop-color='%23ff4fa3' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23ff4fa3' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='%2314062a' d='M0 0H210V100H0z'/%3E%3Ccircle cx='105' cy='40' r='30' fill='%232a0c4c'/%3E%3Cpath fill='url(%23c)' d='M96 0H114L150 90H60z'/%3E%3Cpath fill='%231c0a36' d='M0 72H210V100H0z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.6' stroke-width='.7' d='M105 72L-40 100M105 72L20 100M105 72L70 100M105 72L140 100M105 72L190 100M105 72L250 100M0 75H210M0 81H210M0 90H210'/%3E%3Cellipse cx='105' cy='88' rx='46' ry='7' fill='url(%23p)'/%3E%3C/svg%3E"); }
+.scenery .take:nth-child(5) i {
+  left: 50%;
+  bottom: 12%;
+  width: 18%;
+  height: 74%;
+  margin-left: -9%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 60'%3E%3Ccircle cx='15' cy='7.5' r='4' fill='%230a0316'/%3E%3Cpath fill='%230a0316' d='M10.5 13.5Q15 12 19.5 13.5L18.5 31H11.5z'/%3E%3Cpath fill='none' stroke='%230a0316' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' d='M11.5 15L7 3M18.5 15L24 3M13 30L9.5 57M17 30L21.5 57'/%3E%3Cpath fill='none' stroke='%23ffb3dc' stroke-width='.7' stroke-linecap='round' d='M18.6 4.6a4 4 0 0 1 0 5.8M20 14.5L18.9 30M19 31.5L23 56.5M20 13.5L25 3.5'/%3E%3C/svg%3E") 50% 100% / contain no-repeat;
+  transform-origin: 50% 100%;
+  animation: scene-desert-sway 0.9s ease-in-out infinite alternate;
+}
+@keyframes scene-desert-sway {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg); }
+}
+/* What the queue plays next, as a card between two reels. */
+.scenery .take:nth-child(6) { --k: 5; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='q' cx='.5' cy='.45' r='.7'%3E%3Cstop offset='0' stop-color='%233a1466'/%3E%3Cstop offset='1' stop-color='%230c0420'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23q)' d='M0 0H210V100H0z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.7' stroke-width='1.2' d='M10 8H200V92H10z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.6' stroke-width='.8' d='M14 12H196V88H14z'/%3E%3C/svg%3E"); }
+.scenery .take:is(:nth-child(6), :nth-child(7)) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqh;
+  padding: 0 12cqw;
+  text-align: center;
+}
+.scenery .take:is(:nth-child(6), :nth-child(7)) > * { position: static; }
+.scenery .take:nth-child(6) small { font: 700 9cqh/1 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--cyan); }
+.scenery .take:nth-child(6) b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: italic 800 19cqh/1.05 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 0 3cqh var(--pink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.scenery .take:nth-child(6) i { font: 600 8cqh/1 var(--mono); color: var(--gold); }
+/* The intermission, while the music is paused. */
+.scenery .take:nth-child(7) { animation: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='q' cx='.5' cy='.45' r='.7'%3E%3Cstop offset='0' stop-color='%233a1466'/%3E%3Cstop offset='1' stop-color='%230c0420'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23q)' d='M0 0H210V100H0z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.7' stroke-width='1.2' d='M10 8H200V92H10z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.6' stroke-width='.8' d='M14 12H196V88H14z'/%3E%3C/svg%3E"); }
+.scenery .take:nth-child(7) b { font: italic 900 26cqh/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: #ffe0f0; text-shadow: 0 0 3cqh var(--pink), 0 0 8cqh var(--pink); }
+.scenery .take:nth-child(7) small { font: 700 8cqh/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); }
+
+/* The sign at the roadside: an arrow outlined in bulbs that points the way, and
+   a reader board with what plays next. Its size follows the margin, and in a
+   narrow window it steps right, out from behind the saguaro. */
+.scenery .pylon {
+  --pw: clamp(120px, calc(var(--m) * 0.4), 170px);
+  left: max(var(--m) * 0.36, 100px - var(--m) * 0.36);
+  bottom: 104px;
+  width: var(--pw);
+  height: calc(var(--pw) * 2.1667);
+  font-size: calc(var(--pw) / 12);
+}
+.scenery .pylon > * { position: absolute; }
+.scenery .pylon svg { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.scenery .pylon .steel { fill: #1b1038; stroke: #2c1d58; stroke-width: 3; }
+.scenery .pylon .blade { fill: #1c0b36; }
+.scenery .pylon :is(.tubing, .flaw) { fill: none; stroke: var(--pink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--pink)); }
+/* One stretch of the tube falters, twice, every so often. */
+.scenery .pylon .flaw { animation: scene-desert-falter 23s linear infinite; }
+@keyframes scene-desert-falter {
+  0%, 88%, 88.9%, 90.6%, 100% { opacity: 1; }
+  88.4% { opacity: 0.15; }
+  89.4%, 90.2% { opacity: 0.1; }
+}
+.scenery .pylon .chase { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0 8; animation: scene-desert-chase 1.2s steps(1) infinite; }
+.scenery .pylon .chase.odd { stroke-dashoffset: 4; animation-delay: -0.6s; }
+.scenery .pylon .spark {
+  left: 5%;
+  top: 0.8%;
+  width: 18.3%;
+  height: 8.5%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6 2 22 22'%3E%3Cpath fill='%23ffe066' d='M17 2C18 10 20 12 28 13 20 14 18 16 17 24 16 16 14 14 6 13 14 12 16 10 17 2z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  filter: drop-shadow(0 0 3px var(--gold));
+  animation: scene-desert-twinkle 3.6s ease-in-out infinite alternate;
+}
+.scenery .pylon .reader { fill: #fff0d4; stroke: #2a1752; stroke-width: 3; filter: drop-shadow(0 0 5px rgb(255 214 150 / 0.7)); }
+@keyframes scene-desert-chase {
+  0% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@keyframes scene-desert-twinkle {
+  from { transform: scale(0.8) rotate(-10deg); }
+  to { transform: scale(1.1) rotate(10deg); }
+}
+.scenery .pylon > b {
+  left: 9.5%;
+  top: 18.9%;
+  width: 68%;
+  font: italic 800 1.75em/1 var(--display);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-align: center;
+  color: #e6fffc;
+  text-shadow: 0 0 0.25em var(--cyan), 0 0 0.6em var(--cyan);
+}
+.scenery .billing {
+  left: 11%;
+  top: 40.4%;
+  width: 78%;
+  height: 16.2%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.scenery .billing small { font: 700 0.72em/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #d81e5b; }
+.scenery .billing b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: 800 1.3em/1.05 var(--display);
+  text-transform: uppercase;
+  color: #1a0b33;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* Its glow on the sand at its foot. */
+.scenery .pylon::after {
+  content: "";
+  position: absolute;
+  left: -70%;
+  right: -70%;
+  bottom: -14px;
+  height: 34px;
+  background: radial-gradient(closest-side, rgb(255 79 163 / 0.32), transparent);
+}
+
+/* The near ground: a dune at each corner, a saguaro and rocks on the left,
+   a joshua tree by the screen. Dark, for the crowd that walks in front. */
+.scenery .nearground {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 300px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='300' viewBox='0 0 320 300'%3E%3Cpath fill='%230b0418' d='M0 300V214Q60 206 120 222T240 258Q290 270 320 300z'/%3E%3Cpath fill='none' stroke='%23ff7ab8' stroke-opacity='.3' stroke-width='1.5' d='M0 214.5Q60 206.5 120 222.5T240 258.5'/%3E%3Cg fill='%230d0519'%3E%3Cpath d='M38 300V58a11 11 0 0 1 22 0V300z'/%3E%3Cpath d='M58 150h17q13 0 13-13V88a8.5 8.5 0 0 0-17 0v43H58z'/%3E%3Cpath d='M40 182H24q-13 0-13-13v-40a8.5 8.5 0 0 1 17 0v34h12z'/%3E%3Cpath d='M150 236q6-16 24-18 18 0 26 14 10 2 12 12-30 6-62-8z'/%3E%3Cpath d='M196 252q4-9 15-10 11 1 14 10z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ff8fc4' stroke-opacity='.55' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M59.5 300V160M59.5 140V58M87.5 137V88M27.5 160V129'/%3E%3Cpath stroke-opacity='.4' d='M176 218.5q16 0 24 13.5'/%3E%3C/g%3E%3Cg fill='none' stroke='%232a1450' stroke-width='1'%3E%3Cpath d='M45 70V290M52 66V290M81 92V136M17 132V166'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 320px 300px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='150' viewBox='0 0 120 150'%3E%3Cg fill='none' stroke='%230d0519' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='7' d='M60 150V96'/%3E%3Cpath stroke-width='5' d='M60 100L44 74L30 66M60 96L74 70L76 50M74 70L94 58M44 74L46 52'/%3E%3C/g%3E%3Cg fill='%230d0519'%3E%3Cpath d='M30 66l-9-8 6 1-3-9 6 5 1-9 3 8 4-6-1 9 6-2-6 7 7 2-9 2z'/%3E%3Cpath d='M76 50l-6-9 6 2-1-10 4 7 3-8 1 9 5-5-3 8 6 0-7 5 5 4-8-1z'/%3E%3Cpath d='M94 58l-4-9 6 3 1-9 3 8 5-6-1 9 7-2-6 6 6 3-9 1z'/%3E%3Cpath d='M46 52l-6-8 6 2v-9l4 7 4-7v9l6-3-5 7 6 2-10 1z'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23ff8fc4' stroke-opacity='.4' stroke-width='1.2' d='M63.5 150V100'/%3E%3C/svg%3E") calc(100% + 10px) calc(100% - 64px) / 96px 120px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='120' viewBox='0 0 420 120'%3E%3Cpath fill='%230b0418' d='M0 120Q80 104 170 98T330 72Q380 68 420 70V120z'/%3E%3Cpath fill='none' stroke='%23ff7ab8' stroke-opacity='.25' stroke-width='1.5' d='M60 109Q100 102 170 98.5T330 72.5Q380 68.5 420 70.5'/%3E%3Cpath fill='%230d0519' d='M300 80q4-12 18-13 12 1 16 10z'/%3E%3C/svg%3E") 100% 100% / 420px 120px no-repeat;
+}
+
+/* A tumbleweed crosses now and then. */
+.scenery .weed {
+  left: 0;
+  bottom: 96px;
+  width: 22px;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23d79ac0' stroke-opacity='.85' stroke-width='1' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M3 9q9 6 18-1M4 16q8-9 16 2M9 2.6q-3 9 3 19M15 2.5q4 9-2 19M6 5q9 3 13 13M18 5Q9 8 6 19'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%;
+  opacity: 0;
+  animation: scene-desert-roll 71s linear infinite;
+  animation-delay: -50s;
+}
+@keyframes scene-desert-roll {
+  0%, 82% { transform: translate(-40px, 0) rotate(0); opacity: 0; }
+  82.4% { opacity: 1; }
+  85% { transform: translate(14vw, -12px) rotate(240deg); }
+  88% { transform: translate(28vw, 0) rotate(480deg); }
+  91% { transform: translate(40vw, -8px) rotate(720deg); }
+  94% { transform: translate(52vw, 0) rotate(960deg); }
+  97.5% { transform: translate(62vw, -4px) rotate(1200deg); opacity: 1; }
+  100% { transform: translate(70vw, 0) rotate(1380deg); opacity: 0; }
+}
+
+/* Now and then a car comes down the road from the city, its lamps growing, and
+   turns into the lot. */
+.scenery .arrival {
+  left: var(--vp);
+  bottom: var(--horizon);
+  width: 64px;
+  height: 30px;
+  margin: -12px -32px;
+  background:
+    radial-gradient(circle at 18px 12px, #fff 0 2px, rgb(255 246 214 / 0.7) 3px, rgb(255 236 200 / 0.18) 5.5px, transparent 8.5px),
+    radial-gradient(circle at 46px 12px, #fff 0 2px, rgb(255 246 214 / 0.7) 3px, rgb(255 236 200 / 0.18) 5.5px, transparent 8.5px),
+    radial-gradient(ellipse 30px 7px at 32px 23px, rgb(255 240 210 / 0.35), transparent);
+  opacity: 0;
+  animation: scene-desert-arrive 53s ease-in infinite;
+  animation-delay: -20s;
+}
+@keyframes scene-desert-arrive {
+  0%, 84% { transform: translate(4px, 0) scale(0.06); opacity: 0; }
+  85% { opacity: 1; }
+  97% { transform: translate(40px, 92px) scale(0.88); opacity: 1; }
+  99%, 100% { transform: translate(46px, 104px) scale(1); opacity: 0; }
+}
+
+/* A scavenger drone patrols over the lot, a little above the screen, its light
+   blinking and its searchlight sweeping the cars. */
+.scenery .scav {
+  left: calc(var(--sx) - var(--sw) / 2);
+  bottom: calc(var(--sw) * 0.476 + 290px);
+  width: 26px;
+  height: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 10'%3E%3Cpath fill='none' stroke='%232c2258' stroke-width='1.3' d='M2 3h7M17 3h7M5 3v2M21 3v2'/%3E%3Cpath fill='none' stroke='%23a99ce6' stroke-opacity='.7' d='M0 1.8h9M17 1.8h9'/%3E%3Cpath fill='%230e0822' d='M8 4h10l2 3.5H6z'/%3E%3Cpath fill='%233df0e0' d='M11 7.5h4v1h-4z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: scene-desert-patrol 46s ease-in-out infinite alternate;
+}
+.scenery .scav::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ff8a3d;
+  box-shadow: 0 0 6px 2px rgb(255 138 61 / 0.6);
+  animation: scene-desert-beacon 1.8s steps(1) infinite;
+}
+.scenery .scav::after {
+  content: "";
+  position: absolute;
+  left: -47px;
+  top: 8px;
+  width: 120px;
+  height: 280px;
+  background: linear-gradient(rgb(225 250 255 / 0.24), rgb(225 250 255 / 0.05) 75%, transparent);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  animation: scene-desert-scan 9s ease-in-out infinite alternate;
+}
+@keyframes scene-desert-patrol {
+  0% { transform: translate(-90px, 6px); }
+  35% { transform: translate(10px, -8px); }
+  70% { transform: translate(90px, 4px); }
+  100% { transform: translate(150px, -6px); }
+}
+@keyframes scene-desert-beacon { 15% { opacity: 0.2; } }
+@keyframes scene-desert-scan { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+/* A camera on an arm of the pole of the sign watches the road, panning slowly. */
+.scenery .pylon .cam {
+  left: 50%;
+  top: 66%;
+  width: 2em;
+  height: 0.84em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 10'%3E%3Cpath fill='%231e1240' d='M0 4h5v2H0z'/%3E%3Cpath fill='%23241650' d='M5 2h14l4 2v3l-4 2H5z'/%3E%3Cpath fill='none' stroke='%238f84c4' stroke-opacity='.7' stroke-width='.8' d='M5 2.4h14l3.6 1.8'/%3E%3Ccircle cx='20.6' cy='5.6' r='1.4' fill='%235ff4e8'/%3E%3Ccircle cx='8' cy='4.2' r='.9' fill='%23ff3b5c'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  transform-origin: 0.2em 50%;
+  animation: scene-desert-pan 14s ease-in-out infinite alternate;
+}
+@keyframes scene-desert-pan { from { transform: rotate(-14deg); } to { transform: rotate(10deg); } }
+
+/* While the music is paused, the film stops on an intermission card and the
+   beam sinks, its flicker and its dust held still. The card is a take of the
+   set, so it shows only while the desert does. */
+:root[data-music="off"] .scenery :is(.film *, .screenlight i, .throw i),
+:root[data-music="off"] .scenery .film::before,
+:root[data-music="off"] .scenery :is(.film *, .throw)::before,
+:root[data-music="off"] .scenery .film *::after { animation-play-state: paused; }
+:root[data-music="off"] .scenery .take { opacity: 0 !important; }
+:root[data-music="off"] .scenery .take:nth-child(7) { opacity: 1 !important; }
+:root[data-music="off"] .scenery .screenlight i { opacity: 0 !important; }
+:root[data-music="off"] .scenery .screenlight i + i + i { opacity: 0.55 !important; }
+:root[data-music="off"] .scenery .throw { opacity: 0.35; }
+
+/* In the desert, the jail of the crowd is the sheriff's office. */
+:root[data-place="desert"] .cell::before { content: "SHÉRIF"; background: #ffe066; box-shadow: 0 0 14px 3px rgb(255 224 102 / 0.7); }
+
+@media (max-width: 620px) {
+  .scenery [data-set="desert"],
+  .scene-spot[data-place="desert"] { --vp: 24%; --sw: 196px; --sx: calc(100% - 110px); }
+  .scenery :is(.pylon, .weed, .throw) { display: none; }
+  /* The snack bar stays, smaller, by the road, in front of the foot of the
+     screen, without its beam. */
+  .scenery .snackbar { left: calc(var(--vp) + 58px); bottom: 152px; z-index: 1; scale: 0.62; transform-origin: 0 100%; }
+}

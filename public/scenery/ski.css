@@ -1,0 +1,659 @@
+/* The sheet of one place, ski: scenery.js loads it when the page goes
+   there, after scenery.css, which holds what every place shares. */
+
+/* --- 14. The ski slope --------------------------------------------------------------- */
+
+/* The hour: night on the mountain that stands over the megacity, in a slow
+   snowfall. The sun is long gone and no star shows through the cloud, which
+   holds the light of the city: the sky is a dull violet, magenta over the
+   valley where the towers stand out of the cloud. One searchlight is enough
+   from up here. */
+:root[data-place="ski"] .scenery { --sun-shift: 300px; --city-drop: 46px; }
+:root[data-place="ski"] .scenery .city { --far: rgb(58 34 122); --mist: rgb(226 90 196); }
+:root[data-place="ski"] .scenery .smog { opacity: 0.85; }
+:root[data-place="ski"] .scenery .smog i + i { opacity: 0; animation-play-state: paused; }
+:root[data-place="ski"] .scenery .vault { opacity: 0; animation: none; }
+:root[data-place="ski"] .scenery :is(.vault, .sun) *,
+:root[data-place="ski"] .scenery :is(.vault, .sun) *::before,
+:root[data-place="ski"] .scenery :is(.vault, .sun) *::after,
+:root[data-place="ski"] .scenery .city b { animation-play-state: paused; }
+.scenery .tint.ski {
+  --h: calc(100% - var(--horizon));
+  background:
+    radial-gradient(ellipse 60% 520px at 14% var(--h), rgb(255 70 170 / 0.5), transparent 72%),
+    radial-gradient(ellipse 30% 220px at 46% var(--h), rgb(var(--cyan-rgb) / 0.13), transparent 72%),
+    radial-gradient(ellipse 560px 20px at 22% calc(var(--h) - 236px), rgb(10 6 34 / 0.45), transparent),
+    radial-gradient(ellipse 520px 11px at 24% calc(var(--h) - 222px), rgb(255 130 210 / 0.16), transparent),
+    radial-gradient(ellipse 700px 24px at 52% calc(var(--h) - 330px), rgb(8 6 30 / 0.45), transparent),
+    radial-gradient(ellipse 620px 11px at 50% calc(var(--h) - 314px), rgb(170 120 240 / 0.13), transparent),
+    linear-gradient(#0a0a2c 0, #13134c calc(var(--h) - 600px), #231d6c calc(var(--h) - 380px), #3b2184 calc(var(--h) - 200px), #642590 calc(var(--h) - 70px), #7e2a92 var(--h));
+}
+:root[data-place="ski"] .scenery .tint.ski { opacity: 1; }
+
+/* Where things stand. --m is the margin the page leaves on each side of a
+   wide screen: the refuge stands in the left one, --rx from the edge, and the
+   pylon of the lift in the right one, --px from the edge. The cable leaves
+   the station 220px right of the middle, 350px up, and climbs 20 degrees:
+   --top is how high it passes over the pylon. The hidden spots of the place
+   read the same numbers (spots.css). */
+.scenery [data-set="ski"],
+.scene-spot[data-place="ski"] {
+  --m: max(0px, calc(50vw - 485px));
+  --rx: clamp(142px, var(--m) * 0.42, 260px);
+  --px: clamp(132px, var(--m) / 2, 300px);
+  --top: calc(350px + (50vw - var(--px) - 220px) * 0.364);
+}
+
+/* The megacity under the mountain: towers taller than the frame, out of the
+   cloud of the valley and into the one that snows, where they dissolve. The
+   two tallest stand in the left margin, and move out with it where it is
+   narrow. */
+.scenery .megapole {
+  left: min(0px, var(--m) - 265px);
+  bottom: var(--horizon);
+  width: clamp(640px, 78vh, 1000px);
+  aspect-ratio: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%231c1650'/%3E%3Cstop offset='.6' stop-color='%232a1a62'/%3E%3Cstop offset='1' stop-color='%234a2078'/%3E%3C/linearGradient%3E%3Cpattern id='f' width='6' height='9' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ffc8eb' fill-opacity='.09' d='M0 0h6v1H0z'/%3E%3C/pattern%3E%3Cpattern id='a' width='42' height='63' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ffe066' fill-opacity='.48' d='M3 3h3v4H3zM9 3h3v4H9zM27 21h3v4h-3zM15 39h3v4h-3zM33 48h3v4h-3zM39 12h3v4h-3z'/%3E%3C/pattern%3E%3Cpattern id='b' width='54' height='45' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%233df0e0' fill-opacity='.4' d='M9 12h3v4H9zM33 30h3v4h-3zM39 30h3v4h-3z'/%3E%3Cpath fill='%23ff8cc4' fill-opacity='.48' d='M21 3h3v4h-3zM45 21h3v4h-3zM3 39h3v4H3z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='%23150f40' d='M100 6l14 10V640h-14zM202 126l14 10V640h-14zM356 402l14 10V640h-14zM452 452l14 10V640h-14zM588 476l14 10V640h-14z'/%3E%3Cpath fill='url(%23g)' d='M0 0h100V640H0zM140 120h62V640H140zM238 396h118V640H238zM398 446h54V640H398zM500 470h88V640H500zM152 120V84h3v36zM180 120v-18h3v18zM252 396v-14h90v14zM292 382v-40h4v40zM410 446v-16h30v16zM536 470v-16h3v16zM520 470q16-20 34-6l-4 6zM100 330h40v9h-40zM100 476h40v7h-40zM202 430h36v8h-36zM356 500h42v8h-42zM452 540h48v7h-48z'/%3E%3Cpath fill='url(%23f)' d='M0 0h100V640H0zM140 120h62V640H140zM238 396h118V640H238zM398 446h54V640H398zM500 470h88V640H500z'/%3E%3Cpath fill='url(%23a)' d='M0 0h100V640H0zM140 120h62V640H140zM238 396h118V640H238zM398 446h54V640H398zM500 470h88V640H500z'/%3E%3Cpath fill='url(%23b)' d='M0 0h100V640H0zM140 120h62V640H140zM238 396h118V640H238zM398 446h54V640H398zM500 470h88V640H500z'/%3E%3Cpath fill='none' stroke='%23ff8cc4' stroke-opacity='.3' d='M0.5 0V640M140.5 120V640M238.5 396V640M398.5 446V640M500.5 470V640'/%3E%3Cpath fill='%230b0720' d='M156 196h30v150h-30z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.8' d='M157.5 197.5h27v147h-27z'/%3E%3Ctext x='171' y='226' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='20' fill='%23ffd6ec'%3Eホ%3C/text%3E%3Ctext x='171' y='256' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='20' fill='%23ffd6ec'%3Eテ%3C/text%3E%3Ctext x='171' y='286' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='20' fill='%23ffd6ec'%3Eル%3C/text%3E%3Cpath fill='%233df0e0' fill-opacity='.8' d='M162 302h18v3h-18zM162 310h12v3h-12zM162 318h16v3h-16zM162 326h9v3h-9z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.55' d='M20 150h14v96H20z'/%3E%3Cpath fill='%230b0720' fill-opacity='.6' d='M20 160h14v4H20zM20 176h14v4H20zM20 192h14v4H20zM20 208h14v4H20zM20 224h14v4H20z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.7' d='M514 490h24v12h-24z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.6' d='M262 412h70v10h-70z'/%3E%3Cpath fill='%230b0720' fill-opacity='.6' d='M270 412h3v10h-3zM284 412h3v10h-3zM306 412h3v10h-3z'/%3E%3Ccircle cx='153.5' cy='83' r='2.2' fill='%23ff5a6e'/%3E%3Ccircle cx='153.5' cy='83' r='6' fill='%23ff5a6e' fill-opacity='.22'/%3E%3Ccircle cx='294' cy='341' r='2.2' fill='%23ff5a6e'/%3E%3Ccircle cx='294' cy='341' r='6' fill='%23ff5a6e' fill-opacity='.22'/%3E%3Ccircle cx='425' cy='429' r='2.2' fill='%23ff5a6e'/%3E%3Ccircle cx='425' cy='429' r='6' fill='%23ff5a6e' fill-opacity='.22'/%3E%3Ccircle cx='537.5' cy='453' r='2.2' fill='%23ff5a6e'/%3E%3Ccircle cx='537.5' cy='453' r='6' fill='%23ff5a6e' fill-opacity='.22'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 40%, transparent 94%);
+  mask-image: linear-gradient(to top, #000 40%, transparent 94%);
+}
+
+/* The valley: the cloud that fills it, lit from under by the city. */
+.scenery .vallee {
+  left: 0;
+  right: 0;
+  bottom: var(--horizon);
+  height: 110px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='110' viewBox='0 0 900 110'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23e070d0' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%238a3aa8' stop-opacity='.75'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%238a4ab8' stop-opacity='.8'/%3E%3Cstop offset='1' stop-color='%233a2a80'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop stop-color='%234a3a96'/%3E%3Cstop offset='1' stop-color='%232a2670'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M-180 110L-180 38.2C-165 38.3 -120 38.9 -90 39C-60 39.1 -30 40.4 0 38.9C30 37.3 60 30.3 90 29.7C120 29 150 35.2 180 34.9C210 34.6 240 29.2 270 27.9C300 26.6 330 24.5 360 27.2C390 29.9 420 41 450 44C480 47.1 510 49.5 540 45.6C570 41.7 600 22.1 630 20.9C660 19.6 690 35.2 720 38.2C750 41.2 780 38.9 810 39C840 39.1 870 40.4 900 38.9C930 37.3 960 30.3 990 29.7C1020 29 1065 34 1080 34.9L1080 110z'/%3E%3Cpath fill='url(%23b)' d='M-150 110L-150 55.2C-137.5 57.5 -100 69.8 -75 68.6C-50 67.4 -25 49.6 0 48.1C25 46.6 50 59.1 75 59.7C100 60.2 125 51.6 150 51.6C175 51.6 200 58.8 225 59.5C250 60.2 275 54.7 300 55.9C325 57.1 350 66.7 375 66.7C400 66.7 425 58.7 450 56C475 53.4 500 50.5 525 50.9C550 51.3 575 58 600 58.5C625 59 650 54.2 675 53.7C700 53.1 725 52.7 750 55.2C775 57.7 800 69.8 825 68.6C850 67.4 875 49.6 900 48.1C925 46.6 950 59.1 975 59.7C1000 60.2 1037.5 52.9 1050 51.6L1050 110z'/%3E%3Cpath fill='url(%23c)' d='M-120 110L-120 78.9C-110 79 -80 79.3 -60 79.7C-40 80.1 -20 80.7 0 81.4C20 82.1 40 82.7 60 83.7C80 84.8 100 86.5 120 87.8C140 89.1 160 92.9 180 91.6C200 90.2 220 80.9 240 79.9C260 78.9 280 85 300 85.4C320 85.7 340 82.9 360 81.9C380 81 400 79.7 420 79.7C440 79.7 460 82.1 480 82C500 81.9 520 78.4 540 79.1C560 79.8 580 86.2 600 86.5C620 86.8 640 80.9 660 80.8C680 80.7 700 86.1 720 85.8C740 85.5 760 79.9 780 78.9C800 77.9 820 79.3 840 79.7C860 80.1 880 80.7 900 81.4C920 82.1 940 82.7 960 83.7C980 84.8 1010 87.1 1020 87.8L1020 110z'/%3E%3C/svg%3E") 0 26px / 900px 110px repeat-x;
+}
+
+/* The mountain: a far ridge whose faces take the glow of the valley, then the
+   wooded flank the piste comes down, from the top right to the foot of the
+   slope in the middle of the screen, with its masts and the firs along it.
+   It stands three quarters of the screen high, and no lower than the lift
+   needs: its box is 100em tall, and what lives on the slope is placed and
+   sized in em inside it, so that all of it grows together. */
+.scenery .massif {
+  left: calc(50% - 89.36em);
+  bottom: var(--horizon);
+  width: 365.96em;
+  height: 100em;
+  font-size: clamp(6.11px, 0.745vh, 9.4px);
+  background: var(--massif) 0 0 / 100% 100%;
+  --massif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1720' height='470' viewBox='0 0 1720 470'%3E%3Cdefs%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop stop-color='%232d2a70'/%3E%3Cstop offset='1' stop-color='%231b1950'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' x2='0' y2='1'%3E%3Cstop stop-color='%2316143e'/%3E%3Cstop offset='1' stop-color='%230c0a26'/%3E%3C/linearGradient%3E%3ClinearGradient id='p' gradientUnits='userSpaceOnUse' x1='420' y1='470' x2='1570' y2='80'%3E%3Cstop stop-color='%238e9cec'/%3E%3Cstop offset='.45' stop-color='%236a76cc'/%3E%3Cstop offset='1' stop-color='%234a52a6'/%3E%3C/linearGradient%3E%3Cpattern id='t' width='46' height='34' patternUnits='userSpaceOnUse' patternTransform='rotate(-16)'%3E%3Cpath fill='%23252768' d='M5 12l3-8 3 8zM27 9l2.5-7 2.5 7zM16 27l3-8 3 8zM38 25l2.5-7 2.5 7zM41 8l2-5 2 5z'/%3E%3C/pattern%3E%3Cg id='a'%3E%3Cpath d='M0 -100L8.8 -76.5L3.9 -81.5L14.5 -53L6.5 -58L20.2 -29.5L9.1 -34.5L26 -6L11.7 -11L-11.7 -11L-26 -6L-9.1 -34.5L-20.2 -29.5L-6.5 -58L-14.5 -53L-3.9 -81.5L-8.8 -76.5z'/%3E%3Cpath fill='%23b4bcff' fill-opacity='.55' d='M0 -100L-8.8 -76.5l4.4 -3.5zM-3.9 -81.5L-14.5 -53l7.2 -3.5zM-6.5 -58L-20.2 -29.5l10.1 -3.5zM-9.1 -34.5L-26 -6l13 -3.5z'/%3E%3C/g%3E%3Cg id='b'%3E%3Cpath d='M2 -84L9 -57.7L4 -61.9L15.4 -31.4L6.9 -35.6L21.8 -5L9.8 -9.2L-9.8 -9.2L-21.8 -5L-6.9 -35.6L-15.4 -31.4L-4 -61.9L-9 -57.7z'/%3E%3Cpath fill='%23b4bcff' fill-opacity='.5' d='M0 -84L-9 -57.7l4.5 -2.9zM-4 -61.9L-15.4 -31.4l7.7 -2.9zM-6.9 -35.6L-21.8 -5l10.9 -2.9z'/%3E%3C/g%3E%3C/defs%3E%3Cpath fill='url(%23f)' d='M60 470L140 420L230 380L300 392L390 318L470 286L540 300L640 236L720 190L790 206L870 150L950 104L1005 120L1080 80L1160 52L1220 72L1300 36L1400 20L1500 44L1600 10L1720 28L1720 470z'/%3E%3Cpath fill='%23c86ad0' fill-opacity='.2' d='M230 380L140 420L204.8 446L226 414zM470 286L390 318L447.6 344L466 320zM720 190L640 236L697.6 262L716 224zM950 104L870 150L927.6 176L946 138zM1160 52L1080 80L1137.6 106L1156 86zM1400 20L1300 36L1372 62L1396 54zM1600 10L1500 44L1572 70L1596 44z'/%3E%3Cpath fill='%230c0a30' fill-opacity='.45' d='M230 380L300 392L310 436L236 438zM470 286L540 300L550 344L476 344zM720 190L790 206L800 250L726 248zM950 104L1005 120L1015 164L956 162zM1160 52L1220 72L1230 116L1166 110zM1400 20L1500 44L1510 88L1406 78zM1600 10L1720 28L1730 72L1606 68z'/%3E%3Cpath fill='%230b0926' d='M1138 52h40v-9l-8-4h-26l-6 4zM1166 40v-22h2v22zM1040 96v-12h2v12zM1036 84h10v2h-10zM1092 78v-12h2v12zM1088 66h10v2h-10z'/%3E%3Cpath stroke='%230b0926' stroke-opacity='.8' fill='none' d='M990 106L1146 44'/%3E%3Cpath fill='%23ffe066' d='M1143 45h5v3h-5zM1152 45h5v3h-5zM1166 45h5v3h-5z'/%3E%3Ccircle cx='1167' cy='17' r='2.2' fill='%23ff5a6e'/%3E%3Ccircle cx='1167' cy='17' r='6' fill='%23ff5a6e' fill-opacity='.25'/%3E%3Cpath fill='url(%23m)' d='M150 470l5.5-29l5.5 23l5.5-30l5.5 24l1-1l5.5-30l5.5 24l6-32l6 26l1-1l6-31l6 25l2-1l5.5-29l5.5 25l5.5-29l5.5 24l1 0l5.5-30l5.5 25l1 0l5.5-30l5.5 25l5-27l5 23l1-1l5-27l5 23l5-26l5 22l1-1l5-26l5 22l1 0l5-27l5 23l2-1l5.5-28l5.5 24l2-1l6-31l6 26l6-31l6 26l5.5-29l5.5 25l1 0l5-26l5 22l6-30l6 26l2-1l5.5-28l5.5 25l5-26l5 22l5-26l5 23l1 0l5-27l5 24l5-25l5 22l5-26l5 22l4.5-23l4.5 20l2 0l4.5-24l4.5 21l5-26l5 23l5-26l5 23l2-1l5-24l5 22l2-1l5-25l5 22l5-24l5 21l2 0l4.5-24l4.5 21l2-1l4.5-22l4.5 20l5-26l5 23l1 0l5-26l5 23l5.5-28l5.5 24l2 0l5.5-29l5.5 26l2-1l4-21l4 19l1 0l5.5-28l5.5 25l1-1l4.5-23l4.5 21l4-21l4 19l2-1l5-26l5 23l4.5-23l4.5 21l4-21l4 18l5.5-27l5.5 24l1 0l4.5-23l4.5 21l1-1l5.5-27l5.5 24l4-20l4 17l5-25l5 22l4-21l4 19l1-1l4-21l4 19l4.5-23l4.5 20l1 0l4-21l4 18l1 0l4-19l4 17l4.5-23l4.5 20l4-21l4 18l2 0l4-20l4 17l2 0l4.5-23l4.5 20l1 0l4.5-23l4.5 20l4-20l4 18l2-1l4-21l4 19l1-1l4-19l4 17l4-19l4 16l4.5-23l4.5 21l4-19l4 16l2 0l4-21l4 18l2 0l3.5-18l3.5 16l4-19l4 17l1-1l4-21l4 19l2 0l3.5-18l3.5 16l3.5-18l3.5 16l3.5-18l3.5 16l5-24l5 21l1 0l5-24l5 21l4-21l4 19l2 0l3.5-18l3.5 16l2-1l4-19l4 17l4.5-22l4.5 20l4.5-23l4.5 20l4.5-23l4.5 21l4-19l4 17l4.5-22l4.5 20l3-16l3 14l1 0l3-16l3 14l2 0l4.5-23l4.5 20l3-15l3 14l2-1l4-19l4 17l2-1l4-20l4 18l3.5-17l3.5 15l1 0l3.5-17l3.5 15l4-19l4 17l4-20l4 18l4-21l4 19l4-21l4 19l2-1l3.5-16l3.5 15l1-1l3.5-17l3.5 16l1-1l3-14l3 13l3-16l3 14l1 0l4-21l4 19l2-1l2.5-13l2.5 12l4-21l4 19l1 0l3.5-18l3.5 16l2 0l3-16l3 14l2 0l4-20l4 18l3-16l3 14l2 0l3-15l3 13l4-19l4 17l3-15l3 14l3-15l3 13l3-15l3 14l2.5-13l2.5 12l1-1l3.5-17l3.5 16l2-1l3-16l3 15l3.5-17l3.5 15l3.5-18l3.5 16l2 0l3.5-17l3.5 15l2 0l2.5-13l2.5 12l1-1l3-15l3 14l1 0l3-15l3 13l1 0l2.5-13l2.5 12l2-1l2.5-12l2.5 11l1 0l3-15l3 13l1 0l3-16l3 15l2.5-12l2.5 10l3.5-17l3.5 16l2-1l2.5-14l2.5 13l1 0l2.5-14l2.5 12l2.5-12l2.5 11l2.5-12l2.5 11l4-19l4 17l3.5-18l3.5 16l1 0l3.5-17l3.5 15l2 0l3.5-17l3.5 15l1 0l2.5-12l2.5 10l3.5-16l3.5 15l1-1l2.5-12l2.5 11l2 0l2.5-12l2.5 11l2.5-13l2.5 12l1 0l2.5-12l2.5 11l3-16l3 14l2-10l2 9l3.5-16l3.5 15l1 0l3-15l3 13l2.5-12l2.5 11l2.5-12l2.5 11l3-14l3 13l2-10l2 9l2.5-13l2.5 12l2 0l2-11l2 10l2-11l2 10l2 0l3-16l3 14l3-14l3 13l3-16l3 15l2-11l2 10l2-10l2 9l2 0l2.5-12l2.5 11l2.5-14l2.5 13l1-1l2-9l2 9l1-1l3-14l3 13l2.5-12l2.5 11l2.5-14l2.5 13l2.5-13l2.5 12l1 0l2-9l2 8l2.5-13l2.5 12l2-11l2 10l2-11l2 10l3-15l3 14l2 0l2-9l2 8l2.5-11l2.5 11l1 0l2.5-12l2.5 11l2.5-12l2.5 12l2-1l2-9l2 9l2 0l2-11l2 10l2.5-13l2.5 13l2-9l2 8l2-9l2 9l2-9l2 8l2-10l2 10l2-9l2 9l2-10l2 9l1 0l2-7l2 7l1 0l2.5-12l2.5 11l2-9l2 8l2-9l2 9l1-1l2.5-13l2.5 13l2.5-12l2.5 11l2-1l2.5-11l2.5 10l1 0l2.5-13l2.5 12l2 0l2.5-12l2.5 11l2-10l2 9l2-10l2 10l1 0l2.5-14l2.5 13l2-11l2 10l1 0l2.5-14l2.5 13l2 0l2.5-12l2.5 11l2-10l2 9l1 0l2.5-14l2.5 13L1720 470z'/%3E%3Cpath fill='url(%23t)' d='M150 470L205 440L280 408L370 372L470 340L580 308L680 280L770 252L870 222L975 194L1080 166L1190 138L1290 114L1395 88L1480 70L1565 52L1640 44L1720 30L1720 470z'/%3E%3Cpath fill='url(%23p)' d='M255 470C267.5 463.3 297.5 444.2 330 430C362.5 415.8 406.7 399.2 450 385C493.3 370.8 538.3 360.8 590 345C641.7 329.2 695.8 309.5 760 290C824.2 270.5 903.3 248 975 228C1046.7 208 1120 188.3 1190 170C1260 151.7 1332.5 134.3 1395 118C1457.5 101.7 1536.7 79.7 1565 72L1580 92C1550.8 101.7 1465.8 129.7 1405 150C1344.2 170.3 1279.2 192.3 1215 214C1150.8 235.7 1080.8 258.2 1020 280C959.2 301.8 896.7 326.3 850 345C803.3 363.7 773.3 377.5 740 392C706.7 406.5 673.3 419 650 432C626.7 445 608.3 463.7 600 470z'/%3E%3Cpath fill='none' stroke='%231c1a5a' stroke-opacity='.35' stroke-width='7' d='M600 470C608.3 463.7 626.7 445 650 432C673.3 419 706.7 406.5 740 392C773.3 377.5 803.3 363.7 850 345C896.7 326.3 959.2 301.8 1020 280C1080.8 258.2 1150.8 235.7 1215 214C1279.2 192.3 1344.2 170.3 1405 150C1465.8 129.7 1550.8 101.7 1580 92'/%3E%3Cpath fill='none' stroke='%23fff' stroke-opacity='.13' d='M520 396.5C540 390.8 600 375.1 640 362.1C680 349 720 331.9 760 318C800 304.2 840 291.6 880 278.8C920 266 960 253.3 1000 241.2C1040 229 1080 217.6 1120 206.1C1160 194.5 1200 183.1 1240 171.8C1280 160.5 1320 149.7 1360 138.4C1400 127.1 1460 109.8 1480 104M520 417.5C540 412 600 397.7 640 384.2C680 370.7 720 351.7 760 336.7C800 321.8 840 308.2 880 294.5C920 280.7 960 267.3 1000 254.5C1040 241.6 1080 229.7 1120 217.5C1160 205.4 1200 193.4 1240 181.4C1280 169.5 1320 157.9 1360 146C1400 134.1 1460 116.1 1480 110.1M520 438.5C540 433.1 600 420.2 640 406.4C680 392.5 720 371.5 760 355.4C800 339.4 840 324.7 880 310.1C920 295.5 960 281.2 1000 267.7C1040 254.2 1080 241.7 1120 229C1160 216.2 1200 203.7 1240 191.1C1280 178.6 1320 166.2 1360 153.7C1400 141.2 1460 122.4 1480 116.1'/%3E%3Cpath fill='%23121034' d='M300 398.7l6.6 24.7h-2.5l6.2 24.7h-20.7l6.2-24.7h-2.5zM331.1 381.1l6.8 25.2h-2.5l6.3 25.2h-21.2l6.3-25.2h-2.5zM374.6 370.2l6 22.5h-2.3l5.7 22.5h-18.9l5.7-22.5h-2.3zM403.7 358.2l6.2 23h-2.3l5.8 23h-19.3l5.8-23h-2.3zM447.7 341.3l6.2 23.1h-2.3l5.8 23.1h-19.4l5.8-23.1h-2.3zM479.1 329l6.6 24.6h-2.5l6.2 24.6h-20.7l6.2-24.6h-2.5zM510.5 325.3l5.9 22h-2.2l5.5 22h-18.5l5.5-22h-2.2zM539.3 319l5.6 21h-2.1l5.3 21h-17.6l5.3-21h-2.1zM573.5 309.7l5.6 20.7h-2.1l5.2 20.7h-17.4l5.2-20.7h-2.1zM602.9 299.4l5.7 21.4h-2.2l5.4 21.4h-18l5.4-21.4h-2.2zM637.7 287.7l5.8 21.5h-2.2l5.4 21.5h-18.1l5.4-21.5h-2.2zM666.7 277.4l5.9 22h-2.2l5.5 22h-18.4l5.5-22h-2.2zM704.4 266.3l5.7 21.4h-2.2l5.4 21.4h-17.9l5.4-21.4h-2.2zM736.7 260.6l5.1 19h-1.9l4.8 19h-15.9l4.8-19h-1.9zM760.3 250.4l5.4 20.2h-2l5.1 20.2h-17l5.1-20.2h-2zM786.8 244.3l5.2 19.4h-2l4.9 19.4h-16.3l4.9-19.4h-2zM810.8 241.1l4.7 17.5h-1.8l4.4 17.5h-14.7l4.4-17.5h-1.8zM827.2 233.9l5 18.7h-1.9l4.7 18.7h-15.7l4.7-18.7h-1.9zM848.9 230.1l4.7 17.5h-1.8l4.4 17.5h-14.7l4.4-17.5h-1.8zM875.7 220.4l5 18.4h-1.9l4.6 18.4h-15.5l4.6-18.4h-1.9zM906.1 213.8l4.7 17.3h-1.7l4.4 17.3h-14.6l4.4-17.3h-1.7zM925.2 206.7l4.9 18.1h-1.8l4.6 18.1h-15.2l4.6-18.1h-1.8zM942.5 206.3l4.2 15.8h-1.6l4 15.8h-13.3l4-15.8h-1.6zM969 195.9l4.6 17.1h-1.7l4.3 17.1h-14.4l4.3-17.1h-1.7zM992 190l4.5 16.9h-1.7l4.3 16.9h-14.2l4.3-16.9h-1.7zM1010 192l5.6 27h-11.2zM1025.3 181.4l4.5 16.7h-1.7l4.2 16.7h-14l4.2-16.7h-1.7zM1041.1 182.4l3.8 14h-1.4l3.5 14h-11.8l3.5-14h-1.4zM1059 179l5.6 27h-11.1zM1081 175l5.3 25h-10.5zM1093.2 164.4l4.3 15.9h-1.6l4 15.9h-13.4l4-15.9h-1.6zM1108 167l5.3 25h-10.6zM1123.5 158l4 15h-1.5l3.8 15h-12.6l3.8-15h-1.5zM1140.3 156.3l3.6 13.5h-1.4l3.4 13.5h-11.4l3.4-13.5h-1.4zM1160 151l5.6 27h-11.3zM1179 151l4.5 22h-9zM1193 148l4.4 21h-8.9zM1210 144l4.3 21h-8.7zM1220 139l5 24h-9.9zM1235 138l4.2 20h-8.3zM1249 135l4.2 20h-8.5zM1260 133l4.1 19h-8.1zM1274 123l5.3 25h-10.6zM1290 124l4.4 21h-8.7zM1301 116l5.4 26h-10.7zM1317 112l5.3 25h-10.5zM1331 110l5 24h-10.1zM1345 107l4.8 23h-9.6zM1358 104l4.7 22h-9.4zM1371 106l3.8 18h-7.6zM1381 105l3.3 16h-6.7zM1391 101l3.8 18h-7.5zM1400 95l4.5 21h-8.9zM1411 96l3.6 17h-7.2zM1422 88l4.6 22h-9.2zM1434 89l3.9 18h-7.7zM1442 88l3.5 17h-7zM1452 84l3.7 18h-7.4zM1463 86l2.8 13h-5.6zM1469 84l2.8 13h-5.6zM1475 77l3.9 19h-7.9zM1486 74l3.9 19h-7.8zM1495 75l3.2 15h-6.4zM1503 75l2.7 13h-5.5zM1509 73l2.7 13h-5.4zM1516 68l3.3 16h-6.7zM1524 64l3.8 18h-7.6zM1533 62l3.8 18h-7.6zM1541 62l3.3 16h-6.7zM1549 60l3.3 16h-6.6zM1557 55l3.9 18h-7.7zM1565 53l3.7 18h-7.5z'/%3E%3Cpath fill='%230d0b28' d='M660 375.4l8.8 32.7h-3.3l8.2 32.7h-27.4l8.2-32.7h-3.3zM697.6 362.5l8.2 30.5h-3.1l7.7 30.5h-25.6l7.7-30.5h-3.1zM725.4 349.3l8.3 30.9h-3.1l7.8 30.9h-26l7.8-30.9h-3.1zM756.2 341.5l7.4 27.7h-2.8l7 27.7h-23.2l7-27.7h-2.8zM789 330.7l6.9 25.8h-2.6l6.5 25.8h-21.6l6.5-25.8h-2.6zM817.3 318.8l6.9 25.7h-2.6l6.5 25.7h-21.6l6.5-25.7h-2.6zM847.1 307.3l6.7 24.9h-2.5l6.3 24.9h-21l6.3-24.9h-2.5zM869.9 297.3l6.9 25.6h-2.6l6.5 25.6h-21.5l6.5-25.6h-2.6zM896 286.4l7 26.2h-2.6l6.6 26.2h-22l6.6-26.2h-2.6zM921.1 281.4l6.3 23.5h-2.4l5.9 23.5h-19.7l5.9-23.5h-2.4zM943.9 271.6l6.5 24.1h-2.4l6.1 24.1h-20.3l6.1-24.1h-2.4zM966.1 264l6.3 23.6h-2.4l6 23.6h-19.8l6-23.6h-2.4zM992.4 254.1l6.3 23.6h-2.4l5.9 23.6h-19.8l5.9-23.6h-2.4zM1014.7 248l5.9 22.1h-2.2l5.6 22.1h-18.5l5.6-22.1h-2.2zM1034.7 241.9l5.8 21.6h-2.2l5.4 21.6h-18.1l5.4-21.6h-2.2zM1058.2 238.6l5.1 18.9h-1.9l4.8 18.9h-15.8l4.8-18.9h-1.9zM1078.5 225.5l6.1 22.5h-2.3l5.7 22.5h-18.9l5.7-22.5h-2.3zM1099.9 223.8l5.2 19.3h-1.9l4.9 19.3h-16.2l4.9-19.3h-1.9zM1120.5 218.9l4.9 18.1h-1.8l4.6 18.1h-15.2l4.6-18.1h-1.8zM1137.7 210.2l5.3 19.7h-2l5 19.7h-16.6l5-19.7h-2zM1157.6 207.8l4.6 17.2h-1.7l4.3 17.2h-14.5l4.3-17.2h-1.7zM1173.7 200.5l4.9 18.3h-1.8l4.6 18.3h-15.4l4.6-18.3h-1.8zM1193.6 196.9l4.4 16.5h-1.7l4.2 16.5h-13.9l4.2-16.5h-1.7zM1211.1 189.1l4.7 17.6h-1.8l4.4 17.6h-14.7l4.4-17.6h-1.8zM1227.7 185.1l4.5 16.6h-1.7l4.2 16.6h-14l4.2-16.6h-1.7zM1245.5 182.3l4 14.8h-1.5l3.7 14.8h-12.4l3.7-14.8h-1.5zM1260.5 174.9l4.3 16.1h-1.6l4.1 16.1h-13.5l4.1-16.1h-1.6zM1275.1 171.1l4.2 15.5h-1.6l3.9 15.5h-13l3.9-15.5h-1.6zM1289.3 167l4.1 15.1h-1.5l3.8 15.1h-12.7l3.8-15.1h-1.5zM1302.7 161.8l4.2 15.5h-1.6l3.9 15.5h-13l3.9-15.5h-1.6zM1318.8 154.7l4.4 16.5h-1.7l4.2 16.5h-13.9l4.2-16.5h-1.7zM1336 154l5.6 27h-11.2zM1350 149l5.6 27h-11.3zM1363.6 144.6l3.7 13.6h-1.4l3.4 13.6h-11.4l3.4-13.6h-1.4zM1377 141l5.4 26h-10.9zM1391 137l5.4 26h-10.8zM1404 135l4.8 23h-9.5zM1415 131l4.7 22h-9.4zM1426 127l4.9 23h-9.8zM1437 122l5.2 25h-10.3zM1448.7 116.1l3.7 13.6h-1.4l3.4 13.6h-11.4l3.4-13.6h-1.4zM1461 116l4.7 23h-9.5zM1471 116l3.9 19h-7.9zM1479 107l5.4 26h-10.9zM1491 106l4.9 23h-9.8zM1502 101l5 24h-10zM1513 104l3.5 17h-7.1zM1521 101l3.5 17h-7zM1529 98l3.6 17h-7.2zM1537 93l4.2 20h-8.3zM1546 94l3.4 16h-6.8zM1553 91l3.5 17h-7zM1561 86l3.9 19h-7.8zM1569 85l3.6 17h-7.2zM1577 86l2.8 14h-5.7zM1583 80l4 19h-8z'/%3E%3Cpath fill='%230a0822' d='M502.9 375v-69h4.1v69zM491.8 301.9h26.4v6.6h-26.4zM688.3 317v-57h3.4v57zM679.2 256.6h21.6v5.4h-21.6zM848.6 269v-47h2.8v47zM841.2 219.2h17.6v4.4h-17.6zM998.9 226v-39h2.2v39zM992.8 184.8h14.4v3.6h-14.4zM1189.2 175v-29h1.6v29zM1184.8 144.4h10.4v2.6h-10.4zM1394.3 123v-20h1.4v20zM1391.6 101.6h6.8v2.2h-6.8zM788.5 377v-51h3v51zM780.4 323h19.2v4.8h-19.2zM928.8 321v-43h2.5v43zM922 275.5h16v4h-16zM1299.3 193v-25h1.4v25zM1295.6 166.6h8.8v2.2h-8.8z'/%3E%3Cg fill='%23141238'%3E%3Cuse href='%23b' transform='matrix(0.75 0 0 0.75 742 457.1)'/%3E%3Cuse href='%23a' transform='matrix(0.76 0 0 0.76 784.9 462.2)'/%3E%3Cuse href='%23b' transform='matrix(0.7 0 0 0.7 829.3 458.8)'/%3E%3Cuse href='%23b' transform='matrix(0.89 0 0 0.89 876.1 457.5)'/%3E%3Cuse href='%23b' transform='matrix(0.78 0 0 0.78 919.6 456.2)'/%3E%3Cuse href='%23a' transform='matrix(0.62 0 0 0.62 966.9 461.4)'/%3E%3Cuse href='%23b' transform='matrix(0.9 0 0 0.9 1012.1 463.6)'/%3E%3Cuse href='%23b' transform='matrix(0.64 0 0 0.64 1051.3 460.2)'/%3E%3Cuse href='%23a' transform='matrix(0.66 0 0 0.66 1101.3 458.3)'/%3E%3Cuse href='%23a' transform='matrix(0.84 0 0 0.84 1158 456.4)'/%3E%3Cuse href='%23b' transform='matrix(0.63 0 0 0.63 1193.4 456.3)'/%3E%3Cuse href='%23a' transform='matrix(0.64 0 0 0.64 1230.9 459.7)'/%3E%3Cuse href='%23b' transform='matrix(0.66 0 0 0.66 1271.1 456.9)'/%3E%3Cuse href='%23a' transform='matrix(0.88 0 0 0.88 1324.2 456.6)'/%3E%3Cuse href='%23b' transform='matrix(0.86 0 0 0.86 1372.8 462.2)'/%3E%3Cuse href='%23a' transform='matrix(0.77 0 0 0.77 1407.1 459.4)'/%3E%3Cuse href='%23a' transform='matrix(0.89 0 0 0.89 1443.5 458.3)'/%3E%3Cuse href='%23a' transform='matrix(0.67 0 0 0.67 1495 461.7)'/%3E%3Cuse href='%23a' transform='matrix(0.74 0 0 0.74 1543.4 459.3)'/%3E%3Cuse href='%23b' transform='matrix(0.66 0 0 0.66 1579.1 462.2)'/%3E%3Cuse href='%23a' transform='matrix(0.89 0 0 0.89 1614.6 456.6)'/%3E%3Cuse href='%23b' transform='matrix(0.9 0 0 0.9 1671.3 460.5)'/%3E%3Cuse href='%23b' transform='matrix(0.66 0 0 0.66 1710.9 463.1)'/%3E%3Cuse href='%23b' transform='matrix(0.68 0 0 0.68 1750.2 458.3)'/%3E%3C/g%3E%3Cg fill='%23090720'%3E%3Cuse href='%23a' transform='matrix(0.74 0 0 0.74 176 468)'/%3E%3Cuse href='%23b' transform='matrix(0.56 0 0 0.56 214 452)'/%3E%3Cuse href='%23a' transform='matrix(0.46 0 0 0.46 250 436)'/%3E%3Cuse href='%23b' transform='matrix(0.9 0 0 0.9 132 474)'/%3E%3Cuse href='%23b' transform='matrix(0.94 0 0 0.94 772 470.5)'/%3E%3Cuse href='%23a' transform='matrix(0.9 0 0 0.9 855.1 477.5)'/%3E%3Cuse href='%23a' transform='matrix(1.06 0 0 1.06 919.3 473.9)'/%3E%3Cuse href='%23a' transform='matrix(1.26 0 0 1.26 985.2 471.9)'/%3E%3Cuse href='%23a' transform='matrix(0.87 0 0 0.87 1074.4 472.8)'/%3E%3Cuse href='%23b' transform='matrix(0.86 0 0 0.86 1169.8 473.2)'/%3E%3Cuse href='%23b' transform='matrix(1.2 0 0 1.2 1244 470.5)'/%3E%3Cuse href='%23a' transform='matrix(0.89 0 0 0.89 1306.6 474.1)'/%3E%3Cuse href='%23b' transform='matrix(0.99 0 0 0.99 1367.5 473.6)'/%3E%3Cuse href='%23b' transform='matrix(1.13 0 0 1.13 1433.6 475.5)'/%3E%3Cuse href='%23b' transform='matrix(1.19 0 0 1.19 1525.9 473.8)'/%3E%3Cuse href='%23a' transform='matrix(0.88 0 0 0.88 1613.9 470.9)'/%3E%3Cuse href='%23a' transform='matrix(0.85 0 0 0.85 1670.6 470.2)'/%3E%3Cuse href='%23a' transform='matrix(1.12 0 0 1.12 1743.3 478)'/%3E%3C/g%3E%3C/svg%3E");
+}
+.scenery .massif > * { position: absolute; }
+/* The shade that falls on it when the piste closes. */
+.scenery .massif::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0a0832;
+  -webkit-mask: var(--massif) 0 0 / 100% 100%;
+  mask: var(--massif) 0 0 / 100% 100%;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+
+/* The floodlights of the piste: a halo at the head of each mast, a cone and
+   its pool on the snow, and the flakes that fall through it, brighter there:
+   a tile that falls behind a mask in the shape of the light. The first box
+   holds the masts that stay lit when the piste closes, one in three, the
+   second those that go out. */
+.scenery .projos {
+  left: 100em;
+  bottom: 4.26em;
+  width: 208.51em;
+  height: 76.6em;
+  background: var(--cones) 0 0 / 100% 100%;
+  transition: opacity 1.6s ease;
+  --cones: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='470 90 980 360'%3E%3Cdefs%3E%3CradialGradient id='p'%3E%3Cstop stop-color='%23fff' stop-opacity='.95'/%3E%3Cstop offset='.55' stop-color='%23eaf0ff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='h'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.3' stop-color='%23dfe8ff' stop-opacity='.4'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3ClinearGradient id='c0' gradientUnits='userSpaceOnUse' x1='505' y1='306' x2='587.5' y2='407.9'%3E%3Cstop stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23c0)' d='M497.1 306L492.5 434.6L682.5 381.1L512.9 306z'/%3E%3Cellipse cx='587.5' cy='407.9' rx='99' ry='27.7' fill='url(%23p)' transform='rotate(-16 587.5 407.9)'/%3E%3Ccircle cx='505' cy='306' r='27.7' fill='url(%23h)'/%3E%3Cpath fill='%23fff' d='M491.8 304h8.6v4.6h-8.6zM509.6 304h8.6v4.6h-8.6z'/%3E%3ClinearGradient id='c5' gradientUnits='userSpaceOnUse' x1='1395' y1='103' x2='1416.2' y2='129.3'%3E%3Cstop stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23c5)' d='M1393 103L1391.8 136.1L1440.7 122.4L1397 103z'/%3E%3Cellipse cx='1416.2' cy='129.3' rx='25.5' ry='7.1' fill='url(%23p)' transform='rotate(-16 1416.2 129.3)'/%3E%3Ccircle cx='1395' cy='103' r='7.1' fill='url(%23h)'/%3E%3Cpath fill='%23fff' d='M1391.6 102.5h2.2v1.2h-2.2zM1396.2 102.5h2.2v1.2h-2.2z'/%3E%3ClinearGradient id='c7' gradientUnits='userSpaceOnUse' x1='930' y1='278' x2='890' y2='291.1'%3E%3Cstop stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23c7)' d='M925.2 278L832.4 307.3L947.6 274.9L934.8 278z'/%3E%3Cellipse cx='890' cy='291.1' rx='60' ry='16.8' fill='url(%23p)' transform='rotate(-16 890 291.1)'/%3E%3Ccircle cx='930' cy='278' r='16.8' fill='url(%23h)'/%3E%3Cpath fill='%23fff' d='M922 276.8h5.2v2.8h-5.2zM932.8 276.8h5.2v2.8h-5.2z'/%3E%3C/svg%3E");
+}
+.scenery .projos + .projos { --cones: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='470 90 980 360'%3E%3Cdefs%3E%3CradialGradient id='p'%3E%3Cstop stop-color='%23fff' stop-opacity='.95'/%3E%3Cstop offset='.55' stop-color='%23eaf0ff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='h'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='.3' stop-color='%23dfe8ff' stop-opacity='.4'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3ClinearGradient id='c1' gradientUnits='userSpaceOnUse' x1='690' y1='260' x2='757.5' y2='337.7'%3E%3Cstop stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23c1)' d='M683.5 260L679.7 359.5L835.3 315.8L696.5 260z'/%3E%3Cellipse cx='757.5' cy='337.7' rx='81' ry='22.7' fill='url(%23p)' transform='rotate(-16 757.5 337.7)'/%3E%3Ccircle cx='690' cy='260' r='22.7' fill='url(%23h)'/%3E%3Cpath fill='%23fff' d='M679.2 258.4h7v3.8h-7zM693.8 258.4h7v3.8h-7z'/%3E%3ClinearGradient id='c2' gradientUnits='userSpaceOnUse' x1='850' y1='222' x2='905' y2='286.1'%3E%3Cstop stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23c2)' d='M844.7 222L841.6 303.9L968.4 268.3L855.3 222z'/%3E%3Cellipse cx='905' cy='286.1' rx='66' ry='18.5' fill='url(%23p)' transform='rotate(-16 905 286.1)'/%3E%3Ccircle cx='850' cy='222' r='18.5' fill='url(%23h)'/%3E%3Cpath fill='%23fff' d='M841.2 220.7h5.7v3.1h-5.7zM853.1 220.7h5.7v3.1h-5.7z'/%3E%3ClinearGradient id='c3' gradientUnits='userSpaceOnUse' x1='1000' y1='187' x2='1045' y2='240.3'%3E%3Cstop stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23c3)' d='M995.7 187L993.2 254.9L1096.8 225.7L1004.3 187z'/%3E%3Cellipse cx='1045' cy='240.3' rx='54' ry='15.1' fill='url(%23p)' transform='rotate(-16 1045 240.3)'/%3E%3Ccircle cx='1000' cy='187' r='15.1' fill='url(%23h)'/%3E%3Cpath fill='%23fff' d='M992.8 185.9h4.7v2.5h-4.7zM1002.5 185.9h4.7v2.5h-4.7z'/%3E%3ClinearGradient id='c4' gradientUnits='userSpaceOnUse' x1='1190' y1='146' x2='1222.5' y2='186.6'%3E%3Cstop stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23c4)' d='M1186.9 146L1185.1 197.1L1259.9 176.1L1193.1 146z'/%3E%3Cellipse cx='1222.5' cy='186.6' rx='39' ry='10.9' fill='url(%23p)' transform='rotate(-16 1222.5 186.6)'/%3E%3Ccircle cx='1190' cy='146' r='10.9' fill='url(%23h)'/%3E%3Cpath fill='%23fff' d='M1184.8 145.2h3.4v1.8h-3.4zM1191.8 145.2h3.4v1.8h-3.4z'/%3E%3ClinearGradient id='c6' gradientUnits='userSpaceOnUse' x1='790' y1='326' x2='742' y2='343.5'%3E%3Cstop stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23c6)' d='M784.2 326L672.9 362.9L811.1 324L795.8 326z'/%3E%3Cellipse cx='742' cy='343.5' rx='72' ry='20.2' fill='url(%23p)' transform='rotate(-16 742 343.5)'/%3E%3Ccircle cx='790' cy='326' r='20.2' fill='url(%23h)'/%3E%3Cpath fill='%23fff' d='M780.4 324.6h6.2v3.4h-6.2zM793.4 324.6h6.2v3.4h-6.2z'/%3E%3ClinearGradient id='c8' gradientUnits='userSpaceOnUse' x1='1300' y1='168' x2='1278' y2='170.2'%3E%3Cstop stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23dfe8ff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23c8)' d='M1297.4 168L1246.3 179.1L1309.7 161.3L1302.6 168z'/%3E%3Cellipse cx='1278' cy='170.2' rx='33' ry='9.2' fill='url(%23p)' transform='rotate(-16 1278 170.2)'/%3E%3Ccircle cx='1300' cy='168' r='9.2' fill='url(%23h)'/%3E%3Cpath fill='%23fff' d='M1295.6 167.3h2.9v1.5h-2.9zM1301.5 167.3h2.9v1.5h-2.9z'/%3E%3C/svg%3E"); }
+.scenery .projos i {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: var(--cones) 0 0 / 100% 100%;
+  mask: var(--cones) 0 0 / 100% 100%;
+}
+.scenery .projos i::before {
+  content: "";
+  position: absolute;
+  inset: -120px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath stroke-width='1.4' stroke-opacity='0.9' d='M83 36h.01M98 49h.01M105 92h.01M111 98h.01M87 71h.01M7 111h.01M63 103h.01M35 87h.01M10 24h.01M18 51h.01M64 115h.01M35 52h.01M73 17h.01'/%3E%3Cpath stroke-width='2.2' stroke-opacity='1' d='M77 35h.01M5 97h.01M31 56h.01M39 27h.01M115 102h.01M53 24h.01M101 106h.01M13 21h.01M83 83h.01M60 20h.01M20 4h.01M115 4h.01M30 103h.01'/%3E%3C/g%3E%3C/svg%3E");
+  animation: scene-ski-fall 3.6s linear infinite;
+  --fall: 120px;
+}
+
+/* The gates of the slalom down the piste, pink then cyan: each a hologram
+   panel between two beams, over its emitters in the snow. The two colours
+   breathe out of step, and stutter once in a while. */
+.scenery .slalom {
+  left: 127.66em;
+  bottom: 4.26em;
+  width: 102.13em;
+  height: 53.19em;
+}
+.scenery .slalom::before,
+.scenery .slalom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='600 200 480 250'%3E%3Cdefs%3E%3Cpattern id='s' width='4' height='2' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23fff' fill-opacity='.5' d='M0 0h4v.7H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cg transform='translate(640 376.8) scale(1.35)'%3E%3Cpath fill='%23ff2f93' fill-opacity='.16' d='M-10 0l1.5-20h17l1.5 20z'/%3E%3Cpath fill='%230b0922' d='M-12 0q2-2.5 4 0q-2 1.5-4 0zM8 0q2-2.5 4 0q-2 1.5-4 0z'/%3E%3Cpath fill='none' stroke='%23ff2f93' stroke-opacity='.8' stroke-width='.8' d='M-10 0v-22M10 0v-22'/%3E%3Cpath fill='%23ff2f93' fill-opacity='.42' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='url(%23s)' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='none' stroke='%23ff2f93' stroke-width='1.1' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='%23ff2f93' d='M-10.8-.8h1.6v1.6h-1.6zM9.2-.8h1.6v1.6h-1.6z'/%3E%3C/g%3E%3Cg transform='translate(800 316.8) scale(1.11)'%3E%3Cpath fill='%23ff2f93' fill-opacity='.16' d='M-10 0l1.5-20h17l1.5 20z'/%3E%3Cpath fill='%230b0922' d='M-12 0q2-2.5 4 0q-2 1.5-4 0zM8 0q2-2.5 4 0q-2 1.5-4 0z'/%3E%3Cpath fill='none' stroke='%23ff2f93' stroke-opacity='.8' stroke-width='.8' d='M-10 0v-22M10 0v-22'/%3E%3Cpath fill='%23ff2f93' fill-opacity='.42' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='url(%23s)' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='none' stroke='%23ff2f93' stroke-width='1.1' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='%23ff2f93' d='M-10.8-.8h1.6v1.6h-1.6zM9.2-.8h1.6v1.6h-1.6z'/%3E%3C/g%3E%3Cg transform='translate(960 263) scale(0.87)'%3E%3Cpath fill='%23ff2f93' fill-opacity='.16' d='M-10 0l1.5-20h17l1.5 20z'/%3E%3Cpath fill='%230b0922' d='M-12 0q2-2.5 4 0q-2 1.5-4 0zM8 0q2-2.5 4 0q-2 1.5-4 0z'/%3E%3Cpath fill='none' stroke='%23ff2f93' stroke-opacity='.8' stroke-width='.8' d='M-10 0v-22M10 0v-22'/%3E%3Cpath fill='%23ff2f93' fill-opacity='.42' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='url(%23s)' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='none' stroke='%23ff2f93' stroke-width='1.1' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='%23ff2f93' d='M-10.8-.8h1.6v1.6h-1.6zM9.2-.8h1.6v1.6h-1.6z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: scene-ski-holo 7s ease-in-out infinite;
+}
+.scenery .slalom::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='600 200 480 250'%3E%3Cdefs%3E%3Cpattern id='s' width='4' height='2' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23fff' fill-opacity='.5' d='M0 0h4v.7H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cg transform='translate(720 378.9) scale(1.23)'%3E%3Cpath fill='%2300b8c8' fill-opacity='.16' d='M-10 0l1.5-20h17l1.5 20z'/%3E%3Cpath fill='%230b0922' d='M-12 0q2-2.5 4 0q-2 1.5-4 0zM8 0q2-2.5 4 0q-2 1.5-4 0z'/%3E%3Cpath fill='none' stroke='%2300a8c0' stroke-opacity='.8' stroke-width='.8' d='M-10 0v-22M10 0v-22'/%3E%3Cpath fill='%2300b8c8' fill-opacity='.42' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='url(%23s)' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='none' stroke='%2300a8c0' stroke-width='1.1' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='%2300a8c0' d='M-10.8-.8h1.6v1.6h-1.6zM9.2-.8h1.6v1.6h-1.6z'/%3E%3C/g%3E%3Cg transform='translate(880 316) scale(0.99)'%3E%3Cpath fill='%2300b8c8' fill-opacity='.16' d='M-10 0l1.5-20h17l1.5 20z'/%3E%3Cpath fill='%230b0922' d='M-12 0q2-2.5 4 0q-2 1.5-4 0zM8 0q2-2.5 4 0q-2 1.5-4 0z'/%3E%3Cpath fill='none' stroke='%2300a8c0' stroke-opacity='.8' stroke-width='.8' d='M-10 0v-22M10 0v-22'/%3E%3Cpath fill='%2300b8c8' fill-opacity='.42' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='url(%23s)' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='none' stroke='%2300a8c0' stroke-width='1.1' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='%2300a8c0' d='M-10.8-.8h1.6v1.6h-1.6zM9.2-.8h1.6v1.6h-1.6z'/%3E%3C/g%3E%3Cg transform='translate(1040 258.9) scale(0.75)'%3E%3Cpath fill='%2300b8c8' fill-opacity='.16' d='M-10 0l1.5-20h17l1.5 20z'/%3E%3Cpath fill='%230b0922' d='M-12 0q2-2.5 4 0q-2 1.5-4 0zM8 0q2-2.5 4 0q-2 1.5-4 0z'/%3E%3Cpath fill='none' stroke='%2300a8c0' stroke-opacity='.8' stroke-width='.8' d='M-10 0v-22M10 0v-22'/%3E%3Cpath fill='%2300b8c8' fill-opacity='.42' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='url(%23s)' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='none' stroke='%2300a8c0' stroke-width='1.1' d='M-10-22h20v12h-20z'/%3E%3Cpath fill='%2300a8c0' d='M-10.8-.8h1.6v1.6h-1.6zM9.2-.8h1.6v1.6h-1.6z'/%3E%3C/g%3E%3C/svg%3E"); animation-duration: 9s; animation-delay: -4s; }
+@keyframes scene-ski-holo {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+  81%, 83% { opacity: 0.85; }
+  82% { opacity: 0.25; }
+}
+
+/* Now and then someone comes down, small and far: a point that follows
+   the piste in three reaches and grows as it nears, and on it the skier, who
+   swings from one edge to the other and leans into each turn. The run ends
+   at the station, where they go in. */
+.scenery .carver {
+  left: 106.6em;
+  bottom: 1.91em;
+  transform: translate(63.62em, -28.64em) scale(0.6);
+  animation: scene-ski-run 41s linear infinite;
+}
+.scenery .carver + .carver { animation-duration: 67s; animation-delay: -30s; }
+.scenery .carver::before {
+  content: "";
+  position: absolute;
+  left: -2.75em;
+  bottom: -0.4em;
+  width: 5.5em;
+  height: 6.42em;
+  transform-origin: 50% 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='28' viewBox='0 0 24 28'%3E%3Ccircle cx='8' cy='6' r='6' fill='%233df0e0' fill-opacity='.25'/%3E%3Ccircle cx='10' cy='6' r='3.2' fill='%230a0820'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='4' d='M11 10.5l2 6.5'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M13 17l-4 3 1 4'/%3E%3Cpath fill='none' stroke='%230a0820' d='M12 12l-8 6M12 12l8 7'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-width='2' stroke-linecap='round' d='M2 26L19 23.5'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.7' stroke-linecap='round' d='M7.2 5.6h3'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1.3' d='M12.6 11l1.4 5'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: scene-ski-carve 2.3s ease-in-out infinite alternate;
+}
+.scenery .carver + .carver::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='28' viewBox='0 0 24 28'%3E%3Ccircle cx='8' cy='6' r='6' fill='%23ffe066' fill-opacity='.25'/%3E%3Ccircle cx='10' cy='6' r='3.2' fill='%230a0820'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='4' d='M11 10.5l2 6.5'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M13 17l-4 3 1 4'/%3E%3Cpath fill='none' stroke='%230a0820' d='M12 12l-8 6M12 12l8 7'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-width='2' stroke-linecap='round' d='M2 26L19 23.5'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='1.7' stroke-linecap='round' d='M7.2 5.6h3'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.3' d='M12.6 11l1.4 5'/%3E%3C/svg%3E"); animation-duration: 1.9s; }
+@keyframes scene-ski-run {
+  0% { transform: translate(118.94em, -47.92em) scale(0.42); opacity: 0; }
+  2% { opacity: 1; }
+  15% { transform: translate(63.62em, -28.64em) scale(0.6); animation-timing-function: cubic-bezier(0.3, 0, 0.8, 0.7); }
+  32% { transform: scale(1); opacity: 1; }
+  35%, 100% { transform: scale(1); opacity: 0; }
+}
+@keyframes scene-ski-carve {
+  from { transform: translateX(-6em) rotate(15deg); }
+  to { transform: translateX(6em) rotate(-15deg); }
+}
+
+/* The groomer, a rare sight: it sets off from beside the station and works
+   its way up the piste, its lamps on the snow ahead, its beacon turning. */
+.scenery .dameuse {
+  left: 148.94em;
+  bottom: 31.91em;
+  width: 10.8em;
+  height: 5.89em;
+  margin: 0 0 -0.65em -5.4em;
+  transform: translate(42.55em, -11.7em) rotate(-15.4deg) scale(0.85);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='36' viewBox='0 0 66 36'%3E%3Cpath fill='%23dfe8ff' fill-opacity='.5' d='M-2 34q4-8 12-5l-2 6z'/%3E%3Crect x='9' y='23' width='44' height='11' rx='5.5' fill='%230b0922'/%3E%3Cpath fill='%234a4596' d='M14 27.5h3v3h-3zM22 27.5h3v3h-3zM30 27.5h3v3h-3zM38 27.5h3v3h-3zM46 27.5h3v3h-3z'/%3E%3Cpath fill='%23231d58' d='M12 23v-8h31l5 8z'/%3E%3Cpath fill='%23ff8a3d' d='M12 18.5h33.5l1.3 2H12z'/%3E%3Cpath fill='%2317133c' d='M24 15V5h14l6 10z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.75' d='M33 7h4l4 7h-8z'/%3E%3Cpath fill='%2317133c' d='M0 27h10v6H0zM47 25h9v3h-9z'/%3E%3Cpath fill='%233a3684' d='M55 16l6 2v16l-6-3z'/%3E%3Cpath fill='%23fff' d='M43 10.5h3.5v2.5H43zM27 3h3v2h-3zM33 3h3v2h-3z'/%3E%3Cpath fill='%23ff5a6e' d='M11 15h2v3.5h-2z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: scene-ski-climb 127s linear infinite;
+  animation-delay: -110s;
+}
+.scenery .dameuse::before {
+  content: "";
+  position: absolute;
+  left: 4.75em;
+  top: -0.33em;
+  width: 0.98em;
+  height: 0.82em;
+  border-radius: 2px 2px 0 0;
+  background: #ffb060;
+  box-shadow: 0 0 12px 5px rgb(255 138 61 / 0.85);
+  animation: scene-ski-beacon 0.6s ease-in-out infinite alternate;
+}
+.scenery .dameuse::after {
+  content: "";
+  position: absolute;
+  left: 7.5em;
+  top: -0.65em;
+  width: 13em;
+  height: 6.5em;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.8), transparent);
+  clip-path: polygon(0 34%, 100% 0, 100% 100%, 0 50%);
+}
+@keyframes scene-ski-climb {
+  0% { transform: rotate(-15.4deg) scale(1.05); opacity: 0; }
+  1.5% { opacity: 1; }
+  28% { transform: translate(85.11em, -23.4em) rotate(-15.4deg) scale(0.66); opacity: 1; }
+  29.5%, 100% { transform: translate(85.11em, -23.4em) rotate(-15.4deg) scale(0.66); opacity: 0; }
+}
+@keyframes scene-ski-beacon {
+  to { opacity: 0.15; }
+}
+
+/* A rescue drone, rarer still: it flies up the slope, its lamp searching the
+   snow under it. */
+.scenery .secours {
+  left: 100em;
+  bottom: 25.53em;
+  width: 7.2em;
+  height: 3.6em;
+  margin-left: -3.6em;
+  transform: translate(79.15em, -30.64em) scale(0.8);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'%3E%3Cpath fill='none' stroke='%230b0922' stroke-width='1.8' d='M14 10L5 6M30 10l9-4M16 16l-2 4h16l-2-4'/%3E%3Cpath fill='%230b0922' d='M15 7h14l3 4.5-3 4.5H15l-3-4.5z'/%3E%3Cpath fill='%233a3684' d='M15 7h14l.7 1H14.3z'/%3E%3Cpath fill='%23ff5a6e' d='M21 8.5h2v6h-2zM19 10.5h6v2h-6z'/%3E%3Cellipse cx='5' cy='5.5' rx='7' ry='1.2' fill='%23b4bcff' fill-opacity='.6'/%3E%3Cellipse cx='39' cy='5.5' rx='7' ry='1.2' fill='%23b4bcff' fill-opacity='.6'/%3E%3Ccircle cx='22' cy='17.5' r='4.5' fill='%23dff' fill-opacity='.35'/%3E%3Ccircle cx='22' cy='17.5' r='1.8' fill='%23fff'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: scene-ski-flight 89s linear infinite;
+  animation-delay: -70s;
+}
+.scenery .secours::after {
+  content: "";
+  position: absolute;
+  left: -2.95em;
+  top: 2.8em;
+  width: 13.1em;
+  height: 19.6em;
+  transform-origin: 50% 0;
+  background: linear-gradient(rgb(224 255 255 / 0.5), rgb(224 255 255 / 0.04));
+  clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+  animation: scene-ski-search 3.4s ease-in-out infinite alternate;
+}
+@keyframes scene-ski-flight {
+  0% { transform: scale(1.15); opacity: 0; }
+  1.5% { opacity: 1; }
+  15% { transform: translate(131.91em, -51.06em) scale(0.6); opacity: 1; }
+  16.5%, 100% { transform: translate(131.91em, -51.06em) scale(0.6); opacity: 0; }
+}
+@keyframes scene-ski-search {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(14deg); }
+}
+
+/* The floor: packed snow in the blue shadow of the night, lighter toward the
+   foot of the slope; the corduroy the groomer left runs to the vanishing
+   point, under the curves of those who skied across it. */
+.scenery .snowpack { background: linear-gradient(#5d68c2 0, #42479e 20%, #2b2b74 52%, #1b1849 100%); }
+.scenery .corduroy {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1040' height='1040' viewBox='0 0 1040 1040'%3E%3Cpath fill='none' stroke='%2314124a' stroke-opacity='.4' stroke-width='2.4' d='M474.6 1040C490.4 1005.3 571.6 901.3 569.5 832C567.3 762.7 491.6 693.3 461.7 624C431.8 554.7 381.5 485.3 389.8 416C398.1 346.7 484.1 277.3 511.5 208C538.8 138.7 546.9 34.7 553.9 0M481.6 1040C497.4 1005.3 578.6 901.3 576.5 832C574.3 762.7 498.6 693.3 468.7 624C438.8 554.7 388.5 485.3 396.8 416C405.1 346.7 491.1 277.3 518.5 208C545.8 138.7 553.9 34.7 560.9 0M612.2 1040C621.2 1005.3 673.9 901.3 665.9 832C657.9 762.7 588.9 693.3 564 624C539.2 554.7 506.4 485.3 516.9 416C527.4 346.7 594.1 277.3 626.9 208C659.8 138.7 699.5 34.7 714 0M619.2 1040C628.2 1005.3 680.9 901.3 672.9 832C664.9 762.7 595.9 693.3 571 624C546.2 554.7 513.4 485.3 523.9 416C534.4 346.7 601.1 277.3 633.9 208C666.8 138.7 706.5 34.7 721 0M519.6 1040C537.1 1005.3 621.7 901.3 624.5 832C627.4 762.7 569.4 693.3 536.7 624C503.9 554.7 418.7 485.3 427.9 416C437.2 346.7 558.7 277.3 592 208C625.4 138.7 622.2 34.7 628.3 0M526.6 1040C544.1 1005.3 628.7 901.3 631.5 832C634.4 762.7 576.4 693.3 543.7 624C510.9 554.7 425.7 485.3 434.9 416C444.2 346.7 565.7 277.3 599 208C632.4 138.7 629.2 34.7 635.3 0M157.1 1040C162.9 1005.3 189.1 901.3 192.2 832C195.2 762.7 181.7 693.3 175.4 624C169.1 554.7 161.3 485.3 154.4 416C147.5 346.7 120.2 277.3 133.7 208C147.3 138.7 218.6 34.7 235.5 0M164.1 1040C169.9 1005.3 196.1 901.3 199.2 832C202.2 762.7 188.7 693.3 182.4 624C176.1 554.7 168.3 485.3 161.4 416C154.5 346.7 127.2 277.3 140.7 208C154.3 138.7 225.6 34.7 242.5 0'/%3E%3Cpath fill='none' stroke='%23c8d0ff' stroke-opacity='.22' stroke-width='1' transform='translate(2.4 0)' d='M474.6 1040C490.4 1005.3 571.6 901.3 569.5 832C567.3 762.7 491.6 693.3 461.7 624C431.8 554.7 381.5 485.3 389.8 416C398.1 346.7 484.1 277.3 511.5 208C538.8 138.7 546.9 34.7 553.9 0M481.6 1040C497.4 1005.3 578.6 901.3 576.5 832C574.3 762.7 498.6 693.3 468.7 624C438.8 554.7 388.5 485.3 396.8 416C405.1 346.7 491.1 277.3 518.5 208C545.8 138.7 553.9 34.7 560.9 0M612.2 1040C621.2 1005.3 673.9 901.3 665.9 832C657.9 762.7 588.9 693.3 564 624C539.2 554.7 506.4 485.3 516.9 416C527.4 346.7 594.1 277.3 626.9 208C659.8 138.7 699.5 34.7 714 0M619.2 1040C628.2 1005.3 680.9 901.3 672.9 832C664.9 762.7 595.9 693.3 571 624C546.2 554.7 513.4 485.3 523.9 416C534.4 346.7 601.1 277.3 633.9 208C666.8 138.7 706.5 34.7 721 0M519.6 1040C537.1 1005.3 621.7 901.3 624.5 832C627.4 762.7 569.4 693.3 536.7 624C503.9 554.7 418.7 485.3 427.9 416C437.2 346.7 558.7 277.3 592 208C625.4 138.7 622.2 34.7 628.3 0M526.6 1040C544.1 1005.3 628.7 901.3 631.5 832C634.4 762.7 576.4 693.3 543.7 624C510.9 554.7 425.7 485.3 434.9 416C444.2 346.7 565.7 277.3 599 208C632.4 138.7 629.2 34.7 635.3 0M157.1 1040C162.9 1005.3 189.1 901.3 192.2 832C195.2 762.7 181.7 693.3 175.4 624C169.1 554.7 161.3 485.3 154.4 416C147.5 346.7 120.2 277.3 133.7 208C147.3 138.7 218.6 34.7 235.5 0M164.1 1040C169.9 1005.3 196.1 901.3 199.2 832C202.2 762.7 188.7 693.3 182.4 624C176.1 554.7 168.3 485.3 161.4 416C154.5 346.7 127.2 277.3 140.7 208C154.3 138.7 225.6 34.7 242.5 0'/%3E%3C/svg%3E") 0 100% / 1040px 1040px repeat-x,
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 3px, transparent 3px 9px, rgb(12 8 50 / 0.16) 9px 12px, transparent 12px 16px),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 176px, rgb(12 8 50 / 0.3) 176px 180px, transparent 180px 356px, rgb(12 8 50 / 0.3) 356px 360px);
+  -webkit-mask-image: linear-gradient(to top, #000 50%, transparent 92%);
+  mask-image: linear-gradient(to top, #000 50%, transparent 92%);
+}
+/* What each light lays on the snow: the window of the bar, the lamp over its
+   door, the pink of its sign, the heater; the hard white pool of the lamp of
+   the pylon; the screens of the station, the glow of the valley along the edge,
+   the shade of the wood on the other side. The band the crowd walks in stays in shadow. */
+.scenery .snowpack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 140px 22px at calc(var(--rx) - 63px) 106px, rgb(255 176 112 / 0.55), transparent 72%),
+    radial-gradient(ellipse 40px 12px at calc(var(--rx) + 52px) 100px, rgb(255 230 168 / 0.5), transparent),
+    radial-gradient(ellipse 280px 50px at calc(var(--rx) + 30px) 112px, rgb(var(--pink-rgb) / 0.32), transparent 72%),
+    radial-gradient(ellipse 80px 15px at calc(var(--rx) + 303px) 100px, rgb(255 138 61 / 0.42), transparent),
+    radial-gradient(ellipse 104px 18px at calc(100% - var(--px) - 58px) 74px, rgb(234 246 255 / 0.62) 0 50%, rgb(234 246 255 / 0.16) 68%, transparent),
+    radial-gradient(ellipse 130px 14px at calc(50% + 200px) 26px, rgb(var(--cyan-rgb) / 0.26), transparent),
+    radial-gradient(ellipse 32% 34px at 14% 0, rgb(255 96 184 / 0.32), transparent 72%),
+    radial-gradient(ellipse 30% 30px at 88% 0, rgb(16 12 70 / 0.5), transparent 72%),
+    linear-gradient(transparent 45%, rgb(14 10 46 / 0.5));
+}
+
+/* The floodlights of the slope spill over its foot. */
+.scenery .snowpack::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 480px 84px at calc(50% - 40px) 0, rgb(214 224 255 / 0.55), transparent 72%);
+  transition: opacity 1.6s ease;
+}
+
+/* The rope with its flags, on posts along the edge of the drop, left of the
+   foot of the mountain. */
+.scenery .fanions {
+  left: 0;
+  right: calc(50% + 440px);
+  bottom: calc(var(--horizon) - 9px);
+  height: 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='34' viewBox='0 0 120 34'%3E%3Cpath fill='%23120c2e' d='M58 34V4h4v30z'/%3E%3Cpath fill='%23ffe066' d='M58 8h4v4h-4z'/%3E%3Cpath fill='%23dfe4ff' d='M57 3h6v2h-6z'/%3E%3Cpath fill='none' stroke='%230b0922' stroke-width='1.2' d='M-60 8Q0 22 60 8Q120 22 180 8'/%3E%3Cpath fill='%23ff4fa3' d='M72 11.5l8 2-3 9z'/%3E%3Cpath fill='%233df0e0' d='M92 14.5l8 .5-4 9z'/%3E%3Cpath fill='%23ffe066' d='M112 15l8-.5-4 9z'/%3E%3Cpath fill='%23ff4fa3' d='M12 14l8-1.5-3 9z'/%3E%3Cpath fill='%233df0e0' d='M32 12l8-2-2 9z'/%3E%3Cpath fill='%23e8ecff' d='M-8 15l8 .5-4 9z'/%3E%3C/svg%3E") 100% 0 / 120px 34px repeat-x;
+}
+
+/* The way to the gates of the lift: two rows of posts, roped and flagged,
+   that run up the floor to the station, with their long shadows. */
+.scenery .couloir { left: calc(50% + 100px); bottom: 87px; width: 380px; height: 118px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='118' viewBox='0 0 380 118'%3E%3Cpath fill='none' stroke='%2314104a' stroke-opacity='.45' stroke-width='3' stroke-linecap='round' d='M224.5 112.9l-64 15.8M156.9 74.3l-50.7 12.5M104.8 44.5l-40.4 10M65.1 21.9l-32.6 8M367.3 112.9l-64 15.8M269.9 74.3l-50.7 12.5M194.9 44.5l-40.4 10M137.8 21.9l-32.6 8'/%3E%3Cpath fill='%2317123a' d='M222.9 112.9v-37.6h3.2v37.6zM155.6 74.3v-29.8h2.6v29.8zM103.7 44.5v-23.8h2v23.8zM64.3 21.9v-19.2h1.7v19.2zM365.7 112.9v-37.6h3.2v37.6zM268.7 74.3v-29.8h2.6v29.8zM193.8 44.5v-23.8h2v23.8zM137 21.9v-19.2h1.7v19.2z'/%3E%3Cpath fill='%23ffe066' d='M222.9 82.8h3.2v4.5h-3.2zM155.6 50.4h2.6v3.6h-2.6zM103.7 25.5h2v2.9h-2zM64.3 6.6h1.7v2.3h-1.7zM365.7 82.8h3.2v4.5h-3.2zM268.7 50.4h2.6v3.6h-2.6zM193.8 25.5h2v2.9h-2zM137 6.6h1.7v2.3h-1.7z'/%3E%3Cpath fill='%23dfe4ff' d='M222.3 75.2h4.5v-1.6h-4.5zM155.1 44.5h3.6v-1.2h-3.6zM103.3 20.8h2.9v-1h-2.9zM64 2.8h2.3v-0.8h-2.3zM365 75.2h4.5v-1.6h-4.5zM268.1 44.5h3.6v-1.2h-3.6zM193.4 20.8h2.9v-1h-2.9zM136.7 2.8h2.3v-0.8h-2.3z'/%3E%3Cpath fill='none' stroke='%230b0922' stroke-width='1.300' d='M224.5 80.5Q190.7 67.8 156.9 48.7M156.9 48.7Q130.8 38.9 104.8 24.1M104.8 24.1Q85 16.8 65.1 5.4M367.3 80.5Q318.6 67.8 269.9 48.7M269.9 48.7Q232.4 38.9 194.9 24.1M194.9 24.1Q166.3 16.8 137.8 5.4'/%3E%3Cpath fill='%23ff4fa3' d='M201.2 72.3h6.1l-3 7.3z'/%3E%3Cpath fill='%233df0e0' d='M179.8 62.3h5.7l-2.8 6.8z'/%3E%3Cpath fill='%23ffe066' d='M138.8 42.4h4.8l-2.4 5.8z'/%3E%3Cpath fill='%23ff4fa3' d='M122.3 34.6h4.5l-2.2 5.4z'/%3E%3Cpath fill='%233df0e0' d='M90.9 19.4h3.9l-1.9 4.6z'/%3E%3Cpath fill='%23ffe066' d='M78.4 13.5h3.6l-1.8 4.3z'/%3E%3Cpath fill='%23ff4fa3' d='M335.1 72.3h6.1l-3 7.3z'/%3E%3Cpath fill='%233df0e0' d='M304.1 62.3h5.7l-2.8 6.8z'/%3E%3Cpath fill='%23ffe066' d='M245 42.4h4.8l-2.4 5.8z'/%3E%3Cpath fill='%23ff4fa3' d='M221.1 34.6h4.5l-2.2 5.4z'/%3E%3Cpath fill='%233df0e0' d='M175.8 19.4h3.9l-1.9 4.6z'/%3E%3Cpath fill='%23ffe066' d='M157.7 13.5h3.6l-1.8 4.3z'/%3E%3C/svg%3E"); }
+
+/* The chairlift, from the side. Its two ropes climb 20 degrees from the
+   station to the pylon and out of the frame; the boxes that carry them are
+   turned by as much, and what hangs from them is turned back. On the far
+   rope, the chairs that come back down, empty: one tile, one every 264px. */
+.scenery :is(.retour, .cableway) { left: calc(50% + 220px); bottom: 350px; width: 0; height: 0; transform: rotate(-20deg); }
+.scenery .retour::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 2112px;
+  height: 105px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='84' viewBox='0 0 264 84'%3E%3Cg transform='translate(132 4) rotate(20) scale(.82) translate(-24 -2)' opacity='.75'%3E%3Cpath fill='%230b0922' d='M19 0h10v4.5H19z'/%3E%3Cpath fill='none' stroke='%232c2a6c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' d='M24 4v11q0 9-9 12l-2 3v20'/%3E%3Cpath fill='none' stroke='%23b4b0f4' stroke-opacity='.7' stroke-width='.8' d='M23 5v10q0 8-9 11l-2 4v19'/%3E%3Cpath fill='none' stroke='%234a4898' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M14 33L31 21 39 30'/%3E%3Cpath fill='none' stroke='%232c2a6c' stroke-width='3.4' stroke-linecap='round' d='M13 35l-1 17h19'/%3E%3Cpath fill='none' stroke='%23b4b0f4' stroke-opacity='.6' stroke-width='.8' d='M12.5 50.5h18'/%3E%3Ccircle cx='21' cy='57' r='5' fill='%233df0e0' fill-opacity='.22'/%3E%3Ccircle cx='21' cy='56' r='1.7' fill='%23bffff8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 264px 105px;
+  animation: scene-ski-return 6s linear infinite;
+}
+@keyframes scene-ski-return {
+  to { transform: translateX(-264px); }
+}
+.scenery .cableway::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: -1px;
+  width: 1900px;
+  height: 9px;
+  background: linear-gradient(rgb(186 190 255 / 0.7) 0 1px, #0e0b28 1px 2.8px, transparent 2.8px 6.4px, rgb(14 11 40 / 0.85) 6.4px 8px, transparent 8px);
+}
+/* The chairs that go up, <i>, six of them 264px apart: each is a point on the
+   near rope, and the chair hangs from it, swaying a little. Some are empty,
+   their bar up; on the others ride people without a face, a visor lit, a
+   strip of light down the jacket, skis or a board hanging. */
+.scenery .cableway i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateX(calc(var(--k) * 264px));
+  animation: scene-ski-haul 36s linear infinite;
+  animation-delay: calc(var(--k) * -6s);
+}
+.scenery .cableway i::before {
+  content: "";
+  position: absolute;
+  left: -30px;
+  top: -2.5px;
+  width: 65px;
+  height: 95px;
+  transform-origin: 30px 2.5px;
+  transform: rotate(20deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='76' viewBox='0 0 52 76'%3E%3Cpath fill='%230b0922' d='M19 0h10v4.5H19z'/%3E%3Cpath fill='none' stroke='%232c2a6c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' d='M24 4v11q0 9-9 12l-2 3v20'/%3E%3Cpath fill='none' stroke='%23b4b0f4' stroke-opacity='.7' stroke-width='.8' d='M23 5v10q0 8-9 11l-2 4v19'/%3E%3Cpath fill='none' stroke='%234a4898' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M14 33L31 21 39 30'/%3E%3Cpath fill='none' stroke='%232c2a6c' stroke-width='3.4' stroke-linecap='round' d='M13 35l-1 17h19'/%3E%3Cpath fill='none' stroke='%23b4b0f4' stroke-opacity='.6' stroke-width='.8' d='M12.5 50.5h18'/%3E%3Ccircle cx='21' cy='57' r='5' fill='%233df0e0' fill-opacity='.22'/%3E%3Ccircle cx='21' cy='56' r='1.7' fill='%23bffff8'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: scene-ski-sway 3.6s ease-in-out infinite alternate;
+  animation-delay: calc(var(--k) * -1.3s);
+}
+.scenery .cableway i:nth-child(3n + 1)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='76' viewBox='0 0 52 76'%3E%3Cg transform='translate(0 0)'%3E%3Cpath fill='%230a0820' d='M14 39q4-4 9-1l2 13H14z'/%3E%3Ccircle cx='20' cy='32' r='5.2' fill='%230a0820'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='5' d='M17 50h14'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='4' d='M31 50l2 12M19 41l8 4 5-2'/%3E%3Cpath fill='%230a0820' d='M30 60h9v5h-9z'/%3E%3Cpath fill='none' stroke='%238f98e0' stroke-opacity='.75' stroke-width='.9' stroke-linecap='round' d='M15.5 30q1-4 5-3.5M14.5 40q2-2.5 5-2.5M18 47.8h12'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='2' stroke-linecap='round' d='M22.5 29.5q3 1.5 2.5 4.5'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1.3' stroke-linecap='round' d='M16 40l1 9'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-width='3' stroke-linecap='round' d='M19 69l28-8 3-3'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1' stroke-linecap='round' d='M20 68.5l27-7.5'/%3E%3C/g%3E%3Cpath fill='%230b0922' d='M19 0h10v4.5H19z'/%3E%3Cpath fill='none' stroke='%232c2a6c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' d='M24 4v11q0 9-9 12l-2 3v20'/%3E%3Cpath fill='none' stroke='%23b4b0f4' stroke-opacity='.7' stroke-width='.8' d='M23 5v10q0 8-9 11l-2 4v19'/%3E%3Cpath fill='none' stroke='%234a4898' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M14 33L33 37 35 62M32 62h9'/%3E%3Cpath fill='none' stroke='%232c2a6c' stroke-width='3.4' stroke-linecap='round' d='M13 35l-1 17h19'/%3E%3Cpath fill='none' stroke='%23b4b0f4' stroke-opacity='.6' stroke-width='.8' d='M12.5 50.5h18'/%3E%3Ccircle cx='21' cy='57' r='5' fill='%233df0e0' fill-opacity='.22'/%3E%3Ccircle cx='21' cy='56' r='1.7' fill='%23bffff8'/%3E%3C/svg%3E"); }
+.scenery .cableway i:nth-child(3n)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='76' viewBox='0 0 52 76'%3E%3Cg transform='translate(-5 0)'%3E%3Cpath fill='%230a0820' d='M14 39q4-4 9-1l2 13H14z'/%3E%3Ccircle cx='20' cy='32' r='5.2' fill='%230a0820'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='5' d='M17 50h14'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='4' d='M31 50l2 12M19 41l8 4 5-2'/%3E%3Cpath fill='%230a0820' d='M30 60h9v5h-9z'/%3E%3Cpath fill='none' stroke='%238f98e0' stroke-opacity='.75' stroke-width='.9' stroke-linecap='round' d='M15.5 30q1-4 5-3.5M14.5 40q2-2.5 5-2.5M18 47.8h12'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='2' stroke-linecap='round' d='M22.5 29.5q3 1.5 2.5 4.5'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.3' stroke-linecap='round' d='M16 40l1 9'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-width='3' stroke-linecap='round' d='M19 69l28-8 3-3'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1' stroke-linecap='round' d='M20 68.5l27-7.5'/%3E%3C/g%3E%3Cg transform='translate(1 0)'%3E%3Cpath fill='%230a0820' d='M14 39q4-4 9-1l2 13H14z'/%3E%3Ccircle cx='20' cy='32' r='5.2' fill='%230a0820'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='5' d='M17 50h14'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-linecap='round' stroke-linejoin='round' stroke-width='4' d='M31 50l2 12M19 41l8 4 5-2'/%3E%3Cpath fill='%230a0820' d='M30 60h9v5h-9z'/%3E%3Cpath fill='none' stroke='%238f98e0' stroke-opacity='.75' stroke-width='.9' stroke-linecap='round' d='M15.5 30q1-4 5-3.5M14.5 40q2-2.5 5-2.5M18 47.8h12'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='2' stroke-linecap='round' d='M22.5 29.5q3 1.5 2.5 4.5'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='1.3' stroke-linecap='round' d='M16 40l1 9'/%3E%3Cpath fill='%230a0820' d='M22 64l27-9 2 4-27 10z'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='1.2' d='M24 66l25-8.5'/%3E%3C/g%3E%3Cpath fill='%230b0922' d='M19 0h10v4.5H19z'/%3E%3Cpath fill='none' stroke='%232c2a6c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' d='M24 4v11q0 9-9 12l-2 3v20'/%3E%3Cpath fill='none' stroke='%23b4b0f4' stroke-opacity='.7' stroke-width='.8' d='M23 5v10q0 8-9 11l-2 4v19'/%3E%3Cpath fill='none' stroke='%234a4898' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M14 33L33 37 35 62M32 62h9'/%3E%3Cpath fill='none' stroke='%232c2a6c' stroke-width='3.4' stroke-linecap='round' d='M13 35l-1 17h19'/%3E%3Cpath fill='none' stroke='%23b4b0f4' stroke-opacity='.6' stroke-width='.8' d='M12.5 50.5h18'/%3E%3Ccircle cx='21' cy='57' r='5' fill='%233df0e0' fill-opacity='.22'/%3E%3Ccircle cx='21' cy='56' r='1.7' fill='%23bffff8'/%3E%3C/svg%3E"); }
+.scenery .cableway i:nth-child(1) { --k: 0; }
+.scenery .cableway i:nth-child(2) { --k: 1; }
+.scenery .cableway i:nth-child(3) { --k: 2; }
+.scenery .cableway i:nth-child(4) { --k: 3; }
+.scenery .cableway i:nth-child(5) { --k: 4; }
+.scenery .cableway i:nth-child(6) { --k: 5; }
+@keyframes scene-ski-haul {
+  from { transform: translateX(0); }
+  to { transform: translateX(1584px); }
+}
+@keyframes scene-ski-sway {
+  from { transform: rotate(18deg); }
+  to { transform: rotate(22deg); }
+}
+
+/* The pylon, in the right margin: its head, where the rope runs over a train
+   of sheaves, its foot, patched and padded, and between them a tube as long
+   as the height of the rope there asks. A lamp under its catwalk lights the
+   snow at its foot, and a red one warns from its top. */
+.scenery .pylone {
+  right: calc(var(--px) - 104px);
+  bottom: 130px;
+  width: 208px;
+  height: calc(var(--top) - 112px);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='84' viewBox='0 0 160 84'%3E%3Cg transform='translate(80 14) rotate(-20)'%3E%3Cg transform='translate(0 6.2)'%3E%3Cg fill='%230b0922' stroke='%235a55a8' stroke-width='1.2'%3E%3Ccircle cx='-35' r='5.2'/%3E%3Ccircle cx='-21' r='5.2'/%3E%3Ccircle cx='-7' r='5.2'/%3E%3Ccircle cx='7' r='5.2'/%3E%3Ccircle cx='21' r='5.2'/%3E%3Ccircle cx='35' r='5.2'/%3E%3C/g%3E%3Cg fill='%23b4b0f4'%3E%3Ccircle cx='-35' r='1.6'/%3E%3Ccircle cx='-21' r='1.6'/%3E%3Ccircle cx='-7' r='1.6'/%3E%3Ccircle cx='7' r='1.6'/%3E%3Ccircle cx='21' r='1.6'/%3E%3Ccircle cx='35' r='1.6'/%3E%3C/g%3E%3Cpath fill='%23211c50' d='M-42 5h84v5h-84z'/%3E%3Cpath fill='%235a55a8' d='M-42 5h84v1.2h-84z'/%3E%3Cpath fill='%23211c50' d='M-24 9h10l6 9h-10zM14 9h10l-6 9h-10z'/%3E%3C/g%3E%3C/g%3E%3Cpath fill='%2317133c' d='M64 30h32v16H64z'/%3E%3Cpath fill='%234a4596' d='M64 30h32v2H64zM64 30h3v16h-3z'/%3E%3Cpath fill='%23211c50' d='M22 48h82v4H22z'/%3E%3Cpath fill='none' stroke='%23211c50' stroke-width='1.4' d='M24 48V36h38M36 48V36M50 48V36'/%3E%3Cpath fill='%230b0922' d='M26 52h16l4 9H22z'/%3E%3Cpath fill='%23eaf6ff' d='M22 61h24v2.5H22z'/%3E%3Cpath fill='%230b0922' d='M78 30V6h4v24z'/%3E%3Cpath fill='%23211c50' d='M74 4h12v4H74z'/%3E%3Cpath fill='%23dfe4ff' d='M62 31q6-6 16-4q10-4 20 4zM20 49q8-5 16-2q6-3 12 2z'/%3E%3C/svg%3E") 0 0 / 208px 109.2px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='196' viewBox='0 0 160 196'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop stop-color='%236c68c0'/%3E%3Cstop offset='.22' stop-color='%2334307a'/%3E%3Cstop offset='.7' stop-color='%231a1644'/%3E%3Cstop offset='1' stop-color='%230c0a26'/%3E%3C/linearGradient%3E%3Cpattern id='h' width='8' height='8' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23ffe066' d='M0 0h4v8H0z'/%3E%3Cpath fill='%23120c2e' d='M4 0h4v8H4z'/%3E%3C/pattern%3E%3ClinearGradient id='o'%3E%3Cstop stop-color='%23ffb070'/%3E%3Cstop offset='.3' stop-color='%23ff8a3d'/%3E%3Cstop offset='1' stop-color='%238a3a1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M68.5 0h23l2 196h-27z'/%3E%3Cpath fill='none' stroke='%233a3684' stroke-width='1.2' d='M97 0v130M103 0v130M97 6h6M97 16h6M97 26h6M97 36h6M97 46h6M97 56h6M97 66h6M97 76h6M97 86h6M97 96h6M97 106h6M97 116h6M97 126h6M93 20h4M93 110h4'/%3E%3Cpath fill='%23ffe066' d='M66 9h28v5H66zM66 90h28v5H66z'/%3E%3Cpath fill='%23120c2e' d='M84 8h7v7h-7zM70 89h7v7h-7z'/%3E%3Cpath fill='%233d3986' d='M65 100h22v20H65z'/%3E%3Cpath fill='%238f8ad8' d='M67 102h1.5v1.5H67zM83.5 102H85v1.5h-1.5zM67 116.5h1.5v1.5H67zM83.5 116.5H85v1.5h-1.5z'/%3E%3Cpath fill='url(%23h)' d='M70 123l24 2v12l-24-2z'/%3E%3Cpath fill='%23ff4fa3' d='M68 105h8v5h-8z'/%3E%3Cpath fill='%233df0e0' d='M79 109h6v6h-6z'/%3E%3Cpath fill='%230f0c2c' d='M46 106h20v26H46z'/%3E%3Cpath fill='%233a3684' d='M46 106h20v2H46z'/%3E%3Ccircle cx='52' cy='114' r='1.8' fill='%233df0e0'/%3E%3Ccircle cx='52' cy='114' r='5' fill='%233df0e0' fill-opacity='.25'/%3E%3Cpath fill='none' stroke='%230b0922' stroke-width='2.2' d='M54 132q-2 22-14 34t-40 20'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='2.6' stroke-dasharray='3 15' d='M54 132q-2 22-14 34t-40 20'/%3E%3Cpath fill='url(%23o)' d='M56 144h48v46H56z'/%3E%3Cpath fill='%23120c2e' d='M56 156h48v4H56zM56 174h48v4H56zM79 144h2v46h-2z'/%3E%3Ctext x='92' y='171' text-anchor='middle' font-family='monospace' font-weight='700' font-size='9' fill='%23120c2e'%3EP07%3C/text%3E%3Cpath fill='%23dfe4ff' d='M52 146q6-8 16-6q10-5 20 0q12-3 20 6z'/%3E%3Cpath fill='%235a63b8' d='M26 196q10-10 26-8q12-6 28-2q16-6 30 2q14-2 24 8z'/%3E%3C/svg%3E") 0 100% / 208px 254.8px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop stop-color='%236c68c0'/%3E%3Cstop offset='.22' stop-color='%2334307a'/%3E%3Cstop offset='.7' stop-color='%231a1644'/%3E%3Cstop offset='1' stop-color='%230c0a26'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M72 0h16l3 100H69z'/%3E%3C/svg%3E") 0 0 / 208px 100% no-repeat;
+}
+.scenery .pylone::before {
+  content: "";
+  position: absolute;
+  left: -56px;
+  top: 81px;
+  bottom: -4px;
+  width: 200px;
+  background: linear-gradient(rgb(234 246 255 / 0.28), rgb(234 246 255 / 0.05));
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+}
+.scenery .pylone::after {
+  content: "";
+  position: absolute;
+  left: 99px;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff5a6e;
+  box-shadow: 0 0 10px 3px rgb(255 59 92 / 0.7);
+  animation: scene-ski-warn 2.8s ease-in-out infinite;
+}
+@keyframes scene-ski-warn {
+  0%, 55%, 100% { opacity: 1; }
+  70%, 88% { opacity: 0.15; }
+}
+
+/* The screen strapped to the pylon, under the chairs: the state of the piste
+   on its top line, and what plays next. Snow has settled on it. */
+.scenery .afficheur {
+  right: calc(var(--px) - 104px);
+  bottom: 274px;
+  width: 208px;
+  height: 88px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 17px 12px 2px;
+  text-align: center;
+  border: 3px solid #26205c;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle, rgb(var(--cyan-rgb) / 0.09) 0.8px, transparent 1.3px) 0 0 / 4px 4px,
+    linear-gradient(#0b0820, #05030e);
+  box-shadow: 0 0 0 1px #05030e, 0 0 26px rgb(var(--cyan-rgb) / 0.22);
+}
+.scenery .afficheur::before {
+  content: "TS7 · PISTE OUVERTE";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 16px;
+  font: 700 8px/16px var(--mono);
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  color: var(--cyan);
+  background: rgb(var(--cyan-rgb) / 0.1);
+  border-bottom: 1px solid rgb(var(--cyan-rgb) / 0.35);
+}
+.scenery .afficheur::after {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: -15px;
+  width: 216px;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='216' height='22' viewBox='0 0 216 22'%3E%3Cpath fill='%23dfe4ff' d='M2 12q6-9 22-8q14-6 30-1q16-5 34 0q18-5 34 0q16-5 32 0q14-4 24 2q10 2 12 8z'/%3E%3Cpath fill='%238f98e0' d='M4 11h208v1.500H4z'/%3E%3Cpath fill='%23c8d6ff' fill-opacity='.85' d='M10 12l1.500 8 1.500-8zM40 12l1 5 1-5zM150 12l1.500 9 1.500-9zM196 12l1 6 1-6z'/%3E%3C/svg%3E");
+}
+.scenery .afficheur small { font: 700 9px/1.2 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--pink-text); }
+.scenery .afficheur b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: italic 800 17px/1.08 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #eafcff;
+  text-shadow: 0 0 6px rgb(var(--cyan-rgb) / 0.8), 0 0 14px rgb(var(--cyan-rgb) / 0.4);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The station at the foot of the slope, where the chairs come out from under
+   a canopy: the drive, the cabin of the attendant, the gates. */
+.scenery .gare { left: calc(50% + 70px); bottom: 185px; width: 285px; height: 210px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='140' viewBox='0 0 190 140'%3E%3Cdefs%3E%3Cpattern id='h' width='8' height='8' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23ffe066' d='M0 0h4v8H0z'/%3E%3Cpath fill='%23120c2e' d='M4 0h4v8H4z'/%3E%3C/pattern%3E%3Cpattern id='l' width='4' height='3' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ff4fa3' fill-opacity='.45' d='M0 0h4v1H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='%2317133c' d='M30 62h9v78h-9zM126 28h9v112h-9z'/%3E%3Cpath fill='%234a4596' d='M30 62h2v78h-2zM126 28h2v112h-2z'/%3E%3Cpath fill='url(%23h)' d='M30 118h9v14h-9zM126 118h9v14h-9z'/%3E%3Cpath fill='%231d1848' d='M44 40l62-22v24l-62 22z'/%3E%3Cpath fill='%230b0922' d='M52 43l22-8v3l-22 8zM52 49l22-8v3l-22 8zM98 23l6-2v14l-6 2z'/%3E%3Cpath fill='%23ffe066' d='M80 33l12-4v6l-12 4z'/%3E%3Cpath fill='%233df0e0' d='M47 59l56-20v1.5l-56 20z'/%3E%3Cpath fill='%230f0c2c' d='M10 62L160 8l4 9L16 72z'/%3E%3Cpath fill='%233a3684' d='M12 66L162 12l.7 2L14 68z'/%3E%3Cpath fill='%23dfe4ff' d='M8 61q8-9 20-9q6-9 20-9q8-8 22-8q8-7 22-8q10-8 24-8q8-7 22-8q14-4 24 5L16 68q-8 0-8-7z'/%3E%3Cpath fill='%238f98e0' d='M16 66L160 14l1 2.5L16 69z'/%3E%3Cpath fill='%2317133c' d='M0 88h46v52H0z'/%3E%3Cpath fill='%232a2664' d='M0 88h46v3H0z'/%3E%3Cpath fill='%230b0922' d='M5 96h30v22H5z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.8' d='M7 98h26v18H7z'/%3E%3Cpath fill='%230b0922' d='M14 116v-5q0-4 5-4t5 4v5z'/%3E%3Ccircle cx='19' cy='103' r='3.6' fill='%230b0922'/%3E%3Cpath fill='%23dfe4ff' d='M-2 89q6-7 16-5q10-5 20-1q8-1 14 6z'/%3E%3Cpath fill='%230b0922' d='M48 92h30v17H48z'/%3E%3Cpath fill='none' stroke='%23ffe066' d='M49.5 93.5h27v14h-27z'/%3E%3Ctext x='63' y='105.5' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='11' fill='%23ffe066'%3E入口%3C/text%3E%3Cpath fill='%2317133c' d='M62 120h5v20h-5zM88 120h5v20h-5zM114 120h5v20h-5z'/%3E%3Cpath fill='%23ff8cc4' d='M62 120h5v2h-5zM88 120h5v2h-5zM114 120h5v2h-5z'/%3E%3Cpath fill='url(%23l)' d='M67 124h21v9H67zM93 124h21v9H93z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.8' d='M67.5 124.5h20v8h-20zM93.5 124.5h20v8h-20z'/%3E%3Cpath fill='%235a63b8' d='M-6 140q10-9 24-6q10-5 22 0q14-4 26 1q16-5 30 0q14-5 28 0q16-4 26 1q14-3 20 4z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+
+/* A snow cannon at the edge of the wood, its hose taped across the snow, and
+   the cloud it throws toward the foot of the slope. */
+.scenery .canon { right: calc(var(--px) + 160px); bottom: 148px; width: 90px; height: 96px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='96' viewBox='0 0 90 96'%3E%3Cdefs%3E%3Cpattern id='h' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23ffe066' d='M0 0h3v6H0z'/%3E%3Cpath fill='%23120c2e' d='M3 0h3v6H3z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='none' stroke='%2317133c' stroke-width='2.4' d='M51 66L36 94M52 66l15 28'/%3E%3Cpath fill='%2317133c' d='M48.5 94V46h6v48z'/%3E%3Cpath fill='%234a4596' d='M48.5 46h2v48h-2z'/%3E%3Cpath fill='none' stroke='%2316314e' stroke-width='3' d='M54 80q14 4 18 12t18 2'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='3.2' stroke-dasharray='2.5 13' d='M54 80q14 4 18 12t18 2'/%3E%3Cg transform='rotate(24 51 38)'%3E%3Cpath fill='%23231d58' d='M27 26h44v24H27z'/%3E%3Cpath fill='%235a55a8' d='M27 26h44v3H27z'/%3E%3Cpath fill='url(%23h)' d='M56 26h9v24h-9z'/%3E%3Cellipse cx='27' cy='38' rx='4.5' ry='12' fill='%230b0922'/%3E%3Cellipse cx='27' cy='38' rx='2.6' ry='9.5' fill='%233df0e0' fill-opacity='.55'/%3E%3Cpath fill='%2317133c' d='M71 30h5v16h-5z'/%3E%3C/g%3E%3Cpath fill='%23dfe4ff' d='M30 20q6-7 14-4q8-6 18 0q8 0 12 7z' transform='rotate(24 51 38)'/%3E%3Cpath fill='%235a63b8' d='M22 96q8-9 20-6q10-5 22 0q10-3 18 6z'/%3E%3C/svg%3E"); }
+.scenery .canon::before {
+  content: "";
+  position: absolute;
+  right: 62px;
+  bottom: 52px;
+  width: 210px;
+  height: 130px;
+  background: radial-gradient(ellipse 100% 90% at 100% 78%, rgb(232 240 255 / 0.85), rgb(232 240 255 / 0.3) 50%, transparent 74%);
+  clip-path: polygon(100% 72%, 0 0, 0 70%, 100% 84%);
+  animation: scene-ski-spray 2.6s ease-in-out infinite alternate;
+}
+@keyframes scene-ski-spray {
+  to { opacity: 0.6; }
+}
+
+/* The refuge, in the left margin: a bar in a long container, a cabin of the
+   old cable car and a short container on its roof, the frame of a neon sign
+   on top of that. The window, the sign and the lamp over the door light the
+   snow in front; the power comes down from a post. */
+.scenery .refuge { left: calc(var(--rx) - 162px); bottom: 100px; width: 325px; height: 335.4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='258' viewBox='0 0 250 258'%3E%3Cdefs%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop stop-color='%23ffd88a'/%3E%3Cstop offset='1' stop-color='%23ff8448'/%3E%3C/linearGradient%3E%3Cpattern id='a' width='6' height='8' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23150e34' d='M0 0h1.5v8H0z'/%3E%3Cpath fill='%23352a70' d='M3 0h1v8H3z'/%3E%3C/pattern%3E%3Cpattern id='c' width='6' height='8' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%230b1a32' d='M0 0h1.5v8H0z'/%3E%3Cpath fill='%23285878' d='M3 0h1v8H3z'/%3E%3C/pattern%3E%3Cpattern id='h' width='8' height='8' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23ffe066' d='M0 0h4v8H0z'/%3E%3Cpath fill='%23120c2e' d='M4 0h4v8H4z'/%3E%3C/pattern%3E%3ClinearGradient id='k' x2='0' y2='1'%3E%3Cstop stop-color='%23ff4fa3' stop-opacity='.42'/%3E%3Cstop offset='1' stop-color='%23ff4fa3' stop-opacity='0'/%3E%3C/linearGradient%3E%3CradialGradient id='l'%3E%3Cstop stop-color='%23ffe6a8' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23ffe6a8' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='%23120c2e' d='M4 250V54h5v196zM-2 62h18v3H-2z'/%3E%3Cpath fill='%230b0922' d='M9 70h14v3H9z'/%3E%3Cpath fill='%23eaf6ff' d='M15 73h8v2h-8z'/%3E%3Cpath fill='none' stroke='%230b0922' stroke-width='1.4' d='M8 63Q34 96 60 88M12 63Q70 112 114 60M7 66Q52 150 20 172'/%3E%3Cpath fill='none' stroke='%230b0922' d='M8 84Q60 118 116 84'/%3E%3Cpath fill='%23ffe6a8' d='M22 92h3v4h-3zM40 99h3v4h-3zM60 102h3v4h-3zM80 100h3v4h-3zM98 93h3v4h-3z'/%3E%3Cpath fill='%23241a4c' d='M10 176h218v70H10z'/%3E%3Cpath fill='url(%23a)' d='M10 180h218v62H10z'/%3E%3Cpath fill='url(%23k)' d='M100 180h128v46H100z'/%3E%3Cpath fill='%23120c2e' d='M8 174h222v6H8zM8 240h222v6H8z'/%3E%3Cpath fill='%234a4090' d='M8 174h222v1.2H8z'/%3E%3Cpath fill='%230b0720' d='M22 186h108v46H22z'/%3E%3Cpath fill='url(%23w)' d='M25 189h102v40H25z'/%3E%3Cpath fill='%237a3420' d='M29 197h62v1.5H29z'/%3E%3Cpath fill='%235a2014' d='M32 191h2.5v6H32zM37 192.5h2.5v4.5H37zM47 190.5h2.5v6.5H47zM57 192h2.5v5H57zM62 191h2.5v6H62zM72 192.5h2.5v4.5H72zM82 191h2.5v6H82z'/%3E%3Cpath fill='%233df0e0' d='M42 191.5h2.5v5.5H42zM77 191h2.5v6H77z'/%3E%3Cpath fill='%23ff4fa3' d='M52 192h2.5v5H52zM67 192.5h2.5v4.5H67z'/%3E%3Cpath fill='%230f1a3a' d='M106 192h17v11h-17z'/%3E%3Cpath fill='none' stroke='%233df0e0' d='M108 199l3-3 3 4 3-5 4 3'/%3E%3Cpath fill='%231c0a1e' d='M35 218v-4q0-6 8-6t8 6v4zM55 218v-5q0-6 8-6t8 6v5zM92 218v-9q0-6 7-6t7 6v9z'/%3E%3Ccircle cx='43' cy='204' r='4.5' fill='%231c0a1e'/%3E%3Ccircle cx='63' cy='202.5' r='4.8' fill='%231c0a1e'/%3E%3Ccircle cx='99' cy='198.5' r='4.2' fill='%231c0a1e'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.4' stroke-linecap='round' d='M97 198h4.5'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1.2' stroke-linecap='round' d='M58.5 213l1 5'/%3E%3Cpath fill='%2334101c' d='M25 217h102v12H25z'/%3E%3Cpath fill='%23ffb070' d='M25 217h102v1.2H25z'/%3E%3Cpath fill='%230b0720' d='M75 189h2.5v28H75z'/%3E%3Cpath fill='%23fff' fill-opacity='.22' d='M25 229v-7q6 5 16 7zM127 229v-9q-8 7-20 9z'/%3E%3Cpath fill='%230e0a26' d='M146 186h38v60h-38z'/%3E%3Cpath fill='%232b2158' d='M149 189h32v57h-32z'/%3E%3Ccircle cx='165' cy='204' r='7.5' fill='%230e0a26'/%3E%3Ccircle cx='165' cy='204' r='5.5' fill='url(%23w)'/%3E%3Cpath fill='%23ff4fa3' d='M152 219h9v6h-9z'/%3E%3Cpath fill='%233df0e0' d='M163 223l7-1 1 7-7 1z'/%3E%3Cpath fill='%23ffe066' d='M171 215h7v4h-7z'/%3E%3Cpath fill='%23e8ecff' fill-opacity='.75' d='M153 233l12-1v5l-12 1z'/%3E%3Cpath fill='none' stroke='%23ff8cc4' stroke-linecap='round' d='M167 237q3-6 5-1t5-3M153 228l5 2'/%3E%3Cpath fill='%238f84c4' d='M176.5 207h2v8h-2z'/%3E%3Ccircle cx='165' cy='190' r='15' fill='url(%23l)'/%3E%3Cpath fill='%230b0922' d='M158 180h14v4h-14z'/%3E%3Cpath fill='%23ffe6a8' d='M161 184h8v2h-8z'/%3E%3Cpath fill='%2317123a' d='M140 246h50v5h-50z'/%3E%3Cpath fill='%23c8d0ff' d='M140 245h50v2h-50z'/%3E%3Cpath fill='none' stroke='%23120c2e' stroke-width='2' d='M198 182v58M208 182v58M218 182v58'/%3E%3Cpath fill='url(%23h)' d='M190 230h38v9h-38z'/%3E%3Cpath fill='%230b0922' d='M188 190h4v3h-4zM188 208h4v3h-4z'/%3E%3Cpath fill='none' stroke='%231a1440' stroke-width='4' stroke-linecap='round' d='M58 108V92q0-7 7-9l12-3'/%3E%3Cpath fill='%231a1440' d='M70 73h24v7H70z'/%3E%3Ccircle cx='76' cy='73' r='4.2' fill='%231a1440'/%3E%3Ccircle cx='88' cy='73' r='4.2' fill='%231a1440'/%3E%3Cpath fill='%23120c2e' d='M26 171h12v6H26zM78 171h12v6H78z'/%3E%3Crect x='18' y='106' width='80' height='67' rx='15' fill='%234a1a44'/%3E%3Cpath fill='%237c2a5e' d='M18 146h80v12q0 15-15 15H33q-15 0-15-15z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.7' d='M18 146h80v2.5H18z'/%3E%3Crect x='24' y='113' width='68' height='29' rx='8' fill='%230c1430'/%3E%3Crect x='26' y='115' width='64' height='25' rx='6.5' fill='%233df0e0' fill-opacity='.42'/%3E%3Cpath fill='%230a1024' d='M50 140v-5q0-5 7-5t7 5v5z'/%3E%3Ccircle cx='57' cy='126' r='4.2' fill='%230a1024'/%3E%3Ccircle cx='74' cy='133' r='2' fill='%23ff8cc4'/%3E%3Ccircle cx='74' cy='133' r='6' fill='%23ff4fa3' fill-opacity='.3'/%3E%3Cpath fill='%234a1a44' d='M44 113h3v29h-3zM68 113h3v29h-3z'/%3E%3Ctext x='58' y='165' text-anchor='middle' font-family='monospace' font-weight='700' font-size='11' fill='%23ffd9ec' fill-opacity='.7'%3E12%3C/text%3E%3Cpath fill='%23dfe4ff' d='M24 110q4-8 14-7q8-6 20-3q10-4 20 1q10 0 14 9q-34-7-68 0z'/%3E%3Cpath fill='none' stroke='%231a1440' stroke-width='1.6' d='M30 104l-3-10'/%3E%3Cpath fill='%232a2460' d='M18 92q8-7 17 3z'/%3E%3Cpath fill='%2316314e' d='M104 116h132v60H104z'/%3E%3Cpath fill='url(%23c)' d='M104 120h132v52H104z'/%3E%3Cpath fill='%230a1830' d='M102 114h136v5H102zM102 171h136v5H102z'/%3E%3Cpath fill='url(%23k)' d='M104 119h132v30H104z'/%3E%3Cpath fill='%230a0720' d='M113 129h74v20h-74z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.8' d='M115 131h70v16h-70z'/%3E%3Cpath fill='%232a0a2c' d='M124 147v-4q0-5 6-5t6 5v4zM148 147v-5q0-5 6-5t6 5v5z'/%3E%3Ccircle cx='130' cy='136' r='3.6' fill='%232a0a2c'/%3E%3Ccircle cx='154' cy='134.5' r='3.8' fill='%232a0a2c'/%3E%3Cpath fill='%230a0720' fill-opacity='.35' d='M115 133h70v1.5h-70zM115 137h70v1.5h-70zM115 141h70v1.5h-70z'/%3E%3Ctext x='151' y='166' text-anchor='middle' font-family='monospace' font-weight='700' font-size='11' letter-spacing='2' fill='%23c8d0ff' fill-opacity='.55'%3EREFUGE 7%3C/text%3E%3Cpath fill='%231e2a4c' d='M204 126h26v20h-26z'/%3E%3Ccircle cx='217' cy='136' r='7' fill='%230a1024'/%3E%3Cpath fill='none' stroke='%233a4a7a' d='M210 136h14M217 129v14'/%3E%3Cpath fill='%233a4a7a' d='M204 126h26v1.5h-26z'/%3E%3Cpath fill='none' stroke='%231a1440' stroke-width='3' d='M116 114V52M204 114V52M112 53h96M112 106h96'/%3E%3Cpath fill='none' stroke='%231a1440' stroke-width='1.4' d='M116 106l20-53M204 106l-20-53'/%3E%3Cpath fill='%231a1440' d='M222 114V82h7v32z'/%3E%3Cpath fill='%232e2866' d='M222 82h2v32h-2z'/%3E%3Cpath fill='%230b0922' d='M219 77h13v5h-13z'/%3E%3Cpath fill='none' stroke='%230b0922' d='M225 90l11 24'/%3E%3Cpath fill='%23dfe4ff' d='M100 116q4-9 16-7q8-6 20-2q10-5 22 0q12-5 24 1q10-4 20 0q12-4 20 2q10 1 16 6z'/%3E%3Cpath fill='%238f98e0' d='M102 114.5h136v1.5H102z'/%3E%3Cpath fill='%23dfe4ff' d='M110 53q6-6 14-4q8-4 16 0q10-4 20 0q10-4 20 0q8-4 16 0q8-2 14 4z'/%3E%3Cpath fill='%23c8d6ff' fill-opacity='.85' d='M192 176l1.5 8 1.5-8zM200 176l1 5 1-5zM212 176l1.5 10 1.5-10zM226 176l1 6 1-6zM232 176l1.5 8 1.5-8zM12 180l1 5 1-5zM20 180l1.5 8 1.5-8zM134 180l1 6 1-6z'/%3E%3Crect x='13' y='196' width='10' height='56' rx='5' fill='%2317123a' transform='rotate(-5 18 252)'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='1.6' d='M11 210l8 4M12 224l8 4M13 238l8 4'/%3E%3Cpath fill='none' stroke-linecap='round' stroke-width='3.6' d='M133 252L140 200' stroke='%233df0e0'/%3E%3Cpath fill='none' stroke-linecap='round' stroke-width='3.6' d='M143 252L134 201' stroke='%23e8ecff'/%3E%3Cpath fill='%235a5cb0' d='M-4 258v-8q14-9 32-5q20-6 44-1q30-6 62 0q8 3 12 3h40q4 0 10-2q22-5 40 0q10 2 14 7v6z'/%3E%3Cpath fill='%23ffb8dc' fill-opacity='.5' d='M20 247q26-6 52-2q30-6 62 0l-4 3q-56-4-106 2z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.scenery .refuge > * { position: absolute; }
+.scenery .refuge b {
+  left: 152px;
+  top: 69px;
+  width: 112px;
+  font: italic 800 54px/69px var(--display);
+  letter-spacing: 0.05em;
+  text-indent: 0.05em;
+  text-align: center;
+  color: #ffe1f0;
+  text-shadow: 0 0 3px #ff4fa3, 0 0 10px #ff4fa3, 0 0 28px rgb(var(--pink-rgb) / 0.85);
+}
+/* The lightbox on its two arms at the end of the wall; its tube falters. */
+.scenery .refuge u {
+  left: 250px;
+  top: 240px;
+  width: 32px;
+  height: 40px;
+  font: 700 24px/37px sans-serif;
+  text-align: center;
+  text-decoration: none;
+  color: #fff3c4;
+  text-shadow: 0 0 5px var(--gold);
+  border: 1.5px solid var(--pink);
+  border-radius: 2px;
+  background: #1c0718;
+  box-shadow: 0 0 12px rgb(var(--pink-rgb) / 0.7), inset 0 0 8px rgb(var(--pink-rgb) / 0.5);
+  animation: scene-ski-falter 13s steps(1) infinite;
+}
+@keyframes scene-ski-falter {
+  0%, 91%, 93%, 96% { opacity: 1; }
+  92% { opacity: 0.35; }
+  94.5% { opacity: 0.2; }
+}
+/* Smoke from the flue, in two puffs that the wind takes. */
+.scenery .refuge s { left: 283px; top: 80px; width: 20px; height: 20px; }
+.scenery .refuge s::before,
+.scenery .refuge s::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(214 220 255 / 0.6), rgb(214 220 255 / 0.2) 60%, transparent);
+  opacity: 0.4;
+  transform: translate(9px, -22px) scale(1.5);
+  animation: scene-ski-smoke 6s ease-out infinite;
+}
+.scenery .refuge s::after { transform: translate(20px, -48px) scale(2.3); opacity: 0.22; animation-delay: -3s; }
+@keyframes scene-ski-smoke {
+  0% { transform: scale(0.5); opacity: 0; }
+  12% { opacity: 0.6; }
+  100% { transform: translate(30px, -70px) scale(3); opacity: 0; }
+}
+/* By the door: the rack, a heater and the patch it has melted, someone warming up. */
+.scenery .refuge::after { content: ""; position: absolute; left: 309px; bottom: 0; width: 234px; height: 156px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='120' viewBox='0 0 180 120'%3E%3Cdefs%3E%3CradialGradient id='o'%3E%3Cstop stop-color='%23ffb060' stop-opacity='.75'/%3E%3Cstop offset='.5' stop-color='%23ff8a3d' stop-opacity='.28'/%3E%3Cstop offset='1' stop-color='%23ff8a3d' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='%23120c2e' d='M8 110V66h4v44zM72 110V66h4v44zM4 72h76v4H4z'/%3E%3Cpath fill='%23c8d0ff' d='M4 71h76v1.5H4z'/%3E%3Cpath fill='none' stroke-width='4' stroke-linecap='round' d='M20 110L23 58q0-4 3-5' stroke='%23ff4fa3'/%3E%3Cpath fill='none' stroke-width='4' stroke-linecap='round' d='M30 110L32 56q0-4 3-5' stroke='%233df0e0'/%3E%3Cpath fill='none' stroke-width='4' stroke-linecap='round' d='M56 110L53 60q0-4-3-5' stroke='%23ffe066'/%3E%3Cpath fill='none' stroke-width='4' stroke-linecap='round' d='M65 110L63 62q0-4-3-5' stroke='%23e8ecff'/%3E%3Cpath fill='none' stroke='%230b0922' stroke-opacity='.55' stroke-width='1.5' d='M21 100l2-36M31 100l1-38M55.5 100l-2-34M64.5 100l-1.5-32'/%3E%3Crect x='38' y='50' width='11' height='60' rx='5.5' fill='%23241a4c' transform='rotate(4 43 110)'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.6' d='M41 62l8 5M40 76l8 5M40 90l7 5'/%3E%3Cg transform='translate(54 0)'%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='3.6' stroke-linecap='round' d='M92 112L108 58'/%3E%3Cpath fill='none' stroke='%23ff8cc4' stroke-width='3.6' stroke-linecap='round' d='M110 112L94 58'/%3E%3Cpath fill='none' stroke='%238f84c4' stroke-width='1.3' d='M116 112l-3-36M121 112l1-34'/%3E%3Cpath fill='%238f84c4' d='M111 104h7v1.5h-7zM118 104h7v1.5h-7z'/%3E%3C/g%3E%3Cg transform='translate(-24 0)'%3E%3Cellipse cx='146' cy='112' rx='24' ry='5' fill='%230e0c2e'/%3E%3Cellipse cx='144' cy='112.5' rx='13' ry='2' fill='%23ff8a3d' fill-opacity='.45'/%3E%3Ccircle cx='146' cy='58' r='40' fill='url(%23o)'/%3E%3Cpath fill='%2317133c' d='M144 112V60h4v52zM139 108h14v4h-14z'/%3E%3Cpath fill='%232e2a70' d='M128 50q18-14 36 0z'/%3E%3Cpath fill='%23ffd9a0' d='M139 51h14v8h-14z'/%3E%3Cpath fill='%23ff8a3d' d='M139 55h14v4h-14z'/%3E%3Cpath fill='none' stroke='%2317133c' d='M141 51v8M146 51v8M151 51v8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.scenery .refuge::before { content: ""; position: absolute; z-index: 1; left: 423px; bottom: 9px; width: 34px; height: 73px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='56' viewBox='0 0 26 56'%3E%3Cpath fill='%230a0820' d='M6 56V30q0-9 7-9t7 9v26h-5V40h-4v16z'/%3E%3Cpath fill='%230a0820' d='M6 22q0-12 7-12t7 12q-7 4-14 0z'/%3E%3Cpath fill='none' stroke='%230a0820' stroke-width='3.6' stroke-linecap='round' d='M18 28l5 6-3 3'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1.8' stroke-linecap='round' d='M10 17.5h6'/%3E%3Cpath fill='%23ffe066' d='M18.5 35h4v4h-4z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.2' d='M8 31v14'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+
+/* The snow that falls: two sheets of one tile each, the far one smaller and
+   slower. Each is taller than the screen by one tile and falls by one tile,
+   in a box that the wind skews: wider than the screen by what the skew takes
+   at its top and at its foot. Every minute or so a gust slants it further
+   for a few seconds. */
+.scenery .flocons {
+  left: -22vh;
+  right: -22vh;
+  bottom: 0;
+  height: 100vh;
+  transform: skewX(var(--lean));
+  opacity: 0.7;
+  animation: scene-ski-gust 73s ease-in-out infinite;
+  --lean: -5deg;
+}
+.scenery .flocons i {
+  position: absolute;
+  inset: -190px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190' viewBox='0 0 190 190'%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath stroke-width='1.2' stroke-opacity='0.5' d='M18 27h.01M25 96h.01M47 175h.01M82 68h.01M159 58h.01M159 13h.01M152 178h.01M44 114h.01M167 104h.01M134 99h.01M143 117h.01M132 72h.01M13 11h.01M97 123h.01M85 101h.01M112 138h.01M46 147h.01M49 64h.01M63 10h.01M49 87h.01'/%3E%3Cpath stroke-width='1.8' stroke-opacity='0.6' d='M48 38h.01M134 134h.01M96 135h.01M176 147h.01M50 118h.01M110 138h.01M97 155h.01M94 96h.01M118 45h.01M106 122h.01M171 139h.01M67 129h.01M75 131h.01M132 135h.01'/%3E%3C/g%3E%3C/svg%3E");
+  animation: scene-ski-fall 13s linear infinite;
+  --fall: 190px;
+}
+.scenery .flocons + .flocons { opacity: 1; animation-delay: -0.6s; --lean: -8deg; }
+.scenery .flocons + .flocons i { inset: -260px 0 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath stroke-width='2.2' stroke-opacity='0.75' d='M38 149h.01M220 209h.01M199 20h.01M69 34h.01M130 198h.01M119 124h.01M170 101h.01M205 57h.01M28 128h.01M11 232h.01'/%3E%3Cpath stroke-width='3.2' stroke-opacity='0.85' d='M217 103h.01M114 159h.01M199 200h.01M4 182h.01M118 72h.01M188 209h.01M62 155h.01M245 30h.01'/%3E%3Cpath stroke-width='4.6' stroke-opacity='0.9' d='M234 85h.01M11 9h.01M10 170h.01'/%3E%3Cpath stroke-width='7' stroke-opacity='0.3' d='M142 6h.01M244 229h.01'/%3E%3C/g%3E%3C/svg%3E"); animation-duration: 7s; --fall: 260px; }
+@keyframes scene-ski-fall {
+  to { transform: translateY(var(--fall)); }
+}
+@keyframes scene-ski-gust {
+  0%, 84%, 100% { transform: skewX(var(--lean)); }
+  88%, 93% { transform: skewX(calc(var(--lean) - 14deg)); }
+}
+
+/* When the music is paused, the piste is closed. The lift stops, its chairs
+   hanging where they were, and the screen of the pylon says so; two masts in
+   three go out and the mountain falls into shade; the gates, the cannon, the
+   groomer and the drone rest, and nobody comes down. The refuge stays lit,
+   and it goes on snowing. */
+:root[data-music="off"] .scenery .cableway i,
+:root[data-music="off"] .scenery .retour::before,
+:root[data-music="off"] .scenery .projos + .projos i::before,
+:root[data-music="off"] .scenery :is(.carver, .dameuse, .secours, .flocons),
+:root[data-music="off"] .scenery :is(.carver, .dameuse)::before,
+:root[data-music="off"] .scenery .secours::after { animation-play-state: paused; }
+:root[data-music="off"] .scenery :is(.projos + .projos, .carver, .secours) { opacity: 0; }
+:root[data-music="off"] .scenery .carver { animation: none; transition: opacity 0.8s ease; }
+:root[data-music="off"] .scenery .massif::before { opacity: 0.45; }
+:root[data-music="off"] .scenery .snowpack::before { opacity: 0.4; }
+:root[data-music="off"] .scenery .slalom { opacity: 0.12; transition: opacity 1.6s ease; }
+:root[data-music="off"] .scenery .slalom::before,
+:root[data-music="off"] .scenery .slalom::after,
+:root[data-music="off"] .scenery .canon::before { animation: none; }
+:root[data-music="off"] .scenery .canon::before { opacity: 0; transition: opacity 1.6s ease; }
+:root[data-music="off"] .scenery .afficheur { border-color: #4a2a1c; box-shadow: 0 0 0 1px #05030e, 0 0 26px rgb(255 138 61 / 0.3); }
+:root[data-music="off"] .scenery .afficheur::before {
+  content: "PISTE FERMÉE";
+  inset: 0;
+  height: auto;
+  display: grid;
+  place-items: center;
+  font: italic 800 25px/1 var(--display);
+  letter-spacing: 0.08em;
+  text-indent: 0.08em;
+  color: #ffb070;
+  text-shadow: 0 0 6px #ff8a3d, 0 0 16px rgb(255 138 61 / 0.6);
+  background: repeating-linear-gradient(-45deg, rgb(255 138 61 / 0.9) 0 8px, #120c2e 8px 16px) 0 0 / 100% 7px no-repeat, repeating-linear-gradient(-45deg, rgb(255 138 61 / 0.9) 0 8px, #120c2e 8px 16px) 0 100% / 100% 7px no-repeat, #0a0616;
+  border: 0;
+}
+:root[data-music="off"] .scenery .afficheur :is(small, b) { visibility: hidden; }
+
+/* On the slope, the jail of the crowd holds those caught off the piste. */
+:root[data-place="ski"] .cell::before { content: "HORS-PISTE"; background: #ff8a3d; box-shadow: 0 0 14px 3px rgb(255 138 61 / 0.6); }
+
+/* A phone shows the refuge, smaller, and the pylon with its screen beside it:
+   the cable comes in from the left edge, with no station at its foot. */
+@media (max-width: 620px) {
+  .scenery [data-set="ski"] { --rx: 118px; --px: 64px; --top: 514px; }
+  .scenery :is(.retour, .cableway) { left: calc(50% - 360px); bottom: 335px; }
+  .scenery .megapole { left: 0; }
+  .scenery .refuge { left: -14px; transform: scale(0.7); transform-origin: 0 100%; }
+  .scenery .afficheur { right: 6px; }
+  .scenery :is(.gare, .fanions, .couloir, .secours),
+  .scenery .refuge::before,
+  .scenery .refuge::after { display: none; }
+  /* The snow cannon stays, smaller, between the refuge and the pylon. */
+  .scenery .canon { right: 104px; bottom: 136px; scale: 0.8; transform-origin: 100% 100%; }
+}

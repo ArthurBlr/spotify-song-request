@@ -1,0 +1,504 @@
+/* The sheet of one place, radio: scenery.js loads it when the page goes
+   there, after scenery.css, which holds what every place shares. */
+
+/* --- 12. The pirate radio ------------------------------------------------------------ */
+
+/* The hour: dawn, on top of a megatower, above the smog. The night is still
+   overhead, violet-blue with its last stars; under it the sky goes teal, then
+   a dirty peach and amber where the sun comes up through the haze, low and
+   barred. The city lies under a sea of smog and only the tops of its towers
+   come through: it sinks until they do. The glow it throws on the low sky is
+   pale at this hour and its searchlights are out. On a tall screen the smog
+   stands taller (--z, below), and the sun with it. */
+:root[data-place="radio"] .scenery { --sun-shift: calc(264px - 190px * clamp(1, tan(atan2(100vh, 820px)), 1.6)); --city-drop: 58px; }
+:root[data-place="radio"] .scenery .city { --far: rgb(150 124 150); --mist: rgb(255 180 140); }
+:root[data-place="radio"] .scenery .city b { animation-play-state: paused; }
+:root[data-place="radio"] .scenery .vault { opacity: 0.55; }
+:root[data-place="radio"] .scenery .smog { opacity: 0.3; }
+:root[data-place="radio"] .scenery .smog i { opacity: 0; animation-play-state: paused; }
+.scenery .tint.radio {
+  --h: calc(100% - var(--horizon));
+  /* The bands of the sky are as tall as the screen lets them be. */
+  --u: max(1px, 0.125vh);
+  background:
+    /* Streaks of smog: a dark body, and under it the edge the low sun lights. */
+    radial-gradient(ellipse 300px 4px at 30% calc(var(--h) - 139px), rgb(255 196 150 / 0.5), transparent),
+    radial-gradient(ellipse 330px 9px at 30.5% calc(var(--h) - 147px), rgb(58 44 104 / 0.55), transparent),
+    radial-gradient(ellipse 260px 4px at 64% calc(var(--h) - 192px), rgb(255 190 160 / 0.36), transparent),
+    radial-gradient(ellipse 290px 9px at 64.5% calc(var(--h) - 200px), rgb(40 50 104 / 0.5), transparent),
+    radial-gradient(ellipse 220px 3px at 12% calc(var(--h) - 216px), rgb(240 190 170 / 0.26), transparent),
+    radial-gradient(ellipse 250px 8px at 12.5% calc(var(--h) - 223px), rgb(34 46 100 / 0.45), transparent),
+    radial-gradient(ellipse 240px 4px at 88% calc(var(--h) - 252px), rgb(255 200 170 / 0.3), transparent),
+    radial-gradient(ellipse 270px 8px at 88.5% calc(var(--h) - 259px), rgb(30 48 100 / 0.45), transparent),
+    radial-gradient(ellipse 420px 3px at 52% calc(var(--h) - 330 * var(--u)), rgb(255 150 190 / 0.2), transparent),
+    radial-gradient(ellipse 360px 3px at 80% calc(var(--h) - 420 * var(--u)), rgb(255 140 200 / 0.14), transparent),
+    radial-gradient(ellipse 640px 240px at var(--sun-x) var(--h), rgb(255 214 150 / 0.6), rgb(255 150 110 / 0.2) 55%, transparent 75%),
+    radial-gradient(ellipse 46% 150px at 16% var(--h), rgb(255 110 170 / 0.16), transparent 70%),
+    linear-gradient(#070820 0, #0b0d30 calc(var(--h) - 640 * var(--u)), #101a4c calc(var(--h) - 480 * var(--u)), #15335f calc(var(--h) - 360 * var(--u)), #1e5570 calc(var(--h) - 262 * var(--u)), #46787e calc(var(--h) - 186 * var(--u)), #8d8c88 calc(var(--h) - 128 * var(--u)), #cf9a78 calc(var(--h) - 78 * var(--u)), #eeaa68 calc(var(--h) - 30 * var(--u)), #f6bf7a var(--h));
+}
+:root[data-place="radio"] .scenery .tint.radio { opacity: 1; }
+
+/* A pirate radio on the antenna deck of a megatower, a disused landing pad.
+   The studio is a container bolted to the deck in the left margin of the page,
+   its sign on the roof; the mast stands in the right one, across the rising
+   sun, and climbs out of the screen. Between them, at the edge of the deck, a
+   field of antennas and what the crew lives on. --m is the margin the page
+   leaves on each side of a wide screen; the cabin and the mast each stand in
+   the middle of one. The far tops of the shared city show behind the smog.
+   The hidden spots of the place read the same numbers (spots.css). */
+.scenery [data-set="radio"],
+.scene-spot[data-place="radio"] {
+  --m: max(0px, calc(50vw - 485px));
+  --sx: max(var(--m) / 2, 129px);
+  --tx: max(var(--m) / 2, 132px);
+  /* Both grow with the margin, up to a third; the smog and the tops behind
+     them grow with the height of the screen. */
+  --k: clamp(1, tan(atan2(var(--m), 300px)), 1.36);
+  --z: clamp(1, tan(atan2(100vh, 820px)), 1.6);
+}
+
+/* A cargo airship, far off, on its way across the sky: it passes in front of
+   the sun every few minutes, and stands there when nothing moves. */
+.scenery .airship {
+  left: var(--sun-x);
+  bottom: 290px;
+  width: 150px;
+  height: 44px;
+  margin-left: -100px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='44' viewBox='0 0 150 44'%3E%3Cpath fill='%233b2a5c' d='M4 16Q40-2 100 4q34 4 44 12-10 9-44 12Q40 34 4 16zM0 6l16 8v4L0 26zM60 30h44v5H60z'/%3E%3Cpath fill='%232c1f4a' d='M52 36h14v8H52zM68 36h14v8H68zM84 36h14v8H84zM100 36h10v8h-10z'/%3E%3Cpath fill='none' stroke='%232c1f4a' d='M56 31v5M76 31v5M92 31v5M105 31v5'/%3E%3Cpath fill='none' stroke='%23ffd0a0' stroke-opacity='.8' d='M22 9Q56-1 100 4.5q30 3.5 42 10'/%3E%3Cpath fill='%23ff3b5c' d='M142 15h3v2h-3z'/%3E%3Cpath fill='%23ffe9b8' d='M64 31.5h2v2h-2zM72 31.5h2v2h-2zM80 31.5h2v2h-2zM96 31.5h2v2h-2z'/%3E%3C/svg%3E");
+  transform: translateX(-10px);
+  animation: scene-radio-freight 200s linear -70s infinite;
+}
+@keyframes scene-radio-freight {
+  from { transform: translateX(-100vw); }
+  to { transform: translateX(60vw); }
+}
+
+/* The sea of smog and the tops that pierce it, back to front: a bank of smog
+   that drifts in front of the far city, the nearer tops (megastructures, each
+   of its own kind, steam rising from some: one drawing of 2600px), two nearer
+   banks, of which the last drifts, and the light of the city and of the sun
+   coming up through all of it. The drawings of this place come from a script
+   kept outside the project (gen-radio/build.py). */
+.scenery :is(.pinnacles, .smogsea) { left: 0; right: 0; bottom: 196px; overflow: hidden; transform-origin: 50% 100%; transform: scale(var(--z)); }
+.scenery .pinnacles { height: 420px; }
+.scenery .pinnacles::before,
+.scenery .smogsea::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(100% + var(--run));
+  height: 124px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='124' viewBox='0 0 900 124'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23f0bca2'/%3E%3Cstop offset='.45' stop-color='%23b98ca2'/%3E%3Cstop offset='1' stop-color='%2380649a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M0 10L12 11L24 15.5L36 18.4L48 16.6L60 18L72 23.4L84 32.5L96 39.7L108 32.1L120 28.8L132 29.5L144 33.8L156 36.5L168 34.7L180 36.5L192 37L204 39.3L216 40.3L228 36.7L240 37L252 34.7L264 32.4L276 28.8L288 20.6L300 15.6L312 14.6L324 17.1L336 17.9L348 14.1L360 13.4L372 16.8L384 23.9L396 29.1L408 19.5L420 14.2L432 13L444 15.3L456 16L468 12L480 11.3L492 14.4L504 21.2L516 26.2L528 26.7L540 30.9L552 32.6L564 34.3L576 34.7L588 30.5L600 29.5L612 32.6L624 39.4L636 43.4L648 36.9L660 34.1L672 35.4L684 40.6L696 43.8L708 32.2L720 24.9L732 21.7L744 22L756 20.7L768 14.6L780 11.8L792 13L804 17.6L816 20.6L828 19.1L840 21.3L852 21L864 20.7L876 19.1L888 12.9L900 10V124H0z'/%3E%3Cpath fill='none' stroke='%23ffe6c4' stroke-width='1.5' stroke-opacity='.7' d='M0 10L12 11L24 15.5L36 18.4L48 16.6L60 18L72 23.4L84 32.5L96 39.7L108 32.1L120 28.8L132 29.5L144 33.8L156 36.5L168 34.7L180 36.5L192 37L204 39.3L216 40.3L228 36.7L240 37L252 34.7L264 32.4L276 28.8L288 20.6L300 15.6L312 14.6L324 17.1L336 17.9L348 14.1L360 13.4L372 16.8L384 23.9L396 29.1L408 19.5L420 14.2L432 13L444 15.3L456 16L468 12L480 11.3L492 14.4L504 21.2L516 26.2L528 26.7L540 30.9L552 32.6L564 34.3L576 34.7L588 30.5L600 29.5L612 32.6L624 39.4L636 43.4L648 36.9L660 34.1L672 35.4L684 40.6L696 43.8L708 32.2L720 24.9L732 21.7L744 22L756 20.7L768 14.6L780 11.8L792 13L804 17.6L816 20.6L828 19.1L840 21.3L852 21L864 20.7L876 19.1L888 12.9L900 10'/%3E%3C/svg%3E") 0 0 / 900px 124px repeat-x;
+  animation: scene-radio-drift 260s linear infinite;
+  --run: 900px;
+}
+.scenery .pinnacles::after { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='420' viewBox='0 0 2600 420'%3E%3Cdefs%3E%3ClinearGradient id='st' x2='1'%3E%3Cstop stop-color='%237a6c9e'/%3E%3Cstop offset='1' stop-color='%23f6c2a2'/%3E%3C/linearGradient%3E%3Cfilter id='bl' x='-.2' width='1.4'%3E%3CfeGaussianBlur stdDeviation='2.5'/%3E%3C/filter%3E%3ClinearGradient id='fa' x2='0' y2='1'%3E%3Cstop stop-color='%233f7482'/%3E%3Cstop offset='.5' stop-color='%237d8a94'/%3E%3Cstop offset='1' stop-color='%23c79a8c'/%3E%3C/linearGradient%3E%3ClinearGradient id='hz' x2='0' y2='1'%3E%3Cstop stop-color='%23d9a2a6' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23d9a2a6' stop-opacity='.55'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23fa)' d='M1792 420V184h8v-58h6v-44h3v-48h2v48h3v44h6v58h8V420zM1786 240h48v4h-48zM2118 420V230l14-22 14 22V420zM212 420V206l10-16V130h3v60l10 16V420z'/%3E%3Ccircle cx='1810' cy='32' r='1.6' fill='%23ff7a8e'/%3E%3Ccircle cx='223.5' cy='128' r='1.6' fill='%23ff7a8e'/%3E%3Cg filter='url(%23bl)'%3E%3Ccircle cx='596.6' cy='320' r='7.3' fill='url(%23st)' fill-opacity='0.36'/%3E%3Ccircle cx='596.4' cy='310.9' r='10.1' fill='url(%23st)' fill-opacity='0.32'/%3E%3Ccircle cx='596.6' cy='301.8' r='12' fill='url(%23st)' fill-opacity='0.29'/%3E%3Ccircle cx='593' cy='292.7' r='15.5' fill='url(%23st)' fill-opacity='0.25'/%3E%3Ccircle cx='591' cy='283.6' r='15.4' fill='url(%23st)' fill-opacity='0.22'/%3E%3Ccircle cx='591.3' cy='274.5' r='17.5' fill='url(%23st)' fill-opacity='0.18'/%3E%3Ccircle cx='585.6' cy='265.5' r='21.3' fill='url(%23st)' fill-opacity='0.15'/%3E%3Ccircle cx='585.8' cy='256.4' r='24.2' fill='url(%23st)' fill-opacity='0.12'/%3E%3Ccircle cx='578.2' cy='247.3' r='26' fill='url(%23st)' fill-opacity='0.09'/%3E%3Ccircle cx='577.4' cy='238.2' r='27.5' fill='url(%23st)' fill-opacity='0.06'/%3E%3Ccircle cx='569.4' cy='229.1' r='29.1' fill='url(%23st)' fill-opacity='0.04'/%3E%3Ccircle cx='1503.7' cy='282' r='7.3' fill='url(%23st)' fill-opacity='0.36'/%3E%3Ccircle cx='1500' cy='272.8' r='9.9' fill='url(%23st)' fill-opacity='0.33'/%3E%3Ccircle cx='1502.9' cy='263.7' r='12.1' fill='url(%23st)' fill-opacity='0.29'/%3E%3Ccircle cx='1499.2' cy='254.5' r='14.9' fill='url(%23st)' fill-opacity='0.26'/%3E%3Ccircle cx='1500.5' cy='245.3' r='14.5' fill='url(%23st)' fill-opacity='0.23'/%3E%3Ccircle cx='1497.1' cy='236.2' r='17.9' fill='url(%23st)' fill-opacity='0.20'/%3E%3Ccircle cx='1494.5' cy='227' r='18.6' fill='url(%23st)' fill-opacity='0.17'/%3E%3Ccircle cx='1491.2' cy='217.8' r='22' fill='url(%23st)' fill-opacity='0.14'/%3E%3Ccircle cx='1491.1' cy='208.7' r='24.4' fill='url(%23st)' fill-opacity='0.11'/%3E%3Ccircle cx='1483.7' cy='199.5' r='24.1' fill='url(%23st)' fill-opacity='0.08'/%3E%3Ccircle cx='1483.7' cy='190.3' r='27.5' fill='url(%23st)' fill-opacity='0.06'/%3E%3Ccircle cx='1476.6' cy='181.2' r='29.5' fill='url(%23st)' fill-opacity='0.04'/%3E%3Ccircle cx='1392.7' cy='212' r='8.7' fill='url(%23st)' fill-opacity='0.36'/%3E%3Ccircle cx='1395.1' cy='202.8' r='10.1' fill='url(%23st)' fill-opacity='0.33'/%3E%3Ccircle cx='1394' cy='193.5' r='12.2' fill='url(%23st)' fill-opacity='0.30'/%3E%3Ccircle cx='1391.9' cy='184.3' r='14.4' fill='url(%23st)' fill-opacity='0.27'/%3E%3Ccircle cx='1391.1' cy='175.1' r='15' fill='url(%23st)' fill-opacity='0.24'/%3E%3Ccircle cx='1388.6' cy='165.8' r='16.7' fill='url(%23st)' fill-opacity='0.21'/%3E%3Ccircle cx='1388.4' cy='156.6' r='17.9' fill='url(%23st)' fill-opacity='0.18'/%3E%3Ccircle cx='1386.4' cy='147.4' r='19.5' fill='url(%23st)' fill-opacity='0.15'/%3E%3Ccircle cx='1380.1' cy='138.2' r='21.6' fill='url(%23st)' fill-opacity='0.13'/%3E%3Ccircle cx='1377.9' cy='128.9' r='22.9' fill='url(%23st)' fill-opacity='0.10'/%3E%3Ccircle cx='1374.1' cy='119.7' r='26.3' fill='url(%23st)' fill-opacity='0.08'/%3E%3Ccircle cx='1369.8' cy='110.5' r='27.1' fill='url(%23st)' fill-opacity='0.06'/%3E%3Ccircle cx='1369' cy='101.2' r='28.2' fill='url(%23st)' fill-opacity='0.04'/%3E%3C/g%3E%3Cpath fill='%23504e80' d='M40 282h210v138h-210zM66 260h158v22h-158zM100 244h90v16h-90zM330 324h250v96h-250zM650 334h150v86h-150zM286 216h52v204h-52zM360 238h46v182h-46zM338 270h22v8h-22zM338 312h22v8h-22zM1050 258h236v162h-236zM1050 258l236 -32v32zM1176 208h60v28h-60zM1318 216h84v204h-84zM1302 280h116v7h-116zM1306 236h108v6h-108zM1338 194h44v22h-44zM1436 420l44 -134h236l44 134zM1536 270h120v16h-120zM2250 242h190v178h-190zM2280 224h110v18h-110zM2490 300h130v120h-130zM-20 310h44v110h-44z'/%3E%3Cpath fill='%2312103a' fill-opacity='.2' d='M40 282h88.2v138h-88.2zM66 260h66.4v22h-66.4zM100 244h37.8v16h-37.8zM330 324h105v96h-105zM650 334h63v86h-63zM286 216h21.8v204h-21.8zM360 238h19.3v182h-19.3zM338 270h9.2v8h-9.2zM338 312h9.2v8h-9.2zM1050 258h99.1v162h-99.1zM1176 208h25.2v28h-25.2zM1318 216h35.3v204h-35.3zM1302 280h48.7v7h-48.7zM1306 236h45.4v6h-45.4zM1338 194h18.5v22h-18.5zM1436 420l44 -134h90v134zM1536 270h50.4v16h-50.4zM2360.2 242h79.8v178h-79.8zM2343.8 224h46.2v18h-46.2zM2565.4 300h54.6v120h-54.6zM-20 310h18.5v110h-18.5z'/%3E%3Cpath fill='%2334335f' d='M486.2 320h21v10h-21zM463.1 319h17v10h-17zM353.1 315h13v10h-13zM466 316h9v10h-9zM580 338h44v4h-44zM1538.9 266h16v10h-16zM1570.2 262h15v10h-15zM1588.8 261h17v10h-17z'/%3E%3Cpath fill='none' stroke='%23504e80' stroke-width='1.8' d='M120 244v-40M115 228h10M117 217.6h6M172 244v-26M167 233.6h10M169 226.8h6M586 342L580 366M700 334v-30M695 322h10M697 314.2h6M312 216v-30M307 204h10M309 196.2h6M383 238v-18M378 230.8h10M380 226.1h6M1206 208v-30M1201 196h10M1203 188.2h6M1360 194v-40M1355 178h10M1357 167.6h6M1576 270v-28M1571 258.8h10M1573 251.5h6M2318 224v-36M2313 209.6h10M2315 200.2h6M2540 300v-24M2535 290.4h10M2537 284.2h6'/%3E%3Cpath fill='none' stroke='%23ffc79a' stroke-opacity='.9' stroke-width='1.8' d='M249.2 282v138M223.2 260v22M189.2 244v16M579.2 324v96M799.2 334v86M337.2 216v204M405.2 238v182M359.2 270v8M359.2 312v8M1285.2 258v162M1050 258l236 -32M1235.2 208v28M1401.2 216v204M1417.2 280v7M1413.2 236v6M1381.2 194v22M1716 286l44 134M1655.2 270v16M2250.8 242v178M2280.8 224v18M2490.8 300v120M23.2 310v110'/%3E%3Cpath fill='none' stroke='%23b4dbe6' stroke-opacity='.5' d='M40 282.5h210M66 260.5h158M100 244.5h90M330 324.5h250M650 334.5h150M286 216.5h52M360 238.5h46M338 270.5h22M338 312.5h22M1050 258.5h236M1176 208.5h60M1318 216.5h84M1302 280.5h116M1306 236.5h108M1338 194.5h44M1480 286.5h236M1536 270.5h120M2250 242.5h190M2280 224.5h110M2490 300.5h130M-20 310.5h44'/%3E%3Cpath fill='none' stroke='%23ffe2a6' stroke-opacity='.6' stroke-width='2' stroke-dasharray='3 3' d='M51 303H219M55 317H192M686 348H770M305 222H320M298 228H319M299 234H320M293 246H319M297 258H322M304 270H322M303 294H323M297 300H330M297 306H334M290 318H330M300 324H330M302 348H322M377 250H399M368 256H397M371 268H395M372 304H397M369 334H400M372 340H390M1067 307H1253M1103 349H1257M1326 222H1398M1341 240H1383M1339 246H1381M1345 252H1378M1328 264H1392M1326 318H1382M1326 348H1383M1480.1 304H1715.9M1474.2 322H1721.8M1468.3 340H1727.7M2282 291H2428M2273 326H2386M2521 307H2584M2517 328H2615'/%3E%3Cpath fill='none' stroke='%238ff6ec' stroke-opacity='.6' stroke-width='2' stroke-dasharray='4 4' d='M50 296H237M402 331H522M582 336.5h40M301 240H334M366 274H401M372 316H398M1098 279H1225M1098 342H1272M1338 270H1391M1339 276H1385M1345 282H1387M2286 249H2402M2287 263H2380'/%3E%3Ccircle cx='120' cy='204' r='4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='120' cy='204' r='1.7' fill='%23ff7a8e'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.22' d='M48 290h16v60h-16z'/%3E%3Cpath fill='%23ff4fa3' d='M52 294h8v52h-8z'/%3E%3Cpath stroke='%230b0420' stroke-opacity='.55' stroke-width='4' stroke-dasharray='3 5' d='M56 298v46'/%3E%3Ccircle cx='700' cy='304' r='4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='700' cy='304' r='1.7' fill='%23ff7a8e'/%3E%3Ccircle cx='312' cy='186' r='4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='312' cy='186' r='1.7' fill='%23ff7a8e'/%3E%3Ccircle cx='1206' cy='178' r='4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='1206' cy='178' r='1.7' fill='%23ff7a8e'/%3E%3Cpath fill='%233df0e0' fill-opacity='.2' d='M1066 276h62v42h-62z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.85' d='M1070 280h54v34h-54z'/%3E%3Cpath fill='none' stroke='%230b0420' stroke-opacity='.5' stroke-width='2' stroke-dasharray='5 3' d='M1074 290.2h46M1074 301.1h32.4'/%3E%3Ccircle cx='1360' cy='154' r='4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='1360' cy='154' r='1.7' fill='%23ff7a8e'/%3E%3Cpath fill='%23ffe066' fill-opacity='.22' d='M1324 286h14v52h-14z'/%3E%3Cpath fill='%23ffe066' d='M1328 290h6v44h-6z'/%3E%3Cpath stroke='%230b0420' stroke-opacity='.55' stroke-width='2' stroke-dasharray='3 5' d='M1331 294v38'/%3E%3Ccircle cx='1576' cy='242' r='4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='1576' cy='242' r='1.7' fill='%23ff7a8e'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.22' d='M1672 294h16v48h-16z'/%3E%3Cpath fill='%23ff4fa3' d='M1676 298h8v40h-8z'/%3E%3Cpath stroke='%230b0420' stroke-opacity='.55' stroke-width='4' stroke-dasharray='3 5' d='M1680 302v34'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.2' d='M2372 256h58v38h-58z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.85' d='M2376 260h50v30h-50z'/%3E%3Cpath fill='none' stroke='%230b0420' stroke-opacity='.5' stroke-width='2' stroke-dasharray='5 3' d='M2380 269h42M2380 278.6h30'/%3E%3Ccircle cx='2318' cy='188' r='4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='2318' cy='188' r='1.7' fill='%23ff7a8e'/%3E%3Ccircle cx='2540' cy='276' r='4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='2540' cy='276' r='1.7' fill='%23ff7a8e'/%3E%3Cpath fill='url(%23hz)' d='M0 300h2600v120H0z'/%3E%3C/svg%3E") 50% 100% / 2600px 420px repeat-x; }
+.scenery .smogsea { height: 160px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='92' viewBox='0 0 1100 92'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23d49ea8'/%3E%3Cstop offset='.45' stop-color='%238d6c9e'/%3E%3Cstop offset='1' stop-color='%2354447e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M0 9.7L12 7.6L24 7.4L36 9.3L48 12.7L60 17.4L72 16.1L84 16.1L96 17.6L108 21.2L120 26.9L132 35.2L144 36.8L156 32.6L168 29.4L180 28L192 28.6L204 31.5L216 34.1L228 34.5L240 30L252 26L264 23.7L276 23.4L288 25.1L300 28.6L312 33.9L324 29.5L336 22.2L348 16.7L360 13.3L372 11.9L384 12.3L396 14L408 11.1L420 7.9L432 6.3L444 6.6L456 8.9L468 13.1L480 18.6L492 20.3L504 19.2L516 13.8L528 11L540 10.3L552 11.4L564 13.8L576 12.5L588 10.1L600 9.2L612 10.2L624 13.3L636 18.1L648 24.3L660 27.1L672 28.7L684 32.7L696 29.2L708 28.9L720 30.7L732 34L744 34.3L756 33L768 30.2L780 26.9L792 25.9L804 26.9L816 29.3L828 29L840 26.6L852 25.8L864 27.5L876 24.7L888 22.3L900 21.6L912 18.7L924 13.2L936 9.1L948 6.9L960 6.8L972 8.4L984 11.6L996 12.8L1008 11.1L1020 10.8L1032 12.4L1044 16.5L1056 18.8L1068 18.4L1080 16.8L1092 12.1V92H0z'/%3E%3Cpath fill='none' stroke='%23ffd6bc' stroke-width='1.5' stroke-opacity='.7' d='M0 9.7L12 7.6L24 7.4L36 9.3L48 12.7L60 17.4L72 16.1L84 16.1L96 17.6L108 21.2L120 26.9L132 35.2L144 36.8L156 32.6L168 29.4L180 28L192 28.6L204 31.5L216 34.1L228 34.5L240 30L252 26L264 23.7L276 23.4L288 25.1L300 28.6L312 33.9L324 29.5L336 22.2L348 16.7L360 13.3L372 11.9L384 12.3L396 14L408 11.1L420 7.9L432 6.3L444 6.6L456 8.9L468 13.1L480 18.6L492 20.3L504 19.2L516 13.8L528 11L540 10.3L552 11.4L564 13.8L576 12.5L588 10.1L600 9.2L612 10.2L624 13.3L636 18.1L648 24.3L660 27.1L672 28.7L684 32.7L696 29.2L708 28.9L720 30.7L732 34L744 34.3L756 33L768 30.2L780 26.9L792 25.9L804 26.9L816 29.3L828 29L840 26.6L852 25.8L864 27.5L876 24.7L888 22.3L900 21.6L912 18.7L924 13.2L936 9.1L948 6.9L960 6.8L972 8.4L984 11.6L996 12.8L1008 11.1L1020 10.8L1032 12.4L1044 16.5L1056 18.8L1068 18.4L1080 16.8L1092 12.1'/%3E%3C/svg%3E") 50% 100% / 1100px 92px repeat-x; }
+.scenery .smogsea::before { height: 66px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='66' viewBox='0 0 700 66'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23a07ea6'/%3E%3Cstop offset='.45' stop-color='%235e4c8a'/%3E%3Cstop offset='1' stop-color='%23322c62'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M0 12.4L12 8.5L24 6.4L36 6.4L48 8.4L60 11.3L72 12.3L84 10.7L96 8.9L108 9.2L120 11.1L132 11L144 11.8L156 14.5L168 17.4L180 17.5L192 17.1L204 16.2L216 17.4L228 18.4L240 20.1L252 22.7L264 16.5L276 12.6L288 10.7L300 10.9L312 12.7L324 12L336 12.9L348 10.5L360 8.9L372 9.1L384 8.1L396 7.1L408 8L420 11L432 13L444 11.6L456 9L468 8.1L480 9.3L492 12.5L504 17.2L516 18.4L528 15.5L540 14.9L552 16.4L564 19.8L576 19.9L588 18.6L600 19.7L612 16.6L624 15.1L636 13.3L648 10.5L660 9.5L672 10.5L684 13.7L696 14.1V66H0z'/%3E%3Cpath fill='none' stroke='%23f0c0b4' stroke-width='1.5' stroke-opacity='.7' d='M0 12.4L12 8.5L24 6.4L36 6.4L48 8.4L60 11.3L72 12.3L84 10.7L96 8.9L108 9.2L120 11.1L132 11L144 11.8L156 14.5L168 17.4L180 17.5L192 17.1L204 16.2L216 17.4L228 18.4L240 20.1L252 22.7L264 16.5L276 12.6L288 10.7L300 10.9L312 12.7L324 12L336 12.9L348 10.5L360 8.9L372 9.1L384 8.1L396 7.1L408 8L420 11L432 13L444 11.6L456 9L468 8.1L480 9.3L492 12.5L504 17.2L516 18.4L528 15.5L540 14.9L552 16.4L564 19.8L576 19.9L588 18.6L600 19.7L612 16.6L624 15.1L636 13.3L648 10.5L660 9.5L672 10.5L684 13.7L696 14.1'/%3E%3C/svg%3E") 0 0 / 700px 66px repeat-x; animation-duration: 170s; --run: 700px; }
+.scenery .smogsea::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 380px 80px at var(--sun-x) 62%, rgb(255 214 150 / 0.5), transparent 70%),
+    radial-gradient(ellipse 22% 64px at 17% 100%, rgb(255 60 170 / 0.4), transparent 70%),
+    radial-gradient(ellipse 18% 52px at 43% 100%, rgb(var(--cyan-rgb) / 0.24), transparent 70%),
+    radial-gradient(ellipse 20% 60px at 65% 100%, rgb(255 150 60 / 0.32), transparent 70%),
+    radial-gradient(ellipse 16% 50px at 91% 100%, rgb(255 60 170 / 0.28), transparent 70%),
+    linear-gradient(transparent 45%, rgb(255 196 164 / 0.25));
+}
+@keyframes scene-radio-drift {
+  to { transform: translateX(calc(-1 * var(--run))); }
+}
+
+/* The deck: steel plates, tilted like the floor of the road, so that their
+   seams run to the same far point. On it, the worn paint of the landing pad,
+   plates that were replaced, puddles that hold the dawn, and the cables of the
+   station. The far end takes the light of the sky; under the sun the wet
+   steel gives it back. */
+.scenery .ground.helideck { background: #0a0918; }
+.scenery .plating {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3200' height='1040' viewBox='0 0 3200 1040'%3E%3Cdefs%3E%3ClinearGradient id='p' x2='0' y2='1'%3E%3Cstop stop-color='%23ffc78c'/%3E%3Cstop offset='.4' stop-color='%23b89c98'/%3E%3Cstop offset='.75' stop-color='%233c7f92'/%3E%3Cstop offset='1' stop-color='%231f3a6c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%238fa6e6' fill-opacity='.07' d='M1015 390h130v130h-130zM1925 650h260v130h-260zM365 260h260v130h-260zM2575 130h130v260h-130z'/%3E%3Cpath fill='%23b0583a' fill-opacity='.13' d='M625 520h130v260h-130zM2185 260h130v130h-130zM1535 780h130v130h-130z'/%3E%3Cpath fill='none' stroke='%23b9c6ff' stroke-opacity='.16' stroke-width='3' stroke-dasharray='10 8' d='M1015 390h130v130h-130zM1925 650h260v130h-260z'/%3E%3Cg fill='none' stroke='%23efe2b4' stroke-opacity='.3'%3E%3Ccircle cx='1600' cy='500' r='330' stroke-width='16' stroke-dasharray='120 9 210 16 64 7 300 22'/%3E%3Cpath stroke-width='40' stroke-dasharray='170 12 60 8' d='M1490 350v300M1710 350v300M1490 500h220'/%3E%3Cpath stroke-width='10' stroke-dasharray='60 40' d='M1130 30v940M2070 30v940'/%3E%3C/g%3E%3Ctext x='1600' y='930' text-anchor='middle' font-family='monospace' font-weight='700' font-size='64' letter-spacing='14' fill='%23efe2b4' fill-opacity='.2'%3ETOUR 9 · NIV 412%3C/text%3E%3Cpath fill='url(%23p)' fill-opacity='.8' d='M1028.7 572.9Q1033.4 600 1030 627.7Q1026.6 655.4 963.3 665.7Q900 676 850.1 659.8Q800.2 643.7 771.9 621.8Q743.5 600 767.5 576.2Q791.4 552.5 845.7 539.8Q900 527.2 962 536.5Q1023.9 545.8 1028.7 572.9zM2320.1 752.1Q2372.5 770 2338.2 792.9Q2303.9 815.9 2222 815.4Q2140 814.9 2082.4 808.6Q2024.9 802.2 1971 786.1Q1917.2 770 1952.6 748.7Q1988.1 727.5 2064 719.4Q2140 711.3 2203.9 722.8Q2267.7 734.2 2320.1 752.1zM2750.5 470.4Q2758.7 500 2733.7 522.1Q2708.7 544.1 2659.4 557.7Q2610 571.3 2559.4 558.3Q2508.8 545.2 2490.8 522.6Q2472.9 500 2484.9 474.7Q2496.9 449.5 2553.5 431.1Q2610 412.8 2676.1 426.8Q2742.3 440.9 2750.5 470.4zM519.8 697.5Q556.1 720 528 745.1Q499.9 770.2 419.9 781.4Q340 792.5 254.1 783.2Q168.2 774 141.1 747Q114 720 141.7 693.2Q169.4 666.4 254.7 667.1Q340 667.8 411.7 671.3Q483.5 674.9 519.8 697.5zM1964.3 227Q2002.4 250 1966.4 273.5Q1930.3 297 1840.2 302.7Q1750 308.4 1678.1 298Q1606.1 287.5 1588.3 268.8Q1570.6 250 1575.3 227.8Q1580 205.7 1665 198.8Q1750 191.9 1838.1 198Q1926.3 204 1964.3 227zM3216.4 811.2Q3234.6 830 3207.8 846Q3181 862.1 3130.5 874.1Q3080 886.2 3031.4 873.5Q2982.8 860.9 2946.9 845.4Q2911 830 2939.8 812.3Q2968.7 794.6 3024.3 790.6Q3080 786.6 3139.1 789.5Q3198.2 792.5 3216.4 811.2zM1372.6 114.7Q1406.4 130 1400.3 150.6Q1394.2 171.2 1287.1 171.4Q1180 171.5 1082.4 169.5Q984.8 167.5 976.6 148.8Q968.3 130 993.4 114.5Q1018.4 98.9 1099.2 85Q1180 71 1259.4 85.2Q1338.8 99.5 1372.6 114.7z'/%3E%3Cpath fill='url(%23p)' fill-opacity='.3' d='M1458.1 916.6Q1463.8 930 1452.7 942Q1441.7 954 1395.9 957.8Q1350 961.6 1303 958.1Q1256.1 954.6 1236.1 942.3Q1216.1 930 1246 920.3Q1275.9 910.6 1312.9 907Q1350 903.3 1401.2 903.2Q1452.5 903.2 1458.1 916.6z'/%3E%3Cpath fill='none' stroke='%23fff0d8' stroke-opacity='.3' stroke-width='3' d='M1028.7 572.9Q1033.4 600 1030 627.7Q1026.6 655.4 963.3 665.7Q900 676 850.1 659.8Q800.2 643.7 771.9 621.8Q743.5 600 767.5 576.2Q791.4 552.5 845.7 539.8Q900 527.2 962 536.5Q1023.9 545.8 1028.7 572.9zM2320.1 752.1Q2372.5 770 2338.2 792.9Q2303.9 815.9 2222 815.4Q2140 814.9 2082.4 808.6Q2024.9 802.2 1971 786.1Q1917.2 770 1952.6 748.7Q1988.1 727.5 2064 719.4Q2140 711.3 2203.9 722.8Q2267.7 734.2 2320.1 752.1zM2750.5 470.4Q2758.7 500 2733.7 522.1Q2708.7 544.1 2659.4 557.7Q2610 571.3 2559.4 558.3Q2508.8 545.2 2490.8 522.6Q2472.9 500 2484.9 474.7Q2496.9 449.5 2553.5 431.1Q2610 412.8 2676.1 426.8Q2742.3 440.9 2750.5 470.4zM519.8 697.5Q556.1 720 528 745.1Q499.9 770.2 419.9 781.4Q340 792.5 254.1 783.2Q168.2 774 141.1 747Q114 720 141.7 693.2Q169.4 666.4 254.7 667.1Q340 667.8 411.7 671.3Q483.5 674.9 519.8 697.5zM1964.3 227Q2002.4 250 1966.4 273.5Q1930.3 297 1840.2 302.7Q1750 308.4 1678.1 298Q1606.1 287.5 1588.3 268.8Q1570.6 250 1575.3 227.8Q1580 205.7 1665 198.8Q1750 191.9 1838.1 198Q1926.3 204 1964.3 227zM3216.4 811.2Q3234.6 830 3207.8 846Q3181 862.1 3130.5 874.1Q3080 886.2 3031.4 873.5Q2982.8 860.9 2946.9 845.4Q2911 830 2939.8 812.3Q2968.7 794.6 3024.3 790.6Q3080 786.6 3139.1 789.5Q3198.2 792.5 3216.4 811.2zM1372.6 114.7Q1406.4 130 1400.3 150.6Q1394.2 171.2 1287.1 171.4Q1180 171.5 1082.4 169.5Q984.8 167.5 976.6 148.8Q968.3 130 993.4 114.5Q1018.4 98.9 1099.2 85Q1180 71 1259.4 85.2Q1338.8 99.5 1372.6 114.7z'/%3E%3Cpath fill='none' stroke='%2305040f' stroke-width='11' stroke-linecap='round' d='M0 640C300 600 500 690 800 650S1300 560 1600 610S2100 690 2400 600S2900 560 3200 600M0 672C350 640 600 700 840 676S1320 610 1640 640S2140 720 2420 632S2900 600 3200 636M1270 0C1300 240 1180 420 1240 640S1080 900 1130 1040M1850 0C1890 200 1790 400 1860 620S2020 880 1980 1040M1900 0C1950 220 1840 380 1930 610'/%3E%3Cpath fill='none' stroke='%238fb0ee' stroke-opacity='.3' stroke-width='2.5' transform='translate(0 -3)' d='M0 640C300 600 500 690 800 650S1300 560 1600 610S2100 690 2400 600S2900 560 3200 600M0 672C350 640 600 700 840 676S1320 610 1640 640S2140 720 2420 632S2900 600 3200 636M1270 0C1300 240 1180 420 1240 640S1080 900 1130 1040M1850 0C1890 200 1790 400 1860 620S2020 880 1980 1040M1900 0C1950 220 1840 380 1930 610'/%3E%3C/svg%3E") 50% 100% / 3200px 1040px no-repeat,
+    linear-gradient(90deg, rgb(150 180 255 / 0.1) 0 2px, rgb(0 0 12 / 0.34) 2px 4px, transparent 4px) calc(50% + 65px) 0 / 130px 100%,
+    linear-gradient(rgb(150 180 255 / 0.08) 0 2px, rgb(0 0 12 / 0.34) 2px 4px, transparent 4px) 0 100% / 100% 130px,
+    linear-gradient(#9a7f88 0, #5a5682 5%, #2b3060 18%, #171a40 46%, #0c0c22 80%, #08081a);
+}
+.scenery .helideck::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 250px 130px at var(--sun-x) 0, rgb(255 200 140 / 0.36), transparent 70%),
+    linear-gradient(rgb(6 5 20 / 0.6), transparent 7px, transparent 52%, rgb(6 5 18 / 0.6));
+}
+
+/* The rail at the edge of the deck, with the cable tray that runs along its
+   foot. Out over the smog, two lanes of traffic in the air, one each way. */
+.scenery .railing { left: 0; right: 0; bottom: 197px; height: 36px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='36' viewBox='0 0 120 36'%3E%3Cpath fill='%2316163c' fill-opacity='.5' d='M0 4h120v20H0z'/%3E%3Cpath fill='none' stroke='%232b2c62' stroke-opacity='.8' d='M0 9h120M0 19h120M10 4v20M20 4v20M30 4v20M40 4v20M50 4v20M60 4v20M70 4v20M80 4v20M90 4v20M100 4v20M110 4v20'/%3E%3Cpath fill='%23191a44' d='M0 0h120v4H0zM0 13h120v2.5H0zM0 24h120v12H0zM0 0h5v36H0z'/%3E%3Cpath fill='%230d0d2a' d='M0 31h120v5H0z'/%3E%3Cpath fill='none' stroke='%238fb6d2' stroke-opacity='.75' d='M0 .5h120M5 24.5h115'/%3E%3Cpath fill='none' stroke='%23ffc79a' stroke-opacity='.8' d='M5.5 1v23'/%3E%3Cpath fill='none' stroke='%2305040f' stroke-width='2.4' d='M0 28.5h120'/%3E%3Cpath fill='none' stroke='%237f9ad8' stroke-opacity='.35' d='M0 27.5h120'/%3E%3C/svg%3E") 50% 0 / 120px 36px repeat-x; }
+.scenery .railing::before,
+.scenery .railing::after {
+  content: "";
+  position: absolute;
+  left: -640px;
+  right: -640px;
+  bottom: 168px;
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='14' viewBox='0 0 640 14'%3E%3Cpath fill='%231a1838' fill-opacity='.7' d='M20 3h7v2h-7z'/%3E%3Cpath fill='%23fff3d0' d='M27 3h2v2h-2z'/%3E%3Cpath fill='%23ff4a6a' d='M18.5 3h1.5v2h-1.5z'/%3E%3Cpath fill='%231a1838' fill-opacity='.7' d='M187 2h7v2h-7z'/%3E%3Cpath fill='%23fff3d0' d='M194 2h2v2h-2z'/%3E%3Cpath fill='%23ff4a6a' d='M185.5 2h1.5v2h-1.5z'/%3E%3Cpath fill='%231a1838' fill-opacity='.7' d='M378 9h7v2h-7z'/%3E%3Cpath fill='%23fff3d0' d='M385 9h2v2h-2z'/%3E%3Cpath fill='%23ff4a6a' d='M376.5 9h1.5v2h-1.5z'/%3E%3Cpath fill='%231a1838' fill-opacity='.7' d='M507 2h7v2h-7z'/%3E%3Cpath fill='%23fff3d0' d='M514 2h2v2h-2z'/%3E%3Cpath fill='%23ff4a6a' d='M505.5 2h1.5v2h-1.5z'/%3E%3C/svg%3E") 0 0 / 640px 14px repeat-x;
+  animation: scene-radio-lane 84s linear infinite;
+}
+.scenery .railing::after { bottom: 128px; opacity: 0.8; scale: -1 1; animation-duration: 110s; }
+@keyframes scene-radio-lane {
+  to { transform: translateX(640px); }
+}
+
+/* The field of antennas in front of it, a thin far rank and a rank of
+   machines, and in the middle what the crew lives on: solar panels, a
+   generator and its jerrycans, crates under a tarp, a folding chair turned to
+   the sunrise. One drawing of 2600px. */
+.scenery .aerials { left: 0; right: 0; bottom: 160px; height: 240px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='240' viewBox='0 0 2600 240'%3E%3Cdefs%3E%3ClinearGradient id='sky' x2='0' y2='1'%3E%3Cstop stop-color='%2327557a'/%3E%3Cstop offset='.6' stop-color='%236f8f9a'/%3E%3Cstop offset='1' stop-color='%23f0b27c'/%3E%3C/linearGradient%3E%3Cpattern id='hz' width='14' height='14' patternUnits='userSpaceOnUse' patternTransform='rotate(-45)'%3E%3Cpath fill='%2315143a' d='M0 0h14v14H0z'/%3E%3Cpath fill='%23e89a3c' d='M0 0h7v14H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cg opacity='.85'%3E%3Cpath fill='none' stroke='%231c1c4a' stroke-width='1.3' d='M6 167h16M70 223L80 211L70 199L80 187L70 175L80 163L70 151L80 139L70 127L80 115L70 103L80 91M75 88v-14M14 154.7Q44.5 170.7 75 101.5M113 96.2h10M114.5 84.1h7M158 100.9h10M159.5 89.4h7M118 84.1Q140.5 105.4 163 89.4M208 220L218 208L208 196L218 184L208 172L218 160L208 148L218 136L208 124L218 112L208 100L218 88L208 76L218 64L208 52L218 40M213 33v-14M163 89.4Q188 105.4 213 51.7M257 158.5h10M258.5 152.5h7M213 51.7Q237.5 168.5 262 152.5M318 151.5h10M319.5 144.6h7M262 152.5Q292.5 168.5 323 144.6M377 149.5h10M378.5 142.6h7M439 220L449 208L439 196L449 184L439 172L449 160L439 148L449 136L439 124L449 112L439 100L449 88L439 76L449 64L439 52L449 40L439 28M444 20v-14M382 142.6Q413 158.6 444 40M483 137v20M478.1 138.3v17.4M473.2 139.6v14.8M468.2 140.9v12.2M463.3 142.2v9.6M458.4 143.5v7M538 97.7h10M539.5 85.4h7M483 150.1Q513 166.1 543 85.4M602 147.7h10M603.5 140.7h7M543 85.4Q575 156.7 607 140.7M670 126v20M676.2 127.3v17.4M682.3 128.6v14.8M688.5 129.9v12.2M694.6 131.2v9.6M700.8 132.5v7M736 112v20M741.4 113.3v17.4M746.8 114.6v14.8M752.2 115.9v12.2M757.5 117.2v9.6M762.9 118.5v7M670 139.8Q703 155.8 736 127.7M797 219L807 207L797 195L807 183L797 171L807 159L797 147L807 135L797 123L807 111L797 99L807 87L797 75L807 63L797 51M802 49v-14M839 114.6h10M840.5 104.1h7M914 139v20M908.9 140.3v17.4M903.8 141.6v14.8M898.8 142.9v12.2M893.7 144.2v9.6M888.6 145.5v7M844 104.1Q879 167.5 914 151.5M983 222L993 210L983 198L993 186L983 174L993 162L983 150L993 138L983 126L993 114L983 102L993 90M988 80v-14M1037 222L1047 210L1037 198L1047 186L1037 174L1047 162L1037 150L1047 138L1037 126L1047 114L1037 102L1047 90L1037 78M1042 67v-14M988 94.2Q1015 110.2 1042 82.5M1082 147h16M1156 141.9h10M1157.5 134.4h7M1090 136.5Q1125.5 152.5 1161 134.4M1428 161.2L1438.2 154.8M1477 130h16M1426 171.5Q1455.5 187.5 1485 121M1523 88.2h10M1524.5 75.2h7M1595 93v20M1600.4 94.3v17.4M1605.8 95.6v14.8M1611.2 96.9v12.2M1616.5 98.2v9.6M1621.9 99.5v7M1528 75.2Q1561.5 126.6 1595 110.6M1635 177.5L1625.5 171.5M1679 162.2L1668.8 155.8M1725 83.6h10M1726.5 70h7M1681 172.7Q1705.5 188.7 1730 70M1769 135h16M1841 117.3h10M1842.5 107.4h7M1777 125.5Q1811.5 141.5 1846 107.4M1910 223L1920 211L1910 199L1920 187L1910 175L1920 163L1910 151L1920 139L1910 127L1920 115L1910 103L1920 91L1910 79L1920 67L1910 55L1920 43M1915 34v-14M1846 107.4Q1880.5 123.4 1915 52.9M1975 134.3h10M1976.5 125.7h7M1915 52.9Q1947.5 141.7 1980 125.7M2033 139.5h10M2034.5 131.7h7M2106 84.4h10M2107.5 70.9h7M2169 148.4h10M2170.5 141.1h7M2111 70.9Q2142.5 157.1 2174 141.1M2221 128h16M2174 141.1Q2201.5 157.1 2229 119.5M2297 145.9h10M2298.5 138.4h7M2332 135h16M2395 181.5L2404.5 175.5M2340 125.9Q2366.5 205.6 2393 189.6M2423 126h16M2393 189.6Q2412 205.6 2431 117.5M2480 115v20M2484.8 116.3v17.4M2489.5 117.6v14.8M2494.3 118.9v12.2M2499.1 120.2v9.6M2503.8 121.5v7M2522 166.5L2531.5 160.5M2480 130.2Q2500 192.2 2520 176.2M2592 222L2602 210L2592 198L2602 186L2592 174L2602 162L2592 150L2602 138L2592 126L2602 114L2592 102L2602 90L2592 78M2597 69v-14M2520 176.2Q2558.5 192.2 2597 84.3'/%3E%3Cpath fill='none' stroke='%2316163e' stroke-width='2.4' stroke-linecap='round' d='M14 224v-77M70 223v-135M80 223v-135M118 220v-151M163 219v-144M208 220v-187M218 220v-187M262 220v-75M323 222v-86M382 220v-86M439 220v-200M449 220v-200M483 223v-81M489 147h-32M543 224v-154M607 219v-87M670 219v-88M664 136h40M736 224v-107M730 122h35M797 219v-170M807 219v-170M844 222v-131M914 219v-75M920 149h-33M983 222v-142M993 222v-142M1037 222v-155M1047 222v-155M1090 222v-95M1161 219v-94M1426 221v-55M1485 220v-110M1528 221v-162M1595 224v-126M1589 103h35M1637 221v-39M1681 224v-57M1730 223v-170M1777 220v-105M1846 219v-124M1910 223v-189M1920 223v-189M1980 222v-107M2038 219v-97M2111 223v-169M2174 223v-91M2229 223v-115M2302 223v-94M2340 224v-109M2393 222v-36M2431 221v-115M2480 222v-102M2474 125h31M2520 223v-52M2592 222v-153M2602 222v-153'/%3E%3Cpath fill='%2312122f' d='M10 219h8v5h-8zM115 214h6v6h-6zM160 213h6v6h-6zM259 214h6v6h-6zM320 216h6v6h-6zM379 214h6v6h-6zM480 218h6v5h-6zM540 218h6v6h-6zM604 213h6v6h-6zM667 214h6v5h-6zM733 219h6v5h-6zM841 216h6v6h-6zM911 214h6v5h-6zM1086 217h8v5h-8zM1158 213h6v6h-6zM1422 216h8v5h-8zM1436.2 152.8h4v4h-4zM1481 215h8v5h-8zM1525 215h6v6h-6zM1592 219h6v5h-6zM1633 216h8v5h-8zM1623.5 169.5h4v4h-4zM1677 219h8v5h-8zM1666.8 153.8h4v4h-4zM1727 217h6v6h-6zM1773 215h8v5h-8zM1843 213h6v6h-6zM1977 216h6v6h-6zM2035 213h6v6h-6zM2108 217h6v6h-6zM2171 217h6v6h-6zM2225 218h8v5h-8zM2299 217h6v6h-6zM2336 219h8v5h-8zM2389 217h8v5h-8zM2402.5 173.5h4v4h-4zM2427 216h8v5h-8zM2477 217h6v5h-6zM2516 218h8v5h-8zM2529.5 158.5h4v4h-4z'/%3E%3Cpath fill='%231f2050' d=''/%3E%3Cpath fill='%2356628f' d='M5 147h4v26h-4zM12 143h4v28h-4zM19 147h4v26h-4zM1081 127h4v26h-4zM1088 123h4v28h-4zM1095 127h4v26h-4zM1436.5 147.6A16 6.7 -58 1 1 1419.5 174.8A16 6.7 -58 1 1 1436.5 147.6zM1476 110h4v26h-4zM1483 106h4v28h-4zM1490 110h4v26h-4zM1627.1 164.8A15 6.3 -122 1 1 1642.9 190.2A15 6.3 -122 1 1 1627.1 164.8zM1670.5 148.6A16 6.7 -122 1 1 1687.5 175.8A16 6.7 -122 1 1 1670.5 148.6zM1768 115h4v26h-4zM1775 111h4v28h-4zM1782 115h4v26h-4zM2220 108h4v26h-4zM2227 104h4v28h-4zM2234 108h4v26h-4zM2331 115h4v26h-4zM2338 111h4v28h-4zM2345 115h4v26h-4zM2402.9 168.8A15 6.3 -58 1 1 2387.1 194.2A15 6.3 -58 1 1 2402.9 168.8zM2422 106h4v26h-4zM2429 102h4v28h-4zM2436 106h4v26h-4zM2529.9 153.8A15 6.3 -58 1 1 2514.1 179.2A15 6.3 -58 1 1 2529.9 153.8z'/%3E%3Cpath fill='url(%23sky)' d=''/%3E%3Cpath fill='%23d9662e' d=''/%3E%3Cpath fill='none' stroke='%2386aecd' stroke-opacity='.8' d='M1436.5 147.6A16 6.7 -58 0 1 1419.5 174.8M2402.9 168.8A15 6.3 -58 0 1 2387.1 194.2M2529.9 153.8A15 6.3 -58 0 1 2514.1 179.2'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-opacity='.95' stroke-width='1.2' d='M23.5 147v26M16.5 143v28M81.2 155.5v-67.5M119.4 129.4v-60.4M164.4 132.6v-57.6M219.2 126.5v-93.5M263.4 175v-30M324.4 170.4v-34.4M383.4 168.4v-34.4M450.2 120v-100M484.4 166.3v-20.2M544.4 131.6v-61.6M608.4 166.8v-34.8M671.4 157.4v-22M737.4 149.1v-26.8M808.2 134v-85M845.4 143.4v-52.4M915.4 166.5v-18.8M994.2 151v-71M1048.2 144.5v-77.5M1099.5 127v26M1092.5 123v28M1162.4 162.6v-37.6M1494.5 110v26M1487.5 106v28M1529.4 123.8v-64.8M1596.4 135.8v-31.5M1627.1 164.8A15 6.3 -122 0 1 1642.9 190.2M1670.5 148.6A16 6.7 -122 0 1 1687.5 175.8M1731.4 121v-68M1786.5 115v26M1779.5 111v28M1847.4 144.6v-49.6M1921.2 128.5v-94.5M1981.4 157.8v-42.8M2039.4 160.8v-38.8M2112.4 121.6v-67.6M2175.4 168.4v-36.4M2238.5 108v26M2231.5 104v28M2303.4 166.6v-37.6M2349.5 115v26M2342.5 111v28M2440.5 106v26M2433.5 102v28M2481.4 150.6v-25.5M2603.2 145.5v-76.5'/%3E%3Ccircle cx='75' cy='74' r='3.4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='75' cy='74' r='1.5' fill='%23ff7a8e'/%3E%3Ccircle cx='213' cy='19' r='3.4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='213' cy='19' r='1.5' fill='%23ff7a8e'/%3E%3Ccircle cx='444' cy='6' r='3.4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='444' cy='6' r='1.5' fill='%23ff7a8e'/%3E%3Ccircle cx='802' cy='35' r='3.4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='802' cy='35' r='1.5' fill='%23ff7a8e'/%3E%3Ccircle cx='988' cy='66' r='3.4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='988' cy='66' r='1.5' fill='%23ff7a8e'/%3E%3Ccircle cx='1042' cy='53' r='3.4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='1042' cy='53' r='1.5' fill='%23ff7a8e'/%3E%3Ccircle cx='1915' cy='20' r='3.4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='1915' cy='20' r='1.5' fill='%23ff7a8e'/%3E%3Ccircle cx='2597' cy='55' r='3.4' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='2597' cy='55' r='1.5' fill='%23ff7a8e'/%3E%3C/g%3E%3Cpath fill='none' stroke='%231c1c4a' stroke-width='1.3' d='M292.8 223l16 -26M303.6 223l16 -26M314.4 223l16 -26M325.2 223l16 -26M290 210h54M358.8 223l16 -26M369.6 223l16 -26M380.4 223l16 -26M391.2 223l16 -26M356 210h54M703 203.1L688.4 194M871.8 223l16 -26M882.6 223l16 -26M893.4 223l16 -26M904.2 223l16 -26M869 210h54M937.8 223l16 -26M948.6 223l16 -26M959.4 223l16 -26M970.2 223l16 -26M935 210h54M2247 201.7L2233.6 193.4M2561.7 209h8.8M2561.7 212h8.8M2561.7 215h8.8M911.6 223l16 -26M923.2 223l16 -26M934.8 223l16 -26M946.4 223l16 -26M908 210h58M983.6 223l16 -26M995.2 223l16 -26M1006.8 223l16 -26M1018.4 223l16 -26M980 210h58M1096 207h20M1096 211h20M1096 215h20M1096 219h20M1106 186h13M1185 129.6h10M1186.5 120h7M1222.6 200L1197 232M1295.4 208L1318 232M1360 226h18M1369 220v12M1426 189.8L1447.6 176.3M1510.6 201h9.6M1510.6 204h9.6M1510.6 207h9.6M1557.4 206h7.6M1557.4 209h7.6M1557.4 212h7.6M1644 125h16M1680 207.8h36M1680 193.7h36'/%3E%3Cpath fill='none' stroke='%2316163e' stroke-width='2.4' stroke-linecap='round' d='M172 229q-14 -3 -28 0M288 230v-8M340 230v-28M288 227L340 218M354 230v-8M406 230v-28M354 227L406 218M705 232v-22M867 230v-8M919 230v-28M867 227L919 218M933 230v-8M985 230v-28M933 227L985 218M1742 228q-14 -3 -28 0M1944 231q-14 -3 -28 0M2109 226q-14 -3 -28 0M2249 230v-22M2419 230q-14 -3 -28 0M906 230v-8M962 230v-28M906 227L962 218M978 230v-8M1034 230v-28M978 227L1034 218M1190 228v-120M1336 232l14-17M1350 232l-12-17M1334 215h18M1337 215l-5-18M1424 230v-30M1587 231q-17 -3 -34 0M1652 229v-124M1684 230v-10M1712 230v-10M1684 229L1712 221'/%3E%3Cpath fill='%2312122f' d='M701 227h8v5h-8zM686.4 192h4v4h-4zM2245 225h8v5h-8zM2231.6 191.4h4v4h-4zM2532 227h4v3h-4zM2568 227h4v3h-4zM1067 228h58v4h-58zM1110 186h5v16h-5zM1075 206h16v12h-16zM1135 215h4v1.6h-4zM1147 213h4v1.6h-4zM1161 215h4v1.6h-4zM1187 222h6v6h-6zM1214 224h88v8h-88zM1420 225h8v5h-8zM1445.6 174.3h4v4h-4zM1478 227h4v3h-4zM1518 227h4v3h-4zM1532 226h4v3h-4zM1562 226h4v3h-4zM1648 224h8v5h-8z'/%3E%3Cpath fill='%231f2050' d='M14 204h8v27h-8zM9 204l9-7 9 7zM111 214h8v18h-8zM106 214l9-7 9 7zM518 201h8v27h-8zM513 201l9-7 9 7zM589 209h8v22h-8zM584 209l9-7 9 7zM786 197h8v33h-8zM781 197l9-7 9 7zM1851 203h8v25h-8zM1846 203l9-7 9 7zM2062 202h8v25h-8zM2057 202l9-7 9 7zM2327 194h8v33h-8zM2322 194l9-7 9 7zM2530 205h44v22h-44zM1070 228v-24q0-4 4-4h44q4 0 4 4v24zM1360 220h18v12h-18zM1476 197h48v30h-48zM1530 202h38v24h-38zM1680 221v-38q18 -10 36 0v38z'/%3E%3Cpath fill='%2356628f' d='M690.8 183.6A23 9.7 -122 1 1 715.2 222.6A23 9.7 -122 1 1 690.8 183.6zM2235.9 183.9A21 8.8 -122 1 1 2258.1 219.5A21 8.8 -122 1 1 2235.9 183.9zM1364 211h5v9h-5zM1444 161A34 14.3 -58 1 1 1408 218.6A34 14.3 -58 1 1 1444 161zM1643 105h4v26h-4zM1650 101h4v28h-4zM1657 105h4v26h-4z'/%3E%3Cpath fill='url(%23sky)' d='M282 223h54l16 -26h-54zM348 223h54l16 -26h-54zM861 223h54l16 -26h-54zM927 223h54l16 -26h-54zM900 223h58l16 -26h-58zM972 223h58l16 -26h-58z'/%3E%3Cpath fill='%23d9662e' d='M1132 232v-12l2-3h5l3 3v12zM1144 232v-14l2-3h5l3 3v14zM1158 232v-12l2-3h5l3 3v12z'/%3E%3Cpath fill='none' stroke='%2386aecd' stroke-opacity='.8' d='M298 197h54M364 197h54M877 197h54M943 197h54M2530 205.5h44M916 197h58M988 197h58M1073 200.5h46M1226.8 193q16.6 -8 31.2 -2.4M1360 219.5h18M1444 161A34 14.3 -58 0 1 1408 218.6M1476 197.5h48M1530 202.5h38M1680 183q18 -10 36 0'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-opacity='.95' stroke-width='1.2' d='M21.4 205v25M18 197l9 7M118.4 215v16M115 207l9 7M195.8 206.2A14 14 0 0 1 195.8 225.8M525.4 202v25M522 194l9 7M596.4 210v20M593 202l9 7M690.8 183.6A23 9.7 -122 0 1 715.2 222.6M793.4 198v31M790 190l9 7M1765.8 205.2A14 14 0 0 1 1765.8 224.8M1858.4 204v23M1855 196l9 7M1967.8 208.2A14 14 0 0 1 1967.8 227.8M2069.4 203v23M2066 195l9 7M2132.8 203.2A14 14 0 0 1 2132.8 222.8M2235.9 183.9A21 8.8 -122 0 1 2258.1 219.5M2334.4 195v31M2331 187l9 7M2442.8 207.2A14 14 0 0 1 2442.8 226.8M2573.4 206v21M1121.5 204v23M1115.5 186v14M1141.4 220v11M1153.4 218v13M1167.4 220v11M1191.4 156v-48M1258 190.6q20.8 0.8 31.2 12q14.6 8 20.8 26.4M1378.5 220v11M1369.6 211v8M1523.4 198v29M1567.4 203v23M1615.9 203.1A17 17 0 0 1 1615.9 226.9M1661.5 105v26M1654.5 101v28M1715.4 220v-36'/%3E%3Ccircle cx='186' cy='216' r='14' fill='%231f2050' stroke='%2334366e'/%3E%3Ccircle cx='186' cy='216' r='7.7' fill='%230b0b24'/%3E%3Ccircle cx='186' cy='216' r='2.8' fill='%2334366e'/%3E%3Ccircle cx='1756' cy='215' r='14' fill='%231f2050' stroke='%2334366e'/%3E%3Ccircle cx='1756' cy='215' r='7.7' fill='%230b0b24'/%3E%3Ccircle cx='1756' cy='215' r='2.8' fill='%2334366e'/%3E%3Ccircle cx='1958' cy='218' r='14' fill='%231f2050' stroke='%2334366e'/%3E%3Ccircle cx='1958' cy='218' r='7.7' fill='%230b0b24'/%3E%3Ccircle cx='1958' cy='218' r='2.8' fill='%2334366e'/%3E%3Ccircle cx='2123' cy='213' r='14' fill='%231f2050' stroke='%2334366e'/%3E%3Ccircle cx='2123' cy='213' r='7.7' fill='%230b0b24'/%3E%3Ccircle cx='2123' cy='213' r='2.8' fill='%2334366e'/%3E%3Ccircle cx='2433' cy='217' r='14' fill='%231f2050' stroke='%2334366e'/%3E%3Ccircle cx='2433' cy='217' r='7.7' fill='%230b0b24'/%3E%3Ccircle cx='2433' cy='217' r='2.8' fill='%2334366e'/%3E%3Ccircle cx='2545.8' cy='216' r='7.5' fill='%230d0d28' stroke='%2334366e'/%3E%3Cpath fill='url(%23hz)' d='M1056 204h120v14h-120z'/%3E%3Cpath fill='none' stroke='%230b0b24' d='M1056 204h120v14h-120z'/%3E%3Cpath fill='%23ffe066' d='M1077 208h3v2h-3z'/%3E%3Cpath fill='%239dff3a' d='M1082 208h3v2h-3z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.8' d='M1077 212h12v1.2h-12z'/%3E%3Cpath fill='%232b4a74' d='M1206 229q6.2 -28 20.8 -36q16.6 -8 31.2 -2.4q20.8 0.8 31.2 12q14.6 8 20.8 26.4z'/%3E%3Cpath fill='%230a0824' fill-opacity='.3' d='M1206 229q6.2 -28 20.8 -36l10.4 36z'/%3E%3Cpath fill='none' stroke='%2316284c' d='M1258 193.6l-6.2 36M1280.9 200l5.2 29.6'/%3E%3Ccircle cx='1493.3' cy='212' r='10.2' fill='%230d0d28' stroke='%2334366e'/%3E%3Ccircle cx='1543.7' cy='214' r='8.2' fill='%230d0d28' stroke='%2334366e'/%3E%3Ccircle cx='1604' cy='215' r='17' fill='%231f2050' stroke='%2334366e'/%3E%3Ccircle cx='1604' cy='215' r='9.4' fill='%230b0b24'/%3E%3Ccircle cx='1604' cy='215' r='3.4' fill='%2334366e'/%3E%3C/svg%3E") 50% 100% / 2600px 240px repeat-x; }
+/* The windsock of the old pad, on its pole. */
+.scenery .windsock { position: absolute; left: calc(50% + 437px); bottom: 12px; width: 3px; height: 124px; background: linear-gradient(90deg, #1c1c4a, #4a4c84); }
+.scenery .windsock::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  width: 46px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='16' viewBox='0 0 46 16'%3E%3Cpath fill='%23ff8a3d' d='M0 0l46 5v6L0 16z'/%3E%3Cpath fill='%23f4ecdf' d='M10 1.1l10 1.1v11.6l-10 1.1zM30 3.3l9 1v7.4l-9 1z'/%3E%3Cpath fill='%230b0420' fill-opacity='.25' d='M0 9l46-1v3L0 16z'/%3E%3C/svg%3E");
+  transform-origin: 0 50%;
+  transform: rotate(7deg);
+  animation: scene-radio-sock 5.5s ease-in-out infinite alternate;
+}
+@keyframes scene-radio-sock {
+  from { transform: rotate(2deg); }
+  to { transform: rotate(14deg) scaleX(0.9); }
+}
+
+/* The mast: a lattice of one bay repeated up and out of the screen, and what
+   it carries (one drawing, with its foot, its stays and the cables that come
+   down it): sector panels, two drums, a platform; and more panels further up,
+   for tall screens. */
+.scenery .lattice {
+  right: calc(var(--tx) - 300px);
+  top: calc(460px - 100vh - 40px);
+  bottom: 148px;
+  width: 600px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='660' viewBox='0 0 600 660'%3E%3Cdefs%3E%3ClinearGradient id='dr' x2='1'%3E%3Cstop stop-color='%237b86b4'/%3E%3Cstop offset='.6' stop-color='%23c5cbe6'/%3E%3Cstop offset='1' stop-color='%23ffd9b8'/%3E%3C/linearGradient%3E%3ClinearGradient id='pn' x2='1'%3E%3Cstop stop-color='%235a6694'/%3E%3Cstop offset='1' stop-color='%23a4aed2'/%3E%3C/linearGradient%3E%3Cpattern id='hz' width='12' height='12' patternUnits='userSpaceOnUse' patternTransform='rotate(-45)'%3E%3Cpath fill='%2315143a' d='M0 0h12v12H0z'/%3E%3Cpath fill='%23e89a3c' d='M0 0h6v12H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='none' stroke='%232a2a5e' stroke-width='1.3' d='M273 40L52 648M327 40L548 648M273 0L140 648M327 0L460 648'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-opacity='.5' stroke-width='.8' d='M328 40L549 648M328 0L461 648'/%3E%3Cpath fill='%231f2050' d='M44 646h18v10H44zM132 646h18v10h-18zM540 646h18v10h-18zM452 646h18v10h-18z'/%3E%3Cpath fill='%23e89a3c' d='M48 640h4v7h-4zM544 640h4v7h-4zM136 640h4v7h-4zM456 640h4v7h-4z'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='2.4' d='M273 66h-84M270 62v8M256 56v20M242 57v18M228 58v16M214 59v14M200 60v12'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='2' d='M306 30V-4M301 12h10M302 20h8'/%3E%3Cpath fill='%231d1c48' d='M298 30h16v14h-16z'/%3E%3Cpath fill='%2315143a' d='M255 130h12v3h-12zM255 182h12v3h-12z'/%3E%3Cpath fill='url(%23pn)' d='M258 122h9v72h-9z'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.2' d='M266.4 122v72'/%3E%3Cpath fill='none' stroke='%23eaf4ff' stroke-opacity='.6' d='M258 122.5h9'/%3E%3Cpath fill='%2315143a' d='M292 120h12v3h-12zM292 180h12v3h-12z'/%3E%3Cpath fill='url(%23pn)' d='M295 112h9v80h-9z'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.2' d='M303.4 112v80'/%3E%3Cpath fill='none' stroke='%23eaf4ff' stroke-opacity='.6' d='M295 112.5h9'/%3E%3Cpath fill='%2315143a' d='M329 130h12v3h-12zM329 182h12v3h-12z'/%3E%3Cpath fill='url(%23pn)' d='M332 122h9v72h-9z'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.2' d='M340.4 122v72'/%3E%3Cpath fill='none' stroke='%23eaf4ff' stroke-opacity='.6' d='M332 122.5h9'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='2.4' d='M250 140h100M250 180h100'/%3E%3Cpath fill='%231d1c48' d='M244 273h16v54h-16z'/%3E%3Cellipse cx='244' cy='300' rx='9.7' ry='27' fill='url(%23dr)'/%3E%3Cpath fill='none' stroke='%23a9d3e0' stroke-width='1.3' d='M244 273a9.7 27 0 0 0 0 54'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='3' d='M260 300H274M260 283.8L274 310'/%3E%3Cpath fill='%231d1c48' d='M352 242h-16v40h16z'/%3E%3Cellipse cx='352' cy='262' rx='7.2' ry='20' fill='url(%23dr)'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.3' d='M352 242a7.2 20 0 0 1 0 40'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='3' d='M336 262H326M336 250L326 272'/%3E%3Cpath fill='%2315143a' d='M238 352h124v5h-124z'/%3E%3Cpath fill='none' stroke='%231d1c48' stroke-width='2' d='M240 352v-22h120v22M240 341h120M270 352v-22M300 352v-22M330 352v-22M242 357l30 22M358 357l-30 22'/%3E%3Cpath fill='none' stroke='%2386aecd' stroke-opacity='.7' d='M238 352.5h124M240 330.5h120'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.2' d='M361 330v22'/%3E%3Cpath fill='none' stroke='%2306050f' stroke-width='3' d='M318 96V610q0 30-30 34l-60 6q-60 5-228-2M312 200V614q0 22-26 26l-60 7q-60 4-226-6'/%3E%3Cpath fill='none' stroke='%238fb0ee' stroke-opacity='.4' d='M319.5 96V610M228 648q-60 5-228-2'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.8' stroke-width='1.6' d='M323 250V606q0 30-20 36'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='2.4' d='M230 556L273 524M370 556L327 524'/%3E%3Cpath fill='%23e89a3c' d='M246 538h7v6h-7zM347 538h7v6h-7z'/%3E%3Cpath fill='%2306050f' fill-opacity='.5' d='M180 652h240v8h-240z'/%3E%3Cpath fill='%232c2c5c' d='M188 632h224v24h-224z'/%3E%3Cpath fill='url(%23hz)' d='M188 644h224v7h-224z'/%3E%3Cpath fill='none' stroke='%2386aecd' stroke-opacity='.8' d='M188 632.5h224'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.3' d='M411.4 633v23'/%3E%3Cpath fill='%238f9bd0' d='M194 636h3v3h-3zM240 636h3v3h-3zM357 636h3v3h-3zM403 636h3v3h-3z'/%3E%3C/svg%3E") 50% 100% / 600px 660px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='150' viewBox='0 0 200 150'%3E%3Cdefs%3E%3ClinearGradient id='dr' x2='1'%3E%3Cstop stop-color='%237b86b4'/%3E%3Cstop offset='.6' stop-color='%23c5cbe6'/%3E%3Cstop offset='1' stop-color='%23ffd9b8'/%3E%3C/linearGradient%3E%3ClinearGradient id='pn' x2='1'%3E%3Cstop stop-color='%235a6694'/%3E%3Cstop offset='1' stop-color='%23a4aed2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%2315143a' d='M55 16h12v3h-12zM55 56h12v3h-12z'/%3E%3Cpath fill='url(%23pn)' d='M58 8h9v60h-9z'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.2' d='M66.4 8v60'/%3E%3Cpath fill='none' stroke='%23eaf4ff' stroke-opacity='.6' d='M58 8.5h9'/%3E%3Cpath fill='%2315143a' d='M129 16h12v3h-12zM129 56h12v3h-12z'/%3E%3Cpath fill='url(%23pn)' d='M132 8h9v60h-9z'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.2' d='M140.4 8v60'/%3E%3Cpath fill='none' stroke='%23eaf4ff' stroke-opacity='.6' d='M132 8.5h9'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='2.4' d='M50 24h100M50 56h100'/%3E%3Cpath fill='%231d1c48' d='M154 90h-16v44h16z'/%3E%3Cellipse cx='154' cy='112' rx='7.9' ry='22' fill='url(%23dr)'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.3' d='M154 90a7.9 22 0 0 1 0 44'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='3' d='M138 112H126M138 98.8L126 122'/%3E%3C/svg%3E") 50% calc(100% - 780px) / 200px 150px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='96' viewBox='0 0 60 96'%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='2' d='M30 0v96M6 96L30 48 54 96M6 0l24 48L54 0'/%3E%3Cpath fill='none' stroke='%231d1c48' stroke-width='2.6' d='M5 0L55 48 5 96M55 0L5 48l50 48M4 95h52M4 47h52'/%3E%3Cpath fill='%231b1a44' d='M2 0h6v96H2zM52 0h6v96h-6z'/%3E%3Cpath fill='none' stroke='%2386aecd' stroke-opacity='.7' d='M2.5 0v96'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-width='1.4' d='M57.3 0v96'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-opacity='.45' d='M5 46h50M5 94h50'/%3E%3C/svg%3E") 50% calc(100% - 26px) / 60px 96px repeat-y;
+  transform-origin: 50% 100%;
+  transform: scale(var(--k));
+}
+.scenery .lattice > * { position: absolute; }
+/* Its warning lamps, <u>, pulse slowly and together, whatever plays. */
+.scenery .lattice u {
+  left: calc(50% + var(--x));
+  bottom: var(--y);
+  width: 7px;
+  height: 7px;
+  margin: 0 0 -3.5px -3.5px;
+  border-radius: 50%;
+  background: #ff6a80;
+  box-shadow: 0 0 9px 3px rgb(255 59 92 / 0.75), 0 0 28px 9px rgb(255 59 92 / 0.25);
+  animation: scene-radio-lamp 3.6s ease-in-out infinite;
+}
+.scenery .lattice u:nth-of-type(1) { --x: -61px; --y: 332px; }
+.scenery .lattice u:nth-of-type(2) { --x: 61px; --y: 332px; }
+.scenery .lattice u:nth-of-type(3) { --x: 6px; --y: 664px; }
+.scenery .lattice u:nth-of-type(4) { --x: 30px; --y: 940px; }
+.scenery .lattice u:nth-of-type(5) { --x: -30px; --y: 1230px; }
+@keyframes scene-radio-lamp {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.16; }
+}
+/* The waves that leave the panels: three arcs on each side, <i>, that widen
+   and fade. They are gone when the station is off air. */
+.scenery .arcs { left: 50%; bottom: 500px; width: 0; height: 0; transition: opacity 1.2s ease; animation: scene-radio-hush 79s linear -50s infinite; }
+.scenery .arcs i {
+  position: absolute;
+  left: -130px;
+  top: -130px;
+  width: 260px;
+  height: 260px;
+  border: 2px solid transparent;
+  border-inline-color: rgb(var(--cyan-rgb) / 0.9);
+  border-radius: 50%;
+  opacity: 0.32;
+  transform: scale(0.5);
+  animation: scene-radio-wave 7.5s linear infinite;
+}
+.scenery .arcs i:nth-child(2) { opacity: 0.2; transform: scale(0.76); animation-delay: -2.5s; }
+.scenery .arcs i:nth-child(3) { opacity: 0.1; transform: scale(1); animation-delay: -5s; }
+@keyframes scene-radio-wave {
+  from { transform: scale(0.22); opacity: 0; }
+  12% { opacity: 0.5; }
+  to { transform: scale(1.1); opacity: 0; }
+}
+/* What plays next: a salvaged board of lamps stood on the foot of the mast and
+   strapped to it, a row and a column of it dead, tape over a cracked corner;
+   its glow on the deck in front, ::after. */
+.scenery .ledboard {
+  left: calc(50% - 100px);
+  bottom: 28px;
+  width: 200px;
+  height: 78px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 16px;
+  text-align: center;
+  border: 3px solid #23224e;
+  border-top-color: #4a5a8c;
+  border-radius: 3px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='78' viewBox='0 0 200 78'%3E%3Cpath fill='%2305030c' fill-opacity='.7' d='M168 0h6v78h-6zM0 61h200v3H0z'/%3E%3Cpath fill='none' stroke='%2305030c' stroke-opacity='.8' stroke-width='1.4' d='M0 20l14-6 6-14'/%3E%3Cpath fill='%23e8c95a' fill-opacity='.85' d='M-3 8l22-12 4 7L1 15z'/%3E%3C/svg%3E") 0 0 / 100% 100%,
+    radial-gradient(circle, rgb(255 170 60 / 0.14) 0.8px, transparent 1.3px) 0 0 / 4px 4px,
+    linear-gradient(#0d0816, #07040d);
+  box-shadow: 0 0 0 1px #0a0a1e, 0 0 24px rgb(255 160 60 / 0.2);
+}
+.scenery .ledboard::after { content: ""; position: absolute; left: -50px; right: -50px; top: calc(100% + 26px); height: 34px; background: radial-gradient(closest-side, rgb(255 170 70 / 0.26), transparent); }
+.scenery .ledboard small { font: 700 10px/1.2 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--cyan); text-shadow: 0 0 6px rgb(var(--cyan-rgb) / 0.6); }
+.scenery .ledboard b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: 800 17px/1.1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffc458;
+  text-shadow: 0 0 5px rgb(255 150 40 / 0.9), 0 0 14px rgb(255 120 40 / 0.5);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* Now and then a spark runs down a leg of the mast. */
+.scenery .surge {
+  left: calc(50% + 25px);
+  top: 0;
+  width: 4px;
+  height: 28px;
+  border-radius: 2px;
+  background: linear-gradient(transparent, #bff8ff 70%, #fff);
+  box-shadow: 0 0 10px 3px rgb(var(--cyan-rgb) / 0.7);
+  opacity: 0;
+  animation: scene-radio-surge 47s linear -18s infinite;
+}
+@keyframes scene-radio-surge {
+  0% { transform: translateY(0); opacity: 0; }
+  0.4% { opacity: 1; }
+  3.2% { transform: translateY(calc((100vh - 110px) / var(--k) - 136px)); opacity: 1; }
+  3.7%, 100% { transform: translateY(calc((100vh - 110px) / var(--k) - 136px)); opacity: 0; }
+}
+
+/* The cable that feeds the mast, from the head of the pole on the roof of the
+   studio to the platform: one curve, stretched from the one to the other. Its
+   ends stand 22px apart in height at any size, and it sags 47px. */
+.scenery .feeder {
+  left: calc(var(--sx) + 6px - 107px * var(--k));
+  right: var(--tx);
+  bottom: calc(68px + 318px * var(--k));
+  height: 80px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%230e0d2c' stroke-width='3' vector-effect='non-scaling-stroke' d='M0 27.5C28 118 68 100 100 1'/%3E%3Cpath fill='none' stroke='%230e0d2c' stroke-width='1.6' vector-effect='non-scaling-stroke' d='M0 29C30 104 70 86 100 4'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-opacity='.5' vector-effect='non-scaling-stroke' d='M0 26.5C28 117 68 99 100 0'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+/* The studio: a container raised on a frame bolted to the deck (one drawing:
+   its ribbed side in the shade, its doors to the sun and the stair up to
+   them, the aerials on its roof, and under it the batteries, the drums and
+   the lamp of the crew), with its shadow and the light of that lamp on the
+   deck. */
+.scenery .shack { left: calc(var(--sx) - 125px); bottom: 126px; width: 262px; height: 378px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='262' height='378' viewBox='0 0 262 378'%3E%3Cdefs%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop stop-color='%232a3b68'/%3E%3Cstop offset='1' stop-color='%23171c42'/%3E%3C/linearGradient%3E%3ClinearGradient id='e' x2='0' y2='1'%3E%3Cstop stop-color='%23c4948a'/%3E%3Cstop offset='1' stop-color='%236b4f6c'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x2='1'%3E%3Cstop stop-color='%237b86b4'/%3E%3Cstop offset='1' stop-color='%23ffd9b8'/%3E%3C/linearGradient%3E%3CradialGradient id='w'%3E%3Cstop stop-color='%23ffd28a' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23ff9a5a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='none' stroke='%231c1c4a' stroke-width='1.2' d='M24 74L2 170M24 74L92 170'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='2.2' d='M19 170v-110M29 170v-110M24 60v-22M40 170v-40'/%3E%3Cpath fill='none' stroke='%231c1c4a' stroke-width='1.3' d='M19 170L29 158L19 146L29 134L19 122L29 110L19 98L29 86L19 74L29 62M12 46h24M15 53h18M29 70h44M38 61v18M46 62v16M54 63v14M62 64v12M70 65v10M33 130h14M36 136h8'/%3E%3Cpath fill='url(%23d)' d='M36 108a12 4.8 58 1 1 12.7 -20.4a12 4.8 58 1 1 -12.7 20.4z'/%3E%3Cpath fill='none' stroke='%2315143a' stroke-width='1.3' d='M42.4 98l9 6M42.4 98H29'/%3E%3Cpath fill='none' stroke='%23ffc394' d='M30.2 168v-107'/%3E%3Ccircle cx='24' cy='37' r='4.5' fill='%23ff3b5c' fill-opacity='.3'/%3E%3Ccircle cx='24' cy='37' r='2' fill='%23ff7a8e'/%3E%3Cpath fill='%231f2050' d='M54 157h30v13H54zM226 162h18v9h-18zM14 165h12v5H14z'/%3E%3Cpath fill='none' stroke='%2315143a' d='M58 161h10M58 164h10M58 167h10M73 164a4 4 0 1 0 8 0 4 4 0 1 0-8 0'/%3E%3Cpath fill='none' stroke='%2386aecd' stroke-opacity='.8' d='M54 157.5h30M226 162.5h18'/%3E%3Cpath fill='%23bffff8' d='M232 160h6v2h-6z'/%3E%3Cpath fill='none' stroke='%23ffc394' d='M83.5 158v12'/%3E%3Cpath fill='url(%23f)' d='M0 170h226v112H0z'/%3E%3Cpath fill='none' stroke='%2305061c' stroke-opacity='.34' stroke-width='3' d='M9 177v98M18 177v98M27 177v98M36 177v98M45 177v98M54 177v98M63 177v98M72 177v98M81 177v98M90 177v98M99 177v98M108 177v98M117 177v98M126 177v98M135 177v98M144 177v98M153 177v98M162 177v98M171 177v98M180 177v98M189 177v98M198 177v98M207 177v98M216 177v98M225 177v98'/%3E%3Cpath fill='none' stroke='%23a9c4ff' stroke-opacity='.1' d='M9 177v98M18 177v98M27 177v98M36 177v98M45 177v98M54 177v98M63 177v98M72 177v98M81 177v98M90 177v98M99 177v98M108 177v98M117 177v98M126 177v98M135 177v98M144 177v98M153 177v98M162 177v98M171 177v98M180 177v98M189 177v98M198 177v98M207 177v98M216 177v98M225 177v98' transform='translate(2.5 0)'/%3E%3Cpath fill='%238a3f2e' fill-opacity='.4' d='M0 264q20-8 34 0t40-3 30 6 50-4 72 2v17H0zM22 252q3-12 5 0v22h-5zM196 250q3-14 6 0v26h-6zM120 170h40q-6 9-20 8t-20-8z'/%3E%3Cpath fill='%23141a40' d='M0 170h226v7H0zM0 170h5v112H0zM221 170h5v112h-5z'/%3E%3Cpath fill='%230d0f2a' d='M0 275h226v7H0zM0 170h7v7H0zM219 170h7v7h-7zM0 275h7v7H0zM219 275h7v7h-7z'/%3E%3Cpath fill='none' stroke='%239fc4de' stroke-opacity='.85' d='M0 170.5h226'/%3E%3Cpath fill='%232f426f' d='M8 244h30v26H8z'/%3E%3Cpath fill='none' stroke='%238fa6e6' stroke-opacity='.5' stroke-dasharray='1 5' d='M10 246.5h27M10 267.5h27'/%3E%3Cpath fill='%2334416e' d='M15 175h186v7H15z'/%3E%3Cpath fill='none' stroke='%239fc4de' stroke-opacity='.6' d='M15 175.5h186'/%3E%3Cpath fill='%230b0c24' d='M17 179h182v77H17z'/%3E%3Cpath fill='%233a4a78' d='M15 255h186v3H15z'/%3E%3Ctext x='110' y='270' text-anchor='middle' font-family='monospace' font-weight='700' font-size='8' letter-spacing='2.4' fill='%23c9d6ff' fill-opacity='.42'%3EUNITÉ 7 · ZONE 9%3C/text%3E%3Cpath fill='%230b0c24' d='M203 184h17v20h-17zM204 218h14v20h-14z'/%3E%3Cpath fill='none' stroke='%233df0e0' d='M203.5 184.5h16v19h-16z'/%3E%3Ctext x='211.5' y='199' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='12' fill='%239ffaf0'%3E音%3C/text%3E%3Cpath fill='%233df0e0' d='M207 221h2v2h-2z'/%3E%3Cpath fill='%23ffe066' d='M212 221h2v2h-2z'/%3E%3Cpath fill='none' stroke='%23070818' stroke-width='2' d='M207 238v37M211 238v37M215 238v44M211 204v14'/%3E%3Cpath fill='url(%23e)' d='M226 170l24 6v106.6l-24-.6z'/%3E%3Cpath fill='none' stroke='%234a3552' stroke-width='1.4' d='M238 174v108M232 173v108M244 176v106'/%3E%3Cpath fill='%233a2a4c' d='M229 210h18v3h-18zM229 250h18v3h-18z'/%3E%3Cpath fill='%23ffd28a' d='M234 188h8v10h-8z'/%3E%3Cpath fill='none' stroke='%23ffe0c0' stroke-width='1.4' d='M226 170.5l24 6M249.4 176v106'/%3E%3Cpath fill='none' stroke='%23ffd0a8' stroke-opacity='.8' d='M226.5 171v111'/%3E%3Cpath fill='%230a0b22' d='M0 282h250v3H0z'/%3E%3Cpath fill='%23141a40' d='M-2 285h230v7H-2z'/%3E%3Cpath fill='none' stroke='%236f93b8' stroke-opacity='.6' d='M0 285.5h228'/%3E%3Cpath fill='%2310102e' d='M22 292h4v80h-4zM92 292h4v80h-4zM166 292h4v80h-4zM226 291h4v80h-4z'/%3E%3Ccircle cx='116' cy='322' r='52' fill='url(%23w)'/%3E%3Cpath fill='%23161838' d='M16 304h60v70H16z'/%3E%3Cpath fill='%232c3566' d='M20 310h11v15h-11zM33 310h11v15h-11zM46 310h11v15h-11zM59 310h11v15h-11zM20 331h11v15h-11zM33 331h11v15h-11zM46 331h11v15h-11zM59 331h11v15h-11zM20 352h11v15h-11zM33 352h11v15h-11zM46 352h11v15h-11zM59 352h11v15h-11z'/%3E%3Cpath fill='%239dff3a' d='M22 312h2v2h-2z'/%3E%3Cpath fill='%239dff3a' d='M35 312h2v2h-2z'/%3E%3Cpath fill='%23ffe066' d='M48 312h2v2h-2z'/%3E%3Cpath fill='%239dff3a' d='M61 312h2v2h-2z'/%3E%3Cpath fill='%239dff3a' d='M22 333h2v2h-2z'/%3E%3Cpath fill='%239dff3a' d='M35 333h2v2h-2z'/%3E%3Cpath fill='%23ffe066' d='M48 333h2v2h-2z'/%3E%3Cpath fill='%239dff3a' d='M61 333h2v2h-2z'/%3E%3Cpath fill='%239dff3a' d='M22 354h2v2h-2z'/%3E%3Cpath fill='%239dff3a' d='M35 354h2v2h-2z'/%3E%3Cpath fill='%23ffe066' d='M48 354h2v2h-2z'/%3E%3Cpath fill='%239dff3a' d='M61 354h2v2h-2z'/%3E%3Cpath fill='none' stroke='%23070818' stroke-width='1.6' d='M30 292v12M46 292q2 8-4 12M62 292v12M130 292q-6 34 8 40t4 40M186 292q8 30-2 48'/%3E%3Cpath fill='%232b3260' d='M124 346h20v28h-20z'/%3E%3Cpath fill='%23b95a2e' d='M146 344h20v30h-20z'/%3E%3Cpath fill='none' stroke='%230d0f2a' d='M124 354.5h20M124 365.5h20M146 353.5h20M146 364.5h20'/%3E%3Cpath fill='%23f4ecdf' d='M151 356h10v6h-10z'/%3E%3Cpath fill='none' stroke='%23ffc394' d='M143.5 347v27M165.5 345v29'/%3E%3Cpath fill='%231f2452' d='M176 356h26v18h-26zM180 340h18v16h-18z'/%3E%3Cpath fill='none' stroke='%2386aecd' stroke-opacity='.7' d='M176 356.5h26M180 340.5h18M124 346.5h20M146 344.5h20M16 304.5h60'/%3E%3Cpath fill='none' stroke='%230d0616' d='M112 292v20'/%3E%3Cpath fill='%23ffe9b0' d='M108 312h8v7h-8z'/%3E%3Cpath fill='none' stroke='%231c1c4a' d='M107.5 311.5h9v8h-9z'/%3E%3Cpath fill='%231a2150' d='M4 292h7v82H4zM74 292h7v82h-7zM148 292h7v82h-7zM212 292h7v82h-7z'/%3E%3Cpath fill='none' stroke='%231a2150' stroke-width='2' d='M8 296l69 76M77 296L8 372M152 296l63 76M215 296l-63 76M11 332h63M155 332h57'/%3E%3Cpath fill='none' stroke='%2386aecd' stroke-opacity='.75' d='M4.5 292v82M74.5 292v82M148.5 292v82M212.5 292v82'/%3E%3Cpath fill='none' stroke='%23ffc394' d='M10.5 293v81M80.5 293v81M154.5 293v81M218.5 293v81'/%3E%3Cpath fill='%23252a5c' d='M0 373h15v4H0zM70 373h15v4H70zM144 373h15v4h-15zM208 373h15v4h-15z'/%3E%3Cpath fill='%23141a40' d='M226 286h28v4h-28z'/%3E%3Cpath fill='none' stroke='%231a2150' stroke-width='2.4' d='M234 289l28 86M247 289l14 43'/%3E%3Cpath fill='none' stroke='%232c3566' stroke-width='1.6' d='M232 292h13M235.1 301.4h13M238.2 310.8h13M241.3 320.2h13M244.4 329.6h13M247.5 339h13M250.6 348.4h13M253.7 357.8h13M256.8 367.2h13'/%3E%3Cpath fill='none' stroke='%231a2150' stroke-width='1.6' d='M253 265v24M253 265l9 28M228 265h25'/%3E%3Cpath fill='none' stroke='%23ffc394' stroke-opacity='.8' d='M235.5 290l27 83'/%3E%3C/svg%3E"); transform-origin: 50% 100%; transform: scale(var(--k)); }
+.scenery .shack > * { position: absolute; }
+.scenery .shack::before { content: ""; position: absolute; left: -8px; right: 2px; bottom: -8px; height: 11px; background: radial-gradient(closest-side, rgb(3 2 12 / 0.85), transparent); }
+.scenery .shack::after {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: calc(100% - 6px);
+  width: 250px;
+  height: 56px;
+  background: radial-gradient(ellipse 44% 100% at 48% 0, rgb(255 190 110 / 0.34), transparent 70%);
+  transition: opacity 1.4s ease;
+}
+/* The sign on its roof, tubes on a frame that stands on two legs. The tubes
+   show dark, ::after, under the lit ones, <b>: those go out when the music is
+   paused, and are turned down for as long as a patrol is in sight. */
+.scenery .onair {
+  left: 108px;
+  bottom: 221px;
+  padding: 7px 11px 6px;
+  border: 2px solid #23224e;
+  border-top-color: #4a5a8c;
+  white-space: nowrap;
+  font: italic 800 25px/1 var(--display);
+  letter-spacing: 0.07em;
+  background:
+    repeating-linear-gradient(90deg, #23224e 0 2px, transparent 2px 19px),
+    linear-gradient(#23224e, #23224e) 0 50% / 100% 2px no-repeat,
+    rgb(9 8 28 / 0.6);
+  transform: translateX(-50%);
+}
+.scenery .onair::before { content: ""; position: absolute; left: 16px; right: 16px; top: calc(100% + 2px); height: 11px; border-inline: 3px solid #1c1c4a; background: linear-gradient(to top right, transparent 47%, #1c1c4a 47% 53%, transparent 53%); }
+.scenery .onair::after { content: "À L'ANTENNE"; position: absolute; left: 11px; top: 7px; color: #2c2450; -webkit-text-stroke: 1px #57487e; }
+.scenery .onair b {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin-right: -0.07em;
+  color: #fff0f7;
+  text-shadow: 0 0 4px var(--pink), 0 0 12px var(--pink), 0 0 28px rgb(var(--pink-rgb) / 0.75);
+  transition: opacity 1.2s ease;
+  animation: scene-radio-hush 79s linear -50s infinite;
+}
+@keyframes scene-radio-hush {
+  0%, 0.8% { opacity: 1; }
+  2.6%, 18.6% { opacity: 0.1; }
+  21.5%, 100% { opacity: 1; }
+}
+/* The frequency of the station, a hologram over its emitter at the end of
+   the roof: it breathes, and now and then stutters. */
+.scenery .freq {
+  left: 206px;
+  bottom: 234px;
+  width: 58px;
+  height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font: 800 21px/1 var(--display);
+  letter-spacing: 0.04em;
+  color: rgb(var(--cyan-rgb) / 0.3);
+  -webkit-text-stroke: 1px #9ffaf0;
+  text-shadow: 0 0 8px rgb(var(--cyan-rgb) / 0.6);
+  background: repeating-linear-gradient(rgb(var(--cyan-rgb) / 0.15) 0 1px, transparent 1px 4px);
+  animation: scene-radio-holo 23s ease-in-out -7s infinite;
+}
+.scenery .freq small { font: 700 9px/1.3 var(--mono); letter-spacing: 0.2em; color: #9ffaf0; -webkit-text-stroke: 0; }
+.scenery .freq::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 18px; background: linear-gradient(to top, rgb(var(--cyan-rgb) / 0.45), rgb(var(--cyan-rgb) / 0.05)); clip-path: polygon(44% 100%, 56% 100%, 100% 0, 0 0); }
+@keyframes scene-radio-holo {
+  0%, 100% { opacity: 0.95; }
+  40% { opacity: 0.62; }
+  70% { opacity: 0.9; }
+  70.4% { opacity: 0.25; }
+  70.9% { opacity: 0.85; }
+  71.3% { opacity: 0.4; }
+  71.8% { opacity: 0.9; }
+}
+/* Behind the glass (one drawing for the room): two reels that turn, <i>, the
+   needles of two meters, <u>, the monitor and whoever is on air. Over them,
+   the dark that falls when the music is paused, ::after, and the glass. */
+.scenery .console { left: 21px; bottom: 127px; width: 174px; height: 68px; overflow: hidden; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='174' height='68' viewBox='0 0 174 68'%3E%3Cdefs%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop stop-color='%233c1d3e'/%3E%3Cstop offset='1' stop-color='%2322102e'/%3E%3C/linearGradient%3E%3CradialGradient id='l' cx='.6' cy='.3' r='.6'%3E%3Cstop stop-color='%23ffc680' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23ff9a5a' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cpattern id='fo' width='8' height='8' patternUnits='userSpaceOnUse'%3E%3Cpath fill='none' stroke='%2312061c' stroke-opacity='.5' d='M0 8l4-8 4 8'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='url(%23w)' d='M0 0h174v68H0z'/%3E%3Cpath fill='url(%23fo)' d='M0 0h174v52H0z'/%3E%3Cpath fill='url(%23l)' d='M0 0h174v68H0z'/%3E%3Cpath fill='%23f6d79a' fill-opacity='.2' d='M99 14h12l22 38H78z'/%3E%3Cpath fill='none' stroke='%230d0616' d='M105 0v9'/%3E%3Cpath fill='%23ffd98a' d='M100 9h10l3 6H97z'/%3E%3Cpath fill='%23fff6d8' d='M100 14h10v1.6h-10z'/%3E%3Cpath fill='%23150a22' d='M57 16.5h46v2H57z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.85' d='M59 6h3v11h-3z'/%3E%3Cpath fill='%23ff8a3d' fill-opacity='.85' d='M62.6 6h3v10h-3z'/%3E%3Cpath fill='%238f84c4' fill-opacity='.85' d='M66.2 5h2v10h-2z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.85' d='M68.8 5h2v11h-2z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.85' d='M71.4 5h2v10h-2z'/%3E%3Cpath fill='%23f3e2b0' fill-opacity='.85' d='M74 5h2v11h-2z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.85' d='M76.6 5h3v11h-3z'/%3E%3Cpath fill='%238f84c4' fill-opacity='.85' d='M80.2 5h2v11h-2z'/%3E%3Cpath fill='%23f3e2b0' fill-opacity='.85' d='M82.8 6h2v11h-2z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.85' d='M85.4 5h2v11h-2z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.85' d='M88 5h2v11h-2z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.85' d='M90.6 5h2v10h-2z'/%3E%3Cpath fill='%23ff8a3d' fill-opacity='.85' d='M93.2 5h3v11h-3z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.85' d='M96.8 5h3v11h-3z'/%3E%3Cpath fill='%23161030' stroke='%234c4478' d='M5.5 4.5h47v28h-47z'/%3E%3Cpath fill='none' stroke='%237a6ca8' stroke-opacity='.7' d='M18 26q11 6 22 0'/%3E%3Cpath fill='%238f84c4' d='M25 26h8v4h-8z'/%3E%3Cpath fill='%23161030' stroke='%234c4478' d='M5.5 34.5h47v16h-47z'/%3E%3Cpath fill='%23f3e2b0' d='M8 37h20v11H8zM30 37h20v11H30z'/%3E%3Cpath fill='none' stroke='%235a4630' stroke-width='.8' d='M10 44q8-7 16 0M32 44q8-7 16 0'/%3E%3Cpath fill='none' stroke='%23e0483c' stroke-width='1.4' d='M23 41.4l3 2.6M45 41.4l3 2.6'/%3E%3Cpath fill='%230b0a18' d='M110 6h62v42h-62z'/%3E%3Cpath fill='%230b0a18' d='M137 48h8v4h-8z'/%3E%3Cpath fill='none' stroke='%235a5088' d='M110.5 6.5h61v41h-61z'/%3E%3Cpath fill='%23120c22' d='M0 52h174v16H0z'/%3E%3Cpath fill='none' stroke='%23d79a64' stroke-opacity='.8' d='M54 52.5h120'/%3E%3Cpath fill='none' stroke='%236a4a6a' d='M0 52.5h54'/%3E%3Cpath fill='%23241a3e' d='M56 56h62v8H56z'/%3E%3Cpath fill='none' stroke='%238f84c4' stroke-width='1.4' stroke-dasharray='1.4 3.6' d='M58 58.5h58'/%3E%3Cpath fill='%233df0e0' d='M58 61h2v1.6h-2zM66 61h2v1.6h-2z'/%3E%3Cpath fill='%23ff4fa3' d='M74 61h2v1.6h-2zM98 61h2v1.6h-2z'/%3E%3Cpath fill='%23ffe066' d='M82 61h2v1.6h-2zM90 61h2v1.6h-2zM106 61h2v1.6h-2z'/%3E%3Cpath fill='none' stroke='%230d0616' stroke-width='1.6' d='M108 52V40L96 33'/%3E%3Cpath fill='%230d0616' d='M89 30.5h9v5h-9z'/%3E%3Cpath fill='none' stroke='%238f84c4' stroke-opacity='.8' d='M89.5 31v4'/%3E%3C/svg%3E"); }
+.scenery .console > * { position: absolute; }
+.scenery .console::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background:
+    linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 0.09) 21% 29%, transparent 30% 36%, rgb(255 255 255 / 0.06) 37% 40%, transparent 41%),
+    linear-gradient(rgb(60 140 160 / 0.16), transparent 40%);
+  box-shadow: inset 0 0 0 1px rgb(159 196 222 / 0.45), inset 0 4px 6px rgb(0 0 0 / 0.5);
+}
+.scenery .console::after { content: ""; position: absolute; inset: 0; z-index: 1; background: rgb(8 5 24 / 0.6); opacity: 0; transition: opacity 1.4s ease; }
+.scenery .reel { left: 9px; top: 7px; width: 18px; height: 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Ccircle cx='9' cy='9' r='8.4' fill='%23c9cfe6' stroke='%23f4f6ff' stroke-width='.8'/%3E%3Cpath fill='%23161030' d='M9 2.2a3 3 0 1 1 0 6 3 3 0 1 1 0-6zM3.1 12.4a3 3 0 1 1 5.2-3 3 3 0 1 1-5.2 3zM14.9 12.4a3 3 0 1 1-5.2-3 3 3 0 1 1 5.2 3z'/%3E%3Ccircle cx='9' cy='9' r='1.4' fill='%23161030'/%3E%3C/svg%3E"); animation: scene-radio-reel 5s linear infinite; }
+.scenery .reel + .reel { left: 31px; animation-duration: 3.4s; }
+@keyframes scene-radio-reel {
+  to { transform: rotate(1turn); }
+}
+.scenery .needle { left: 17.5px; top: 39px; width: 1px; height: 9px; background: #1a0f1c; transform-origin: 50% 100%; transform: rotate(-12deg); transition: transform 0.8s ease; animation: scene-radio-vu 1.9s ease-in-out infinite alternate; }
+.scenery .needle + .needle { left: 39.5px; animation-duration: 2.3s; animation-delay: -0.7s; }
+@keyframes scene-radio-vu {
+  0% { transform: rotate(-34deg); }
+  22% { transform: rotate(8deg); }
+  40% { transform: rotate(-12deg); }
+  63% { transform: rotate(27deg); }
+  80% { transform: rotate(-2deg); }
+  100% { transform: rotate(18deg); }
+}
+/* The monitor: the spectrum of what plays, eight bars, <i>; off air, a still
+   card over them, ::after. */
+.scenery .standby { z-index: 2; left: 112px; top: 8px; width: 58px; height: 38px; overflow: hidden; display: flex; align-items: flex-end; gap: 2px; padding: 5px 4px 4px; box-sizing: border-box; background: linear-gradient(#0b1c38, #070a1c); }
+.scenery .standby i { flex: 1; height: 100%; background: linear-gradient(to top, #3df0e0 50%, #ff4fa3); transform-origin: 50% 100%; transform: scaleY(var(--v)); transition: opacity 0.6s ease; animation: scene-radio-eq var(--t) ease-in-out var(--o) infinite alternate; }
+.scenery .standby i:nth-child(1) { --v: 0.5; --t: 1.1s; --o: -0.2s; }
+.scenery .standby i:nth-child(2) { --v: 0.8; --t: 0.9s; --o: -0.7s; }
+.scenery .standby i:nth-child(3) { --v: 0.95; --t: 1.3s; --o: -1.1s; }
+.scenery .standby i:nth-child(4) { --v: 0.6; --t: 1s; --o: -0.4s; }
+.scenery .standby i:nth-child(5) { --v: 0.75; --t: 1.5s; --o: -0.9s; }
+.scenery .standby i:nth-child(6) { --v: 0.4; --t: 1.2s; --o: -1.6s; }
+.scenery .standby i:nth-child(7) { --v: 0.55; --t: 0.8s; --o: -0.3s; }
+.scenery .standby i:nth-child(8) { --v: 0.25; --t: 1.4s; --o: -1.2s; }
+@keyframes scene-radio-eq {
+  0% { transform: scaleY(0.14); }
+  30% { transform: scaleY(0.82); }
+  55% { transform: scaleY(0.36); }
+  80% { transform: scaleY(1); }
+  100% { transform: scaleY(0.5); }
+}
+.scenery .standby::before { content: ""; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(transparent 0 2px, rgb(4 2 14 / 0.35) 2px 3px); }
+.scenery .standby::after {
+  content: "SILENCE\A RADIO";
+  position: absolute;
+  inset: 0;
+  padding-top: 13px;
+  white-space: pre;
+  font: 700 8px/9.5px var(--mono);
+  letter-spacing: 0.1em;
+  text-align: center;
+  color: #eef2ff;
+  background:
+    linear-gradient(90deg, #e9e9e9 0 14.3%, #e8d24a 0 28.6%, #3df0e0 0 42.9%, #5ad06a 0 57.2%, #ff4fa3 0 71.5%, #e0483c 0 85.8%, #3a5ae0 0) 0 0 / 100% 9px no-repeat,
+    #0c1230;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.scenery .host { left: 58px; bottom: 16px; width: 44px; height: 40px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='40' viewBox='0 0 44 40'%3E%3Cpath fill='%230b0616' d='M4 40q0-15 11-17l3-2a8.5 9 0 1 1 8 0l3 2q11 2 11 17z'/%3E%3Cpath fill='none' stroke='%23ffb478' stroke-width='1.2' d='M29.5 16.5q1.5-4 .5-7M33 24.5q6 3 6.8 13'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.6' stroke-linecap='round' d='M13.5 11q1-10 8.5-10t8.5 10'/%3E%3Cpath fill='%231c1340' stroke='%233df0e0' stroke-width='.8' d='M11.5 9.5h4v8h-4zM28.5 9.5h4v8h-4z'/%3E%3C/svg%3E"); transform-origin: 50% 100%; animation: scene-radio-nod 2.6s ease-in-out infinite alternate; }
+@keyframes scene-radio-nod {
+  from { transform: rotate(-1.6deg) translateY(0.7px); }
+  to { transform: rotate(1.6deg); }
+}
+
+/* The patrol: about once a minute a drone crosses over the deck, its lamp
+   sweeping it, <i>: a thin cone, ::before, and the pool it throws on the
+   steel, ::after. It is out of sight the rest of the time, and when nothing
+   moves. */
+.scenery .patrol { left: 0; bottom: 356px; width: 84px; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='30' viewBox='0 0 84 30'%3E%3Cpath fill='%238f9bd0' fill-opacity='.35' d='M0 3h34v2.5H0zM50 3h34v2.5H50z'/%3E%3Cpath fill='none' stroke='%230a0a1e' stroke-width='2.4' d='M17 4v8M67 4v8'/%3E%3Cpath fill='%230a0a1e' d='M10 11h64l-7 9H55l-4 7H33l-4-7H17z'/%3E%3Cpath fill='none' stroke='%238fb6d2' stroke-opacity='.8' d='M10 11.5h64'/%3E%3Cpath fill='%23dff4ff' d='M38 22h8v4h-8z'/%3E%3Cpath fill='%232f7dff' d='M20 14h7v2.5h-7z'/%3E%3Cpath fill='%23ff3b5c' d='M57 14h7v2.5h-7z'/%3E%3C/svg%3E"); opacity: 0; animation: scene-radio-patrol 79s linear -50s infinite; }
+.scenery .patrol i { position: absolute; left: 42px; top: 25px; width: 0; height: 0; animation: scene-radio-scan 4.6s ease-in-out infinite alternate; }
+.scenery .patrol i::before { content: ""; position: absolute; left: -84px; top: 0; width: 168px; height: 238px; background: linear-gradient(rgb(214 236 255 / 0.5), rgb(214 236 255 / 0.1)); clip-path: polygon(48.5% 0, 51.5% 0, 100% 100%, 0 100%); }
+.scenery .patrol i::after { content: ""; position: absolute; left: -94px; top: 222px; width: 188px; height: 32px; border-radius: 50%; background: radial-gradient(closest-side, rgb(226 242 255 / 0.5), rgb(226 242 255 / 0.12) 70%, transparent); }
+@keyframes scene-radio-patrol {
+  0% { transform: translate(-170px, 10px); opacity: 1; }
+  20% { transform: translate(calc(100vw + 90px), -24px); opacity: 1; }
+  20.01%, 100% { transform: translate(calc(100vw + 90px), -24px); opacity: 0; }
+}
+@keyframes scene-radio-scan {
+  from { transform: rotate(-11deg); }
+  to { transform: rotate(13deg); }
+}
+
+/* Off air, while the music is paused: the sign is dark and the waves are
+   gone, the reels stop, the needles fall back, the monitor shows its card, the
+   room is turned down. The lamps of the mast go on pulsing. */
+:root[data-music="off"] .scenery .onair b,
+:root[data-music="off"] .scenery .arcs { opacity: 0; animation: none; }
+:root[data-music="off"] .scenery .arcs i,
+:root[data-music="off"] .scenery :is(.reel, .host) { animation-play-state: paused; }
+:root[data-music="off"] .scenery .needle { transform: rotate(-38deg); animation: none; }
+:root[data-music="off"] .scenery .standby i { opacity: 0; animation: none; }
+:root[data-music="off"] .scenery :is(.standby, .console)::after { opacity: 1; }
+:root[data-music="off"] .scenery .freq { opacity: 0.4; animation: none; }
+
+/* On this roof, the jail of the crowd is the censor's. */
+:root[data-place="radio"] .cell::before { content: "CENSURE"; color: #fff; background: #e0483c; box-shadow: 0 0 14px 3px rgb(224 72 60 / 0.7); }
+
+/* A phone shows the cabin and, beside it, the mast, with the board higher up it. */
+@media (max-width: 620px) {
+  .scenery [data-set="radio"],
+  .scene-spot[data-place="radio"] { --sx: 112px; --tx: 50px; }
+  .scenery .ledboard { left: calc(50% - 150px); bottom: 272px; }
+  .scenery :is(.airship, .arcs, .surge, .windsock, .patrol, .feeder) { display: none; }
+}

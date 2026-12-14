@@ -1,0 +1,671 @@
+/* The sheet of one place, laundry: scenery.js loads it when the page goes
+   there, after scenery.css, which holds what every place shares. */
+
+/* --- 13. The laundromat -------------------------------------------------------------- */
+
+/* Indoors: an all-night laundromat at street level, seen facing its back
+   wall: machines on the left half, a pressing on the right half, the pier
+   between them. The sun and the city sink out of sight; the walls and the
+   ceiling stand where the sky was, and the megacity shows only through the
+   glass of the shop front, on the left, in the rain. */
+:root[data-place="laundry"] .scenery { --sun-shift: 300px; --city-drop: 240px; }
+:root[data-place="laundry"] .scenery :is(.vault, .sun, .city) *,
+:root[data-place="laundry"] .scenery :is(.vault, .sun, .city) *::before,
+:root[data-place="laundry"] .scenery :is(.vault, .sun, .city) *::after { animation-play-state: paused; }
+/* The ceiling, seen from below: panels on a grid, some stained and some gone,
+   the duct of the dryers down the middle, and rows of tube lights hung on
+   chains that run to the one vanishing point of the floor, 285px above the
+   foot of the screen. The back wall meets it 700px up. The drawings of this
+   section come from a script kept outside the project (gen-laundry). */
+.scenery .tint.laundry {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1000' viewBox='0 0 2600 1000'%3E%3Cdefs%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop stop-color='%23070a1c'/%3E%3Cstop offset='.7' stop-color='%230d1430'/%3E%3Cstop offset='1' stop-color='%23172544'/%3E%3C/linearGradient%3E%3ClinearGradient id='dk' x2='0' y2='1'%3E%3Cstop stop-color='%231a2244'/%3E%3Cstop offset='.7' stop-color='%232c3862'/%3E%3Cstop offset='1' stop-color='%234a5a88'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2600' height='1000' fill='url(%23c)'/%3E%3Cpath d='M2496 990L2616 990L2775 940L2641 940zM2138 990L2257 990L2373 940L2239 940zM702 990L821 990L764 940L629 940zM2361 792L2538 792L2773 675L2562 675zM1659 990L1779 990L1836 940L1702 940zM1971 940L2105 940L2215 876L2063 876zM946 792L1123 792L1090 675L879 675zM1434 940L1568 940L1605 876L1453 876zM-115 792L62 792L-173 675L-383 675z' fill='%239fc4ff' fill-opacity='.06'/%3E%3Cpath d='M1721 675L1931 675L2079 505L1819 505zM2105 940L2239 940L2368 876L2215 876zM38 675L248 675L2 505L-258 505z' fill='%232a1c3a' fill-opacity='.4'/%3E%3Cpath d='M1654 792L1831 792L1931 675L1721 675zM2520 876L2673 876L2892 792L2715 792zM842 876L995 876L946 792L769 792zM104 990L223 990L93 940L-41 940zM2377 990L2496 990L2641 940L2507 940zM521 505L781 505L622 230L283 230z' fill='%2303040c'/%3E%3Cpath d='M1784 734q-6 58 4 105M1798 734q8 46 -2 81M2698 834q-6 42 4 76M2712 834q8 34 -2 59M886 834q-6 42 4 76M900 834q8 34 -2 59M90 965q-6 25 4 45M104 965q8 20 -2 35M2501 965q-6 25 4 45M2515 965q8 20 -2 35M564 367q-6 137 4 247M578 367q8 110 -2 192' fill='none' stroke='%2333406c' stroke-width='1.5'/%3E%3Cpath d='M-16 990L-9323 -1943M104 990L-8357 -1943M223 990L-7391 -1943M343 990L-6426 -1943M462 990L-5460 -1943M582 990L-4494 -1943M702 990L-3529 -1943M821 990L-2563 -1943M941 990L-1597 -1943M1061 990L-631 -1943M1180 990L334 -1943M1300 990L1300 -1943M1420 990L2266 -1943M1539 990L3231 -1943M1659 990L4197 -1943M1779 990L5163 -1943M1898 990L6129 -1943M2018 990L7094 -1943M2138 990L8060 -1943M2257 990L9026 -1943M2377 990L9991 -1943M2496 990L10957 -1943M2616 990L11923 -1943M0 990h2600M0 940h2600M0 876h2600M0 792h2600M0 675h2600M0 505h2600M0 230h2600M0 -287h2600M0 -1614h2600' fill='none' stroke='%232a3766' stroke-opacity='.7' stroke-width='1.2'/%3E%3Cpath d='M1255 1068L1345 1068L1763 -2071L837 -2071z' fill='url(%23dk)'/%3E%3Cpath d='M1250 1033H1350M1244 986H1356M1236 926H1364M1226 845H1374M1210 733H1390M1188 563H1412M1150 278H1450M1073 -297H1527' stroke='%230a0f26' stroke-opacity='.8' stroke-width='3'/%3E%3Cpath d='M1250 1034H1350M1244 988H1356M1236 928H1364M1226 847H1374M1210 735H1390M1188 565H1412M1150 281H1450M1073 -293H1527M1255 1068L837 -2071M1345 1068L1763 -2071' fill='none' stroke='%238fa2c8' stroke-opacity='.5' stroke-width='1.3'/%3E%3Cpath d='M1091 1008L-860 -2688M1509 1008L3460 -2688M672 1008L-5180 -2688M1928 1008L7780 -2688' stroke='%236a2a48' stroke-width='2.5'/%3E%3Cpath d='M1192 976V1024M1174 906V963M1155 832V897M1122 701V781M1082 543V641M998 207V344M1408 976V1024M1426 906V963M1445 832V897M1478 701V781M1518 543V641M1602 207V344M975 976V1024M922 906V963M866 832V897M767 701V781M647 543V641M393 207V344M1625 976V1024M1678 906V963M1734 832V897M1833 701V781M1953 543V641M2207 207V344M758 976V1024M670 906V963M577 832V897M411 701V781M212 543V641M-212 207V344M1842 976V1024M1930 906V963M2023 832V897M2189 701V781M2388 543V641M2812 207V344M542 976V1024M419 906V963M287 832V897M56 701V781M-223 543V641M-816 207V344M2058 976V1024M2181 906V963M2313 832V897M2544 701V781M2823 543V641M3416 207V344M325 976V1024M167 906V963M-2 832V897M-300 701V781M-659 543V641M-1421 207V344M2275 976V1024M2433 906V963M2602 832V897M2900 701V781M3259 543V641M4021 207V344' stroke='%2355678f' stroke-width='1.6' stroke-dasharray='2 1.5'/%3E%3Cpath d='M1183 1030L1204 1030L1184 956L1160 956zM1144 906L1172 906L1136 766L1100 766zM1068 662L1109 662L1016 301L955 301zM1396 1030L1417 1030L1440 956L1416 956zM1428 906L1456 906L1500 766L1464 766zM1491 662L1532 662L1645 301L1584 301zM969 1030L990 1030L929 956L904 956zM860 906L888 906L772 766L737 766zM644 662L686 662L387 301L326 301zM1610 1030L1631 1030L1696 956L1671 956zM1712 906L1740 906L1863 766L1828 766zM1914 662L1956 662L2274 301L2213 301zM755 1030L776 1030L673 956L648 956zM576 906L604 906L408 766L373 766zM221 662L262 662L-242 301L-303 301zM1824 1030L1845 1030L1952 956L1927 956zM1996 906L2024 906L2227 766L2192 766zM2338 662L2379 662L2903 301L2842 301zM542 1030L562 1030L417 956L392 956zM292 906L320 906L44 766L9 766zM-202 662L-161 662L-871 301L-933 301zM2038 1030L2058 1030L2208 956L2183 956zM2280 906L2308 906L2591 766L2556 766zM2761 662L2802 662L3533 301L3471 301zM328 1030L349 1030L161 956L136 956zM8 906L36 906L-320 766L-355 766zM-626 662L-585 662L-1501 301L-1562 301zM2251 1030L2272 1030L2464 956L2439 956zM2564 906L2592 906L2955 766L2920 766zM3185 662L3226 662L4162 301L4101 301z' fill='%23222c54'/%3E%3C/svg%3E") 50% calc(100% - 690px) / 2600px 1000px no-repeat,
+    #0b1026;
+}
+:root[data-place="laundry"] .scenery .tint.laundry { opacity: 1; }
+/* The tubes lit, <i>, with their halos: the end of the cycle turns them down. */
+.scenery .tint.laundry i {
+  position: absolute;
+  left: 50%;
+  bottom: 690px;
+  width: 2600px;
+  height: 1000px;
+  margin-left: -1300px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1000' viewBox='0 0 2600 1000'%3E%3Cdefs%3E%3CradialGradient id='h'%3E%3Cstop stop-color='%23c8f6ff' stop-opacity='.42'/%3E%3Cstop offset='.35' stop-color='%237fe4ff' stop-opacity='.15'/%3E%3Cstop offset='1' stop-color='%237fe4ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='1142' cy='856' rx='245' ry='77' fill='url(%23h)' transform='rotate(-106 1142 856)'/%3E%3Cellipse cx='1458' cy='856' rx='245' ry='77' fill='url(%23h)' transform='rotate(-74 1458 856)'/%3E%3Cellipse cx='826' cy='856' rx='295' ry='77' fill='url(%23h)' transform='rotate(-131 826 856)'/%3E%3Cellipse cx='1774' cy='856' rx='295' ry='77' fill='url(%23h)' transform='rotate(-49 1774 856)'/%3E%3Cellipse cx='511' cy='856' rx='371' ry='77' fill='url(%23h)' transform='rotate(-145 511 856)'/%3E%3Cellipse cx='2089' cy='856' rx='371' ry='77' fill='url(%23h)' transform='rotate(-35 2089 856)'/%3E%3Cellipse cx='195' cy='856' rx='459' ry='77' fill='url(%23h)' transform='rotate(-154 195 856)'/%3E%3Cellipse cx='2405' cy='856' rx='459' ry='77' fill='url(%23h)' transform='rotate(-26 2405 856)'/%3E%3Cellipse cx='-121' cy='856' rx='553' ry='77' fill='url(%23h)' transform='rotate(-159 -121 856)'/%3E%3Cellipse cx='2721' cy='856' rx='553' ry='77' fill='url(%23h)' transform='rotate(-21 2721 856)'/%3E%3Cpath d='M1189 1031L1197 1031L1178 963L1168 963zM1152 907L1162 907L1126 778L1113 778zM1078 661L1094 661L1002 329L979 329zM1403 1031L1411 1031L1432 963L1422 963zM1438 907L1448 907L1487 778L1474 778zM1506 661L1522 661L1621 329L1598 329zM974 1031L982 1031L923 963L914 963zM865 907L876 907L766 778L753 778zM650 661L666 661L383 329L360 329zM1618 1031L1626 1031L1686 963L1677 963zM1724 907L1735 907L1847 778L1834 778zM1934 661L1950 661L2240 329L2217 329zM579 907L590 907L405 778L392 778zM222 661L238 661L-236 329L-259 329zM1833 1031L1841 1031L1940 963L1931 963zM2010 907L2021 907L2208 778L2195 778zM2362 661L2378 661L2859 329L2836 329zM544 1031L552 1031L415 963L405 963zM293 907L304 907L45 778L32 778zM-206 661L-190 661L-855 329L-878 329zM2048 1031L2056 1031L2195 963L2185 963zM2296 907L2307 907L2568 778L2555 778zM2790 661L2806 661L3478 329L3455 329zM329 1031L337 1031L160 963L151 963zM7 907L18 907L-316 778L-329 778zM-634 661L-618 661L-1474 329L-1497 329zM2263 1031L2271 1031L2449 963L2440 963zM2582 907L2593 907L2929 778L2916 778zM3218 661L3234 661L4097 329L4074 329z' fill='%23f2ffff'/%3E%3C/svg%3E");
+  transition: opacity 1.6s ease;
+}
+/* Where things stand. --m is the margin the page leaves on each side of a
+   wide screen, --goal how much of it each side wall should take and --cx
+   how much it does: the back wall runs from one corner to the other. The
+   laundry in the drums is drawn once per colour over one --drum, with a heap
+   slumped for when they stop; --rim is the rim of a door, --dry the glass of
+   a dryer, --bay four bays of the back wall. The hidden spots of the place
+   read the same numbers (eggs/dryer.css). */
+.scenery [data-set="laundry"],
+.scene-spot[data-place="laundry"] {
+  --m: max(0px, calc(50vw - 485px));
+  --goal: clamp(64px, calc(var(--m) * 0.3), 300px);
+  --cx: var(--goal);
+  --cxr: clamp(64px, calc(var(--m) * 0.45), 300px);
+  --wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='130' viewBox='0 0 264 130'%3E%3Cdefs%3E%3Cg id='l'%3E%3Cpath d='M7 17q10-7 20 0l3 8-1 93H5l-1-93z' fill='currentColor'/%3E%3Cpath d='M12 11l5 8 5-8' fill='none' stroke='%2305061a' stroke-opacity='.45' stroke-width='2'/%3E%3Cpath d='M5 15q12-10 24 0l4 9 1 102H0l1-102z' fill='%23e6f0ff' fill-opacity='.16' stroke='%23f2f7ff' stroke-opacity='.45'/%3E%3Cpath d='M7 22l-1 94' stroke='%23fff' stroke-opacity='.5' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M30 26l1 92' stroke='%23ff4fa3' stroke-opacity='.4'/%3E%3Cpath d='M17 10V5a3.5 3.5 0 1 1 3.5 3.5' fill='none' stroke='%23c6d2ea' stroke-width='1.4'/%3E%3Crect x='18' y='9' width='13' height='7' rx='1' fill='%23fff3b0'/%3E%3C/g%3E%3Cg id='s'%3E%3Cpath d='M7 17q10-7 20 0l3 8-1 65H5l-1-65z' fill='currentColor'/%3E%3Cpath d='M12 11l5 8 5-8' fill='none' stroke='%2305061a' stroke-opacity='.45' stroke-width='2'/%3E%3Cpath d='M5 15q12-10 24 0l4 9 1 74H0l1-74z' fill='%23e6f0ff' fill-opacity='.16' stroke='%23f2f7ff' stroke-opacity='.45'/%3E%3Cpath d='M7 22l-1 66' stroke='%23fff' stroke-opacity='.5' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M30 26l1 64' stroke='%23ff4fa3' stroke-opacity='.4'/%3E%3Cpath d='M17 10V5a3.5 3.5 0 1 1 3.5 3.5' fill='none' stroke='%23c6d2ea' stroke-width='1.4'/%3E%3Crect x='18' y='9' width='13' height='7' rx='1' fill='%23fff3b0'/%3E%3C/g%3E%3C/defs%3E%3Crect y='2.5' width='264' height='3' fill='%238fa2c8'/%3E%3Cpath d='M0 2.5h264' stroke='%23dce6f8'/%3E%3Cuse href='%23l' x='6' color='%23b03a7a'/%3E%3Cuse href='%23s' x='50' color='%23e2e8f4'/%3E%3Cuse href='%23l' x='94' color='%23262b52'/%3E%3Cuse href='%23s' x='138' color='%232aa8a8'/%3E%3Cuse href='%23l' x='182' color='%23c9a24a'/%3E%3Cuse href='%23s' x='226' color='%237d5aa8'/%3E%3Cg font-family='ui-monospace,Menlo,Consolas,monospace' font-weight='700' font-size='5.5' text-anchor='middle' fill='%232a1a40'%3E%3Ctext x='30.5' y='14.5'%3E214%3C/text%3E%3Ctext x='74.5' y='14.5'%3E187%3C/text%3E%3Ctext x='118.5' y='14.5'%3E305%3C/text%3E%3Ctext x='162.5' y='14.5'%3E096%3C/text%3E%3Ctext x='206.5' y='14.5'%3E412%3C/text%3E%3Ctext x='250.5' y='14.5'%3E233%3C/text%3E%3C/g%3E%3C/svg%3E");
+  --lin-rose: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath fill='%23ff4fa3' d='M32 30q11-13 22-4 6 13-3 23-10 10-23 6-7-10 4-25z'/%3E%3Cpath fill='%23ffc2de' d='M6 37q3-11 14-9 8 7 3 18-8 7-14-1-3-4-3-8z'/%3E%3Cpath fill='%23fff4fa' d='M20 45q10-5 19 3 1 8-9 10-10-1-10-13z'/%3E%3Cpath fill='%236a2a9a' d='M39 9q9 0 12 9-3 6-11 5-4-6-1-14z'/%3E%3Cpath fill='%23ffc2de' d='M37 33q8-7 15-2-2 9-10 10z'/%3E%3Cpath fill='%236a2a9a' d='M9 18q5-6 11-3-1 7-7 9z'/%3E%3Cpath fill='none' stroke='%231b1440' stroke-opacity='.4' stroke-width='1.3' stroke-linecap='round' d='M38 41q7 3 6 11M11 40q6 2 8 9M24 50q6-2 10 3M43 13q3 3 3 8'/%3E%3C/svg%3E");
+  --lin-aqua: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath fill='%2322c7c2' d='M32 30q11-13 22-4 6 13-3 23-10 10-23 6-7-10 4-25z'/%3E%3Cpath fill='%23a8fff4' d='M6 37q3-11 14-9 8 7 3 18-8 7-14-1-3-4-3-8z'/%3E%3Cpath fill='%23f2ffff' d='M20 45q10-5 19 3 1 8-9 10-10-1-10-13z'/%3E%3Cpath fill='%2322509a' d='M39 9q9 0 12 9-3 6-11 5-4-6-1-14z'/%3E%3Cpath fill='%23a8fff4' d='M37 33q8-7 15-2-2 9-10 10z'/%3E%3Cpath fill='%2322509a' d='M9 18q5-6 11-3-1 7-7 9z'/%3E%3Cpath fill='none' stroke='%231b1440' stroke-opacity='.4' stroke-width='1.3' stroke-linecap='round' d='M38 41q7 3 6 11M11 40q6 2 8 9M24 50q6-2 10 3M43 13q3 3 3 8'/%3E%3C/svg%3E");
+  --lin-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath fill='%23ffcf4a' d='M32 30q11-13 22-4 6 13-3 23-10 10-23 6-7-10 4-25z'/%3E%3Cpath fill='%23fff0a8' d='M6 37q3-11 14-9 8 7 3 18-8 7-14-1-3-4-3-8z'/%3E%3Cpath fill='%23fffbe6' d='M20 45q10-5 19 3 1 8-9 10-10-1-10-13z'/%3E%3Cpath fill='%23e0683a' d='M39 9q9 0 12 9-3 6-11 5-4-6-1-14z'/%3E%3Cpath fill='%23fff0a8' d='M37 33q8-7 15-2-2 9-10 10z'/%3E%3Cpath fill='%23e0683a' d='M9 18q5-6 11-3-1 7-7 9z'/%3E%3Cpath fill='none' stroke='%231b1440' stroke-opacity='.4' stroke-width='1.3' stroke-linecap='round' d='M38 41q7 3 6 11M11 40q6 2 8 9M24 50q6-2 10 3M43 13q3 3 3 8'/%3E%3C/svg%3E");
+  --lin-mix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath fill='%23eef4ff' d='M32 30q11-13 22-4 6 13-3 23-10 10-23 6-7-10 4-25z'/%3E%3Cpath fill='%238fb2ff' d='M6 37q3-11 14-9 8 7 3 18-8 7-14-1-3-4-3-8z'/%3E%3Cpath fill='%23ff7ab6' d='M20 45q10-5 19 3 1 8-9 10-10-1-10-13z'/%3E%3Cpath fill='%23ffe066' d='M39 9q9 0 12 9-3 6-11 5-4-6-1-14z'/%3E%3Cpath fill='%238fb2ff' d='M37 33q8-7 15-2-2 9-10 10z'/%3E%3Cpath fill='%23ffe066' d='M9 18q5-6 11-3-1 7-7 9z'/%3E%3Cpath fill='none' stroke='%231b1440' stroke-opacity='.4' stroke-width='1.3' stroke-linecap='round' d='M38 41q7 3 6 11M11 40q6 2 8 9M24 50q6-2 10 3M43 13q3 3 3 8'/%3E%3C/svg%3E");
+  --pile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cdefs%3E%3CradialGradient id='k'%3E%3Cstop offset='.2' stop-color='%23aebfdc'/%3E%3Cstop offset='1' stop-color='%233a4874'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='30' cy='30' r='30' fill='url(%23k)'/%3E%3Ccircle cx='30' cy='30' r='21' fill='none' stroke='%2333447a' stroke-opacity='.4' stroke-width='1.2' stroke-dasharray='1.5 4'/%3E%3Ccircle cx='30' cy='30' r='13' fill='none' stroke='%2333447a' stroke-opacity='.4' stroke-width='1.2' stroke-dasharray='1.5 4'/%3E%3Cpath d='M30 3v11M53.4 43.5l-9.5-5.5M6.6 43.5l9.5-5.5' stroke='%2346557e' stroke-width='6' stroke-linecap='round'/%3E%3Cpath fill='%23eef4ff' d='M4 44q5-12 16-8 6-9 17-3 11-3 18 9-5 13-25 17-19-1-26-15z'/%3E%3Cpath fill='%238fb2ff' d='M10 42q7-7 15-1 3 8-5 12-8-2-10-11z'/%3E%3Cpath fill='%23ff7ab6' d='M27 47q9-6 18 0-1 8-10 10-7-2-8-10z'/%3E%3Cpath fill='%23ffe066' d='M40 38q7-3 12 4-3 6-9 5z'/%3E%3Cpath fill='none' stroke='%231b1440' stroke-opacity='.45' stroke-width='1.3' stroke-linecap='round' d='M14 46q5 1 6 6M31 51q5-2 9 2M22 38q6 2 8 8M44 42q3 1 4 4'/%3E%3Ccircle cx='30' cy='30' r='30' fill='%230a1030' fill-opacity='.38'/%3E%3C/svg%3E");
+  --drum: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cdefs%3E%3CradialGradient id='k'%3E%3Cstop offset='.2' stop-color='%23f6fbff'/%3E%3Cstop offset='1' stop-color='%2393abd0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='30' cy='30' r='30' fill='url(%23k)'/%3E%3Ccircle cx='30' cy='30' r='21' fill='none' stroke='%2333447a' stroke-opacity='.4' stroke-width='1.2' stroke-dasharray='1.5 4'/%3E%3Ccircle cx='30' cy='30' r='13' fill='none' stroke='%2333447a' stroke-opacity='.4' stroke-width='1.2' stroke-dasharray='1.5 4'/%3E%3Cpath d='M30 3v11M53.4 43.5l-9.5-5.5M6.6 43.5l9.5-5.5' stroke='%236d84ac' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E");
+  --rim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='28.5' fill='none' stroke='%23060a1c' stroke-opacity='.5' stroke-width='3'/%3E%3Cpath d='M9 23a22 22 0 0 1 16-14' fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M46 48a22 22 0 0 0 5-9' fill='none' stroke='%23fff' stroke-opacity='.4' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --dry: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='30' fill='%23ffd9a0' fill-opacity='.1'/%3E%3C/svg%3E");
+  --bay: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='368' height='640' viewBox='0 0 368 640'%3E%3Cdefs%3E%3ClinearGradient id='sh' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.34'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.62' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='.46'/%3E%3C/linearGradient%3E%3ClinearGradient id='rg' x2='1' y2='1'%3E%3Cstop offset='.1' stop-color='%23f6fcff'/%3E%3Cstop offset='.5' stop-color='%23a3b6d6'/%3E%3Cstop offset='.95' stop-color='%2334406c'/%3E%3C/linearGradient%3E%3CradialGradient id='gl' cx='.38' cy='.3'%3E%3Cstop stop-color='%2322386a'/%3E%3Cstop offset='1' stop-color='%23050818'/%3E%3C/radialGradient%3E%3Cg id='m'%3E%3Crect x='1' width='90' height='116' rx='3' fill='currentColor'/%3E%3Crect x='1' width='90' height='116' rx='3' fill='url(%23sh)'/%3E%3Cpath d='M89.5 3v111' stroke='%23000' stroke-opacity='.3' stroke-width='3'/%3E%3Cpath d='M2.5 3v110' stroke='%23fff' stroke-opacity='.45'/%3E%3Crect x='6' y='5' width='80' height='19' rx='2' fill='%23131a3a'/%3E%3Cpath d='M6.5 23.5h79' stroke='%23fff' stroke-opacity='.25'/%3E%3Crect x='9' y='8' width='27' height='13' rx='1' fill='%23040816'/%3E%3Crect x='40' y='8.5' width='14' height='12' rx='1.5' fill='currentColor'/%3E%3Cpath d='M43 17.5h8' stroke='%23000' stroke-opacity='.4' stroke-width='1.5'/%3E%3Ccircle cx='65' cy='14.5' r='6.5' fill='url(%23rg)'/%3E%3Cpath d='M65 14.5l3-4.5' stroke='%23141c3c' stroke-width='1.6' stroke-linecap='round'/%3E%3Crect x='80' y='8.5' width='3.5' height='12' rx='1' fill='%23040816'/%3E%3Cpath d='M81.8 10v4' stroke='%233df0e0' stroke-width='1.2'/%3E%3Ccircle cx='47.5' cy='71.5' r='39' fill-opacity='.32'/%3E%3Ccircle cx='46' cy='69' r='38' fill='url(%23rg)'/%3E%3Ccircle cx='46' cy='69' r='33.5' fill='%230d1330'/%3E%3Ccircle cx='46' cy='69' r='30' fill='url(%23gl)'/%3E%3Cpath d='M26 57a23 23 0 0 1 21-15' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='80' y='60' width='8' height='18' rx='2.5' fill='url(%23rg)'/%3E%3Cpath d='M4 54h4v9H4zM4 75h4v9H4z' fill='%2334406c'/%3E%3Crect x='1' y='108' width='90' height='8' fill-opacity='.34'/%3E%3Cpath d='M12 112h28' stroke='%23000' stroke-opacity='.55' stroke-width='2' stroke-dasharray='5 2'/%3E%3Ccircle cx='75' cy='11' r='1.6' fill='%239dff3a'/%3E%3Ccircle cx='75' cy='18' r='1.6' fill='%2326305c'/%3E%3Ctext x='22.5' y='17' font-family='ui-monospace,Menlo,Consolas,monospace' font-weight='700' font-size='6' text-anchor='middle' fill='%239dff3a' fill-opacity='.85'%3ELIBRE%3C/text%3E%3C/g%3E%3ClinearGradient id='us' x2='0' y2='1'%3E%3Cstop stop-opacity='.45'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='st'%3E%3Cstop stop-color='%232c365e'/%3E%3Cstop offset='.35' stop-color='%23c2d0ea'/%3E%3Cstop offset='1' stop-color='%23333e68'/%3E%3C/linearGradient%3E%3ClinearGradient id='wl' x2='0' y2='500' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%230b1230'/%3E%3Cstop offset='.05' stop-color='%231a2e54'/%3E%3Cstop offset='.17' stop-color='%23244064'/%3E%3Cstop offset='.5' stop-color='%2318274c'/%3E%3Cstop offset='1' stop-color='%23101838'/%3E%3C/linearGradient%3E%3ClinearGradient id='tk' x2='0' y2='1'%3E%3Cstop stop-color='%236f84ac'/%3E%3Cstop offset='.22' stop-color='%23d4e2f6'/%3E%3Cstop offset='.5' stop-color='%237f92b8'/%3E%3Cstop offset='1' stop-color='%23262f58'/%3E%3C/linearGradient%3E%3ClinearGradient id='pl' x2='0' y2='1'%3E%3Cstop stop-color='%233a4878'/%3E%3Cstop offset='1' stop-color='%23161c40'/%3E%3C/linearGradient%3E%3ClinearGradient id='fd' x2='0' y1='500' y2='610' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%23fff' stop-opacity='.42'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cmask id='fm'%3E%3Crect y='500' width='368' height='140' fill='url(%23fd)'/%3E%3C/mask%3E%3Cg id='b'%3E%3Crect y='96' width='92' height='31' fill='%230b1230'/%3E%3Cpath fill='%239ad2cc' d='M0.7 96.7h14v14h-14zM31.3 112h14v14h-14z'/%3E%3Cpath fill='%232b7c8c' d='M16 96.7h14v14h-14zM0.7 112h14v14h-14z'/%3E%3Cpath fill='%23b983b4' d='M31.3 96.7h14v14h-14zM16 112h14v14h-14z'/%3E%3Cpath fill='%239ad2cc' d='M46.7 96.7h14v14h-14zM77.3 112h14v14h-14z'/%3E%3Cpath fill='%232b7c8c' d='M62 96.7h14v14h-14zM46.7 112h14v14h-14z'/%3E%3Cpath fill='%23b983b4' d='M77.3 96.7h14v14h-14zM62 112h14v14h-14z'/%3E%3Cpath d='M0 95.5h92M0 127.5h92' stroke='%237f95c4' stroke-opacity='.7'/%3E%3Crect y='128' width='92' height='7' fill='url(%23us)'/%3E%3Cpath d='M.5 0v95M.5 135v30' stroke='%230a1030' stroke-opacity='.55'/%3E%3Cpath d='M0 54h92' stroke='%230a1030' stroke-opacity='.5' stroke-width='5'/%3E%3Cpath d='M0 52h92' stroke='%234a5c8c' stroke-width='3.4'/%3E%3Cpath d='M0 51h92' stroke='%239fb4de' stroke-opacity='.6'/%3E%3Cpath d='M43 47h6v10h-6z' fill='%238fa2c8'/%3E%3Cpath d='M0 146v52M92 146v52' stroke='%230c1230' stroke-width='3'/%3E%3Cpath d='M-4 142h8v6h-8zM88 142h8v6h-8z' fill='%235a6c98'/%3E%3Crect y='198' width='92' height='12' fill='url(%23us)'/%3E%3Crect y='166' width='92' height='30' fill='url(%23tk)'/%3E%3Cpath d='M.5 166v30M12 166v30M23.5 166v30M35 166v30M46.5 166v30M58 166v30M69.5 166v30M81 166v30' stroke='%23101838' stroke-opacity='.45'/%3E%3Crect x='37' y='200' width='18' height='41' fill='url(%23st)'/%3E%3Cpath d='M37 204.5h18M37 208.5h18M37 212.5h18M37 216.5h18M37 220.5h18M37 224.5h18M37 228.5h18M37 232.5h18' stroke='%230c1230' stroke-opacity='.55'/%3E%3Crect x='34' y='194' width='24' height='7' rx='1' fill='%238fa2c8'/%3E%3Crect x='35' y='236' width='22' height='5' fill='%2356668f'/%3E%3Cpath d='M0 219q46 8 92 0' fill='none' stroke='%23080c20' stroke-width='2.4'/%3E%3Cpath d='M0 222.5q46 6 92 0' fill='none' stroke='%23b23c80' stroke-width='1.3'/%3E%3Cpath d='M0 216q46 6 92 0' fill='none' stroke='%232a9aa0' stroke-width='1.1'/%3E%3Cpath d='M-2.5 213h5v13h-5zM89.5 213h5v13h-5z' fill='%2342507e'/%3E%3Crect y='240' width='92' height='8' fill='%233d4c7c'/%3E%3Cpath d='M0 240.5h92' stroke='%23a9bce6'/%3E%3Crect y='364' width='92' height='6' fill='%23151c40'/%3E%3Cpath d='M0 364.5h92' stroke='%236f82b4'/%3E%3Crect y='486' width='92' height='14' fill='url(%23pl)'/%3E%3Cpath d='M0 486.5h92' stroke='%237c8fc0'/%3E%3C/g%3E%3C/defs%3E%3Crect width='368' height='500' fill='url(%23wl)'/%3E%3Cuse href='%23b' x='0'/%3E%3Cuse href='%23m' x='0' y='248' color='%23b592d2'/%3E%3Cuse href='%23m' x='0' y='370' color='%237cc4ba'/%3E%3Cuse href='%23b' x='92'/%3E%3Cuse href='%23m' x='92' y='248' color='%23b592d2'/%3E%3Cuse href='%23m' x='92' y='370' color='%237cc4ba'/%3E%3Cuse href='%23b' x='184'/%3E%3Cuse href='%23m' x='184' y='248' color='%237fa2d8'/%3E%3Cuse href='%23m' x='184' y='370' color='%237cc4ba'/%3E%3Cuse href='%23b' x='276'/%3E%3Cuse href='%23m' x='276' y='248' color='%23b592d2'/%3E%3Cuse href='%23m' x='276' y='370' color='%23cfbd78'/%3E%3Crect y='248' width='368' height='5' fill='url(%23us)'/%3E%3Crect y='370' width='368' height='4' fill='url(%23us)'/%3E%3Crect y='486' width='368' height='5' fill='url(%23us)'/%3E%3Cg mask='url(%23fm)'%3E%3Crect x='3' y='500' width='86' height='110' fill='%237cc4ba'/%3E%3Crect x='95' y='500' width='86' height='110' fill='%237cc4ba'/%3E%3Crect x='187' y='500' width='86' height='110' fill='%237cc4ba'/%3E%3Crect x='279' y='500' width='86' height='110' fill='%23cfbd78'/%3E%3C/g%3E%3Crect y='500' width='368' height='7' fill='url(%23us)'/%3E%3C/svg%3E");
+}
+/* The left corner stands where a whole number of machines fits between it
+   and the pier, 104px from the middle, past the 10px of pipes. The right
+   one, --cxr, gives more of the margin to the side wall of the pressing. */
+@supports (width: round(up, 1px, 1px)) {
+  .scenery [data-set="laundry"],
+  .scene-spot[data-place="laundry"] { --cx: max(44px, calc(50vw - 114px - round(nearest, calc(50vw - 114px - var(--goal)), 92px))); }
+}
+/* The floor: wet checkered tiles. The rows of tubes lie on it as long pale
+   streaks that run to the vanishing point; the pink of the sign comes in from
+   the shop front and the gold of the counter's lamp from the other side; it darkens
+   toward the foot of the screen, where the crowd walks. */
+.scenery .terrazzo { background: #0a0e24; }
+.scenery .checker {
+  background:
+    radial-gradient(circle, rgb(190 220 255 / 0.1) 1.5px, transparent 2px) 31px 17px / 97px 61px,
+    radial-gradient(circle, rgb(5 6 20 / 0.5) 2px, transparent 2.6px) 0 0 / 71px 83px,
+    repeating-conic-gradient(#1c2c50 0 25%, #111a38 0 50%) 50% 100% / 232px 232px;
+}
+.scenery .checker::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent, rgb(190 245 255 / 0.2), transparent) calc(50% - 350px) 0 / 150px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(190 245 255 / 0.2), transparent) calc(50% + 350px) 0 / 150px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(190 245 255 / 0.17), transparent) calc(50% - 1050px) 0 / 170px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(190 245 255 / 0.17), transparent) calc(50% + 1050px) 0 / 170px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(190 245 255 / 0.15), transparent) calc(50% - 1750px) 0 / 190px 100% no-repeat,
+    linear-gradient(90deg, transparent, rgb(190 245 255 / 0.15), transparent) calc(50% + 1750px) 0 / 190px 100% no-repeat;
+  opacity: var(--lit);
+  transition: --lit 1.6s ease;
+}
+.scenery .terrazzo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(300px 130px at var(--cx) 0, rgb(var(--pink-rgb) / 0.3), transparent),
+    radial-gradient(220px 110px at calc(100% - var(--cxr)) 0, rgb(255 224 102 / 0.16), transparent),
+    linear-gradient(rgb(5 6 20 / 0.65), transparent 12px, transparent 42%, rgb(5 5 18 / 0.72));
+}
+/* The side walls are drawn flat, 460px from the corner, and turned about it
+   by 50 degrees from a distance that puts their vanishing point on that of
+   the floor, wherever the corner stands. */
+.scenery :is(.shopglass, .sidewall) {
+  bottom: 200px;
+  width: 460px;
+  height: 500px;
+  overflow: hidden;
+}
+/* The shop front, on the left. Behind its glass, the street: the megacity at
+   night, out of focus. */
+.scenery .shopglass {
+  left: calc(var(--cx) - 460px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='500' viewBox='0 0 460 500'%3E%3Cdefs%3E%3ClinearGradient id='n' x2='0' y2='1'%3E%3Cstop stop-color='%2305041a'/%3E%3Cstop offset='.5' stop-color='%23160b3c'/%3E%3Cstop offset='.92' stop-color='%23521a66'/%3E%3C/linearGradient%3E%3CradialGradient id='p'%3E%3Cstop stop-color='%23ff4fa3' stop-opacity='.9'/%3E%3Cstop offset='.6' stop-color='%23ff4fa3' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23ff4fa3' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='c'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.9'/%3E%3Cstop offset='.6' stop-color='%233df0e0' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23ffe066' stop-opacity='.9'/%3E%3Cstop offset='.6' stop-color='%23ffe066' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23ffe066' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='w'%3E%3Cstop stop-color='%23ffffff' stop-opacity='.9'/%3E%3Cstop offset='.6' stop-color='%23ffffff' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23ffffff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cpattern id='lw' width='9' height='11' patternUnits='userSpaceOnUse'%3E%3Crect x='2' y='3' width='4' height='3' fill='%23ffd98a' fill-opacity='.3'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='460' height='500' fill='url(%23n)'/%3E%3Crect x='-10' y='140' width='96' height='360' fill='%23080520'/%3E%3Crect x='-4' y='150' width='84' height='190' fill='url(%23lw)'/%3E%3Crect x='112' y='200' width='74' height='300' fill='%23080520'/%3E%3Crect x='118' y='210' width='62' height='130' fill='url(%23lw)'/%3E%3Crect x='206' y='120' width='92' height='380' fill='%23080520'/%3E%3Crect x='212' y='130' width='80' height='210' fill='url(%23lw)'/%3E%3Crect x='322' y='176' width='84' height='324' fill='%23080520'/%3E%3Crect x='328' y='186' width='72' height='154' fill='url(%23lw)'/%3E%3Crect x='412' y='150' width='60' height='350' fill='%23080520'/%3E%3Crect x='418' y='160' width='48' height='180' fill='url(%23lw)'/%3E%3Ccircle cx='379' cy='50' r='34' fill='url(%23p)'/%3E%3Ccircle cx='372' cy='44' r='14' fill='url(%23w)' fill-opacity='.5'/%3E%3Cellipse cx='38' cy='420' rx='12.2' ry='45.9' fill='url(%23p)' fill-opacity='.3'/%3E%3Cellipse cx='150' cy='420' rx='9.5' ry='35.7' fill='url(%23g)' fill-opacity='.3'/%3E%3Cellipse cx='252' cy='420' rx='7.2' ry='27.2' fill='url(%23c)' fill-opacity='.3'/%3E%3Cellipse cx='352' cy='420' rx='12.2' ry='45.9' fill='url(%23c)' fill-opacity='.3'/%3E%3Cellipse cx='432' cy='420' rx='6.3' ry='23.8' fill='url(%23g)' fill-opacity='.3'/%3E%3Cellipse cx='282' cy='420' rx='8.1' ry='30.6' fill='url(%23c)' fill-opacity='.3'/%3E%3Cellipse cx='232' cy='420' rx='4' ry='15.3' fill='url(%23w)' fill-opacity='.3'/%3E%3Ccircle cx='38' cy='205' r='27' fill='url(%23p)' fill-opacity='.8'/%3E%3Ccircle cx='96' cy='262' r='18' fill='url(%23c)' fill-opacity='.8'/%3E%3Ccircle cx='150' cy='196' r='21' fill='url(%23g)' fill-opacity='.8'/%3E%3Ccircle cx='204' cy='304' r='30' fill='url(%23p)' fill-opacity='.8'/%3E%3Ccircle cx='252' cy='226' r='16' fill='url(%23c)' fill-opacity='.8'/%3E%3Ccircle cx='300' cy='268' r='24' fill='url(%23g)' fill-opacity='.8'/%3E%3Ccircle cx='352' cy='214' r='27' fill='url(%23c)' fill-opacity='.8'/%3E%3Ccircle cx='402' cy='292' r='20' fill='url(%23p)' fill-opacity='.8'/%3E%3Ccircle cx='432' cy='204' r='14' fill='url(%23g)' fill-opacity='.8'/%3E%3Ccircle cx='62' cy='334' r='20' fill='url(%23c)' fill-opacity='.8'/%3E%3Ccircle cx='282' cy='352' r='18' fill='url(%23c)' fill-opacity='.8'/%3E%3Ccircle cx='382' cy='362' r='22' fill='url(%23p)' fill-opacity='.8'/%3E%3Ccircle cx='232' cy='180' r='9' fill='url(%23w)' fill-opacity='.8'/%3E%3Ccircle cx='418' cy='250' r='8' fill='url(%23w)' fill-opacity='.8'/%3E%3Cellipse cx='176' cy='236' rx='11' ry='44' fill='url(%23p)'/%3E%3Cellipse cx='386' cy='262' rx='11' ry='44' fill='url(%23c)'/%3E%3Cellipse cx='24' cy='250' rx='11' ry='44' fill='url(%23g)'/%3E%3C/svg%3E");
+  transform-origin: 100% 414.7px;
+  transform: perspective(calc((50vw - var(--cx)) * 1.192)) rotateY(50deg);
+}
+.scenery .shopglass > * { position: absolute; }
+/* Its wall and its metal, the glass left clear, and the back of the neon sign
+   of the shop, hung in the first pane. */
+.scenery .shopglass::after { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='500' viewBox='0 0 460 500'%3E%3Cdefs%3E%3ClinearGradient id='wl' x2='0' y2='500' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%230b1230'/%3E%3Cstop offset='.05' stop-color='%231a2e54'/%3E%3Cstop offset='.17' stop-color='%23244064'/%3E%3Cstop offset='.5' stop-color='%2318274c'/%3E%3Cstop offset='1' stop-color='%23101838'/%3E%3C/linearGradient%3E%3Cpattern id='fz' width='46' height='31' patternUnits='userSpaceOnUse' patternTransform='translate(0 96)'%3E%3Crect width='46' height='31' fill='%230b1230'/%3E%3Cpath fill='%239ad2cc' d='M.7.7h14v14H.7zM31.3 16h14v14h-14z'/%3E%3Cpath fill='%232b7c8c' d='M16 .7h14v14H16zM.7 16h14v14H.7z'/%3E%3Cpath fill='%23b983b4' d='M31.3.7h14v14h-14zM16 16h14v14H16z'/%3E%3C/pattern%3E%3ClinearGradient id='us' x2='0' y2='1'%3E%3Cstop stop-opacity='.45'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='sh' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.34'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.62' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='.46'/%3E%3C/linearGradient%3E%3ClinearGradient id='al' x2='1'%3E%3Cstop stop-color='%232a3560'/%3E%3Cstop offset='.4' stop-color='%238296c0'/%3E%3Cstop offset='1' stop-color='%23333f6c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M336 155h34l-56 295h-12zM52 155h56l-76 295H0v-130z' fill='%23bfe9ff' fill-opacity='.06'/%3E%3Cpath fill-rule='evenodd' fill='url(%23wl)' d='M0 0h460v155H0zM379 24a26 26 0 1 0 .1 0z'/%3E%3Crect y='96' width='460' height='31' fill='url(%23fz)'/%3E%3Cpath d='M0 95.5h460M0 127.5h460' stroke='%237f95c4' stroke-opacity='.7'/%3E%3Crect y='128' width='460' height='7' fill='url(%23us)'/%3E%3Crect x='46.7' y='96.7' width='14' height='14' fill='%23070b20'/%3E%3Crect x='62' y='96.7' width='14' height='14' fill='%23070b20'/%3E%3Crect x='138.7' y='112' width='14' height='14' fill='%23070b20'/%3E%3Crect x='261.3' y='96.7' width='14' height='14' fill='%23070b20'/%3E%3Crect x='338' y='112' width='14' height='14' fill='%23070b20'/%3E%3Crect x='353.3' y='112' width='14' height='14' fill='%23070b20'/%3E%3Crect x='429.9' y='96.7' width='14' height='14' fill='%23070b20'/%3E%3Cpath fill-rule='evenodd' fill='%232c3862' d='M346 17h66v66h-66zM379 24a26 26 0 1 0 .1 0z'/%3E%3Ccircle cx='379' cy='50' r='26.5' fill='none' stroke='%238fa2c8' stroke-width='2'/%3E%3Cpath d='M349 20h4v4h-4zM405 20h4v4h-4zM349 76h4v4h-4zM405 76h4v4h-4z' fill='%238fa2c8'/%3E%3Cpath d='M0 12h332q14 0 14 14' fill='none' stroke='%23080c20' stroke-width='2.4'/%3E%3Cpath d='M0 16h150q8 0 8 10v120' fill='none' stroke='%232a9aa0' stroke-width='1.3'/%3E%3Crect y='145' width='460' height='11' fill='%2355678f'/%3E%3Cpath d='M0 145.5h460' stroke='%23b9c9ea'/%3E%3Crect y='156' width='460' height='6' fill='url(%23us)'/%3E%3Crect y='450' width='460' height='50' fill='%23141c40'/%3E%3Crect y='447' width='460' height='5' fill='%237f93bf'/%3E%3Crect y='452' width='460' height='10' fill='url(%23us)'/%3E%3Crect y='488' width='460' height='12' fill-opacity='.4'/%3E%3Crect x='446' y='145' width='14' height='355' fill='%231b2650'/%3E%3Cpath d='M446.5 156v344' stroke='%237f95c4' stroke-opacity='.6'/%3E%3Crect x='302' y='156' width='8' height='292' fill='url(%23al)'/%3E%3Crect x='174' y='156' width='8' height='344' fill='url(%23al)'/%3E%3Cpath fill-rule='evenodd' fill='%2344547f' d='M182 156h120v344H182zM190 164h104v38H190zM192 216h100v250H192z'/%3E%3Cpath fill='none' stroke='%23b9c9ea' stroke-opacity='.6' d='M192.5 216.5h99v249h-99z'/%3E%3Crect x='196' y='344' width='92' height='6' rx='3' fill='%23dfe8f8'/%3E%3Cpath d='M200 350v6M284 350v6' stroke='%238fa2c8' stroke-width='3'/%3E%3Crect x='192' y='206' width='44' height='7' fill='%2327325c'/%3E%3Crect x='186' y='470' width='112' height='26' fill='%2333406c'/%3E%3Cpath d='M192 483h100' stroke='%23000' stroke-opacity='.35' stroke-width='10' stroke-dasharray='3 5'/%3E%3Crect x='214' y='170' width='56' height='26' rx='2' fill='%2307231c'/%3E%3Crect x='214' y='170' width='56' height='26' rx='2' fill='none' stroke='%239dff3a' stroke-opacity='.8'/%3E%3Ctext x='242' y='190' font-family='sans-serif' font-weight='700' font-size='18' text-anchor='middle' fill='%239dff3a'%3E%E5%87%BA%E5%8F%A3%3C/text%3E%3Cpath d='M352 156v292M416 156v292M352 204h64M352 300h64M352 420h64' fill='none' stroke='%230a0e24' stroke-width='2.5'/%3E%3Crect x='364' y='424' width='40' height='18' rx='2' fill='%230a0e24'/%3E%3Cpath d='M404 434q16 2 18 14M384 410v14' fill='none' stroke='%230a0e24' stroke-width='1.6'/%3E%3Ccircle cx='370' cy='433' r='1.5' fill='%23ff3b5c'/%3E%3Cg font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' fill='none' stroke='%236a2452' stroke-width='2.6' stroke-linejoin='round'%3E%3Ctext transform='translate(384 348) scale(-1 1)' font-size='30' text-anchor='middle'%3ER%3C/text%3E%3C/g%3E%3Cg font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' fill='none' stroke-linejoin='round'%3E%3Cg stroke='%23ff4fa3' stroke-opacity='.24' stroke-width='8'%3E%3Cg id='t'%3E%3Ctext transform='translate(384 228) scale(-1 1)' font-size='30' text-anchor='middle'%3EL%3C/text%3E%3Ctext transform='translate(384 258) scale(-1 1)' font-size='30' text-anchor='middle'%3EA%3C/text%3E%3Ctext transform='translate(384 288) scale(-1 1)' font-size='30' text-anchor='middle'%3EV%3C/text%3E%3Ctext transform='translate(384 318) scale(-1 1)' font-size='30' text-anchor='middle'%3EE%3C/text%3E%3Ctext transform='translate(384 378) scale(-1 1)' font-size='30' text-anchor='middle'%3EI%3C/text%3E%3Ctext transform='translate(384 408) scale(-1 1)' font-size='30' text-anchor='middle'%3EE%3C/text%3E%3C/g%3E%3C/g%3E%3Cuse href='%23t' stroke='%23ff4fa3' stroke-width='2.8'/%3E%3Cuse href='%23t' stroke='%23ffe4f1'/%3E%3C/g%3E%3Cg font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' fill='none' stroke-linejoin='round'%3E%3Cg stroke='%233df0e0' stroke-opacity='.24' stroke-width='8'%3E%3Cg id='h'%3E%3Ctext transform='translate(384 194) scale(-1 1)' font-size='24' text-anchor='middle'%3E24H%3C/text%3E%3C/g%3E%3C/g%3E%3Cuse href='%23h' stroke='%233df0e0' stroke-width='2.8'/%3E%3Cuse href='%23h' stroke='%23eaffff'/%3E%3C/g%3E%3Cpath d='M330 492q6-14 14-4t12-8 10 8 12-9 10 9' fill='none' stroke='%233df0e0' stroke-opacity='.7' stroke-width='2.2' stroke-linecap='round'/%3E%3Crect x='410' y='462' width='18' height='12' fill='%23ffe066' transform='rotate(-8 419 468)'/%3E%3Ccircle cx='120' cy='474' r='7' fill='%23ff4fa3'/%3E%3C/svg%3E"); }
+/* Rain runs down the glass: one tile, which slides. */
+.scenery .drizzle { left: 0; top: 155px; width: 446px; height: 315px; overflow: hidden; }
+.scenery .drizzle::before {
+  content: "";
+  position: absolute;
+  inset: -240px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='240' viewBox='0 0 120 240'%3E%3Cpath d='M12 20v34M31 150v22M47 70v46M66 190v28M79 8v18M95 110v40M108 200v20M58 128v16M22 96v26M88 56v14M114 30v30M38 208v18' stroke='%23dff6ff' stroke-opacity='.3' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M12 53v2M31 171v2M47 115v2M66 217v2M79 25v2M95 149v2M108 219v2M58 143v2M22 121v2M88 69v2M114 59v2M38 225v2' stroke='%23f2fcff' stroke-opacity='.65' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  animation: scene-laundry-rain 6s linear infinite;
+}
+@keyframes scene-laundry-rain {
+  to { transform: translateY(240px); }
+}
+/* Now and then someone passes in the street under an umbrella with a lit rim,
+   from behind the corner toward us. */
+.scenery .passerby {
+  left: 0;
+  bottom: 2px;
+  width: 120px;
+  height: 300px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='300' viewBox='0 0 120 300'%3E%3Cpath d='M6 66Q60-10 114 66q-13.5-9-27 0-13.5-9-27 0-13.5-9-27 0-13.5-9-27 0z' fill='%233df0e0' fill-opacity='.16'/%3E%3Cpath d='M60 28L33 66M60 28v38M60 28l27 38M60 28L6 66M60 28l54 38' stroke='%233df0e0' stroke-opacity='.3'/%3E%3Cpath d='M6 66Q60-10 114 66' fill='none' stroke='%233df0e0' stroke-opacity='.5' stroke-width='1.5'/%3E%3Cpath d='M6 66q13.5-9 27 0 13.5-9 27 0 13.5-9 27 0 13.5-9 27 0' fill='none' stroke='%233df0e0' stroke-opacity='.3' stroke-width='7'/%3E%3Cpath d='M6 66q13.5-9 27 0 13.5-9 27 0 13.5-9 27 0 13.5-9 27 0' fill='none' stroke='%23d8fffb' stroke-width='2.2'/%3E%3Cpath d='M60 26v96' stroke='%2307051c' stroke-width='3'/%3E%3Cpath d='M40 100q2-20 16-20t16 20q1 10-4 16 16 6 20 22l6 162H22l6-162q4-16 20-22-8-6-8-16z' fill='%2307051c'/%3E%3Cpath d='M62 122q8-2 8 8l-2 26q-6 4-10-2z' fill='%2307051c'/%3E%3Cpath d='M41 100q2-19 15-19' fill='none' stroke='%233df0e0' stroke-opacity='.45' stroke-width='1.5'/%3E%3Cpath d='M30 140q6-14 18-18' fill='none' stroke='%233df0e0' stroke-opacity='.3' stroke-width='1.5'/%3E%3C/svg%3E");
+  transform: translateX(470px);
+  animation: scene-laundry-pass 83s linear infinite;
+  animation-delay: -52s;
+}
+@keyframes scene-laundry-pass {
+  0%, 78% { transform: translateX(470px); }
+  100% { transform: translateX(-140px); }
+}
+/* One letter of the sign falters: its tube lit, laid over the dark one. */
+.scenery .falter {
+  z-index: 1;
+  left: 362px;
+  top: 315px;
+  width: 44px;
+  height: 40px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='40' viewBox='0 0 44 40'%3E%3Cg font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' fill='none' stroke-linejoin='round'%3E%3Cg stroke='%23ff4fa3' stroke-opacity='.24' stroke-width='8'%3E%3Cg id='t'%3E%3Ctext transform='translate(22 33) scale(-1 1)' font-size='30' text-anchor='middle'%3ER%3C/text%3E%3C/g%3E%3C/g%3E%3Cuse href='%23t' stroke='%23ff4fa3' stroke-width='2.8'/%3E%3Cuse href='%23t' stroke='%23ffe4f1'/%3E%3C/g%3E%3C/svg%3E");
+  animation: scene-laundry-falter 23s steps(1) infinite;
+}
+@keyframes scene-laundry-falter {
+  0%, 100% { opacity: 1; }
+  41% { opacity: 0.15; }
+  41.7% { opacity: 1; }
+  42.3% { opacity: 0.25; }
+  44.4% { opacity: 1; }
+  78% { opacity: 0.2; }
+  78.6% { opacity: 1; }
+  79.4% { opacity: 0.1; }
+  83% { opacity: 1; }
+}
+/* The extractor over the glass turns against the glow of the street. */
+.scenery .extractor {
+  z-index: 1;
+  left: 354px;
+  top: 25px;
+  width: 50px;
+  height: 50px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath fill='%230a0c22' transform='rotate(0 25 25)' d='M25 25Q21 12 27 2Q35 5 33 12Q30 20 25 25z'/%3E%3Cpath fill='%230a0c22' transform='rotate(72 25 25)' d='M25 25Q21 12 27 2Q35 5 33 12Q30 20 25 25z'/%3E%3Cpath fill='%230a0c22' transform='rotate(144 25 25)' d='M25 25Q21 12 27 2Q35 5 33 12Q30 20 25 25z'/%3E%3Cpath fill='%230a0c22' transform='rotate(216 25 25)' d='M25 25Q21 12 27 2Q35 5 33 12Q30 20 25 25z'/%3E%3Cpath fill='%230a0c22' transform='rotate(288 25 25)' d='M25 25Q21 12 27 2Q35 5 33 12Q30 20 25 25z'/%3E%3Ccircle cx='25' cy='25' r='5' fill='%231b2448'/%3E%3Ccircle cx='25' cy='25' r='2' fill='%238fa2c8'/%3E%3C/svg%3E");
+  animation: scene-laundry-turn 2.8s linear infinite;
+}
+@keyframes scene-laundry-turn {
+  to { transform: rotate(1turn); }
+}
+/* The blind wall, on the right: tiles to hip height, a conduit, a bench,
+   and by the corner the vendor of detergent, one of its two glazed doors
+   dead. */
+.scenery .sidewall {
+  right: calc(var(--cxr) - 460px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='500' viewBox='0 0 460 500'%3E%3Cdefs%3E%3ClinearGradient id='wl' x2='0' y2='500' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%230b1230'/%3E%3Cstop offset='.05' stop-color='%231a2e54'/%3E%3Cstop offset='.17' stop-color='%23244064'/%3E%3Cstop offset='.5' stop-color='%2318274c'/%3E%3Cstop offset='1' stop-color='%23101838'/%3E%3C/linearGradient%3E%3Cpattern id='fz' width='46' height='31' patternUnits='userSpaceOnUse' patternTransform='translate(0 96)'%3E%3Crect width='46' height='31' fill='%230b1230'/%3E%3Cpath fill='%239ad2cc' d='M.7.7h14v14H.7zM31.3 16h14v14h-14z'/%3E%3Cpath fill='%232b7c8c' d='M16 .7h14v14H16zM.7 16h14v14H.7z'/%3E%3Cpath fill='%23b983b4' d='M31.3.7h14v14h-14zM16 16h14v14H16z'/%3E%3C/pattern%3E%3ClinearGradient id='us' x2='0' y2='1'%3E%3Cstop stop-opacity='.45'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='sh' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.34'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.62' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='.46'/%3E%3C/linearGradient%3E%3Cpattern id='tl' width='23' height='23' patternUnits='userSpaceOnUse' patternTransform='translate(0 317)'%3E%3Crect width='23' height='23' fill='%23101e40'/%3E%3Crect x='.7' y='.7' width='21.6' height='21.6' fill='%232a586e'/%3E%3Cpath d='M1 1.5h21' stroke='%23fff' stroke-opacity='.12'/%3E%3C/pattern%3E%3ClinearGradient id='gr' x2='0' y2='1'%3E%3Cstop offset='.3' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='.55'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='460' height='500' fill='url(%23wl)'/%3E%3Crect y='96' width='460' height='31' fill='url(%23fz)'/%3E%3Cpath d='M0 95.5h460M0 127.5h460' stroke='%237f95c4' stroke-opacity='.7'/%3E%3Crect y='128' width='460' height='7' fill='url(%23us)'/%3E%3Crect x='16' y='112' width='14' height='14' fill='%23070b20'/%3E%3Crect x='92.7' y='96.7' width='14' height='14' fill='%23070b20'/%3E%3Crect x='108' y='96.7' width='14' height='14' fill='%23070b20'/%3E%3Crect x='184.7' y='112' width='14' height='14' fill='%23070b20'/%3E%3Crect x='292' y='96.7' width='14' height='14' fill='%23070b20'/%3E%3Crect x='384' y='112' width='14' height='14' fill='%23070b20'/%3E%3Crect y='317' width='460' height='183' fill='url(%23tl)'/%3E%3Crect y='317' width='460' height='183' fill='url(%23gr)'/%3E%3Crect y='313' width='460' height='5' fill='%237f93bf'/%3E%3Crect y='318' width='460' height='7' fill='url(%23us)'/%3E%3Crect x='69.7' y='340.7' width='21.6' height='21.6' fill='%230a1028'/%3E%3Crect x='207.7' y='409.7' width='21.6' height='21.6' fill='%230a1028'/%3E%3Crect x='230.7' y='409.7' width='21.6' height='21.6' fill='%230a1028'/%3E%3Crect width='14' height='500' fill='%231b2650'/%3E%3Cpath d='M13.5 0v500' stroke='%237f95c4' stroke-opacity='.5'/%3E%3Cpath d='M14 44h446M200 44v152' fill='none' stroke='%2355678f' stroke-width='3'/%3E%3Crect x='194' y='38' width='12' height='12' fill='%238fa2c8'/%3E%3Cpath d='M14 52q60 14 120 0t120 0 120 0 86 4' fill='none' stroke='%23080c20' stroke-width='1.8'/%3E%3Crect x='140' y='428' width='320' height='14' fill='url(%23us)'/%3E%3Crect x='138' y='418' width='322' height='9' rx='2' fill='%23b48fb8'/%3E%3Cpath d='M138 419h322' stroke='%23f0d8f4' stroke-opacity='.7'/%3E%3Cpath d='M150 427v73M150 470h14' stroke='%2327325c' stroke-width='4'/%3E%3Cpath d='M258 427v73M258 470h14' stroke='%2327325c' stroke-width='4'/%3E%3Cpath d='M366 427v73M366 470h14' stroke='%2327325c' stroke-width='4'/%3E%3Cpath d='M300 480q8-22 18-6t16-12 14 12 16-14 14 14 12-8' fill='none' stroke='%23ff4fa3' stroke-opacity='.7' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M168 372q10-10 18 0t18 0' fill='none' stroke='%23ffe066' stroke-opacity='.6' stroke-width='2.4' stroke-linecap='round'/%3E%3Crect y='488' width='460' height='12' fill-opacity='.4'/%3E%3C/svg%3E");
+  transform-origin: 0 414.7px;
+  transform: perspective(calc((50vw - var(--cxr)) * 1.192)) rotateY(-50deg);
+}
+/* The left half of the back wall: the bank of machines, drawn from the
+   corner toward the middle, washers below and dryers above. Over them the
+   stubs and the trunk of the dryers' duct, a cable run, a frieze of tiles;
+   under them the plinth, and their pale shapes given back by the wet floor. */
+.scenery :is(.washbank, .pressing) {
+  bottom: 60px;
+  height: 640px;
+  overflow: hidden;
+}
+.scenery .washbank { left: var(--cx); right: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='562' height='640' viewBox='0 0 562 640'%3E%3Cdefs%3E%3ClinearGradient id='rg' x2='1' y2='1'%3E%3Cstop offset='.1' stop-color='%23f6fcff'/%3E%3Cstop offset='.5' stop-color='%23a3b6d6'/%3E%3Cstop offset='.95' stop-color='%2334406c'/%3E%3C/linearGradient%3E%3ClinearGradient id='us' x2='0' y2='1'%3E%3Cstop stop-opacity='.45'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='st'%3E%3Cstop stop-color='%232c365e'/%3E%3Cstop offset='.35' stop-color='%23c2d0ea'/%3E%3Cstop offset='1' stop-color='%23333e68'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' width='10' height='500' fill='%230c1230'/%3E%3Crect x='1' width='3.5' height='500' fill='url(%23st)'/%3E%3Crect x='5.5' width='3.5' height='500' fill='%236f4a3a'/%3E%3Cpath d='M6.5 0v500' stroke='%23d49a72' stroke-opacity='.6'/%3E%3Crect x='0' y='60' width='10' height='4' fill='%238fa2c8'/%3E%3Crect x='0' y='205' width='10' height='4' fill='%238fa2c8'/%3E%3Crect x='0' y='330' width='10' height='4' fill='%238fa2c8'/%3E%3Crect x='0' y='450' width='10' height='4' fill='%238fa2c8'/%3E%3Crect x='3' y='352' width='9' height='7' rx='1' fill='%238fa2c8'/%3E%3Ccircle cx='7.5' cy='348' r='6' fill='none' stroke='%23e2456e' stroke-width='2.4'/%3E%3Cpath d='M3 348h9M7.5 343.5v9' stroke='%23e2456e' stroke-width='1.4'/%3E%3Ccircle cx='7.5' cy='348' r='1.6' fill='%23ffd0dc'/%3E%3Ccircle cx='56' cy='317' r='33.5' fill='%23070b1e'/%3E%3CradialGradient id='em' cx='.5' cy='.42'%3E%3Cstop stop-color='%23b8cdea'/%3E%3Cstop offset='.7' stop-color='%2356698f'/%3E%3Cstop offset='1' stop-color='%231a2346'/%3E%3C/radialGradient%3E%3Cpattern id='pf' width='6' height='6' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='3' r='.9' fill='%231a2346' fill-opacity='.6'/%3E%3C/pattern%3E%3Ccircle cx='56' cy='317' r='30' fill='url(%23em)'/%3E%3Ccircle cx='56' cy='317' r='20' fill='url(%23pf)'/%3E%3Cellipse cx='56' cy='317' rx='11' ry='11' fill='%238fa3c6'/%3E%3Cpath d='M56 288v10M81 331.5l-8.7-5M31 331.5l8.7-5' stroke='%237488b0' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M48 340q6-7 14-3 5 4 9 1l1 5q-8 5-13 1-6-3-10 1z' fill='%23ff4fa3'/%3E%3Cpath d='M26 317a30 30 0 0 1 60 0' fill='none' stroke='%23050818' stroke-opacity='.5' stroke-width='5'/%3E%3Cellipse cx='12' cy='320' rx='13' ry='40' fill-opacity='.35'/%3E%3Cellipse cx='9' cy='317' rx='11.5' ry='38' fill='url(%23rg)'/%3E%3Cellipse cx='9' cy='317' rx='8' ry='31' fill='%230d1330'/%3E%3Cellipse cx='9' cy='317' rx='6.5' ry='28' fill='%233a2a6a'/%3E%3Cpath d='M6 298q-2 14 0 30' fill='none' stroke='%23ff4fa3' stroke-opacity='.8' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M12 306q1 8 0 16' fill='none' stroke='%233df0e0' stroke-opacity='.6' stroke-width='1.4' stroke-linecap='round'/%3E%3Crect x='15' y='302' width='6' height='9' fill='%2334406c'/%3E%3Crect x='15' y='323' width='6' height='9' fill='%2334406c'/%3E%3Crect x='154' y='477' width='16' height='8' rx='1' fill='%23ffe066' transform='rotate(-6 162 481)'/%3E%3Ccircle cx='180' cy='480' r='5' fill='%23ff4fa3'/%3E%3Cpath d='M177.5 480h5M180 477.5v5' stroke='%23fff' stroke-width='1.2'/%3E%3Cpath d='M202 497q6-10 12-2t10-4 8 5 10-6 9 6' fill='none' stroke='%23ff4fa3' stroke-opacity='.75' stroke-width='2' stroke-linecap='round'/%3E%3Crect x='294' y='398' width='20' height='13' fill='%23e8eef8' transform='rotate(4 304 404)'/%3E%3Cpath d='M297 403h13M297 407h9' stroke='%2335406c' stroke-width='1.2' transform='rotate(4 304 404)'/%3E%3Crect x='41.4' y='112' width='14' height='14' fill='%23070b20'/%3E%3Cpath d='M41.4 126h14' stroke='%2339466e'/%3E%3Crect x='148.7' y='112' width='14' height='14' fill='%23070b20'/%3E%3Cpath d='M148.7 126h14' stroke='%2339466e'/%3E%3Crect x='164' y='112' width='14' height='14' fill='%23070b20'/%3E%3Cpath d='M164 126h14' stroke='%2339466e'/%3E%3Crect x='332.6' y='112' width='14' height='14' fill='%23070b20'/%3E%3Cpath d='M332.6 126h14' stroke='%2339466e'/%3E%3Crect x='409.3' y='96.7' width='14' height='14' fill='%23070b20'/%3E%3Cpath d='M409.3 110.7h14' stroke='%2339466e'/%3E%3Cpath d='M132 0q-4 30 2 52 3 18-3 30 12 6 14-10 2-20 12-34 8-18 4-38z' fill='%230a0f28' fill-opacity='.4'/%3E%3Ctext x='332' y='86' font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' font-size='22' text-anchor='middle' fill='%239cc0e8' fill-opacity='.28' letter-spacing='3'%3ESECTEUR 9%3C/text%3E%3Cpath d='M158 52v-10M136 44q-10 8-6 22t-8 30' fill='none' stroke='%23080c20' stroke-width='2'/%3E%3Crect x='128' y='6' width='60' height='40' rx='3' fill='%230a0e24'/%3E%3Crect x='132' y='10' width='52' height='30' fill='%23052228'/%3E%3Cpath d='M135 28l6-2 4-10 5 18 5-12 4 6h8' fill='none' stroke='%233df0e0' stroke-width='1.6'/%3E%3Cpath d='M172 16h8M172 21h8M172 26h5' stroke='%23ff4fa3' stroke-width='2'/%3E%3Ccircle cx='182' cy='43' r='1.2' fill='%239dff3a'/%3E%3Cpath d='M212 165v32M219 165v32' stroke='%23dfe8f8' stroke-opacity='.8' stroke-width='5'/%3E%3Cpath d='M152 242q-3 60 2 122' fill='none' stroke='%230a1030' stroke-opacity='.25' stroke-width='5'/%3E%3Cpath d='M295 256h27v13h-27z' fill='%23040816'/%3E%3Ccircle cx='361' cy='259' r='1.6' fill='%23ff3b5c'/%3E%3Crect x='302' y='294' width='62' height='42' fill-opacity='.3' transform='rotate(-5 332 314)'/%3E%3Crect x='300' y='292' width='62' height='42' fill='%23e9eef8' transform='rotate(-5 332 314)'/%3E%3Ctext x='331' y='314' font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' font-size='15' text-anchor='middle' fill='%23d22856' transform='rotate(-5 332 314)'%3EEN PANNE%3C/text%3E%3Cpath d='M308 322h34M308 327h22' stroke='%235a668e' stroke-width='1.3' transform='rotate(-5 332 314)'/%3E%3Cpath d='M295 289h13v8h-13zM354 288h13v8h-13z' fill='%23ffe066' fill-opacity='.75' transform='rotate(-5 332 314)'/%3E%3C/svg%3E") 0 0 no-repeat, var(--bay) 10px 0 repeat-x; }
+/* A machine that runs, <i>: its drum turns behind the glass, ::before, lit
+   from inside. Over it, what does not turn, ::after: the glass, the time
+   left on its display, its lamp, and the glow of the porthole on the floor. --n is how
+   far the machine stands from the corner. */
+.scenery .washbank i {
+  position: absolute;
+  top: var(--y);
+  left: calc(10px + var(--n) * 92px);
+  width: 92px;
+  height: 116px;
+  --y: 370px;
+}
+.scenery .washbank i::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 39px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--lin) 0 0 / 100%, var(--drum) 0 0 / 100%;
+  animation: scene-laundry-wash var(--t) ease-in-out var(--o) infinite;
+}
+.scenery .washbank i::after {
+  content: var(--left);
+  position: absolute;
+  inset: 0 0 -190px;
+  padding: 9.5px 0 0 11.5px;
+  font: 700 7px/1.5 var(--mono);
+  color: var(--cyan);
+  text-shadow: 0 0 4px rgb(var(--cyan-rgb) / 0.8);
+  background:
+    var(--rim) 16px 39px / 60px no-repeat,
+    var(--glass) 16px 39px / 60px no-repeat,
+    radial-gradient(circle at 75px 11px, var(--lamp) 1.5px, #131a3a 2.2px, transparent 2.4px),
+    linear-gradient(#040816, #040816) 9px 8px / 27px 13px no-repeat,
+    radial-gradient(42px 52px at 46px 189px, rgb(var(--c) / var(--k)), transparent);
+  --glass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='30' cy='30' r='30'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 37q7.5-5 15 0t15 0 15 0 15 0v23H0z' fill='%23a8ecff' fill-opacity='.36'/%3E%3Cpath d='M0 37q7.5-5 15 0t15 0 15 0 15 0' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.5'/%3E%3Cg fill='%23fff' fill-opacity='.7'%3E%3Ccircle cx='9' cy='33' r='2.6'/%3E%3Ccircle cx='14' cy='36' r='1.6'/%3E%3Ccircle cx='24' cy='38' r='2.2'/%3E%3Ccircle cx='37' cy='33.5' r='3'/%3E%3Ccircle cx='42' cy='37' r='1.5'/%3E%3Ccircle cx='51' cy='36' r='2.2'/%3E%3Ccircle cx='30' cy='45' r='1.4'/%3E%3Ccircle cx='18' cy='49' r='1.1'/%3E%3Ccircle cx='44' cy='47' r='1.2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --lamp: #ffe066;
+  --k: 0.55;
+}
+/* A washer turns one way, stops, and turns back. A dryer tumbles without
+   end, and its glow falls from higher up, longer and fainter. */
+@keyframes scene-laundry-wash {
+  0%, 92%, 100% { transform: rotate(0); }
+  42%, 50% { transform: rotate(1.6turn); }
+}
+.scenery .washbank .dryer::before { animation-name: scene-laundry-tumble; animation-timing-function: linear; }
+.scenery .washbank .dryer::after {
+  inset: 0 0 -300px;
+  color: var(--gold);
+  text-shadow: 0 0 4px rgb(255 224 102 / 0.8);
+  background:
+    var(--rim) 16px 39px / 60px no-repeat,
+    var(--dry) 16px 39px / 60px no-repeat,
+    radial-gradient(circle at 75px 11px, var(--lamp) 1.5px, #131a3a 2.2px, transparent 2.4px),
+    linear-gradient(#040816, #040816) 9px 8px / 27px 13px no-repeat,
+    radial-gradient(30px 84px at 46px 336px, rgb(var(--c) / var(--k)), transparent);
+  --k: 0.24;
+}
+@keyframes scene-laundry-tumble {
+  to { transform: rotate(1turn); }
+}
+.scenery .washbank > i:nth-of-type(1) { --n: 0; --t: 71s; --o: 0s; --c: 255 79 163; --lin: var(--lin-rose); --left: "08:40"; }
+.scenery .washbank > i:nth-of-type(2) { --n: 1; --t: 11.5s; --o: -3s; --c: 61 240 224; --lin: var(--lin-aqua); --left: "27:14"; }
+.scenery .washbank > i:nth-of-type(3) { --n: 1; --y: 248px; --t: 3.9s; --o: -1.2s; --c: 255 224 102; --lin: var(--lin-gold); --left: "12:05"; }
+.scenery .washbank > i:nth-of-type(4) { --n: 2; --t: 9.7s; --o: -6.1s; --c: 190 215 255; --lin: var(--lin-mix); --left: "31:52"; }
+.scenery .washbank > i:nth-of-type(5) { --n: 2; --y: 248px; --t: 4.6s; --o: -2.7s; --c: 255 79 163; --lin: var(--lin-rose); --left: "04:30"; }
+.scenery .washbank > i:nth-of-type(6) { --n: 3; --t: 12.8s; --o: -1.4s; --c: 255 224 102; --lin: var(--lin-gold); --left: "16:09"; }
+.scenery .washbank > i:nth-of-type(7) { --n: 4; --y: 248px; --t: 3.5s; --o: -0.6s; --c: 61 240 224; --lin: var(--lin-aqua); --left: "21:47"; }
+.scenery .washbank > i:nth-of-type(8) { --n: 5; --t: 10.4s; --o: -8s; --c: 255 79 163; --lin: var(--lin-rose); --left: "02:18"; }
+.scenery .washbank > i:nth-of-type(9) { --n: 7; --y: 248px; --t: 4.2s; --o: -3.3s; --c: 190 215 255; --lin: var(--lin-mix); --left: "09:55"; }
+.scenery .washbank > i:nth-of-type(10) { --n: 8; --t: 11.9s; --o: -5s; --c: 61 240 224; --lin: var(--lin-aqua); --left: "22:40"; }
+/* About once a minute the first washer goes into its spin: the drum runs
+   away, then a stand-in of the machine, <b>, fades in over it, its porthole
+   a blur of rings, and shudders for as long as the spin lasts. */
+.scenery .washbank i:first-of-type::before { animation-name: scene-laundry-spin; }
+@keyframes scene-laundry-spin {
+  0%, 26%, 28%, 54%, 56% { transform: rotate(0); }
+  12%, 14%, 40%, 42%, 68%, 70% { transform: rotate(1.6turn); }
+  74% { transform: rotate(4turn); }
+  88% { transform: rotate(30turn); }
+  93%, 100% { transform: rotate(32turn); }
+}
+.scenery .shudder {
+  position: absolute;
+  left: 10px;
+  top: 370px;
+  width: 92px;
+  height: 116px;
+  background:
+    var(--rim) 16px 39px / 60px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='27' fill='none' stroke='%23ff4fa3' stroke-width='5' stroke-opacity='0.9'/%3E%3Ccircle cx='30' cy='30' r='22.5' fill='none' stroke='%23ffc2de' stroke-width='4' stroke-opacity='0.85'/%3E%3Ccircle cx='30' cy='30' r='18.5' fill='none' stroke='%236a2a9a' stroke-width='3' stroke-opacity='0.6'/%3E%3Ccircle cx='30' cy='30' r='15' fill='none' stroke='%23ff4fa3' stroke-width='3' stroke-opacity='0.55'/%3E%3Ccircle cx='30' cy='30' r='11' fill='none' stroke='%23dfeaff' stroke-width='4' stroke-opacity='0.5'/%3E%3Ccircle cx='30' cy='30' r='28.5' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='3' stroke-dasharray='3 5'/%3E%3C/svg%3E") 16px 39px / 60px no-repeat,
+    var(--drum) 16px 39px / 60px no-repeat,
+    var(--bay) 0 -370px;
+  opacity: 0;
+  animation: scene-laundry-smear 71s linear infinite, scene-laundry-rattle 0.17s linear infinite alternate;
+}
+.scenery .shudder::after {
+  content: "ESSOR";
+  position: absolute;
+  left: 9px;
+  top: 8px;
+  width: 27px;
+  height: 13px;
+  font: 700 6px/13px var(--mono);
+  text-align: center;
+  color: var(--gold);
+  background: #040816;
+}
+@keyframes scene-laundry-smear {
+  0%, 72.5%, 91.5%, 100% { opacity: 0; }
+  75%, 88.5% { opacity: 1; }
+}
+@keyframes scene-laundry-rattle {
+  from { translate: -0.7px 0; }
+  to { translate: 0.7px 0.4px; }
+}
+/* The valve in the corner drips, <s>: a drop, ::before, and its ring on the
+   puddle, ::after. */
+.scenery .dripvalve { position: absolute; left: 6px; top: 360px; }
+.scenery .dripvalve::before,
+.scenery .dripvalve::after { content: ""; position: absolute; }
+.scenery .dripvalve::before {
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 5px;
+  border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+  background: #d8f4ff;
+  opacity: 0;
+  animation: scene-laundry-drop 3.3s cubic-bezier(0.5, 0, 1, 0.5) infinite;
+}
+.scenery .dripvalve::after {
+  left: -9px;
+  top: 141px;
+  width: 21px;
+  height: 6px;
+  border: 1px solid rgb(216 244 255 / 0.8);
+  border-radius: 50%;
+  opacity: 0;
+  animation: scene-laundry-ring 3.3s ease-out infinite;
+}
+@keyframes scene-laundry-drop {
+  0% { transform: translateY(0); opacity: 0; }
+  10% { transform: translateY(0); opacity: 1; }
+  55% { transform: translateY(140px); opacity: 1; }
+  56%, 100% { transform: translateY(140px); opacity: 0; }
+}
+@keyframes scene-laundry-ring {
+  0%, 55% { transform: scale(0.2); opacity: 0; }
+  57% { transform: scale(0.3); opacity: 0.9; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+/* The right half is the pressing. At the back, behind its counter, a
+   carousel of garments under clear covers hangs from the ceiling on rods: an
+   oval loop whose near run, <i> + <i>, goes toward the corner while its far
+   run, <i>, smaller and in the shade, comes back. Each is one strip of
+   garments that slides: they go a stretch and stop, and about once a minute
+   the loop runs a long turn to bring a garment round. At each end, <u> and
+   its ::before turned over, the rails bend into the cabinet of the drive. */
+/* The near run reaches nearer the side wall than the back wall does: the box
+   goes 70px past the corner, its wall stops there. */
+.scenery .pressing {
+  left: calc(50% + 104px);
+  right: calc(var(--cxr) - 70px);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 150px, #0c1230 0 153px) 0 0 / calc(100% - 70px) 204px no-repeat,
+    linear-gradient(#0b1230, #1a2e54 25px, #244064 85px, #18274c 250px, #101838 500px, transparent 0) 0 0 / calc(100% - 70px) 100% no-repeat;
+}
+.scenery .pressing > * { position: absolute; }
+/* What the pressing does, painted along its back wall over the carousel. */
+.scenery .pressing::before {
+  content: "Nettoyage à sec · Retouches · Repassage";
+  position: absolute;
+  left: 0;
+  right: 70px;
+  top: 56px;
+  font: 700 15px/1 var(--mono);
+  letter-spacing: 0.25em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #9cc0e8;
+  opacity: 0.35;
+}
+.scenery .pressing > i {
+  left: 0;
+  right: -1056px;
+  top: 222px;
+  height: 130px;
+  background: linear-gradient(rgb(8 10 30 / 0.45), rgb(8 10 30 / 0.45)), var(--wear) 0 0 / 264px 130px repeat-x;
+  animation: scene-laundry-convey 64s ease-in-out -22s infinite;
+  --run: -264px;
+}
+.scenery .pressing > i + i { left: -1184px; right: 0; top: 199px; height: 146px; background: var(--wear) 0 0 / 296px 146px repeat-x; --run: 296px; }
+@keyframes scene-laundry-convey {
+  0%, 16% { transform: translateX(0); }
+  22%, 38% { transform: translateX(calc(var(--run) / 4)); }
+  44%, 60% { transform: translateX(calc(var(--run) / 2)); }
+  66%, 80% { transform: translateX(calc(var(--run) * 3 / 4)); }
+  95%, 100% { transform: translateX(calc(var(--run) * 4)); }
+}
+.scenery .pressing > u { left: 0; right: 0; top: 0; height: 360px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='360' viewBox='0 0 120 360'%3E%3Cdefs%3E%3ClinearGradient id='r' x2='0' y2='1'%3E%3Cstop stop-color='%23dce6f8'/%3E%3Cstop offset='.4' stop-color='%238fa2c8'/%3E%3Cstop offset='1' stop-color='%232c365e'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='1'%3E%3Cstop stop-color='%2355678f'/%3E%3Cstop offset='.25' stop-color='%239aaad0'/%3E%3Cstop offset='1' stop-color='%2327325c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M30 204q46 2 58 10t-58 12' fill='none' stroke='url(%23r)' stroke-width='4'/%3E%3Cpath d='M36 205v-5' stroke='%23c6d2ea' stroke-width='1.4'/%3E%3Cpath d='M32 209q4-5 8 0l1 116h-10z' fill='%23b03a7a'/%3E%3Cpath d='M31 208q5-6 10 0l1 124h-12z' fill='%23e6f0ff' fill-opacity='.22' stroke='%23f2f7ff' stroke-opacity='.5'/%3E%3Cpath d='M52 208v-5' stroke='%23c6d2ea' stroke-width='1.4'/%3E%3Cpath d='M48 212q4-5 8 0l1 104h-10z' fill='%23e2e8f4'/%3E%3Cpath d='M47 211q5-6 10 0l1 112h-12z' fill='%23e6f0ff' fill-opacity='.22' stroke='%23f2f7ff' stroke-opacity='.5'/%3E%3Cpath d='M66 213v-5' stroke='%23c6d2ea' stroke-width='1.4'/%3E%3Cpath d='M62 217q4-5 8 0l1 96h-10z' fill='%232aa8a8'/%3E%3Cpath d='M61 216q5-6 10 0l1 104h-12z' fill='%23e6f0ff' fill-opacity='.22' stroke='%23f2f7ff' stroke-opacity='.5'/%3E%3Cpath d='M44 224v-5' stroke='%23c6d2ea' stroke-width='1.4'/%3E%3Cpath d='M40 228q4-5 8 0l1 92h-10z' fill='%23c9a24a'/%3E%3Cpath d='M39 227q5-6 10 0l1 100h-12z' fill='%23e6f0ff' fill-opacity='.22' stroke='%23f2f7ff' stroke-opacity='.5'/%3E%3Cpath d='M76 0v186' stroke='%230c1230' stroke-width='6'/%3E%3Crect x='72' y='180' width='48' height='180' fill='url(%23c)'/%3E%3Cpath d='M73.5 182v178' stroke='%23dce6f8' stroke-opacity='.6'/%3E%3Crect x='82' y='196' width='28' height='40' rx='2' fill='%23040816'/%3E%3Cpath d='M86 226v-6M91 226v-12M96 226v-9M101 226v-14' stroke='%233df0e0' stroke-width='2.4'/%3E%3Ccircle cx='87' cy='202' r='2' fill='%239dff3a'/%3E%3Cpath d='M76 300h44M76 310h44M76 320h44' stroke='%23ffe066' stroke-opacity='.8' stroke-width='4' stroke-dasharray='7 5'/%3E%3C/svg%3E") 100% 0 no-repeat; }
+.scenery .pressing > u::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 120px; background: inherit; transform: scaleX(-1); }
+/* The pier in the middle of the wall, where the two halves meet: the shaft
+   the trunk ends in, the sign of the house in tubes, and the big machine,
+   whose drum, <i>, turns slowly. */
+.scenery .jumbo {
+  left: calc(50% - 104px);
+  bottom: 60px;
+  width: 208px;
+  height: 640px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='208' height='640' viewBox='0 0 208 640'%3E%3Cdefs%3E%3ClinearGradient id='sh' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.34'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.62' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='.46'/%3E%3C/linearGradient%3E%3ClinearGradient id='rg' x2='1' y2='1'%3E%3Cstop offset='.1' stop-color='%23f6fcff'/%3E%3Cstop offset='.5' stop-color='%23a3b6d6'/%3E%3Cstop offset='.95' stop-color='%2334406c'/%3E%3C/linearGradient%3E%3CradialGradient id='gl' cx='.38' cy='.3'%3E%3Cstop stop-color='%2322386a'/%3E%3Cstop offset='1' stop-color='%23050818'/%3E%3C/radialGradient%3E%3Cpattern id='tl' width='23' height='23' patternUnits='userSpaceOnUse' patternTransform='translate(0 1)'%3E%3Crect width='23' height='23' fill='%23122446'/%3E%3Crect x='.7' y='.7' width='21.6' height='21.6' fill='%232a5a70'/%3E%3Cpath d='M1 1.5h21' stroke='%23fff' stroke-opacity='.14'/%3E%3C/pattern%3E%3ClinearGradient id='pv' x2='0' y2='1'%3E%3Cstop stop-opacity='.5'/%3E%3Cstop offset='.08' stop-opacity='0'/%3E%3Cstop offset='.5' stop-opacity='.1'/%3E%3Cstop offset='1' stop-opacity='.4'/%3E%3C/linearGradient%3E%3ClinearGradient id='dk' x2='0' y2='1'%3E%3Cstop stop-color='%234a5a88'/%3E%3Cstop offset='1' stop-color='%232a3560'/%3E%3C/linearGradient%3E%3ClinearGradient id='us' x2='0' y2='1'%3E%3Cstop stop-opacity='.45'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='tk' x2='0' y2='1'%3E%3Cstop stop-color='%236f84ac'/%3E%3Cstop offset='.22' stop-color='%23d4e2f6'/%3E%3Cstop offset='.5' stop-color='%237f92b8'/%3E%3Cstop offset='1' stop-color='%23262f58'/%3E%3C/linearGradient%3E%3ClinearGradient id='fd' x2='0' y1='500' y2='620' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%23fff' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cmask id='fm'%3E%3Crect y='500' width='208' height='140' fill='url(%23fd)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='208' height='500' fill='url(%23tl)'/%3E%3Crect width='208' height='500' fill='url(%23pv)'/%3E%3Cpath d='M1 0v500' stroke='%23fff' stroke-opacity='.3' stroke-width='2'/%3E%3Cpath d='M206 0v500' stroke='%23000' stroke-opacity='.45' stroke-width='4'/%3E%3Crect y='162' width='9' height='38' fill='%238fa2c8'/%3E%3Crect x='199' y='162' width='9' height='38' fill='%236f82a8'/%3E%3Cpath d='M49 0h110l-10 78H59z' fill='url(%23dk)'/%3E%3Cpath d='M59 78h90' stroke='%2393a6cc' stroke-width='3'/%3E%3Cpath d='M53.5 36h101' stroke='%23141c3e' stroke-opacity='.7'/%3E%3Crect x='55' y='78' width='98' height='10' fill='url(%23us)'/%3E%3Crect x='38' y='94' width='132' height='138' rx='6' fill='%23090d24'/%3E%3Crect x='38' y='94' width='132' height='138' rx='6' fill='none' stroke='%233d4c7c' stroke-width='2'/%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round' stroke='%233df0e0' stroke-opacity='.22' stroke-width='9'%3E%3Cg id='t'%3E%3Crect x='74' y='102' width='60' height='68' rx='9'/%3E%3Ccircle cx='104' cy='141' r='19'/%3E%3Cpath d='M82 112h14M112 112h3M121 112h3M92 143q6-6 12 0t12 0'/%3E%3C/g%3E%3C/g%3E%3Cuse href='%23t' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke='%233df0e0' stroke-width='3'/%3E%3Cuse href='%23t' fill='none' stroke-linecap='round' stroke='%23eaffff'/%3E%3Cg fill='none' stroke-linejoin='round' stroke='%23ff4fa3' stroke-opacity='.25' stroke-width='8'%3E%3Ctext id='h' x='104' y='218' font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' font-size='40' text-anchor='middle' letter-spacing='3'%3E24H%3C/text%3E%3C/g%3E%3Cuse href='%23h' fill='none' stroke='%23ff4fa3' stroke-width='2.6'/%3E%3Cuse href='%23h' fill='none' stroke='%23ffe4f1' stroke-width='.8'/%3E%3Cpath d='M60 94V60M148 94V60' stroke='%23080c20' stroke-width='2'/%3E%3Crect y='240' width='208' height='8' fill='%233d4c7c'/%3E%3Cpath d='M0 240.5h208' stroke='%23a9bce6'/%3E%3Crect x='12' y='254' width='184' height='232' rx='5' fill='%23cfbd78'/%3E%3Crect x='12' y='254' width='184' height='232' rx='5' fill='url(%23sh)'/%3E%3Cpath d='M193.5 258v226' stroke='%23000' stroke-opacity='.3' stroke-width='5'/%3E%3Cpath d='M14 258v224' stroke='%23fff' stroke-opacity='.45' stroke-width='1.5'/%3E%3Crect x='22' y='262' width='164' height='28' rx='3' fill='%23131a3a'/%3E%3Crect x='28' y='267' width='52' height='18' rx='1.5' fill='%23040816'/%3E%3Ctext x='54' y='281' font-family='ui-monospace,Menlo,Consolas,monospace' font-weight='700' font-size='12' text-anchor='middle' fill='%23ffe066'%3E18 KG%3C/text%3E%3Ctext x='116' y='283' font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' font-size='20' text-anchor='middle' fill='%23f2f6ff' letter-spacing='2'%3EXXL%3C/text%3E%3Ccircle cx='162' cy='276' r='10' fill='url(%23rg)'/%3E%3Cpath d='M162 276l5-7' stroke='%23141c3c' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='142' cy='270' r='2' fill='%23ffe066'/%3E%3Ccircle cx='142' cy='282' r='2' fill='%2326305c'/%3E%3Ccircle cx='107' cy='393' r='82' fill-opacity='.32'/%3E%3Ccircle cx='104' cy='388' r='80' fill='url(%23rg)'/%3E%3Ccircle cx='104' cy='388' r='70' fill='%230d1330'/%3E%3Ccircle cx='104' cy='388' r='64' fill='url(%23gl)'/%3E%3Ccircle cx='104' cy='388' r='75' fill='none' stroke='%2334406c' stroke-width='3.6' stroke-dasharray='3.6 35.67' stroke-linecap='round'/%3E%3Crect x='180' y='366' width='12' height='44' rx='4' fill='url(%23rg)'/%3E%3Cpath d='M16 354h7v18h-7zM16 404h7v18h-7z' fill='%2334406c'/%3E%3Crect x='12' y='474' width='184' height='12' fill-opacity='.34'/%3E%3Cpath d='M32 480h60' stroke='%23000' stroke-opacity='.55' stroke-width='3' stroke-dasharray='8 3'/%3E%3Crect y='486' width='208' height='14' fill='%232a3462'/%3E%3Cpath d='M0 486.5h208' stroke='%237c8fc0'/%3E%3Crect y='486' width='208' height='5' fill='url(%23us)'/%3E%3Cg mask='url(%23fm)'%3E%3Crect x='16' y='500' width='176' height='130' fill='%23cfbd78'/%3E%3C/g%3E%3Crect y='500' width='208' height='7' fill='url(%23us)'/%3E%3C/svg%3E");
+}
+.scenery .jumbo i { position: absolute; left: 40px; top: 324px; width: 128px; height: 128px; }
+.scenery .jumbo i::before,
+.scenery .jumbo i::after { content: ""; position: absolute; inset: 0; }
+.scenery .jumbo i::before {
+  border-radius: 50%;
+  background: var(--lin-mix) 0 0 / 100%, var(--drum) 0 0 / 100%;
+  animation: scene-laundry-tumble 13s linear infinite;
+}
+.scenery .jumbo i::after {
+  bottom: -230px;
+  background:
+    var(--rim) 0 0 / 128px no-repeat,
+    var(--dry) 0 0 / 128px no-repeat,
+    radial-gradient(84px 64px at 64px 288px, rgb(190 215 255 / 0.4), transparent);
+  transition: opacity 1.6s ease;
+}
+/* One fixture of the row over the left margin crackles: it is the only one
+   drawn apart from the others. */
+.scenery .buzztube {
+  left: calc(50% + -760px);
+  bottom: 567px;
+  width: 346px;
+  height: 253px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='346' height='253' viewBox='540 870 346 253'%3E%3Cpath d='M759 1031L767 1031L669 963L660 963z' fill='%23f2ffff'/%3E%3C/svg%3E");
+  animation: scene-laundry-buzz 19s steps(1) infinite;
+  animation-delay: -6s;
+}
+@keyframes scene-laundry-buzz {
+  0%, 100% { opacity: 1; }
+  54% { opacity: 0.45; }
+  54.5% { opacity: 1; }
+  55.3% { opacity: 0.3; }
+  56.2% { opacity: 0.85; }
+  56.8% { opacity: 0.35; }
+  58.5% { opacity: 1; }
+}
+/* A lit box that names the rows, hung on chains over the left margin. */
+.scenery .hangsign {
+  left: calc(max(var(--m) / 2, 130px) - 86px);
+  bottom: 566px;
+  width: 172px;
+  height: 62px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='172' height='62' viewBox='0 0 172 62'%3E%3Crect width='172' height='62' rx='4' fill='%230a0f28'/%3E%3Crect x='.5' y='.5' width='171' height='61' rx='4' fill='none' stroke='%236b7fae'/%3E%3Crect x='5' y='5' width='162' height='32' rx='2' fill='%23c4eef8'/%3E%3Cpath d='M5 30h162v5q0 2-2 2H7q-2 0-2-2z' fill='%235fa9c4' fill-opacity='.45'/%3E%3Ctext x='86' y='28' font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' font-size='18' text-anchor='middle' fill='%230c1438' letter-spacing='1.5'%3ELAVAGE %C2%B7 S%C3%89CHAGE%3C/text%3E%3Ctext x='86' y='54' font-family='ui-monospace,Menlo,Consolas,monospace' font-weight='700' font-size='10' text-anchor='middle' fill='%23ff4fa3' letter-spacing='2'%3ELIBRE-SERVICE 24H%3C/text%3E%3C/svg%3E");
+}
+.scenery .hangsign::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: -116px;
+  height: 116px;
+  border-inline: 2px dotted #55678f;
+}
+/* The board of the pressing's tickets, hung on long chains over where the
+   counter serves: it says what plays next. */
+.scenery .ticketboard {
+  left: calc(min(50% + 605px, 100% - 112px) - 104px);
+  bottom: 604px;
+  width: 208px;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  text-align: center;
+  border: 3px solid #27325c;
+  border-top-color: #8fa2c8;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle, rgb(255 224 102 / 0.1) 0.8px, transparent 1.3px) 0 0 / 4px 4px,
+    linear-gradient(#090d22, #04060f);
+  box-shadow: 0 0 0 1px #080c20, 0 8px 22px rgb(255 224 102 / 0.14);
+}
+.scenery .ticketboard::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: -190px;
+  height: 187px;
+  border-inline: 2px dotted #55678f;
+}
+.scenery .ticketboard small { font: 700 10px/1.2 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--cyan); }
+.scenery .ticketboard b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: italic 800 17px/1.08 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff6c8;
+  text-shadow: 0 0 6px rgb(255 200 80 / 0.85), 0 0 14px rgb(255 224 102 / 0.45);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* The payment post, before the seam of the first two machines, its head
+   level with the shelf between the rows, and the price it throws up from its
+   emitter, <i>: a cone between the dryers and over them a plate of gold
+   light that breathes, and stutters once in a while. */
+.scenery .paypost {
+  left: calc(var(--cx) + 80px);
+  bottom: 192px;
+  width: 44px;
+  height: 180px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='180' viewBox='0 0 44 180'%3E%3Cdefs%3E%3ClinearGradient id='sh' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.34'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.62' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='.46'/%3E%3C/linearGradient%3E%3ClinearGradient id='cy'%3E%3Cstop stop-color='%230a0e26'/%3E%3Cstop offset='.35' stop-color='%235a6c98'/%3E%3Cstop offset='1' stop-color='%230c1230'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='24' cy='175' rx='20' ry='4.5' fill-opacity='.45'/%3E%3Cellipse cx='22' cy='173' rx='15' ry='4.5' fill='%2327325c'/%3E%3Cellipse cx='22' cy='171.5' rx='15' ry='4' fill='%2355678f'/%3E%3Crect x='18' y='74' width='8' height='98' fill='url(%23cy)'/%3E%3Cpattern id='hz' width='8' height='8' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Crect width='8' height='8' fill='%23120a22'/%3E%3Crect width='4' height='8' fill='%23ffe066'/%3E%3C/pattern%3E%3Crect x='17' y='122' width='10' height='12' fill='url(%23hz)'/%3E%3Crect x='3' y='22' width='38' height='56' rx='4' fill='%23aebbd8'/%3E%3Crect x='3' y='22' width='38' height='56' rx='4' fill='url(%23sh)'/%3E%3Cpath d='M39.5 26v48' stroke='%23000' stroke-opacity='.3' stroke-width='3'/%3E%3Crect x='7' y='27' width='30' height='29' rx='1.5' fill='%23052228'/%3E%3Ccircle cx='17' cy='41' r='7' fill='none' stroke='%233df0e0' stroke-opacity='.3' stroke-width='3'/%3E%3Cpath d='M17 34a7 7 0 0 1 6.6 9.3' fill='none' stroke='%233df0e0' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M28 36h6M28 41h6M28 46h4' stroke='%233df0e0' stroke-width='2'/%3E%3Crect x='11' y='62' width='22' height='4' rx='1' fill='%23040816'/%3E%3Cpath d='M12 64h20' stroke='%23ffe066' stroke-opacity='.8'/%3E%3Ccircle cx='22' cy='72' r='1.6' fill='%239dff3a'/%3E%3Crect x='13' y='15' width='18' height='8' rx='2' fill='%23141c3c'/%3E%3Cellipse cx='22' cy='15' rx='8' ry='2.6' fill='%23fff7c8'/%3E%3Cellipse cx='22' cy='15' rx='12' ry='5' fill='%23ffe066' fill-opacity='.3'/%3E%3C/svg%3E");
+}
+.scenery .paypost i {
+  position: absolute;
+  left: -28px;
+  bottom: 164px;
+  width: 100px;
+  height: 160px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='160' viewBox='0 0 100 160'%3E%3Cdefs%3E%3ClinearGradient id='k' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe066' stop-opacity='.16'/%3E%3Cstop offset='1' stop-color='%23ffe066' stop-opacity='.6'/%3E%3C/linearGradient%3E%3CradialGradient id='a'%3E%3Cstop stop-color='%23ffe066' stop-opacity='.4'/%3E%3Cstop offset='1' stop-color='%23ffe066' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='50' cy='36' rx='50' ry='36' fill='url(%23a)'/%3E%3Cpath d='M14 62h72L53 160h-6z' fill='url(%23k)'/%3E%3Cpath d='M14 62l33 98m39-98l-33 98' stroke='%23ffe066' stroke-opacity='.45'/%3E%3Crect x='12' y='8' width='76' height='54' rx='3' fill='%231c0e06' fill-opacity='.6'/%3E%3Crect x='12' y='8' width='76' height='54' rx='3' fill='%23ffe066' fill-opacity='.3'/%3E%3Cpath d='M12 13.5h76M12 19.5h76M12 25.5h76M12 31.5h76M12 37.5h76M12 43.5h76M12 49.5h76M12 55.5h76' stroke='%231a0c2c' stroke-opacity='.4'/%3E%3Crect x='12' y='8' width='76' height='54' rx='3' fill='none' stroke='%23fff3b0' stroke-width='1.5'/%3E%3Ctext x='50' y='41' font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' font-size='28' text-anchor='middle' fill='%23fffbe0' stroke='%23ffe066' stroke-opacity='.4' stroke-width='3' paint-order='stroke' letter-spacing='1'%3E3 CR%3C/text%3E%3Ctext x='50' y='54' font-family='ui-monospace,Menlo,Consolas,monospace' font-weight='700' font-size='8' text-anchor='middle' fill='%23fff3b0' letter-spacing='2'%3ELAVAGE%3C/text%3E%3C/svg%3E");
+  animation: scene-laundry-holo 9s ease-in-out infinite;
+}
+@keyframes scene-laundry-holo {
+  0%, 100% { opacity: 1; transform: none; }
+  45% { opacity: 0.82; transform: none; }
+  82% { opacity: 0.9; transform: none; }
+  82.6% { opacity: 0.35; transform: translateX(2px); }
+  83.4% { opacity: 0.95; transform: translateX(-1px); }
+  84% { opacity: 0.5; transform: none; }
+  84.8% { opacity: 0.95; }
+}
+/* Across the right half, before the carousel, the counter of the pressing,
+   seen face on like the machines: its lilac front, its ledge, its glass, its
+   lit fascia. It goes back to the pier at its left end and meets the side
+   wall at its right. Where it serves, in the right margin: a grille in the
+   glass, a hatch, shirts, tickets, the bell and the terminal, ::before; its
+   light, ::after, goes out with the cycle. Who serves stands behind it, the
+   name of the place runs on its fascia, the board of tickets hangs over it. */
+.scenery .guichet {
+  left: calc(50% + 104px);
+  bottom: 140px;
+  width: calc((50vw - var(--cxr)) * 1.213 - 104px);
+  height: 460px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='460' viewBox='0 0 24 460'%3E%3Cpath d='M0.1 400L22.2 418.2L22.2 239.4L0.1 252.6z' fill='%237d62a0'/%3E%3Cpath d='M0.1 252.6L22.2 239.4L22.2 73.8L0.1 116z' fill='%232a2050'/%3E%3Cpath d='M0.1 116L22.2 73.8L22.2 10.9L0.1 64.2z' fill='%23080a20'/%3E%3C/svg%3E") 0 0 no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='460' viewBox='0 0 190 460'%3E%3Cdefs%3E%3ClinearGradient id='sh' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.3'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.65' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='.4'/%3E%3C/linearGradient%3E%3ClinearGradient id='rf' x2='0' y2='1'%3E%3Cstop stop-color='%23b592d2' stop-opacity='.3'/%3E%3Cstop offset='1' stop-color='%23b592d2' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='lt' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect y='418.2' width='190' height='41.8' fill='url(%23rf)'/%3E%3Crect y='239.4' width='190' height='178.8' fill='%23b592d2'/%3E%3Crect y='239.4' width='190' height='178.8' fill='url(%23sh)'/%3E%3Crect y='408.2' width='190' height='9.9' fill='%230c1230'/%3E%3Cpath d='M9 261.4V400.2M28 261.4V400.2M47 261.4V400.2M66 261.4V400.2M85 261.4V400.2M104 261.4V400.2M123 261.4V400.2M142 261.4V400.2M161 261.4V400.2M180 261.4V400.2' stroke='%232a1d5e' stroke-opacity='.28' stroke-width='2'/%3E%3Crect y='239.4' width='190' height='5' fill='%233df0e0' fill-opacity='.4'/%3E%3Cpath d='M0 239.9h190' stroke='%233df0e0' stroke-width='1.6'/%3E%3Crect y='244.4' width='190' height='16' fill='%231c1240' fill-opacity='.35'/%3E%3Crect y='229.5' width='190' height='9.9' fill='%23c2d0ea'/%3E%3Cpath d='M0 230h190' stroke='%23fff' stroke-opacity='.7'/%3E%3Crect y='73.8' width='190' height='155.6' fill='%23bfe9ff' fill-opacity='.07'/%3E%3Crect y='73.8' width='190' height='30' fill='url(%23lt)'/%3E%3Cpath d='M40 73.8h22l-60 155.6H2v-30zM84 73.8h8l-70 155.6h-8z' fill='%23fff' fill-opacity='.08'/%3E%3Crect width='7' y='73.8' height='155.6' fill='%238f72b4'/%3E%3Cpath d='M6.5 73.8V229.5' stroke='%232a1d5e' stroke-opacity='.6'/%3E%3Crect y='10.9' width='190' height='62.9' fill='%230c1030'/%3E%3Crect y='10.9' width='190' height='3' fill='%238fa2c8'/%3E%3Crect y='70.8' width='190' height='3' fill='%233df0e0'/%3E%3C/svg%3E") 22px 0 repeat-x;
+}
+.scenery .guichet::before,
+.scenery .guichet::after { content: ""; position: absolute; left: 371px; width: 260px; }
+.scenery .guichet::before { top: 99.5px; height: 130px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='130' viewBox='0 0 260 130'%3E%3Ccircle cx='145' cy='70.4' r='11' fill='%230c1230' fill-opacity='.6' stroke='%23c2d0ea' stroke-opacity='.7' stroke-width='1.4'/%3E%3Cpath d='M139 66.4h12M138 70.4h14M139 74.4h12' stroke='%23c2d0ea' stroke-opacity='.8'/%3E%3Crect x='109' y='115' width='72' height='15' fill='%2305061a'/%3E%3Cpath d='M109 115h72' stroke='%23c2d0ea' stroke-opacity='.8'/%3E%3Crect x='190' y='122' width='42' height='8' rx='1.5' fill='%23e8eef8'/%3E%3Crect x='205' y='122' width='12' height='8' fill='%23d8c49a'/%3E%3Crect x='190' y='114' width='42' height='8' rx='1.5' fill='%237fa2d8'/%3E%3Crect x='205' y='114' width='12' height='8' fill='%23d8c49a'/%3E%3Crect x='190' y='106' width='42' height='8' rx='1.5' fill='%23ff9ccc'/%3E%3Crect x='205' y='106' width='12' height='8' fill='%23d8c49a'/%3E%3Cpath d='M246 130v-26' stroke='%23c2d0ea' stroke-width='1.5'/%3E%3Cpath d='M240 124h12l-1-5h-10zM239 118h12l1-5h-11z' fill='%23fff3b0'/%3E%3Cpath d='M241 110h11v5h-12z' fill='%23ffe066'/%3E%3Cpath d='M76 130a10 9 0 0 1 20 0z' fill='%23c2d0ea'/%3E%3Crect x='84.5' y='117' width='3' height='4' fill='%23c2d0ea'/%3E%3Cpath d='M80 126a6 5 0 0 1 5-4' fill='none' stroke='%23fff' stroke-opacity='.8'/%3E%3Cpath d='M34 130v-7' stroke='%2355678f' stroke-width='4'/%3E%3Crect x='14' y='94' width='40' height='29' rx='2' fill='%23141c3c'/%3E%3Crect x='17' y='97' width='34' height='21' fill='%23052228'/%3E%3Cpath d='M21 102h17M21 107h23M21 112h12' stroke='%233df0e0' stroke-width='2'/%3E%3C/svg%3E"); z-index: 1; }
+.scenery .guichet::after { top: 73.8px; height: 155.6px; background: radial-gradient(60% 80% at 50% 0, rgb(255 236 170 / 0.3), transparent); transition: opacity 1.6s ease; }
+.scenery .clerk { left: calc(50% + 515px); bottom: 344px; width: 90px; height: 119px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='119' viewBox='0 0 90 119'%3E%3Cpath d='M4.3 119L7.4 62.6Q9 51.7 23.1 50.1L37.2 47L52.8 47L66.9 50.1Q81 51.7 82.6 62.6L85.7 119z' fill='%2316123a'/%3E%3Cpath d='M7.4 62.6Q9 51.7 23.1 50.1L37.2 47' fill='none' stroke='%23ffb3d9' stroke-opacity='.5' stroke-width='1.5'/%3E%3Cpath d='M26.2 51.7L32.5 112.7M63.8 51.7L57.5 112.7' stroke='%23ff4fa3' stroke-opacity='.7' stroke-width='2'/%3E%3Cellipse cx='45' cy='25' rx='14.9' ry='18.8' fill='%2316123a'/%3E%3Cpath d='M29.3 25A15.7 18.8 0 0 1 60.7 25' fill='none' stroke='%233df0e0' stroke-width='1.8'/%3E%3Cpath d='M60.7 29.7q3.1 7.8 -7.8 11' fill='none' stroke='%239fb4de' stroke-width='1.2'/%3E%3Ccircle cx='51.3' cy='40.7' r='1.8' fill='%239dff3a'/%3E%3C/svg%3E"); }
+.scenery .presssign {
+  left: calc(min(50% + 605px, 100% - 112px) - 110px);
+  bottom: 534px;
+  width: 220px;
+  font: italic 800 32px/48px var(--display);
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #ffe6f3;
+  text-shadow: 0 0 3px var(--pink), 0 0 10px var(--pink), 0 0 22px rgb(var(--pink-rgb) / 0.6);
+}
+/* Before the end of the counter, by the side wall, the vending machine of
+   detergent, face on: its lit door and its dead one, its light on the
+   floor. A margin narrower than its front would show only its dark flank:
+   it goes there. */
+.scenery .vending { left: calc(50% - 223.2px + min((50vw - var(--cxr)) * 1.337, 50vw)); bottom: 131px; width: 435px; height: 364px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='435' height='364' viewBox='0 0 435 364'%3E%3Cdefs%3E%3ClinearGradient id='sh' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.3'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.65' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='.4'/%3E%3C/linearGradient%3E%3ClinearGradient id='gl' x2='0' y2='1'%3E%3Cstop stop-color='%23bff6ff' stop-opacity='.32'/%3E%3Cstop offset='1' stop-color='%23bff6ff' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='rf' x2='0' y2='1'%3E%3Cstop stop-color='%239fe9ff' stop-opacity='.26'/%3E%3Cstop offset='1' stop-color='%239fe9ff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M84.4 323.8L140.4 323.8L352.8 347.4L198.4 347.4z' fill='url(%23gl)'/%3E%3Cpath d='M80.9 325L235.3 325L138.9 313.2L4 313.2z' fill='%2303040f' fill-opacity='.5'/%3E%3Crect x='76.4' y='323.8' width='136.8' height='36.5' fill='url(%23rf)'/%3E%3Cpath d='M76.4 323.8L4 313.2L4 23.5L76.4 4.3z' fill='%230e1430'/%3E%3Cpath d='M62.7 296.7L21.7 292L21.7 286.9L62.7 291.3z' fill='%2305061a'/%3E%3Cpath d='M62.7 285.9L21.7 281.8L21.7 276.7L62.7 280.5z' fill='%2305061a'/%3E%3Cpath d='M62.7 275.2L21.7 271.6L21.7 266.6L62.7 269.8z' fill='%2305061a'/%3E%3Cpath d='M76.4 323.8L213.2 323.8L213.2 4.3L76.4 4.3z' fill='%231a2450'/%3E%3Cpath d='M76.4 323.8L213.2 323.8L213.2 4.3L76.4 4.3z' fill='url(%23sh)'/%3E%3Crect x='76.9' y='4.8' width='135.8' height='318.5' rx='3' fill='none' stroke='%236b7fae'/%3E%3Cpath d='M82 50L207.6 50L207.6 17.1L82 17.1z' fill='%23fff0b0'/%3E%3Ctext x='144.8' y='44.5' font-family='Avenir Next Condensed,DIN Condensed,Bahnschrift,Roboto Condensed,Arial Narrow,sans-serif' font-weight='700' font-size='22' text-anchor='middle' fill='%233a2608' letter-spacing='3'%3ELESSIVE%3C/text%3E%3Cpath d='M82 196L143.2 196L143.2 59.1L82 59.1z' fill='%23c8f2ff'/%3E%3Cpath d='M82 154L143.2 154L143.2 150.4L82 150.4z' fill='%235a7fa8'/%3E%3Cpath d='M85.2 188.7L95.6 188.7L95.6 165L85.2 165z' fill='%23ff4fa3'/%3E%3Cpath d='M99.6 188.7L110 188.7L110 155.9L99.6 155.9z' fill='%233df0e0'/%3E%3Cpath d='M114 188.7L124.4 188.7L124.4 165L114 165z' fill='%23ffe066'/%3E%3Cpath d='M128.4 188.7L138.8 188.7L138.8 155.9L128.4 155.9z' fill='%23ffffff'/%3E%3Cpath d='M82 108.4L143.2 108.4L143.2 104.7L82 104.7z' fill='%235a7fa8'/%3E%3Cpath d='M85.2 143.1L95.6 143.1L95.6 110.2L85.2 110.2z' fill='%233df0e0'/%3E%3Cpath d='M99.6 143.1L110 143.1L110 119.3L99.6 119.3z' fill='%23ffe066'/%3E%3Cpath d='M114 143.1L124.4 143.1L124.4 110.2L114 110.2z' fill='%23ffffff'/%3E%3Cpath d='M128.4 143.1L138.8 143.1L138.8 119.3L128.4 119.3z' fill='%23ff4fa3'/%3E%3Cpath d='M82 62.8L143.2 62.8L143.2 59.1L82 59.1z' fill='%235a7fa8'/%3E%3Cpath d='M85.2 97.4L95.6 97.4L95.6 73.7L85.2 73.7z' fill='%23ffe066'/%3E%3Cpath d='M99.6 97.4L110 97.4L110 64.6L99.6 64.6z' fill='%23ffffff'/%3E%3Cpath d='M114 97.4L124.4 97.4L124.4 73.7L114 73.7z' fill='%23ff4fa3'/%3E%3Cpath d='M128.4 97.4L138.8 97.4L138.8 64.6L128.4 64.6z' fill='%233df0e0'/%3E%3Cpath d='M146.4 196L207.6 196L207.6 59.1L146.4 59.1z' fill='%23080c28'/%3E%3Cpath d='M160.8 68.2L180.8 119.3L168.8 166.8' fill='none' stroke='%2355678f' stroke-width='1.2'/%3E%3Cpath d='M88.4 239.8L136.8 239.8L136.8 210.6L88.4 210.6z' fill='%23040816'/%3E%3Cpath d='M92.4 234.4L112.4 234.4L112.4 216.1L92.4 216.1z' fill='%233df0e0'/%3E%3Cpath d='M156.8 228.9L180.8 228.9L180.8 223.4L156.8 223.4z' fill='%23ffe066'/%3E%3Cpath d='M88.4 305.5L201.2 305.5L201.2 265.4L88.4 265.4z' fill='%23050818'/%3E%3Ccircle cx='197.2' cy='214.3' r='8' fill='%23ff4fa3'/%3E%3Cpath d='M192.7 214.3h9M197.2 209.8v9' stroke='%23fff' stroke-width='1.8'/%3E%3Cpath d='M76.4 323.8V4.3' stroke='%239fe9ff' stroke-opacity='.6' stroke-width='2'/%3E%3C/svg%3E"); }
+@media (max-width: 1700px) {
+  .scenery .vending { display: none; }
+}
+/* Benches: a low one before the counter, a basket of laundry left on it; one on the
+   left before the machines, and someone asleep on it, seen from behind, who
+   breathes; a basket at its foot; further, the sign that the floor is wet. */
+.scenery .settee { left: calc(50% + 328px); bottom: 131px; width: 297px; height: 202px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='297' height='202' viewBox='0 0 297 202'%3E%3Cdefs%3E%3ClinearGradient id='rf' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.16'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M47.1 175.1L292.8 175.1L221 160.4L3.7 160.4z' fill='%2303040f' fill-opacity='.4'/%3E%3Cpath d='M30.7 163.5L35.6 163.5L35.6 82L30.7 82z' fill='%2355678f'/%3E%3Cpath d='M209.2 163.5L214.1 163.5L214.1 82L209.2 82z' fill='%2355678f'/%3E%3Cpath d='M52.2 89.1L273.3 89.1L218.8 85.3L17.8 85.3z' fill='%230e2a34'/%3E%3Cpath d='M49.2 80.7L268.6 80.7L255.5 80L41 80z' fill='%231f5a66'/%3E%3Cpath d='M38.1 79.8L251 79.8L238.7 79.1L30.3 79.1z' fill='%231f5a66'/%3E%3Cpath d='M27.7 78.9L234.5 78.9L222.8 78.2L20.3 78.2z' fill='%231f5a66'/%3E%3Cpath d='M52.2 89.1L273.3 89.1L273.3 81L52.2 81z' fill='%232a7684'/%3E%3Cpath d='M84.6 47.7q4-19 19-16.9 8-12.7 23.3-4.2 14-6.3 23.3 8.5 6.3 4.2 2.1 12.7z' fill='%23e8eef8'/%3E%3Cpath d='M90.9 47.7q5-14.8 19-12.7 2 9.5-4 12.7zM120.5 39.2q10-8.5 21.1 0-5 8.5-21.1 0z' fill='%23ff4fa3'/%3E%3Cpath d='M107.9 45.6q8-9.5 18-4.2 0 6.3-10.6 8.5z' fill='%233df0e0'/%3E%3Cpath d='M84.6 47.7h67.7l-4.2 31.7h-59.2z' fill='%23d9b3d6'/%3E%3Cpath d='M90.9 54.1h55M92 61.5h52.9M93.1 68.9h50.8' stroke='%236a4a8a' stroke-opacity='.45' stroke-width='3.2' stroke-dasharray='5.3 3.2'/%3E%3Cpath d='M84.6 47.7h67.7' stroke='%23f6e2f2' stroke-width='2.1'/%3E%3Cpath d='M62.9 173.8L68.2 173.8L68.2 89.1L62.9 89.1z' fill='%238fa2c8'/%3E%3Cpath d='M257.4 173.8L262.7 173.8L262.7 89.1L257.4 89.1z' fill='%238fa2c8'/%3E%3Cpath d='M56.7 145.6L268.9 145.6L268.9 139.5L56.7 139.5z' fill='%2355678f'/%3E%3Cpath d='M52.2 81H273.3' stroke='%237fe6ec' stroke-opacity='.6'/%3E%3Crect x='52.2' y='173.8' width='221.1' height='24.2' fill='url(%23rf)'/%3E%3C/svg%3E"); }
+.scenery .banquette { left: calc(50% - 820px); bottom: 138px; width: 312px; height: 193px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='312' height='193' viewBox='0 0 312 193'%3E%3Cdefs%3E%3ClinearGradient id='rf' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.16'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M3.6 167L229 167L307.5 150.9L112.1 150.9z' fill='%2303040f' fill-opacity='.4'/%3E%3Cpath d='M110.7 153.6L115.2 153.6L115.2 77.6L110.7 77.6z' fill='%2355678f'/%3E%3Cpath d='M269.5 153.6L274 153.6L274 77.6L269.5 77.6z' fill='%2355678f'/%3E%3Cpath d='M19.8 85.1L221.9 85.1L287.6 80.8L107.7 80.8z' fill='%230e2a34'/%3E%3Cpath d='M25.8 77.2L226.5 77.2L244.2 76.2L49.5 76.2z' fill='%231f5a66'/%3E%3Cpath d='M55.1 76L248.3 76L264.8 75.2L77.1 75.2z' fill='%231f5a66'/%3E%3Cpath d='M82.3 74.9L268.7 74.9L284 74.1L102.8 74.1z' fill='%231f5a66'/%3E%3Cpath d='M19.8 85.1L221.9 85.1L221.9 77.4L19.8 77.4z' fill='%232a7684'/%3E%3Cpath d='M197.1 75.2q-3-21 8-24h32q11 3 8 24z' fill='%236a2452'/%3E%3Cpath d='M202.1 64.2h40' stroke='%23ff4fa3' stroke-opacity='.6' stroke-width='1.3'/%3E%3Cpath d='M208.1 51.2q13-14 26 0' fill='none' stroke='%232a1030' stroke-width='2.6'/%3E%3Cpath d='M29.9 165.9L35 165.9L35 19.8L29.9 19.8z' fill='%238fa2c8'/%3E%3Cpath d='M206.8 165.9L211.8 165.9L211.8 19.8L206.8 19.8z' fill='%238fa2c8'/%3E%3Cpath d='M24 138.9L217.7 138.9L217.7 133.2L24 133.2z' fill='%2355678f'/%3E%3Cpath d='M19.8 58.2L221.9 58.2L221.9 46.7L19.8 46.7z' fill='%231f5a66'/%3E%3Cpath d='M19.8 46.7H221.9' stroke='%237fe6ec' stroke-opacity='.7' stroke-width='1.4'/%3E%3Cpath d='M19.8 31.3L221.9 31.3L221.9 19.8L19.8 19.8z' fill='%231f5a66'/%3E%3Cpath d='M19.8 19.8H221.9' stroke='%237fe6ec' stroke-opacity='.7' stroke-width='1.4'/%3E%3Cpath d='M19.8 77.4H221.9' stroke='%237fe6ec' stroke-opacity='.6'/%3E%3Crect x='19.8' y='165.9' width='202.2' height='23.1' fill='url(%23rf)'/%3E%3C/svg%3E"); }
+.scenery .sitter {
+  left: calc(50% - 683px); bottom: 251px; width: 97px; height: 151px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='151' viewBox='0 0 97 151'%3E%3Cpath d='M11 148Q-1.5 122.3 2 96.5Q3.8 67.9 16.3 56.5Q25.3 47.9 30.6 45.1Q30.6 5.1 52.1 6.5Q73.5 9.3 69.9 47.9Q77.1 50.8 84.2 59.4Q96.7 70.8 95.9 99.4Q98.5 125.1 86 148z' fill='%2314113a'/%3E%3Cpath d='M30.6 45.1Q30.6 5.1 52.1 6.5' fill='none' stroke='%23ffb3d9' stroke-opacity='.6' stroke-width='1.8'/%3E%3Cpath d='M52.1 6.5Q73.5 9.3 69.9 47.9Q77.1 50.8 84.2 59.4Q96.7 70.8 95.9 99.4' fill='none' stroke='%239fe9ff' stroke-opacity='.5' stroke-width='1.6'/%3E%3Cpath d='M16.3 56.5Q3.8 67.9 2 96.5' fill='none' stroke='%239fe9ff' stroke-opacity='.3' stroke-width='1.4'/%3E%3Cpath d='M50.3 53.7L50.3 133.7' stroke='%2305061a' stroke-opacity='.6' stroke-width='1.5'/%3E%3Cpath d='M9.2 99.4L89.6 99.4' stroke='%233df0e0' stroke-opacity='.45' stroke-width='2'/%3E%3Ccircle cx='51.2' cy='49.4' r='1.8' fill='%233df0e0'/%3E%3C/svg%3E");
+  transform-origin: 50% 100%;
+  animation: scene-laundry-breathe 4.6s ease-in-out infinite alternate;
+}
+@keyframes scene-laundry-breathe {
+  to { transform: scaleY(1.018); }
+}
+.scenery .basket { left: calc(50% - 619px); bottom: 153px; width: 89px; height: 67px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='89' height='67' viewBox='0 0 89 67'%3E%3Cellipse cx='44.2' cy='59.8' rx='40' ry='4.4' fill='%2303040f' fill-opacity='.45'/%3E%3Cpath d='M8.7 26.5q4-20 20-17.8 8-13.3 24.4-4.4 14-6.7 24.4 8.9 6.7 4.4 2.2 13.3z' fill='%23e8eef8'/%3E%3Cpath d='M15.4 26.5q5-15.5 20-13.3 2 10-4 13.3zM46.4 17.7q10-8.9 22.2 0-5 8.9-22.2 0z' fill='%23ff4fa3'/%3E%3Cpath d='M33.1 24.3q8-10 18.9-4.4 0 6.7-11.1 8.9z' fill='%233df0e0'/%3E%3Cpath d='M8.7 26.5h71l-4.4 33.3h-62.2z' fill='%23d9b3d6'/%3E%3Cpath d='M15.4 33.2h57.7M16.5 41h55.5M17.6 48.7h53.3' stroke='%236a4a8a' stroke-opacity='.45' stroke-width='3.3' stroke-dasharray='5.6 3.3'/%3E%3Cpath d='M8.7 26.5h71' stroke='%23f6e2f2' stroke-width='2.2'/%3E%3C/svg%3E"); }
+.scenery .wetsign { left: calc(50% - 548px); bottom: 186px; width: 63px; height: 94px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='78' viewBox='0 0 52 78'%3E%3Cdefs%3E%3ClinearGradient id='y' x2='0' y2='1'%3E%3Cstop stop-color='%23fff0a0'/%3E%3Cstop offset='.5' stop-color='%23ffd84a'/%3E%3Cstop offset='1' stop-color='%23b8922c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='27' cy='74' rx='25' ry='4' fill-opacity='.45'/%3E%3Cpath d='M34 4h7l10 66-5 3z' fill='%237a6420'/%3E%3Cpath d='M13 4h24l9 69H4z' fill='url(%23y)'/%3E%3Crect x='19' y='8' width='12' height='4' rx='2' fill='%233a2c10'/%3E%3Cpath d='M25 18l11 20H14z' fill='%2318102a'/%3E%3Cpath d='M25 24v7' stroke='%23ffe066' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='25' cy='34.5' r='1.3' fill='%23ffe066'/%3E%3Cpath d='M11 46h28M10 52h30' stroke='%2318102a' stroke-width='2.5'/%3E%3Cpath d='M7 60h36l1 7H6z' fill='%2318102a'/%3E%3Cpath d='M12 60l-4 7M20 60l-4 7M28 60l-4 7M36 60l-4 7' stroke='%23ffd84a' stroke-width='3'/%3E%3C/svg%3E") 0 0 / 100%; }
+/* The rows of tubes end near the back wall: each lays a pool of light on
+   its top. */
+.scenery [data-set="laundry"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 540px;
+  height: 160px;
+  background: radial-gradient(96px 150px at 50% 0, rgb(190 245 255 / 0.2), transparent) calc(50% + 104.6px) 0 / 209.3px 100% repeat-x;
+  transition: opacity 1.6s ease;
+}
+/* While the music is paused the cycle is over: the drums stand still, the
+   laundry slumped at the bottom, the displays say so, the carousel stops,
+   the light of the counter goes out, the tubes drop to a night light and
+   the room with them. The signs stay on, and it still rains in the street. */
+.scenery :is(.washbank, .pressing, .sidewall, .jumbo)::after,
+.scenery .terrazzo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(6 6 28 / 0.56);
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.scenery .terrazzo::before { z-index: 1; }
+.scenery :is(.washbank, .pressing)::after { bottom: 140px; }
+.scenery .jumbo::after { bottom: 140px; background: linear-gradient(rgb(6 6 28 / 0.56) 88px, transparent 96px 230px, rgb(6 6 28 / 0.56) 238px); }
+:root[data-music="off"] .scenery :is(.washbank, .pressing, .sidewall, .jumbo)::after,
+:root[data-music="off"] .scenery .terrazzo::before { opacity: 1; }
+:root[data-music="off"] .scenery .tint.laundry i { opacity: 0.14; }
+:root[data-music="off"] .scenery .checker::after { --lit: 0.2; }
+:root[data-music="off"] .scenery [data-set="laundry"]::after { opacity: 0.1; }
+:root[data-music="off"] .scenery .washbank i::before,
+:root[data-music="off"] .scenery .jumbo i::before { animation: none; background-image: var(--pile); }
+:root[data-music="off"] .scenery .washbank i::after { content: "FIN"; --glass: var(--dry); --lamp: #26305c; --k: 0.1; }
+:root[data-music="off"] .scenery .jumbo i::after { opacity: 0.4; }
+:root[data-music="off"] .scenery :is(.shudder, .buzztube) { animation: none; }
+:root[data-music="off"] .scenery .guichet::after { opacity: 0.1; }
+:root[data-music="off"] .scenery .buzztube { opacity: 0.14; transition: opacity 1.6s ease; }
+:root[data-music="off"] .scenery :is(.extractor, .pressing > i),
+:root[data-music="off"] .scenery .dripvalve::before,
+:root[data-music="off"] .scenery .dripvalve::after { animation-play-state: paused; }
+:root[data-music="off"] .scenery :is(.hangsign, .guichet, .clerk, .settee, .banquette, .sitter, .basket, .wetsign) { filter: brightness(0.5); }
+:root[data-music="off"] .scenery .ticketboard :is(small, b) { visibility: hidden; }
+:root[data-music="off"] .scenery .ticketboard::after {
+  content: "Cycle terminé";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: italic 800 19px/1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffd9ec;
+  text-shadow: 0 0 6px rgb(var(--pink-rgb) / 0.9), 0 0 14px rgb(var(--pink-rgb) / 0.5);
+}
+/* The jail of the crowd is where the spin dries them out. */
+:root[data-place="laundry"] .cell::before { content: "ESSORAGE"; background: #bfeef6; box-shadow: 0 0 14px 3px rgb(140 230 255 / 0.7); }
+/* What a phone drops: the side walls and what stands by them. The two halves
+   then run from the edges of the screen, the room has no depth left to show,
+   and the board hangs over the pier. */
+@media (max-width: 620px) {
+  .scenery [data-set="laundry"],
+  .scene-spot[data-place="laundry"] { --cx: 0px; --cxr: var(--cx); }
+  @supports (width: round(up, 1px, 1px)) {
+    .scenery [data-set="laundry"],
+    .scene-spot[data-place="laundry"] { --cx: calc(50vw - 114px - round(up, calc(50vw - 114px), 92px)); }
+  }
+  .scenery :is(.shopglass, .sidewall, .paypost, .hangsign, .buzztube, .clerk, .presssign, .vending, .settee, .banquette, .sitter, .basket, .wetsign),
+  .scenery .pressing::before { display: none; }
+  .scenery .ticketboard { left: calc(50% - 104px); bottom: 612px; }
+}

@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="/spots.css">
 </head>
 <body>
-<!-- The place behind the page: scenery.css draws it, scenery.js changes it with each track. -->
+<!-- The place behind the page: scenery.css and scenery/<place>.css draw it, scenery.js changes it with each track. -->
 <div id="scenery" class="scenery" aria-hidden="true">
   <svg class="shapes"><defs><path id="palm" d="M165 180q-6-42 4-84M169 96q-20-16-40 2M169 96q-26-2-34 22M169 96q-8-24-30-22M169 96q20-16 40 2M169 96q26-2 34 22M169 96q8-24 30-22M169 96q0-14 2-30"/></defs></svg>
   <div class="sky base"></div>
@@ -53,7 +53,7 @@
   </div>
   <div class="city"><i></i><i></i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u></div>
 
-  <div class="set on" data-set="grid">
+  <div class="set" data-set="grid">
     <div class="ground">
       <div class="bay"></div>
       <div class="sheet far"><div class="tilted ripple"></div></div>
@@ -1148,5 +1148,19 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script type="module" src="/app.js"></script>
+<script>
+  // The sheet of the place the scenery opens on, asked for while the scripts come rather
+  // than after them: scenery.js then puts it in its place (SHEETS). Asked for here, once
+  // the other sheets have come, it leaves the connections to them and to app.js first.
+  {
+    const asked = new URLSearchParams(location.search).get('place');
+    const places = 'grid laundry sea pit street gamehall roof noodles space metro desert radio garage ski greenhouse temple'.split(' ');
+    const early = document.createElement('link');
+    early.rel = 'preload';
+    early.as = 'style';
+    early.href = `/scenery/${places.includes(asked) ? asked : 'grid'}.css`;
+    document.head.append(early);
+  }
+</script>
 </body>
 </html>

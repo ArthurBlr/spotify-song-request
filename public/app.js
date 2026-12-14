@@ -16,7 +16,7 @@ import { isPlaylistLink, personalCode } from './links.js';
 import { followLyrics, lyricLine, lyricMoved, lyricsPanel, setUpLyrics } from './lyrics.js';
 import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
-import { announce, setMusic, setUpScenery, travel } from './scenery.js';
+import { announce, preparePlace, setMusic, setUpScenery, travel } from './scenery.js';
 import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
@@ -1751,6 +1751,8 @@ function jailOrFree(key, free, button) {
  * brings the page there, with everyone else's. A promise of whether it left.
  */
 async function travelTo(name) {
+  // The sheet of the place is on its way while the server answers.
+  preparePlace(name);
   try {
     await api('/api/queue', {
       method: 'POST',
