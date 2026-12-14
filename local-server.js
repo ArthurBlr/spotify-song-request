@@ -22,6 +22,7 @@ import * as board from './api/board.js';
 import * as cover from './api/cover.js';
 import * as egg from './api/egg.js';
 import * as events from './api/events.js';
+import * as health from './api/health.js';
 import * as lyrics from './api/lyrics.js';
 import * as people from './api/people.js';
 import * as queue from './api/queue.js';
@@ -206,7 +207,7 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
-const routes = new Map(Object.entries({ board, cover, egg, events, lyrics, people, queue, search, secret, 'secret-shop': secretShop, 'secret-table': secretTable, stream }));
+const routes = new Map(Object.entries({ board, cover, egg, events, health, lyrics, people, queue, search, secret, 'secret-shop': secretShop, 'secret-table': secretTable, stream }));
 
 /**
  * Address the per-IP limits count for. At a host every connection comes from

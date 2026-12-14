@@ -1,0 +1,44 @@
+# Asks the page how it is, every half hour: the host restarts a server that
+# stops, not one that answers badly, and tells nobody either way.
+#
+# The address of the page is not in the repository: it is the repository
+# variable SITE_URL (Settings > Secrets and variables > Actions > Variables),
+# as https://ma-page.arkya.app. Without it, nothing runs.
+#
+# When the page does not answer, or answers that it is not well (/api/health,
+# see lib/health.js), the run fails: GitHub writes to whoever last changed
+# this file. GitHub starts these runs late at busy hours, and stops them after
+# sixty days without a commit: this is a safety net, not a pager.
+name: Veille
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the page how it is
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          # Three tries, a minute in all: a new version going in service is not an outage.
+          for try in 1 2 3; do
+            rm -f health.json
+            status=$(curl --silent --max-time 20 --output health.json --write-out '%{http_code}' "${SITE_URL%/}/api/health" || true)
+            if [ "$status" = "200" ]; then
+              cat health.json
+              exit 0
+            fi
+            echo "Try $try: HTTP ${status:-none}"
+            sleep 30
+          done
+          echo "::error::The page is not well (HTTP ${status:-none})."
+          [ -s health.json ] && cat health.json
+          exit 1
