@@ -187,8 +187,11 @@ test('a storage that fails says it once, is tried again, and two days without a 
   clock.at = T0 + DAY;
   assert.deepEqual(copyStatus(), { state: 'late', last: T0 - DAY });
 
+  // A try that began before the clock moved may still be on its way, and bears the name of the day before.
+  const tried = storage.puts().length;
+  await until(() => storage.puts().length >= tried + 2);
   storage.down = null;
-  await until(() => storage.files.size === 2);
+  await until(() => copyStatus().state === 'on');
   assert.deepEqual(copyStatus(), { state: 'on', last: T0 + DAY });
   assert.equal(lines.every((line) => !line.includes('never in a log') && !line.includes('KEYID')), true);
 });
