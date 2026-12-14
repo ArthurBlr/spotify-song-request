@@ -1,0 +1,924 @@
+/* The sheet of one place, noodles: scenery.js loads it when the page goes
+   there, after scenery.css, which holds what every place shares. */
+
+/* --- 8. The noodle bar --------------------------------------------------------------- */
+
+/* Inside an Asian restaurant at night, at the foot of a megatower, seen from a
+   table in its dining room:
+   the eye is a seated guest's, about level with the counter. On the left an
+   open kitchen behind its counter, in the middle the back wall with its
+   banquette and tables, on the right the window onto the street in the rain.
+   Paper lanterns hang across the room from one beam. Everything stands on the
+   shared tilted floor and shrinks toward its vanishing point; the room has no
+   sky, so the sun and the city sink out of sight and rest. Neon in pink, cyan
+   and gold lines the room and lights it beside the red of the lanterns; pipes
+   and ducts run under its ceiling, a robot arm works in the kitchen, the board
+   is a hologram, and the window opens on the megacity. */
+:root[data-place="noodles"] .scenery { --sun-shift: 300px; --city-drop: 240px; }
+:root[data-place="noodles"] .scenery :is(.vault, .sun, .city) *,
+:root[data-place="noodles"] .scenery :is(.vault, .sun, .city) *::before,
+:root[data-place="noodles"] .scenery :is(.vault, .sun, .city) *::after { animation-play-state: paused; }
+
+/* The upper wall and the ceiling. Under the top of the back wall, 518px up,
+   the plaster, for the time of a sweep; above it, a coffered ceiling all the
+   way up a tall screen. The ceiling is the floor seen from the other side of
+   the horizon: a sheet tilted as the floor is, flipped about the horizon and
+   stretched by 674.6 / 285.4, the height of the ceiling over that of the eye.
+   On it, stained coffers, a cable tray and ribbed ducts that run to the
+   vanishing point; over it, haze, the light of the lanterns, cool on the side
+   of the window, and the dark toward you. */
+.scenery .tint.noodles { background: linear-gradient(to top, #1c0b1e 518px, #0b0510 518px); }
+:root[data-place="noodles"] .scenery .tint.noodles { opacity: 1; }
+/* It lies over the ceiling, which is a layer of the compositor, so it is a
+   layer too, as large as the screen (about 32 MB in Safari on a large
+   screen). Nothing in it is sharp: it is drawn at half the size, every length
+   halved, and scaled up twice from its top left corner, for a fourth of that. */
+.scenery .tint.noodles::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  height: 50%;
+  transform-origin: 0 0;
+  transform: scale(2);
+  background:
+    linear-gradient(to top, transparent 252.5px, rgb(110 50 150 / 0.2) 272.5px, rgb(70 30 110 / 0.1) 340px, transparent 430px),
+    linear-gradient(to top, transparent 300px, rgb(6 2 12 / 0.45) 525px, rgb(6 2 12 / 0.75) 850px),
+    radial-gradient(ellipse 120px 65px at calc(50% - 112.5px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 25px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 162.5px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 300px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 437.5px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 120px 65px at calc(50% + 575px) calc(100% - 315px), rgb(255 96 64 / 0.22), transparent),
+    radial-gradient(ellipse 280px 140px at 100% calc(100% - 280px), rgb(150 96 255 / 0.12), transparent);
+}
+.scenery .coffers {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  transform-origin: 50% calc(100% - 285.4px);
+  transform: scaleY(-2.364);
+  visibility: hidden;
+  transition: visibility 0s linear var(--sweep);
+}
+/* The sheet runs from 230px short of the line under the eye to 840px past it,
+   seen through two windows like a floor (.sheet): the near one at the
+   density of the screen, which the stretch brings closer still; the far one,
+   past 300px, at 1/1.4 of it across and 1/1.55 up the sheet. */
+.scenery .coffers .sheet { --deep: 840px; --d0: -230px; --ky: 1; }
+.scenery .coffers .sheet.far { --d0: 298px; --d1: 840px; --x1: calc(144.7cqw + 20px); --kx: 1.4; --ky: 1.55; }
+.scenery .coffers i {
+  height: 1070px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='180' viewBox='0 0 600 180'%3E%3Cdefs%3E%3ClinearGradient id='dc' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%230e0a14'/%3E%3Cstop offset='0.28' stop-color='%23332c42'/%3E%3Cstop offset='0.5' stop-color='%235a5270'/%3E%3Cstop offset='0.72' stop-color='%23332c42'/%3E%3Cstop offset='1' stop-color='%230e0a14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='600' height='180' fill='%23170912'/%3E%3Crect x='20' width='260' height='144' fill='%23210a15'/%3E%3Crect x='20' width='260' height='11' fill='%2334121d'/%3E%3Crect x='38' y='20' width='224' height='108' fill='%23260b18' stroke='%23c9963f' stroke-opacity='.14' stroke-width='2'/%3E%3Cellipse cx='110' cy='96' rx='56' ry='26' fill='%2306020a' fill-opacity='.4'/%3E%3Crect x='320' width='260' height='144' fill='%2312060d'/%3E%3Crect x='204' width='46' height='180' fill='%230e0912'/%3E%3Cpath stroke='%232e2638' stroke-width='3' d='M205 0V180M249 0V180M205 15H249M205 75H249M205 135H249'/%3E%3Cpath stroke='%23050208' stroke-width='3.5' d='M215 0V180M224 0V180M233 0V180M241 0V180'/%3E%3Crect x='360' width='180' height='180' fill='url(%23dc)'/%3E%3Cpath stroke='%230b0810' stroke-width='3' d='M360 30H540M360 90H540M360 150H540'/%3E%3Cpath stroke='%239a92b0' stroke-opacity='.35' d='M360 33H540M360 93H540M360 153H540'/%3E%3Crect x='552' width='12' height='180' fill='%232a1a1c'/%3E%3Cpath stroke='%23b0745a' stroke-opacity='.55' stroke-width='2' d='M559 0V180'/%3E%3Crect x='572' width='8' height='180' fill='%2318222a'/%3E%3Cpath stroke='%235ac8c0' stroke-opacity='.4' d='M577 0V180'/%3E%3C/svg%3E") calc(50% + 300px) 0 / 600px 180px;
+}
+/* It is drawn only while the noodle bar is on screen, or being swept away. */
+:root[data-place="noodles"] .scenery .coffers { visibility: visible; transition-delay: 0s; }
+
+/* --m is the width of the margin the page leaves on each side of a wide
+   screen. The kitchen ends 465px left of the middle and the window starts
+   430px right of it: their edges keep the same place in the perspective at
+   every width, and what fills a margin is placed from its edge. */
+.scenery [data-set="noodles"] { --m: max(0px, calc(50vw - 485px)); }
+
+/* The floor: dark planks that take the light of the lanterns, the kitchen,
+   the aquarium and the window, darker toward you for the crowd that walks there. */
+.scenery .lames { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='480' viewBox='0 0 120 480'%3E%3Crect width='60' height='480' fill='%232a1420'/%3E%3Crect x='60' width='60' height='480' fill='%2324101b'/%3E%3Cpath fill='none' stroke='%2343222e' stroke-opacity='.5' d='M14 0Q19 120 15 240T17 480M38 0Q34 160 39 320T37 480M76 0Q81 140 77 260T79 480M101 0Q97 100 102 240T100 480'/%3E%3Cpath stroke='%234c2834' stroke-opacity='.6' d='M2.5 0V480M62.5 0V480'/%3E%3Cpath stroke='%230c0408' stroke-width='1.6' d='M.8 0V480M60.8 0V480M0 .8H60M0 240.8H60M60 120.8H120M60 360.8H120'/%3E%3C/svg%3E") 50% 100% / 120px 480px; }
+/* The light on the boards, and the dark toward you over it, are drawn over
+   the tilted floor: each of them, as wide as the screen, would be a layer of
+   its own in Safari. In one box that makes a stacking context, they share one. */
+.scenery .lueurs { inset: 0; isolation: isolate; }
+.scenery .lueurs > * { position: absolute; }
+.scenery .flaques {
+  inset: 0;
+  background:
+    radial-gradient(ellipse 150px 40px at calc(50% - 225px) 54px, rgb(255 84 60 / 0.32), transparent),
+    radial-gradient(ellipse 150px 40px at calc(50% + 50px) 54px, rgb(255 84 60 / 0.32), transparent),
+    radial-gradient(ellipse 150px 40px at calc(50% + 325px) 54px, rgb(255 84 60 / 0.32), transparent),
+    radial-gradient(ellipse 150px 40px at calc(50% + 600px) 54px, rgb(255 84 60 / 0.32), transparent),
+    radial-gradient(ellipse 150px 40px at calc(50% + 875px) 54px, rgb(255 84 60 / 0.32), transparent),
+    radial-gradient(ellipse 150px 40px at calc(50% + 1150px) 54px, rgb(255 84 60 / 0.32), transparent),
+    radial-gradient(ellipse 560px 80px at calc(50% - 720px) 50px, rgb(255 196 120 / 0.24), transparent),
+    radial-gradient(ellipse 170px 46px at calc(50% + 535px) 76px, rgb(var(--cyan-rgb) / 0.26), transparent),
+    linear-gradient(rgb(196 120 255 / 0.14), transparent) right 24px top 14px / calc(50% - 454px) 100px no-repeat,
+    linear-gradient(rgb(255 120 130 / 0.12), transparent 34px);
+  transition: opacity 1.2s ease;
+}
+/* The tubes in the boards: long streaks toward you, pink under the counter and
+   the ring, cyan under the banquette, the bowl and the window. */
+.scenery .reflets {
+  inset: 0;
+  background:
+    linear-gradient(rgb(255 79 163 / 0.24), transparent 66px) 0 46px / calc(50% - 414px) 66px no-repeat,
+    radial-gradient(ellipse 8px 60px at calc(50% - 557px) 104px, rgb(255 79 163 / 0.3), transparent),
+    radial-gradient(ellipse 8px 60px at calc(50% - 649px) 104px, rgb(255 79 163 / 0.3), transparent),
+    radial-gradient(ellipse 8px 60px at calc(50% - 741px) 104px, rgb(255 79 163 / 0.3), transparent),
+    radial-gradient(ellipse 8px 60px at calc(50% - 833px) 104px, rgb(255 79 163 / 0.3), transparent),
+    linear-gradient(rgb(var(--cyan-rgb) / 0.18), transparent 58px) calc(50% - 38px) 26px / 914px 58px no-repeat,
+    radial-gradient(ellipse 7px 54px at calc(50% - 330px) 84px, rgb(var(--cyan-rgb) / 0.24), transparent),
+    radial-gradient(ellipse 7px 54px at calc(50% - 200px) 84px, rgb(var(--cyan-rgb) / 0.24), transparent),
+    radial-gradient(ellipse 7px 54px at calc(50% + 70px) 84px, rgb(var(--cyan-rgb) / 0.24), transparent),
+    radial-gradient(ellipse 7px 54px at calc(50% + 250px) 84px, rgb(var(--cyan-rgb) / 0.24), transparent),
+    radial-gradient(ellipse 7px 54px at calc(50% + 380px) 84px, rgb(var(--cyan-rgb) / 0.24), transparent),
+    radial-gradient(ellipse 40px 70px at calc(50% - 60px) 92px, rgb(255 79 163 / 0.24), transparent),
+    radial-gradient(ellipse 30px 64px at calc(50% + 170px) 92px, rgb(var(--cyan-rgb) / 0.2), transparent),
+    linear-gradient(rgb(var(--cyan-rgb) / 0.18), transparent 70px) right 24px top 14px / calc(50% - 454px) 70px no-repeat;
+  transition: opacity 1.2s ease;
+}
+.scenery .lueurs::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(6 2 10 / 0.72), rgb(6 2 10 / 0.3) 80px, transparent 130px);
+}
+
+/* The back wall: the banquette, three tables with a lamp each and a chair
+   turned to them, a round window of carved wood lit from behind, shelves of
+   teapots; under it, a tile of lacquered wainscot and plaster. The lanterns
+   light it where they hang.
+   It stands over the floor, which is a layer of the compositor: each of its
+   drawings as wide as the screen, which follow, would be one more (about
+   11 MB apiece in Safari on a large screen). In one box that makes a stacking
+   context, .backwall, they share one. */
+.scenery .backwall { inset: 0; isolation: isolate; }
+.scenery .backwall > * { position: absolute; }
+.scenery .dining {
+  left: 0;
+  right: 0;
+  bottom: 160px;
+  height: 360px;
+  background:
+    radial-gradient(ellipse 210px 150px at calc(50% - 225px) 80px, rgb(255 90 64 / 0.2), transparent),
+    radial-gradient(ellipse 210px 150px at calc(50% + 50px) 80px, rgb(255 90 64 / 0.2), transparent),
+    radial-gradient(ellipse 210px 150px at calc(50% + 325px) 80px, rgb(255 90 64 / 0.2), transparent),
+    radial-gradient(ellipse 210px 150px at calc(50% + 600px) 80px, rgb(255 90 64 / 0.2), transparent),
+    radial-gradient(ellipse 210px 150px at calc(50% + 875px) 80px, rgb(255 90 64 / 0.2), transparent),
+    radial-gradient(ellipse 210px 150px at calc(50% + 1150px) 80px, rgb(255 90 64 / 0.2), transparent),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='360' viewBox='0 0 900 360'%3E%3Cdefs%3E%3CradialGradient id='g' %3E%3Cstop offset='0' stop-color='%23ffe6a8'/%3E%3Cstop offset='0.5' stop-color='%23f39a58'/%3E%3Cstop offset='1' stop-color='%237e2438'/%3E%3C/radialGradient%3E%3Cpattern id='l' width='20' height='20' patternUnits='userSpaceOnUse' x='380' y='150'%3E%3Cpath d='M0 0H20M0 0V20' stroke='%23210c10' stroke-width='3'/%3E%3Ccircle cx='10' cy='10' r='6' fill='none' stroke='%23210c10' stroke-width='2.2'/%3E%3Cpath d='M8 8h4v4h-4z' fill='none' stroke='%23210c10' stroke-width='1.4'/%3E%3C/pattern%3E%3ClinearGradient id='bk' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23b52a40'/%3E%3Cstop offset='1' stop-color='%236c1226'/%3E%3C/linearGradient%3E%3ClinearGradient id='cl' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e6c79a'/%3E%3Cstop offset='1' stop-color='%239c7454'/%3E%3C/linearGradient%3E%3CradialGradient id='lh' %3E%3Cstop offset='0' stop-color='%23ffd27a' stop-opacity='0.55'/%3E%3Cstop offset='1' stop-color='%23ff8a4a' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cg id='tr'%3E%3Cpath fill='none' stroke='%23b8483a' stroke-width='2.2' stroke-linecap='round' d='M7 -7q5-1 6-7M-8 -10q-6 2-1 7'/%3E%3Cellipse cx='0' cy='-6.5' rx='9' ry='6.5' fill='%23b8483a'/%3E%3Cpath fill='none' stroke='%23e2b354' stroke-width='1' d='M-8.6 -6h17.2'/%3E%3Cellipse cx='0' cy='-13' rx='4' ry='1.6' fill='%23b8483a'/%3E%3Ccircle cx='0' cy='-15' r='1.4' fill='%23b8483a'/%3E%3C/g%3E%3C/defs%3E%3Ccircle cx='390' cy='160' r='100' fill='url(%23g)'/%3E%3Ccircle cx='390' cy='160' r='100' fill='url(%23l)'/%3E%3Ccircle cx='390' cy='160' r='104' fill='none' stroke='%231c0a10' stroke-width='10'/%3E%3Ccircle cx='390' cy='160' r='98.5' fill='none' stroke='%23d9a548' stroke-opacity='.8' stroke-width='1.4'/%3E%3Ccircle cx='390' cy='160' r='109.5' fill='none' stroke='%23c9963f' stroke-opacity='.4'/%3E%3Cpath d='M120 50l24 24-24 24-24-24z' fill='%23c4263a' stroke='%23e2b354' stroke-width='1.4'/%3E%3Ctext x='120' y='82' text-anchor='middle' font-family='PingFang SC,Hiragino Sans GB,Microsoft YaHei,Noto Sans CJK SC,sans-serif' font-size='22' font-weight='700' fill='%23ffd76a'%3E%E7%A6%8F%3C/text%3E%3Cpath fill='url(%23bk)' d='M-3 224.3L829.3 224.3L829.3 287.5L-3 287.5z'/%3E%3Cpath stroke='%234a0c1a' stroke-opacity='.7' d='M12.8 229.5V282.2M44.4 229.5V282.2M76 229.5V282.2M107.6 229.5V282.2M139.2 229.5V282.2M170.8 229.5V282.2M202.4 229.5V282.2M234 229.5V282.2M265.6 229.5V282.2M297.2 229.5V282.2M328.8 229.5V282.2M360.4 229.5V282.2M392.1 229.5V282.2M423.7 229.5V282.2M455.3 229.5V282.2M486.9 229.5V282.2M518.5 229.5V282.2M550.1 229.5V282.2M581.7 229.5V282.2M613.3 229.5V282.2M644.9 229.5V282.2M676.5 229.5V282.2M708.1 229.5V282.2M739.7 229.5V282.2M771.3 229.5V282.2M802.9 229.5V282.2'/%3E%3Cpath stroke='%23ff7a7a' stroke-opacity='.55' stroke-width='1.4' d='M-3 225.3H829.3'/%3E%3Cpath stroke='%23a8a8b8' stroke-opacity='.85' stroke-width='5' d='M541.1 245.7l18 14M559.1 245.7l-18 14'/%3E%3Cpath fill='%23c43248' d='M-3 287.5L829.3 287.5L869.1 293L-50.6 293z'/%3E%3Cpath fill='%23420c1a' d='M-50.6 293L869.1 293L869.1 345.4L-50.6 345.4z'/%3E%3Cdefs%3E%3Cg id='tt'%3E%3Ccircle cx='475.3' cy='243.7' r='37.9' fill='url(%23lh)'/%3E%3Crect x='469' y='234.8' width='12.6' height='25.3' rx='2.5' fill='%23ffcf7a'/%3E%3Cpath stroke='%23b8283a' stroke-width='2.5' d='M469 236.1h12.6M469 258.8h12.6'/%3E%3Cuse href='%23tr' transform='translate(433.4 260.3) scale(1.2)'/%3E%3Cpath fill='%23efe4dc' d='M448.8 260.6l-0.8-6.3h9.1l-0.8 6.3z'/%3E%3C/g%3E%3Cg id='ch'%3E%3Cpath fill='%239a1c32' d='M419.9 302.6L480.1 302.6L480.1 311.7L419.9 311.7z'/%3E%3Cpath fill='%23180910' d='M419.9 378h5.3V238.9H474.9V378h5.3V234.9q-30.1-4-60.3 0z'/%3E%3Cpath fill='%23180910' d='M442.5 302.6H457.5V245.4H442.5z'/%3E%3Cpath fill='none' stroke='%23ff6ab8' stroke-opacity='.7' stroke-width='1.3' d='M420.9 235.9q30.1-4 58.3 0'/%3E%3Cpath stroke='%235af0e4' stroke-opacity='.5' d='M479.6 236.9V378'/%3E%3C/g%3E%3C/defs%3E%3Cellipse cx='153.1' cy='354.9' rx='63.2' ry='5' fill='%2305020a' fill-opacity='.55'/%3E%3Cpath fill='%231a0a12' d='M148 354.9H158.1V291.7H148z'/%3E%3Cpath fill='url(%23cl)' d='M72.9 262.5L177.9 262.5L180.6 302.5L70.1 302.5z'/%3E%3Cpath fill='%23a8203a' d='M97.7 262.5L153 262.5L125.4 292.9z'/%3E%3Cpath fill='%23f4dfb6' d='M72.9 262.5L177.9 262.5L220.7 258.1L132.2 258.1z'/%3E%3Cuse href='%23tt' x='-299.8'/%3E%3Cuse href='%23ch' x='-323.9'/%3E%3Cellipse cx='393.1' cy='354.9' rx='63.2' ry='5' fill='%2305020a' fill-opacity='.55'/%3E%3Cpath fill='%231a0a12' d='M388.1 354.9H398.2V291.7H388.1z'/%3E%3Cpath fill='url(%23cl)' d='M335.3 262.5L440.3 262.5L443.1 302.5L332.6 302.5z'/%3E%3Cpath fill='%23a8203a' d='M360.2 262.5L415.5 262.5L387.8 292.9z'/%3E%3Cpath fill='%23f4dfb6' d='M335.3 262.5L440.3 262.5L441.9 258.1L353.4 258.1z'/%3E%3Cuse href='%23tt' x='-57.4'/%3E%3Cuse href='%23ch' x='-37.7'/%3E%3Cellipse cx='696.4' cy='354.9' rx='63.2' ry='5' fill='%2305020a' fill-opacity='.55'/%3E%3Cpath fill='%231a0a12' d='M691.3 354.9H701.4V291.7H691.3z'/%3E%3Cpath fill='url(%23cl)' d='M666.9 262.5L771.9 262.5L774.6 302.5L664.1 302.5z'/%3E%3Cpath fill='%23a8203a' d='M691.8 262.5L747 262.5L719.4 292.9z'/%3E%3Cpath fill='%23f4dfb6' d='M666.9 262.5L771.9 262.5L721.2 258.1L632.8 258.1z'/%3E%3Cuse href='%23tt' x='248.7'/%3E%3Cuse href='%23ch' x='323.9'/%3E%3C/svg%3E") 50% 0 / 900px 360px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='360' viewBox='0 0 240 360'%3E%3Cdefs%3E%3ClinearGradient id='p' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23140a1a'/%3E%3Cstop offset='1' stop-color='%23221028'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a1220'/%3E%3Cstop offset='1' stop-color='%2322080f'/%3E%3C/linearGradient%3E%3ClinearGradient id='gr' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23050208' stop-opacity='0.45'/%3E%3Cstop offset='1' stop-color='%23050208' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect y='17' width='240' height='207' fill='url(%23p)'/%3E%3Crect x='26' y='17' width='14' height='90' fill='url(%23gr)'/%3E%3Crect x='166' y='17' width='22' height='60' fill='url(%23gr)'/%3E%3Cpath stroke='%2308040c' stroke-opacity='.75' d='M.5 17V224M120.5 17V224M0 110H240'/%3E%3Crect y='224' width='240' height='6' fill='%233a1e1c'/%3E%3Cpath stroke='%23e0b060' stroke-opacity='.3' d='M0 224.5H240'/%3E%3Crect y='230' width='240' height='95' fill='%23260810'/%3E%3Cpath fill='url(%23w)' stroke='%23c9963f' stroke-opacity='.22' stroke-width='1.2' d='M8 237h104v80h-104zM128 237h104v80h-104z'/%3E%3Cpath stroke='%23f0c0d0' stroke-opacity='.12' d='M30 250l14-4M150 270l18 3M70 300l9-6'/%3E%3Crect y='325' width='240' height='8.3' fill='%230c040a'/%3E%3Cpattern id='fr' width='16' height='17' patternUnits='userSpaceOnUse'%3E%3Cpath fill='none' stroke='%23d9a548' stroke-opacity='.65' stroke-width='1.1' d='M0 4.5H16M0 15.5H16M3 13.5v-7h10v5h-6v-2.5'/%3E%3C/pattern%3E%3Crect y='1.5' width='240' height='15.5' fill='%231c0912'/%3E%3Crect width='240' height='17' fill='url(%23fr)'/%3E%3C/svg%3E") 50% 0 / 240px 360px repeat-x;
+}
+
+/* Its tubes: cyan behind each shelf, so that the teapots and jars stand out
+   against it, and along the foot of the banquette. */
+.scenery .dining::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='360' viewBox='0 0 900 360'%3E%3Cdefs%3E%3Cfilter id='nb' filterUnits='userSpaceOnUse' x='0' y='0' width='900' height='360'%3E%3CfeGaussianBlur stdDeviation='3.5'/%3E%3C/filter%3E%3ClinearGradient id='sw' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233df0e0' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0.32'/%3E%3C/linearGradient%3E%3ClinearGradient id='bw' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233df0e0' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0.26'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='14' y='96' width='232' height='34' fill='url(%23sw)'/%3E%3Crect x='544' y='96' width='262' height='34' fill='url(%23sw)'/%3E%3Cdefs%3E%3Cpath id='t0' d='M16 128H244'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t0' stroke='%233df0e0' stroke-opacity='.5' stroke-width='8.4' filter='url(%23nb)'/%3E%3Cuse href='%23t0' stroke='%233df0e0' stroke-width='2.4'/%3E%3Cuse href='%23t0' stroke='%23e4fffb' stroke-width='0.9'/%3E%3C/g%3E%3Cdefs%3E%3Cpath id='t1' d='M546 128H804'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t1' stroke='%233df0e0' stroke-opacity='.5' stroke-width='8.4' filter='url(%23nb)'/%3E%3Cuse href='%23t1' stroke='%233df0e0' stroke-width='2.4'/%3E%3Cuse href='%23t1' stroke='%23e4fffb' stroke-width='0.9'/%3E%3C/g%3E%3Crect x='0' y='297.4' width='867.1' height='46' fill='url(%23bw)'/%3E%3Cdefs%3E%3Cpath id='t2' d='M2 343.4H93M104.2 343.4H146.1M160.1 343.4H148M159.2 343.4H379.2M390.5 343.4H386.1M400.1 343.4H434.2M445.5 343.4H689.4M703.4 343.4H740.8M752 343.4H795.8M807 343.4H867.1'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t2' stroke='%233df0e0' stroke-opacity='.5' stroke-width='8.6' filter='url(%23nb)'/%3E%3Cuse href='%23t2' stroke='%233df0e0' stroke-width='2.6'/%3E%3Cuse href='%23t2' stroke='%23e4fffb' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 50% 0 / 900px 360px no-repeat;
+  transition: opacity 0.4s ease;
+}
+/* The shelves and what stands on them, in front of their tube. */
+.scenery .etageres { left: 0; right: 0; bottom: 160px; height: 360px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='360' viewBox='0 0 900 360'%3E%3Cdefs%3E%3Cg id='tw'%3E%3Cpath fill='none' stroke='%23e9e2ee' stroke-width='2.2' stroke-linecap='round' d='M7 -7q5-1 6-7M-8 -10q-6 2-1 7'/%3E%3Cellipse cx='0' cy='-6.5' rx='9' ry='6.5' fill='%23e9e2ee'/%3E%3Cpath fill='none' stroke='%234a6fb8' stroke-width='1' d='M-8.6 -6h17.2'/%3E%3Cellipse cx='0' cy='-13' rx='4' ry='1.6' fill='%23e9e2ee'/%3E%3Ccircle cx='0' cy='-15' r='1.4' fill='%23e9e2ee'/%3E%3C/g%3E%3Cg id='tr'%3E%3Cpath fill='none' stroke='%23b8483a' stroke-width='2.2' stroke-linecap='round' d='M7 -7q5-1 6-7M-8 -10q-6 2-1 7'/%3E%3Cellipse cx='0' cy='-6.5' rx='9' ry='6.5' fill='%23b8483a'/%3E%3Cpath fill='none' stroke='%23e2b354' stroke-width='1' d='M-8.6 -6h17.2'/%3E%3Cellipse cx='0' cy='-13' rx='4' ry='1.6' fill='%23b8483a'/%3E%3Ccircle cx='0' cy='-15' r='1.4' fill='%23b8483a'/%3E%3C/g%3E%3Cg id='jw'%3E%3Cpath fill='%23d8e6f2' d='M-4 0q-4-9 0-17h8q4 8 0 17z'/%3E%3Crect x='-3' y='-20' width='6' height='3' fill='%23d8e6f2'/%3E%3Cpath fill='none' stroke='%233a6ab0' stroke-width='1.6' d='M-6.5 -9h13'/%3E%3C/g%3E%3Cg id='jc'%3E%3Cpath fill='%239fd8d8' d='M-4 0q-4-9 0-17h8q4 8 0 17z'/%3E%3Crect x='-3' y='-20' width='6' height='3' fill='%239fd8d8'/%3E%3Cpath fill='none' stroke='%231d6f7a' stroke-width='1.6' d='M-6.5 -9h13'/%3E%3C/g%3E%3Cg id='bw'%3E%3Cpath fill='%23efe4dc' d='M-9 -4h18l-3 4h-12z'/%3E%3Cpath stroke='%234a72b8' stroke-width='0.8' d='M-8 -3h16'/%3E%3Cpath fill='%23efe4dc' d='M-9 -8h18l-3 4h-12z'/%3E%3Cpath stroke='%234a72b8' stroke-width='0.8' d='M-8 -7h16'/%3E%3Cpath fill='%23efe4dc' d='M-9 -12h18l-3 4h-12z'/%3E%3Cpath stroke='%234a72b8' stroke-width='0.8' d='M-8 -11h16'/%3E%3C/g%3E%3Cg id='tn'%3E%3Crect x='-5' y='-15' width='10' height='15' fill='%23b3243a'/%3E%3Cpath stroke='%23e2b354' stroke-width='1.5' d='M-5 -11h10M-5 -4h10'/%3E%3C/g%3E%3C/defs%3E%3Crect x='10' y='131' width='240' height='4' fill='%232a1218'/%3E%3Cpath stroke='%237af4ea' stroke-opacity='.5' d='M10 131.5H250'/%3E%3Cpath fill='%232a1218' d='M20 135h5l-5 8zM235 135h5v8z'/%3E%3Crect x='540' y='131' width='270' height='4' fill='%232a1218'/%3E%3Cpath stroke='%237af4ea' stroke-opacity='.5' d='M540 131.5H810'/%3E%3Cpath fill='%232a1218' d='M550 135h5l-5 8zM795 135h5v8z'/%3E%3Cg stroke='%237af4ea' stroke-opacity='.55' stroke-width='.9'%3E%3Cuse href='%23tw' transform='translate(32 131) scale(1.15)'/%3E%3Cuse href='%23jw' transform='translate(62 131) scale(1.2)'/%3E%3Cuse href='%23bw' transform='translate(96 131) scale(1.1)'/%3E%3Cuse href='%23tn' transform='translate(124 131) scale(1.1)'/%3E%3Cuse href='%23tn' transform='translate(138 131) scale(0.9)'/%3E%3Cuse href='%23tr' transform='translate(170 131) scale(1)'/%3E%3Cuse href='%23jc' transform='translate(204 131) scale(1.3)'/%3E%3Cuse href='%23bw' transform='translate(232 131) scale(1)'/%3E%3Cuse href='%23jc' transform='translate(562 131) scale(1.25)'/%3E%3Cuse href='%23tw' transform='translate(600 131) scale(1.15)'/%3E%3Cuse href='%23bw' transform='translate(640 131) scale(1.1)'/%3E%3Cuse href='%23tn' transform='translate(670 131) scale(1.1)'/%3E%3Cpath fill='%232a1a2a' d='M696.5 131l-1.1-8.8h13.2l-1.1 8.8z'/%3E%3Cpath fill='none' stroke='%232f8f7a' stroke-width='1.8' stroke-linecap='round' d='M702 122.2v-17.6M699.8 122.2q-4.4-8.8-8.8-13.2M704.2 122.2q4.4-6.6 9.9-9.9'/%3E%3Cuse href='%23tr' transform='translate(742 131) scale(1)'/%3E%3Cuse href='%23jw' transform='translate(782 131) scale(1.15)'/%3E%3C/g%3E%3C/svg%3E") 50% 0 / 900px 360px no-repeat; }
+/* A ring of pink tube around the carved window, its light on the wall around. */
+.scenery .anneau {
+  left: 0;
+  right: 0;
+  bottom: 160px;
+  height: 360px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='360' viewBox='0 0 900 360'%3E%3Cdefs%3E%3Cfilter id='nb' filterUnits='userSpaceOnUse' x='0' y='0' width='900' height='360'%3E%3CfeGaussianBlur stdDeviation='4.5'/%3E%3C/filter%3E%3CclipPath id='k'%3E%3Crect width='900' height='222'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23k)'%3E%3Cdefs%3E%3Cpath id='t3' d='M277 160a113 113 0 1 1 226 0a113 113 0 1 1-226 0'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t3' stroke='%23ff4fa3' stroke-opacity='.5' stroke-width='9.4' filter='url(%23nb)'/%3E%3Cuse href='%23t3' stroke='%23ff4fa3' stroke-width='3.4'/%3E%3Cuse href='%23t3' stroke='%23ffd9ec' stroke-width='1.3'/%3E%3C/g%3E%3Ccircle cx='283.8' cy='121.4' r='2.6' fill='%232a1a22' stroke='%238a7a72' stroke-width='.8'/%3E%3Ccircle cx='342.2' cy='57.6' r='2.6' fill='%232a1a22' stroke='%238a7a72' stroke-width='.8'/%3E%3Ccircle cx='437.8' cy='57.6' r='2.6' fill='%232a1a22' stroke='%238a7a72' stroke-width='.8'/%3E%3Ccircle cx='496.2' cy='121.4' r='2.6' fill='%232a1a22' stroke='%238a7a72' stroke-width='.8'/%3E%3Ccircle cx='283.8' cy='198.6' r='2.6' fill='%232a1a22' stroke='%238a7a72' stroke-width='.8'/%3E%3Ccircle cx='496.2' cy='198.6' r='2.6' fill='%232a1a22' stroke='%238a7a72' stroke-width='.8'/%3E%3Cpath fill='none' stroke='%230c0408' stroke-width='1.6' d='M496.1 198.7q8 10 8 40'/%3E%3C/g%3E%3Cpath stroke='%23ff7ac0' stroke-opacity='.65' stroke-width='2.4' filter='url(%23nb)' d='M300 224.6H480'/%3E%3Cpath stroke='%23ff9ad0' stroke-opacity='.7' d='M310 224.6H470'/%3E%3C/svg%3E") 50% 0 / 900px 360px no-repeat,
+    radial-gradient(circle 175px at calc(50% - 60px) 160px, transparent 52%, rgb(255 79 163 / 0.2) 65%, transparent);
+  transition: opacity 0.4s ease;
+}
+/* The smaller signs: a koi over the left booth, À EMPORTER over the right one,
+   THÉ over the tea; each on its plate, its cable down to the banquette or the shelf. */
+.scenery .neons {
+  left: 0;
+  right: 0;
+  bottom: 160px;
+  height: 360px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='360' viewBox='0 0 900 360'%3E%3Cdefs%3E%3Cfilter id='nb' filterUnits='userSpaceOnUse' x='0' y='0' width='900' height='360'%3E%3CfeGaussianBlur stdDeviation='3.5'/%3E%3C/filter%3E%3C/defs%3E%3Cstyle%3Etext{font:italic 800 15px Bahnschrift,'Avenir Next Condensed','DIN Condensed','Arial Narrow','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;text-anchor:middle}%3C/style%3E%3Crect x='50' y='142' width='146' height='74' rx='4' fill='%2312060f' fill-opacity='.72' stroke='%235a3a52' stroke-opacity='.6'/%3E%3Cpath fill='%238a7a72' d='M53.4 147a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M189.4 147a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M53.4 211a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M189.4 211a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0'/%3E%3Cg transform='translate(50 142)'%3E%3Cdefs%3E%3Cpath id='t4' d='M18 37C22 25 46 19 72 22C92 24 106 30 116 37C106 44 92 50 72 52C46 55 22 49 18 37zM38 28Q34 37 38 46'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t4' stroke='%233df0e0' stroke-opacity='.5' stroke-width='8.4' filter='url(%23nb)'/%3E%3Cuse href='%23t4' stroke='%233df0e0' stroke-width='2.4'/%3E%3Cuse href='%23t4' stroke='%23e4fffb' stroke-width='0.9'/%3E%3C/g%3E%3Cdefs%3E%3Cpath id='t5' d='M116 37L134 24Q128 37 134 50zM58 22Q70 9 86 23M44 49Q46 59 56 55'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t5' stroke='%23ff4fa3' stroke-opacity='.5' stroke-width='8.2' filter='url(%23nb)'/%3E%3Cuse href='%23t5' stroke='%23ff4fa3' stroke-width='2.2'/%3E%3Cuse href='%23t5' stroke='%23ffd9ec' stroke-width='0.8'/%3E%3C/g%3E%3Ccircle cx='29' cy='34' r='2.2' fill='%23fff2c0'/%3E%3C/g%3E%3Cpath fill='none' stroke='%230c0408' stroke-width='1.6' d='M173 216V224'/%3E%3Crect x='735' y='150' width='137' height='46' rx='4' fill='%2312060f' fill-opacity='.72' stroke='%235a3a52' stroke-opacity='.6'/%3E%3Cpath fill='%238a7a72' d='M738.4 155a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M865.4 155a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M738.4 191a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M865.4 191a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0'/%3E%3Ctext x='803.5' y='172' font-size='15' letter-spacing='1' fill='none' stroke='%23ffd84a' stroke-width='4' stroke-opacity='.6' filter='url(%23nb)'%3E%C3%80 EMPORTER%3C/text%3E%3Ctext x='803.5' y='172' font-size='15' letter-spacing='1' fill='%23fff7cf' stroke='%23ffd84a' stroke-width='1'%3E%C3%80 EMPORTER%3C/text%3E%3Cdefs%3E%3Cpath id='t6' d='M773 185H831M823 180L832 185L823 190'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t6' stroke='%23ffd84a' stroke-opacity='.5' stroke-width='8.2' filter='url(%23nb)'/%3E%3Cuse href='%23t6' stroke='%23ffd84a' stroke-width='2.2'/%3E%3Cuse href='%23t6' stroke='%23fff7cf' stroke-width='0.8'/%3E%3C/g%3E%3Cpath fill='none' stroke='%230c0408' stroke-width='1.6' d='M855 196V224'/%3E%3Crect x='612' y='70' width='116' height='28' rx='4' fill='%2312060f' fill-opacity='.72' stroke='%235a3a52' stroke-opacity='.6'/%3E%3Cpath fill='%238a7a72' d='M615.4 75a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M721.4 75a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M615.4 93a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M721.4 93a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0'/%3E%3Ctext x='670' y='90' font-size='16' letter-spacing='2' fill='none' stroke='%23ffd84a' stroke-width='4' stroke-opacity='.6' filter='url(%23nb)'%3ETH%C3%89 %C2%B7 %E8%8C%B6%3C/text%3E%3Ctext x='670' y='90' font-size='16' letter-spacing='2' fill='%23fff7cf' stroke='%23ffd84a' stroke-width='1'%3ETH%C3%89 %C2%B7 %E8%8C%B6%3C/text%3E%3Cpath fill='none' stroke='%230c0408' stroke-width='1.6' d='M720 98V131'/%3E%3C/svg%3E") 50% 0 / 900px 360px no-repeat,
+    radial-gradient(ellipse 120px 70px at calc(50% - 327px) 179px, rgb(var(--cyan-rgb) / 0.16), transparent),
+    radial-gradient(ellipse 110px 50px at calc(50% + 353px) 173px, rgb(255 216 74 / 0.14), transparent),
+    radial-gradient(ellipse 90px 34px at calc(50% + 220px) 84px, rgb(255 216 74 / 0.14), transparent);
+  transition: opacity 0.4s ease;
+}
+/* The big sign beside the round window: a bowl of noodles in tube on its plate,
+   its cable down behind the banquette, its three curls of steam lighting one
+   after the other. It stays on at closing time. */
+.scenery .bol {
+  left: calc(50% + 80px);
+  bottom: 294px;
+  width: 196px;
+  height: 86px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='196' height='86' viewBox='0 0 196 86'%3E%3Cdefs%3E%3Cfilter id='nb' filterUnits='userSpaceOnUse' x='0' y='0' width='196' height='86'%3E%3CfeGaussianBlur stdDeviation='3.5'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='2' y='2' width='176' height='76' rx='4' fill='%2312060f' fill-opacity='.72' stroke='%235a3a52' stroke-opacity='.6'/%3E%3Cpath fill='%238a7a72' d='M5.4 7a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M171.4 7a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M5.4 73a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M171.4 73a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0'/%3E%3Cdefs%3E%3Cpath id='t7' d='M44 40H136Q132 68 90 68Q48 68 44 40zM76 68L80 74H100L104 68'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t7' stroke='%233df0e0' stroke-opacity='.5' stroke-width='9' filter='url(%23nb)'/%3E%3Cuse href='%23t7' stroke='%233df0e0' stroke-width='3'/%3E%3Cuse href='%23t7' stroke='%23e4fffb' stroke-width='1.1'/%3E%3C/g%3E%3Cdefs%3E%3Cpath id='t8' d='M54 50q6-5 12 0t12 0t12 0t12 0t12 0t12 0'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t8' stroke='%23ffd84a' stroke-opacity='.5' stroke-width='7.8' filter='url(%23nb)'/%3E%3Cuse href='%23t8' stroke='%23ffd84a' stroke-width='1.8'/%3E%3Cuse href='%23t8' stroke='%23fff7cf' stroke-width='0.7'/%3E%3C/g%3E%3Cdefs%3E%3Cpath id='t9' d='M150 12L118 38M158 18L124 42'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t9' stroke='%23ffd84a' stroke-opacity='.5' stroke-width='8.4' filter='url(%23nb)'/%3E%3Cuse href='%23t9' stroke='%23ffd84a' stroke-width='2.4'/%3E%3Cuse href='%23t9' stroke='%23fff7cf' stroke-width='0.9'/%3E%3C/g%3E%3Cpath fill='none' stroke='%230c0408' stroke-width='1.6' d='M178 56h6q4 0 4 4V86'/%3E%3C/svg%3E"), radial-gradient(ellipse 110px 60px at 90px 44px, rgb(var(--cyan-rgb) / 0.18), transparent);
+}
+.scenery .bol i {
+  position: absolute;
+  top: 4px;
+  left: 62px;
+  width: 16px;
+  height: 32px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='32' viewBox='0 0 16 32'%3E%3Cdefs%3E%3Cfilter id='nb' filterUnits='userSpaceOnUse' x='0' y='0' width='16' height='32'%3E%3CfeGaussianBlur stdDeviation='2'/%3E%3C/filter%3E%3C/defs%3E%3Cdefs%3E%3Cpath id='t10' d='M8 30q-6-6 0-12t0-12'/%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cuse href='%23t10' stroke='%23ff4fa3' stroke-opacity='.5' stroke-width='8.2' filter='url(%23nb)'/%3E%3Cuse href='%23t10' stroke='%23ff4fa3' stroke-width='2.2'/%3E%3Cuse href='%23t10' stroke='%23ffd9ec' stroke-width='0.8'/%3E%3C/g%3E%3C/svg%3E");
+  animation: scene-noodles-curl 3.6s ease-in-out infinite;
+}
+.scenery .bol i:nth-child(2) { left: 82px; animation-delay: -2.4s; }
+.scenery .bol i:nth-child(3) { left: 102px; animation-delay: -1.2s; }
+@keyframes scene-noodles-curl {
+  0% { opacity: 0.12; }
+  12%, 40% { opacity: 1; }
+  62%, 100% { opacity: 0.12; }
+}
+/* A tube of cyan under the cornice, all along the back wall: it washes the top
+   of the wall and the first coffers of the ceiling. The kitchen stands in front. */
+.scenery .cove {
+  left: 0;
+  right: 0;
+  bottom: 446px;
+  height: 116px;
+  background:
+    linear-gradient(#e4fffb, #e4fffb) 0 59.4px / 100% 1.2px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) 0 58.2px / 100% 3.4px no-repeat,
+    linear-gradient(transparent, rgb(var(--cyan-rgb) / 0.12) 30%, rgb(var(--cyan-rgb) / 0.32) 51%, rgb(var(--cyan-rgb) / 0.16) 64%, transparent);
+  transition: opacity 0.4s ease;
+}
+
+/* The window onto the street, in the back wall: the megacity, towers taller
+   than the frame with signs stacked up their sides, traffic in the air, a
+   hologram, all in the rain; on the glass, the back of the restaurant's own
+   neon sign and the frame cut in panes. Its sill is the bottom of the frame. */
+.scenery .vista {
+  left: calc(50% + 430px);
+  right: 24px;
+  bottom: 267px;
+  height: 205px;
+  box-sizing: border-box;
+  overflow: hidden;
+  isolation: isolate;
+  border: 6px solid #1a0a12;
+  border-bottom: 8px solid #3a1820;
+  box-shadow: 0 1px 0 #ff9a7a80, 0 -1px 0 1px #c9963f55, 0 8px 10px -4px #05020a;
+}
+.scenery .vista > * { position: absolute; }
+.scenery .across { inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='197' viewBox='0 0 600 197'%3E%3Cdefs%3E%3ClinearGradient id='sk' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%230a0418'/%3E%3Cstop offset='0.6' stop-color='%232a0c44'/%3E%3Cstop offset='1' stop-color='%235a1a5c'/%3E%3C/linearGradient%3E%3ClinearGradient id='fg' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23c04aa0' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23c04aa0' stop-opacity='0.32'/%3E%3C/linearGradient%3E%3Cpattern id='wa' width='7' height='9' patternUnits='userSpaceOnUse'%3E%3Crect width='2' height='3' fill='%23ffcf8a' fill-opacity='.45'/%3E%3C/pattern%3E%3Cpattern id='wb' width='9' height='7' patternUnits='userSpaceOnUse'%3E%3Crect x='3' y='2' width='2' height='2' fill='%23ff8ac8' fill-opacity='.4'/%3E%3C/pattern%3E%3Cstyle%3Etext{font:700 11px 'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,'PingFang SC','Microsoft YaHei','Noto Sans CJK JP',sans-serif;text-anchor:middle}%3C/style%3E%3C/defs%3E%3Crect width='600' height='197' fill='url(%23sk)'/%3E%3Cpath fill='%232c1650' d='M150 197V0h32v197zM196 197V0h40v197zM330 197V0h32v197zM420 197V0h52v197z'/%3E%3Cpath fill='url(%23wb)' d='M150 0h32v197h-32zM420 0h52v197h-52z'/%3E%3Cpath fill='url(%23wa)' d='M196 0h40v197h-40zM330 0h32v197h-32z'/%3E%3Crect x='182' y='66' width='14' height='9' fill='%231a0c2c'/%3E%3Crect x='362' y='96' width='58' height='10' fill='%231a0c2c'/%3E%3Cpath stroke='%23ffcf8a' stroke-opacity='.6' stroke-dasharray='3 3' d='M364 101H418'/%3E%3Cpath stroke='%233df0e0' stroke-opacity='.5' d='M196.5 0V197M471.5 0V197'/%3E%3Cpath stroke='%23ff4fa3' stroke-opacity='.45' d='M235.5 0V197'/%3E%3Crect y='40' width='600' height='70' fill='%23a050c0' fill-opacity='.1'/%3E%3Cpath fill='%23130821' d='M0 197V0h124v197zM250 197V0h76v197zM486 197V0h114v197z'/%3E%3Cpath fill='%232a1c3a' d='M8 128h18v12h-18zM70 60h16v11h-16zM30 34h18v12h-18zM494 140h18v12h-18zM560 120h16v11h-16zM258 150h14v10h-14z'/%3E%3Cpath fill='none' stroke='%2305020a' stroke-width='1.4' d='M124 58Q186 80 250 54M326 70Q406 92 486 64M124 112Q190 128 250 108'/%3E%3Crect x='96' y='18' width='20' height='54' rx='2' fill='%2308121a' stroke='%233df0e0' stroke-width='1.5'/%3E%3Ctext x='106' y='33' fill='%23bffcf6'%3E%E3%83%9B%3Ctspan x='106' dy='14'%3E%E3%83%86%3C/tspan%3E%3Ctspan x='106' dy='14'%3E%E3%83%AB%3C/tspan%3E%3C/text%3E%3Crect x='14' y='96' width='38' height='18' rx='2' fill='%231a0612' stroke='%23ff4fa3' stroke-width='1.5'/%3E%3Ctext x='33' y='109' fill='%23ffd0e8'%3E%E3%83%90%E3%83%BC%3C/text%3E%3Crect x='62' y='90' width='20' height='20' rx='2' fill='%230c1606' stroke='%239dff3a' stroke-width='1.5'/%3E%3Ctext x='72' y='104' fill='%23e4ffc8'%3E%E8%96%AC%3C/text%3E%3Crect x='258' y='26' width='60' height='78' fill='%230a1428'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.5' d='M262 70q8-22 16 0t16 0t16 0'/%3E%3Cpath stroke='%23ff4fa3' stroke-width='4' d='M266 98v-10M276 98v-16M286 98v-7M296 98v-13M306 98v-9'/%3E%3Crect x='258' y='26' width='60' height='78' fill='none' stroke='%232a3a5a'/%3E%3Crect x='494' y='16' width='20' height='68' rx='2' fill='%231a0612' stroke='%23ff4fa3' stroke-width='1.5'/%3E%3Ctext x='504' y='31' fill='%23ffd0e8'%3E%E3%82%AB%3Ctspan x='504' dy='14'%3E%E3%83%A9%3C/tspan%3E%3Ctspan x='504' dy='14'%3E%E3%82%AA%3C/tspan%3E%3Ctspan x='504' dy='14'%3E%E3%82%B1%3C/tspan%3E%3C/text%3E%3Crect x='522' y='24' width='22' height='22' rx='2' fill='%231a1406' stroke='%23ffe066' stroke-width='1.5'/%3E%3Ctext x='533' y='39' fill='%23fff2b8'%3E%E5%A4%9C%3C/text%3E%3Crect x='530' y='86' width='62' height='18' rx='2' fill='%2308121a' stroke='%233df0e0' stroke-width='1.5'/%3E%3Ctext x='561' y='99' fill='%23bffcf6'%3E%E3%83%A9%E3%83%BC%E3%83%A1%E3%83%B3%3C/text%3E%3Crect x='10' y='160' width='100' height='37' fill='%23ff9a5a' fill-opacity='.35'/%3E%3Crect x='270' y='164' width='120' height='33' fill='%233df0e0' fill-opacity='.2'/%3E%3Crect x='300' y='150' width='80' height='4' rx='2' fill='%23ff6ab8'/%3E%3Crect x='500' y='168' width='86' height='29' fill='%23ffb070' fill-opacity='.3'/%3E%3Crect width='600' height='197' fill='url(%23fg)'/%3E%3C/svg%3E") 0 100% / 600px 197px; }
+/* The rain outside, falling in front of whoever passes. */
+.scenery .vista::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: -197px;
+  height: 394px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='197' viewBox='0 0 200 197'%3E%3Cpath stroke='%23e2d6ff' stroke-opacity='.32' d='M0 181.4v10.6M42.1 143.7v12.8M65.9 148.2v14.8M108.6 134.8v13.7M163.4 47.7v11.4M141.6 137.5v8.5M136.8 92.2v16.3M161.5 24.2v12.6M184.6 135.6v13.8M115.5 179.7v16.2M74.4 66.1v15.5M66.5 30.1v10.7M85.7 58.1v16.4M111.5 143.7v15.9M11.7 53.9v13M101.8 83v9.7M181.8 10.8v11.3M68.8 130.9v16.3M103 32.6v11.7M56.7 71.8v11.8M66.5 104.7v13.5M46.6 178.6v12.1M172.6 125.1v13.7M103.2 99.5v14.2M187.9 78.2v14.4M50.2 115.6v11.2M66.1 77.1v15.2M175.5 21.9v15.4M15.5 80.1v9.4M15.6 196.3v10M15.6 -0.7v10'/%3E%3C/svg%3E") 0 0 / 200px 197px;
+  animation: scene-noodles-rain 0.9s linear infinite;
+}
+@keyframes scene-noodles-rain { to { transform: translateY(197px); } }
+.scenery .vista::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background:
+    linear-gradient(115deg, transparent 30%, rgb(255 210 230 / 0.06) 44%, transparent 58%),
+    repeating-linear-gradient(90deg, transparent 0 146px, #1a0a12 146px 152px);
+}
+/* Far off, between the towers, traffic in the air: strings of lights in two lanes. */
+.scenery .voies { left: 0; right: 0; top: 20px; height: 26px; overflow: hidden; }
+.scenery .voies::before,
+.scenery .voies::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: -320px;
+  right: 0;
+  height: 3px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='3' viewBox='0 0 320 3'%3E%3Cpath stroke='%23fff4d0' stroke-width='2.2' stroke-linecap='round' stroke-dasharray='.1 6' d='M10 1.5H34M150 1.5H168M240 1.5H252'/%3E%3C/svg%3E") 0 0 / 320px 3px;
+  animation: scene-noodles-lane 26s linear infinite;
+}
+.scenery .voies::after { top: 17px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='3' viewBox='0 0 320 3'%3E%3Cpath stroke='%23ff5a7a' stroke-width='2.2' stroke-linecap='round' stroke-dasharray='.1 6' d='M10 1.5H34M150 1.5H168M240 1.5H252'/%3E%3C/svg%3E") 140px 0 / 320px 3px; animation-duration: 34s; animation-direction: reverse; }
+@keyframes scene-noodles-lane { to { transform: translateX(320px); } }
+/* A dancer in hologram on the ledge of a tower, over her emitter; like every
+   hologram here she breathes, and stutters now and then. */
+.scenery .reclame {
+  z-index: 1;
+  right: 8px;
+  bottom: 18px;
+  width: 50px;
+  height: 104px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='104' viewBox='0 0 50 104'%3E%3Cdefs%3E%3Cfilter id='nb' filterUnits='userSpaceOnUse' x='0' y='0' width='50' height='104'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3C/defs%3E%3Cpath fill='%23ff4fa3' fill-opacity='.28' stroke='%23ffb0d8' stroke-width='1' d='M25 10a5 5 0 1 0 .1 0zM22 17h6l3 10 9-12 2 2-9 15-2 16 5 22h-5l-5-18-4 18h-5l3-24-2-12-7-9 2-2z'/%3E%3Ctext x='25' y='96' text-anchor='middle' font-family='Bahnschrift,Avenir Next Condensed,Arial Narrow,sans-serif' font-style='italic' font-weight='800' font-size='12' fill='%23ffd0e8' stroke='%23ff4fa3' stroke-width='.6'%3ESYNTH%3C/text%3E%3C/svg%3E"), repeating-linear-gradient(transparent 0 2px, rgb(var(--pink-rgb) / 0.14) 2px 3px);
+  animation: scene-noodles-holo 17s ease-in-out -3s infinite;
+}
+.scenery .reclame::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 100%;
+  height: 18px;
+  background: linear-gradient(#1c1826, #1c1826) 50% 100% / 70% 4px no-repeat, linear-gradient(rgb(var(--pink-rgb) / 0.26), rgb(var(--pink-rgb) / 0.05)) 0 0 / 100% 14px no-repeat;
+  clip-path: polygon(0 0, 100% 0, 75% 100%, 25% 100%);
+}
+@keyframes scene-noodles-holo {
+  0%, 50%, 86%, 92.6%, 100% { opacity: 1; }
+  25%, 70% { opacity: 0.8; }
+  88% { opacity: 0.35; }
+  89.2% { opacity: 0.9; }
+  90.4% { opacity: 0.5; }
+}
+/* A tube of cyan round the inside of the frame. */
+.scenery .lisere {
+  z-index: 4;
+  inset: 4px;
+  border: 2px solid #d4fffa;
+  border-radius: 6px;
+  box-shadow: 0 0 3px 1px var(--cyan), 0 0 9px 2px rgb(var(--cyan-rgb) / 0.5), inset 0 0 3px 1px var(--cyan), inset 0 0 12px rgb(var(--cyan-rgb) / 0.3);
+  transition: opacity 0.4s ease;
+}
+/* Now and then someone passes outside under an umbrella. */
+.scenery .passant {
+  z-index: 1;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 110px;
+  animation: scene-noodles-pass 47s linear -30s infinite;
+}
+.scenery .passant::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  bottom: -20px;
+  width: 96px;
+  height: 130px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='130' viewBox='0 0 96 130'%3E%3Cpath fill='%230e0618' d='M30 130L32 66Q34 53 46 52Q58 53 60 66L62 130z'/%3E%3Cellipse cx='46' cy='41' rx='8.5' ry='10' fill='%230e0618'/%3E%3Cpath fill='none' stroke='%230e0618' stroke-width='6' stroke-linecap='round' d='M56 62Q56 54 50 50'/%3E%3Cpath stroke='%232a2030' stroke-width='1.6' d='M48 6V52'/%3E%3Cpath fill='%23180c26' d='M2 26Q48-10 94 26Q86 22 78 26Q70 22 62 26Q54 22 48 26Q42 22 34 26Q26 22 18 26Q10 22 2 26z'/%3E%3Cpath fill='none' stroke='%23ff6ab8' stroke-opacity='.6' stroke-width='1.4' d='M6 22Q48-6 90 22'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.45' stroke-width='1.2' d='M60 66L62 128M38 46Q36 36 44 31'/%3E%3Cpath stroke='%23e2d6ff' stroke-opacity='.45' d='M3 29v5M18 29v4M34 29v6M62 29v4M78 29v5M93 29v4'/%3E%3C/svg%3E");
+  animation: scene-noodles-step 0.55s ease-in-out infinite alternate;
+}
+/* The width and the 96px in two translations, each blended with its own kind:
+   blending a length with a percentage, Safari keeps a calc() for good at each frame. */
+@keyframes scene-noodles-pass {
+  0%, 84% { transform: translateX(0%) translateX(0px); }
+  100% { transform: translateX(100%) translateX(96px); }
+}
+@keyframes scene-noodles-step { to { transform: translateY(-2px); } }
+/* The sign hangs on two chains in the margin's part of the window: a bowl in
+   cyan over NOUILLES in pink, both seen from behind, and under them a small
+   box lit on both faces that says whether it is open. */
+.scenery .enseigne {
+  z-index: 4;
+  top: 13px;
+  left: calc(100% - var(--m) / 2 + 30px);
+  font: italic 800 clamp(20px, calc(var(--m) * 0.1), 32px)/1 var(--display);
+  letter-spacing: 0.06em;
+  text-align: center;
+  white-space: nowrap;
+  color: #ffe2f2;
+  text-shadow: 0 0 3px #ff4fa3, 0 0 10px #ff4fa3, 0 0 22px rgb(var(--pink-rgb) / 0.6);
+  transform: translateX(-50%) scaleX(-1);
+}
+/* One of its letters falters now and then. */
+.scenery .enseigne i { font-style: inherit; animation: scene-noodles-falter 31s linear -20s infinite; }
+@keyframes scene-noodles-falter {
+  0%, 90% { opacity: 1; }
+  91.2% { opacity: 0.2; }
+  92.6% { opacity: 0.9; }
+  93.6% { opacity: 0.35; }
+  95.6%, 100% { opacity: 1; }
+}
+.scenery .enseigne::before {
+  content: "";
+  display: block;
+  width: 46px;
+  height: 28px;
+  margin: 0 auto 3px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='28' viewBox='0 0 46 28'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%233df0e0' stroke-width='2' d='M5 12H41Q39 26 23 26Q7 26 5 12z'/%3E%3Cpath stroke='%23ffe066' stroke-width='1.8' d='M27 3L39 12M31 1L42 9'/%3E%3Cpath stroke='%233df0e0' stroke-width='1.4' d='M14 9q-3-3 0-6M20 9q-3-3 0-6'/%3E%3C/g%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 3px var(--cyan));
+}
+.scenery .enseigne::after {
+  content: "";
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 100%;
+  height: 13px;
+  background: repeating-linear-gradient(transparent 0 2px, #7a6a62 2px 4px) 0 0 / 2px 100% no-repeat, repeating-linear-gradient(transparent 0 2px, #7a6a62 2px 4px) 100% 0 / 2px 100% no-repeat;
+}
+.scenery .enseigne u {
+  position: relative;
+  display: block;
+  width: max-content;
+  margin: 9px auto 0;
+  padding: 2px 6px 1px;
+  font: 700 9px/1.2 var(--mono);
+  letter-spacing: 0.16em;
+  text-decoration: none;
+  text-shadow: 0 0 4px #ff5a6e;
+  color: #ffd6dc;
+  border: 1.5px solid #ff5a6e;
+  border-radius: 3px;
+  background: #1c0610;
+  box-shadow: 0 0 8px rgb(255 90 110 / 0.5);
+  transform: scaleX(-1);
+}
+.scenery .enseigne u::before { content: "営業中\A OUVERT"; white-space: pre; }
+.scenery .enseigne u::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 100%;
+  height: 8px;
+  border-inline: 1px solid #7a6a62;
+}
+
+/* The lucky cat on the middle table, beside the teapot, beckons, slowly. It
+   stands in the middle of the room, which every screen shows. */
+.scenery .maneki {
+  left: calc(50% - 100px);
+  bottom: 259px;
+  width: 34px;
+  height: 44px;
+  margin-left: -17px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='44' viewBox='0 0 34 44'%3E%3Cdefs%3E%3ClinearGradient id='cb' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23f4f6fc'/%3E%3Cstop offset='1' stop-color='%23a2a8c0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='38' width='30' height='6' rx='2' fill='%231e1e2c'/%3E%3Cpath stroke='%233df0e0' d='M4 40.5h26'/%3E%3Cpath fill='url(%23cb)' d='M7 39Q5 26 10 22H24Q29 26 27 39z'/%3E%3Cpath fill='none' stroke='%235a6078' stroke-opacity='.7' stroke-width='.7' d='M17 23V38M9 31H25'/%3E%3Cpath fill='url(%23cb)' d='M9 10L10 2.5L15 7zM25 10L24 2.5L19 7z'/%3E%3Ccircle cx='10' cy='2.5' r='1.2' fill='%23ff4fa3'/%3E%3Ccircle cx='24' cy='2.5' r='1.2' fill='%23ff4fa3'/%3E%3Ccircle cx='17' cy='14' r='9.5' fill='url(%23cb)'/%3E%3Crect x='10' y='11.5' width='14' height='5' rx='2.5' fill='%230a1018'/%3E%3Cpath stroke='%233df0e0' stroke-width='1.4' stroke-linecap='round' d='M12.5 14H21.5'/%3E%3Cpath fill='none' stroke='%235a6078' stroke-width='2' d='M9.5 22.5Q17 25.5 24.5 22.5'/%3E%3Crect x='10' y='28' width='7' height='9' rx='1.5' fill='%23ffd04a' stroke='%23c08020' stroke-width='.8'/%3E%3Cpath stroke='%237a5010' stroke-width='.8' d='M11.5 31h4M11.5 33.5h4'/%3E%3Cpath fill='none' stroke='%237af4ea' stroke-opacity='.75' stroke-width='1.2' d='M7.5 38Q5.5 27 10 22.5M8 13Q6.5 8 9.3 3M26.5 38Q28.5 27 24 22.5M26 13Q27.5 8 24.7 3'/%3E%3C/svg%3E");
+}
+.scenery .maneki i {
+  position: absolute;
+  left: 22px;
+  top: 6px;
+  width: 10px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16' viewBox='0 0 10 16'%3E%3Crect x='2' y='8' width='6' height='8' rx='1.5' fill='%23c4cad8'/%3E%3Crect x='2.5' y='2' width='5' height='7' rx='1.5' fill='%23e6e9f2'/%3E%3Ccircle cx='5' cy='3' r='3.3' fill='%23f2f4fa'/%3E%3Ccircle cx='5' cy='8.5' r='1.5' fill='%233df0e0'/%3E%3C/svg%3E");
+  transform-origin: 50% 100%;
+  animation: scene-noodles-beckon 1.7s ease-in-out infinite alternate;
+}
+@keyframes scene-noodles-beckon {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(24deg); }
+}
+
+/* The aquarium on its cabinet, by the window, its cyan light around it; two
+   fish go to and fro and bubbles rise. */
+.scenery .aquarium {
+  left: calc(50% + 470px);
+  bottom: 131px;
+  width: 113px;
+  height: 198px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='113' height='198' viewBox='0 0 113 198'%3E%3Cdefs%3E%3ClinearGradient id='wt' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235ad6d4'/%3E%3Cstop offset='0.5' stop-color='%231694a8'/%3E%3Cstop offset='1' stop-color='%230a3c5c'/%3E%3C/linearGradient%3E%3ClinearGradient id='rs' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0.18'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='81' width='109' height='117' fill='%2324091a'/%3E%3Cpath fill='none' stroke='%23c9963f' stroke-opacity='.5' d='M7 89h47v94H7zM59 89h47v94H59z'/%3E%3Cpath stroke='%23e2b354' stroke-width='3' d='M51 130v7M62 130v7'/%3E%3Crect x='2' y='188' width='109' height='10' fill='%2312050c'/%3E%3Cpath stroke='%236af0e8' stroke-opacity='.4' d='M2 81.5H111'/%3E%3Crect x='5' y='7' width='103' height='74' fill='url(%23wt)'/%3E%3Cpath fill='url(%23rs)' d='M18 7h12L16 81H4zM52 7h9L46 81H35zM82 7h10L80 81H70z'/%3E%3Cpath fill='%230a3a42' fill-opacity='.9' d='M12 74q-5-22 4-40q-2 20 3 40zM21 74q2-16-5-27q10 9 9 27zM88 74q-4-27 5-47q-1 25 2 47zM97 74q4-18-2-31q9 13 7 31z'/%3E%3Cpath fill='%232a1c34' d='M45 74q3-12 12-12t10 12z'/%3E%3Cpath fill='%233a2a40' d='M5 73q9-3 17 0t17 0t17 0t17 0t17 0t18 0V81H5z'/%3E%3Crect x='5' y='7' width='103' height='74' fill='none' stroke='%230a0a14' stroke-width='3'/%3E%3Cpath stroke='%23fff' stroke-opacity='.28' d='M8 10V78'/%3E%3Crect x='3' width='107' height='7' fill='%231a0a14'/%3E%3Cpath stroke='%23e8ffff' stroke-width='1.4' d='M6 7.6H107'/%3E%3C/svg%3E");
+}
+.scenery .aquarium::before {
+  content: "";
+  position: absolute;
+  inset: -40px -50px 100px;
+  background: radial-gradient(closest-side, rgb(var(--cyan-rgb) / 0.24), transparent);
+}
+.scenery .aquarium i {
+  position: absolute;
+  left: 14px;
+  top: 32px;
+  width: 14px;
+  height: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath fill='%23ff7a30' d='M0 0L4 4L0 8z'/%3E%3Cellipse cx='8.5' cy='4' rx='5.5' ry='3' fill='%23ffb040'/%3E%3Ccircle cx='11.5' cy='3.4' r='.7' fill='%231a0a14'/%3E%3C/svg%3E");
+  animation: scene-noodles-swim 19s ease-in-out infinite;
+  --r: 70px;
+}
+.scenery .aquarium i + i { --r: 40px; top: 52px; left: 44px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath fill='%23e04a4a' d='M0 0L4 4L0 8z'/%3E%3Cellipse cx='8.5' cy='4' rx='5.5' ry='3' fill='%23ff8a5a'/%3E%3Ccircle cx='11.5' cy='3.4' r='.7' fill='%231a0a14'/%3E%3C/svg%3E"); animation-duration: 25s; animation-delay: -9s; }
+@keyframes scene-noodles-swim {
+  0% { transform: translate(0, 0); }
+  44% { transform: translate(var(--r), -6px); }
+  50% { transform: translate(var(--r), -4px) scaleX(-1); }
+  94% { transform: translate(0, 3px) scaleX(-1); }
+  100% { transform: translate(0, 0); }
+}
+.scenery .aquarium i + i + i {
+  left: 92px;
+  top: 10px;
+  width: 8px;
+  height: 64px;
+  overflow: hidden;
+  background: none;
+  animation: none;
+}
+.scenery .aquarium i + i + i::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -40px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='40' viewBox='0 0 8 40'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.55'%3E%3Ccircle cx='4' cy='6' r='1.6'/%3E%3Ccircle cx='3' cy='20' r='1.2'/%3E%3Ccircle cx='5' cy='31' r='2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 8px 40px;
+  animation: scene-noodles-rise 3.2s linear infinite;
+}
+@keyframes scene-noodles-rise { to { transform: translateY(-40px); } }
+
+/* Over the aquarium, a price in hologram, gold, over its emitter on the lid. */
+.scenery .etiquette {
+  left: calc(50% + 541px);
+  bottom: 345px;
+  width: 40px;
+  height: 30px;
+  box-sizing: border-box;
+  padding-top: 3px;
+  font: 700 13px/1 "Hiragino Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK JP", sans-serif;
+  text-align: center;
+  color: #fff2b8;
+  text-shadow: 0 0 5px var(--gold);
+  border: 1px solid rgb(255 224 102 / 0.7);
+  border-radius: 2px;
+  background: repeating-linear-gradient(transparent 0 2px, rgb(255 224 102 / 0.12) 2px 3px), rgb(255 224 102 / 0.14);
+  animation: scene-noodles-holo 19s ease-in-out -11s infinite;
+}
+.scenery .etiquette::after { content: "9 CR"; display: block; margin-top: 2px; font: 700 8px/1 var(--mono); letter-spacing: 0.1em; }
+.scenery .etiquette::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 100%;
+  height: 16px;
+  background: linear-gradient(#1c1826, #1c1826) 50% 100% / 60% 4px no-repeat, linear-gradient(rgb(255 224 102 / 0.24), rgb(255 224 102 / 0.04)) 0 0 / 100% 12px no-repeat;
+  clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%);
+}
+
+/* The open kitchen, from the left edge to 465px left of the middle. Its warm
+   light on the ceiling over it fades at closing time. */
+.scenery .galley {
+  left: 0;
+  right: calc(50% + 465px);
+  bottom: 0;
+  height: 460px;
+  /* The board over the pass: its width, and the middle of the margin. */
+  --bw: clamp(140px, calc(var(--m) - 40px), 300px);
+  --bx: max(calc(var(--m) / 2), 90px);
+}
+.scenery .galley > * { position: absolute; }
+.scenery .galley::before {
+  content: "";
+  position: absolute;
+  left: -20%;
+  right: -45%;
+  bottom: 400px;
+  height: 380px;
+  background: radial-gradient(ellipse 60% 50% at 62% 34%, rgb(255 184 110 / 0.2), transparent 72%);
+  transition: opacity 1.2s ease;
+}
+/* Its back wall: tiles lit by the strip under the hood, the pots on the stove,
+   ladles on a rail, a doorway with a curtain and shelves further left. */
+.scenery .hob {
+  left: 0;
+  right: 0;
+  bottom: 186px;
+  height: 334px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='334' viewBox='0 0 900 334'%3E%3Cdefs%3E%3Cpattern id='tp' width='16' height='16' patternUnits='userSpaceOnUse'%3E%3Cpath d='M0 .5H16M0 8.5H16M.5 0V8M8.5 8V16' stroke='%232a0e18' stroke-opacity='.38'/%3E%3C/pattern%3E%3ClinearGradient id='t' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%234a2030'/%3E%3Cstop offset='0.22' stop-color='%236a3444'/%3E%3Cstop offset='0.4' stop-color='%23c48a78'/%3E%3Cstop offset='0.57' stop-color='%2396585e'/%3E%3Cstop offset='0.72' stop-color='%235e3042'/%3E%3Cstop offset='1' stop-color='%233a1828'/%3E%3C/linearGradient%3E%3ClinearGradient id='dk' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%2312060e' stop-opacity='0.6'/%3E%3Cstop offset='1' stop-color='%2312060e' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='st' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235e4e62'/%3E%3Cstop offset='0.55' stop-color='%23b4a4b6'/%3E%3Cstop offset='1' stop-color='%237a6a7e'/%3E%3C/linearGradient%3E%3ClinearGradient id='hl' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffdcaa' stop-opacity='0.38'/%3E%3Cstop offset='1' stop-color='%23ffdcaa' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='pg' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%234a3a46'/%3E%3Cstop offset='0.45' stop-color='%23d2c2cc'/%3E%3Cstop offset='1' stop-color='%233a2c38'/%3E%3C/linearGradient%3E%3CradialGradient id='bn' %3E%3Cstop offset='0' stop-color='%23ffb466' stop-opacity='0.85'/%3E%3Cstop offset='1' stop-color='%23ff5a3c' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='dr' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2312060e'/%3E%3Cstop offset='1' stop-color='%233a1a1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='900' height='334' fill='url(%23t)'/%3E%3Crect width='900' height='334' fill='url(%23tp)'/%3E%3Crect width='420' height='334' fill='url(%23dk)'/%3E%3Crect x='600' y='0' width='50' height='74' fill='url(%23pg)'/%3E%3Cpath fill='url(%23st)' d='M368 136.3H892L860 74H400z'/%3E%3Cpath stroke='%23fff' stroke-opacity='.13' stroke-width='3' d='M830 76L834 134M784 76L788 134M738 76L742 134M692 76L696 134M646 76L650 134M600 76L604 134M554 76L558 134M508 76L512 134M462 76L466 134M416 76L420 134'/%3E%3Crect x='364' y='136.3' width='532' height='6' fill='%233a2a36'/%3E%3Cpath stroke='%23fff2cc' stroke-width='1.8' d='M370 143H890'/%3E%3Crect x='370' y='143' width='520' height='60' fill='url(%23hl)'/%3E%3Cpath fill='none' stroke='%232c1c26' stroke-width='2' d='M400 152H840M430 152v24M490 152v18M550 152v24M610 152v18M670 152v24M730 152v18M790 152v24'/%3E%3Cellipse cx='430' cy='177' rx='5' ry='3' fill='%232c1c26'/%3E%3Ccircle cx='490' cy='176' r='6' fill='%232c1c26' fill-opacity='.6' stroke='%232c1c26' stroke-width='1.6'/%3E%3Cellipse cx='550' cy='177' rx='5' ry='3' fill='%232c1c26'/%3E%3Ccircle cx='610' cy='176' r='6' fill='%232c1c26' fill-opacity='.6' stroke='%232c1c26' stroke-width='1.6'/%3E%3Cellipse cx='670' cy='177' rx='5' ry='3' fill='%232c1c26'/%3E%3Ccircle cx='730' cy='176' r='6' fill='%232c1c26' fill-opacity='.6' stroke='%232c1c26' stroke-width='1.6'/%3E%3Cellipse cx='790' cy='177' rx='5' ry='3' fill='%232c1c26'/%3E%3Crect x='360' y='220' width='540' height='20' fill='%23463644'/%3E%3Cpath stroke='%23d8c8d8' stroke-opacity='.5' d='M360 220.5H900'/%3E%3Crect x='608' y='204' width='40' height='36' fill='url(%23pg)'/%3E%3Crect x='604' y='212' width='48' height='3' rx='1.5' fill='%233a2c38'/%3E%3Cellipse cx='628' cy='204' rx='20' ry='3' fill='%231a0e14' stroke='%23efe2ea' stroke-width='1.2'/%3E%3Crect x='548' y='208' width='34' height='32' fill='url(%23pg)'/%3E%3Crect x='544' y='216' width='42' height='3' rx='1.5' fill='%233a2c38'/%3E%3Cellipse cx='565' cy='208' rx='17' ry='3' fill='%231a0e14' stroke='%23efe2ea' stroke-width='1.2'/%3E%3Cellipse cx='750' cy='226' rx='18' ry='3' fill='%231a0e14' stroke='%23cdbdc8' stroke-width='1.2'/%3E%3Cpath stroke='%232c1c26' stroke-width='3' stroke-linecap='round' d='M768 226h26'/%3E%3Cellipse cx='872' cy='236' rx='26' ry='7' fill='url(%23bn)'/%3E%3Crect x='247' y='115.5' width='93' height='217.8' fill='url(%23dr)'/%3E%3Cpath fill='none' stroke='%232a1018' stroke-width='5' d='M244.5 333.3V113H342.5V333.3'/%3E%3Cpath stroke='%233a2420' stroke-width='3' d='M243 117H344'/%3E%3Cpath fill='%232c1e5e' d='M247 118h29.7v66q-14.8 3-29.7 0z'/%3E%3Cpath fill='%232c1e5e' d='M278.7 118h29.7v66q-14.8 3-29.7 0z'/%3E%3Cpath fill='%232c1e5e' d='M310.3 118h29.7v66q-14.8 3-29.7 0z'/%3E%3Ccircle cx='293.5' cy='150' r='17' fill='none' stroke='%23e6dcf2' stroke-opacity='.8' stroke-width='3'/%3E%3Cpath fill='%23140810' d='M276.7 118h2v70h-2zM308.3 118h2v70h-2z'/%3E%3Cpath stroke='%23ff9a6a' stroke-opacity='.35' d='M247 118.5H340'/%3E%3Crect x='0' y='175' width='230' height='4' fill='%233a1a18'/%3E%3Cpath stroke='%23e0a070' stroke-opacity='.4' d='M0 175.5H230'/%3E%3Crect x='0' y='125' width='230' height='4' fill='%233a1a18'/%3E%3Cpath stroke='%23e0a070' stroke-opacity='.4' d='M0 125.5H230'/%3E%3Cdefs%3E%3Cg id='bw'%3E%3Cpath fill='%23efe4dc' d='M-9.9 -4.4h19.8l-3.3 4.4h-13.2z'/%3E%3Cpath stroke='%234a72b8' stroke-width='0.9' d='M-8.8 -3.3h17.6'/%3E%3Cpath fill='%23efe4dc' d='M-9.9 -8.8h19.8l-3.3 4.4h-13.2z'/%3E%3Cpath stroke='%234a72b8' stroke-width='0.9' d='M-8.8 -7.7h17.6'/%3E%3Cpath fill='%23efe4dc' d='M-9.9 -13.2h19.8l-3.3 4.4h-13.2z'/%3E%3Cpath stroke='%234a72b8' stroke-width='0.9' d='M-8.8 -12.1h17.6'/%3E%3C/g%3E%3Cg id='jw'%3E%3Cpath fill='%23d8e6f2' d='M-4.4 0q-4.4-9.9 0-18.7h8.8q4.4 8.8 0 18.7z'/%3E%3Crect x='-3.3' y='-22' width='6.6' height='3.3' fill='%23d8e6f2'/%3E%3Cpath fill='none' stroke='%233a6ab0' stroke-width='1.8' d='M-7.1 -9.9h14.3'/%3E%3C/g%3E%3C/defs%3E%3Crect x='25' y='168' width='30' height='7' fill='%23b38a5c'/%3E%3Cpath stroke='%236e4e30' d='M25 169.5h30'/%3E%3Crect x='25' y='161' width='30' height='7' fill='%23b38a5c'/%3E%3Cpath stroke='%236e4e30' d='M25 162.5h30'/%3E%3Crect x='25' y='154' width='30' height='7' fill='%23b38a5c'/%3E%3Cpath stroke='%236e4e30' d='M25 155.5h30'/%3E%3Cpath fill='%23c9a070' d='M25 154q15-6 30 0z'/%3E%3Cuse href='%23bw' x='92' y='175'/%3E%3Cuse href='%23bw' x='122' y='175'/%3E%3Cuse href='%23jw' x='162' y='175'/%3E%3Cuse href='%23jw' x='198' y='175'/%3E%3Crect x='46' y='106' width='28' height='19' rx='6' fill='%23d6cbd2'/%3E%3Ccircle cx='60' cy='116' r='2' fill='%23ff4a5a'/%3E%3Cpath fill='%23b3243a' d='M104 125q-4-9 0-17h8q4 8 0 17z'/%3E%3Crect x='105' y='105' width='6' height='3' fill='%23b3243a'/%3E%3Cpath fill='none' stroke='%23e2b354' stroke-width='1.6' d='M101.5 116h13'/%3E%3Crect x='146' y='103' width='6' height='22' fill='%232a1218'/%3E%3Crect x='156' y='108' width='6' height='17' fill='%232a1218'/%3E%3Cuse href='%23bw' x='200' y='125'/%3E%3Cpattern id='fr' width='16' height='17' patternUnits='userSpaceOnUse'%3E%3Cpath fill='none' stroke='%23d9a548' stroke-opacity='.65' stroke-width='1.1' d='M0 4.5H16M0 15.5H16M3 13.5v-7h10v5h-6v-2.5'/%3E%3C/pattern%3E%3Crect y='1.5' width='900' height='15.5' fill='%231c0912'/%3E%3Crect width='900' height='17' fill='url(%23fr)'/%3E%3C/svg%3E") 100% 0 / 900px 334px no-repeat, #2a1020;
+}
+.scenery .hob::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(12 4 18 / 0.66);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+/* Steam from the pots, rising past the cooks to the hood. */
+.scenery .vapour { right: 238px; bottom: 312px; width: 130px; height: 150px; transition: opacity 1.2s ease; }
+.scenery .vapour i,
+.scenery .comptoir i {
+  position: absolute;
+  bottom: 0;
+  width: 40px;
+  height: 70px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 242 236 / 0.75), rgb(255 238 230 / 0.28) 55%, transparent);
+  opacity: 0.6;
+  transform: translate(-3px, -40px);
+  animation: scene-noodles-steam 6s ease-out infinite;
+}
+.scenery .vapour i:nth-child(1) { left: 69px; }
+.scenery .vapour i:nth-child(2) { left: 73px; animation-delay: -3s; }
+.scenery .vapour i:nth-child(3) { left: 18px; animation-duration: 7s; animation-delay: -1.5s; }
+@keyframes scene-noodles-steam {
+  0% { transform: translate(0, 0) scale(0.5, 0.6); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translate(-10px, -120px) scale(1.8, 1.5); opacity: 0; }
+}
+/* The flame under the wok: low, licking up around it, and every forty
+   seconds or so a flare that lights the wall and the hood for a moment. */
+.scenery .wokfire { right: 4px; bottom: 286px; width: 50px; height: 70px; transition: opacity 1.2s ease; }
+.scenery .wokfire::before {
+  content: "";
+  position: absolute;
+  left: -300px;
+  right: -220px;
+  top: -190px;
+  bottom: -100px;
+  background: radial-gradient(closest-side, rgb(255 170 80 / 0.75), rgb(255 110 60 / 0.3) 45%, transparent);
+  opacity: 0;
+  animation: scene-noodles-glow 41s ease-out -24s infinite;
+}
+.scenery .wokfire::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='70' viewBox='0 0 50 70'%3E%3Cdefs%3E%3ClinearGradient id='fo' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff4fa3' stop-opacity='0'/%3E%3Cstop offset='0.35' stop-color='%23ff7a3a' stop-opacity='0.85'/%3E%3Cstop offset='1' stop-color='%23ffd36a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23fo)' d='M25 70C8 60 9 42 17 29C19 40 23 42 24 31C26 19 31 11 29 0C40 14 44 30 38 44C43 40 46 34 45 27C50 46 43 62 25 70z'/%3E%3Cpath fill='%23fff2c0' fill-opacity='.9' d='M25 69C17 63 17 52 22 44C23 51 26 52 27 45C28 40 31 37 31 32C36 42 36 60 25 69z'/%3E%3C/svg%3E");
+  transform-origin: 50% 100%;
+  transform: scale(0.42, 0.3);
+  animation: scene-noodles-flare 41s ease-out -24s infinite;
+}
+@keyframes scene-noodles-glow {
+  0%, 72% { opacity: 0; }
+  72.8% { opacity: 1; }
+  74.5% { opacity: 0.8; }
+  78% { opacity: 0; }
+}
+@keyframes scene-noodles-flare {
+  0%, 72% { transform: scale(0.42, 0.3); }
+  72.8% { transform: scale(1, 1); }
+  74.5% { transform: scale(0.85, 0.8); }
+  77%, 100% { transform: scale(0.42, 0.3); }
+}
+/* The cook, from behind, a line of implant on his neck: he tosses the wok. */
+.scenery .cuistot { bottom: 270px; width: 56px; height: 112px; transition: opacity 1.2s ease; }
+.scenery .cuistot.wok { right: 47px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='112' viewBox='0 0 56 112'%3E%3Cdefs%3E%3ClinearGradient id='k' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232e1932'/%3E%3Cstop offset='0.45' stop-color='%23190c1e'/%3E%3Cstop offset='1' stop-color='%23110715'/%3E%3C/linearGradient%3E%3ClinearGradient id='cy' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233df0e0' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0.32'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23k)' d='M3 112L5 56Q5 36 17 32L22 30V23H34V30L39 32Q51 36 51 56L53 112z'/%3E%3Cellipse cx='28' cy='14' rx='10.5' ry='12' fill='%231a0d1e'/%3E%3Cpath d='M17.6 9.5Q28 5 38.4 9.5L38.6 13Q28 8.6 17.4 13z' fill='%237a2030'/%3E%3Cpath d='M27 12l-4 9M29 12l3 9' stroke='%237a2030' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath fill='none' stroke='%233c2c48' stroke-width='2.4' d='M5 84Q28 88 51 84'/%3E%3Cpath fill='none' stroke='%233c2c48' stroke-width='1.6' d='M28 86q-7-5-8 1q4 3 8-1q7-5 8 1q-4 3-8-1M27 87l-3 9M29 87l3 9'/%3E%3Cpath fill='url(%23cy)' d='M3 112L4 70H52L53 112z'/%3E%3Cpath fill='none' stroke='%235af0e4' stroke-opacity='.7' stroke-width='1.4' d='M4.6 74L3.6 112M51.4 74L52.4 112'/%3E%3Cpath stroke='%233df0e0' stroke-width='3' stroke-opacity='.35' d='M31 22V31'/%3E%3Cpath stroke='%23c8fff8' d='M31 22V31'/%3E%3Cpath fill='none' stroke='%23ffcf8a' stroke-opacity='.85' stroke-width='1.6' stroke-linecap='round' d='M19 6Q28-1 37 6M7 46Q9 35 19 32M37 32Q47 35 49 46'/%3E%3C/svg%3E"); }
+.scenery .cuistot i { position: absolute; top: 28px; }
+.scenery .cuistot.wok i {
+  left: 42px;
+  width: 56px;
+  height: 64px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'%3E%3Cpath fill='none' stroke='%23170b1c' stroke-width='9' stroke-linecap='round' d='M6 6Q11 18 13 28'/%3E%3Cpath fill='none' stroke='%23170b1c' stroke-width='7' stroke-linecap='round' d='M13 28Q17 38 20 45'/%3E%3Cpath fill='none' stroke='%23ffcf8a' stroke-opacity='.6' stroke-width='1.3' stroke-linecap='round' d='M10 4Q15 15 17 27'/%3E%3Cpath fill='none' stroke='%239ffcf4' stroke-width='1' d='M14.5 31Q18 38 19.5 43'/%3E%3Cpath stroke='%232a1a20' stroke-width='3' stroke-linecap='round' d='M20 45L28 51'/%3E%3Cpath fill='%230e0810' d='M24 51Q39 64 54 51z'/%3E%3Cpath stroke='%23ffb070' stroke-width='1.6' d='M24 51.3H54'/%3E%3C/svg%3E");
+  transform-origin: 6px 6px;
+  /* a toss every 4.1s, one of them with each flare */
+  animation: scene-noodles-toss 4.1s ease-in-out -24s infinite;
+}
+@keyframes scene-noodles-toss {
+  0%, 26% { transform: rotate(0); }
+  33% { transform: rotate(-9deg); }
+  42%, 100% { transform: rotate(0); }
+}
+/* A robot arm hung from the lip of the hood works beside him: it dips its
+   strainer in the stock pot. */
+.scenery .automate { right: 205px; bottom: 316px; width: 80px; height: 84px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='84' viewBox='0 0 80 84'%3E%3Crect x='34' y='12' width='20' height='5' rx='1' fill='%232a2432'/%3E%3Crect x='41' y='17' width='6' height='5' fill='%231c1824'/%3E%3Cpath fill='none' stroke='%230c0a10' stroke-width='9' stroke-linecap='round' d='M44 26L24 46'/%3E%3Cpath fill='none' stroke='%23ffd23a' stroke-width='7' stroke-dasharray='3.5 3.5' d='M41 29L27 43'/%3E%3Ccircle cx='44' cy='26' r='7' fill='%232a2634' stroke='%235a5470'/%3E%3Ccircle cx='44' cy='26' r='3' fill='none' stroke='%233df0e0' stroke-width='1.5'/%3E%3Ccircle cx='24' cy='46' r='5' fill='%232a2634' stroke='%235a5470'/%3E%3Ccircle cx='24' cy='46' r='1.6' fill='%233df0e0'/%3E%3C/svg%3E"); }
+.scenery .automate i { position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='84' viewBox='0 0 80 84'%3E%3Cpath fill='none' stroke='%233a3448' stroke-width='6' stroke-linecap='round' d='M24 46L14 62'/%3E%3Cpath stroke='%235af0e4' d='M22.5 48L15 60'/%3E%3Ccircle cx='14' cy='62' r='3' fill='%232a2634'/%3E%3Cpath stroke='%238a8298' stroke-width='1.6' d='M14 62L12 71'/%3E%3Cpath fill='%232a2430' fill-opacity='.6' stroke='%23b0a8c0' d='M5 71h14l-3 6h-8z'/%3E%3Cpath stroke='%23b0a8c0' stroke-opacity='.6' stroke-width='.6' d='M8 71l1.5 6M12 71v6M16 71l-1.5 6'/%3E%3C/svg%3E"); transform-origin: 24px 46px; animation: scene-noodles-dip 2.8s ease-in-out infinite alternate; }
+@keyframes scene-noodles-dip {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(8deg); }
+}
+/* The counter, its end turned toward the room, the pass on it with bowls
+   ready to go and steaming, a payment terminal at its end, stickers and tape
+   on its front. */
+.scenery .comptoir {
+  left: 0;
+  right: -51px;
+  bottom: 150px;
+  height: 200px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='200' viewBox='0 0 1000 200'%3E%3Cdefs%3E%3ClinearGradient id='cf' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233c1822'/%3E%3Cstop offset='1' stop-color='%23170910'/%3E%3C/linearGradient%3E%3Cpath id='pb' fill='%23f2e6e0' d='M-11 33h22q-2 10-11 10t-11-10z'/%3E%3Cpath id='ps' stroke='%23d8b080' stroke-width='1.2' d='M-12 31.5L10 30M-11 33L11 31.5'/%3E%3Cg id='po'%3E%3Crect x='-1.2' y='46.9' width='2.4' height='21.8' fill='%235a4a54'/%3E%3C/g%3E%3Cg id='tk'%3E%3Crect y='48' width='7' height='10' fill='%23f2e6d0' fill-opacity='.9'/%3E%3Cpath stroke='%238a6a5a' stroke-width='.8' d='M1.5 51h4M1.5 53.5h3'/%3E%3C/g%3E%3Cg id='bt'%3E%3Crect x='-3' y='48' width='6' height='20.7' fill='%231c0a10'/%3E%3Crect x='-1.5' y='43' width='3' height='5' fill='%231c0a10'/%3E%3Crect x='-1.5' y='41' width='3' height='2' fill='%23d8283c'/%3E%3Crect x='5' y='52' width='6' height='16.7' fill='%232a1a0e'/%3E%3Crect x='6.5' y='48' width='3' height='4' fill='%23e2b354'/%3E%3Cpath stroke='%23ffcf8a' stroke-opacity='.5' d='M-2.5 48.5h5M5.5 52.5h5'/%3E%3C/g%3E%3Cg id='cu'%3E%3Crect x='-5' y='55' width='10' height='13.7' fill='%23a0202e'/%3E%3Cpath stroke='%23d8b080' stroke-width='1.2' d='M-3 55l-1-9M0 55v-10M3 55l2-8'/%3E%3C/g%3E%3Cg id='np'%3E%3Crect x='-8' y='57' width='16' height='11.7' fill='%238a7a84'/%3E%3Cpath fill='%23f2ece8' d='M-3 57l3-4 3 4z'/%3E%3C/g%3E%3C/defs%3E%3Crect width='949' y='77.3' height='118.8' fill='url(%23cf)'/%3E%3Cpattern id='sl' width='10' height='200' patternUnits='userSpaceOnUse'%3E%3Cpath stroke='%230e050a' stroke-opacity='.55' d='M5 82V187'/%3E%3C/pattern%3E%3Crect width='949' height='200' fill='url(%23sl)'/%3E%3Crect y='187' width='949' height='9.1' fill='%230a0408'/%3E%3Crect y='77.3' width='949' height='2.4' fill='%231a0a10'/%3E%3Crect y='69' width='949' height='8.3' fill='%235e1622'/%3E%3Cpath stroke='%23ff9a7a' stroke-opacity='.7' d='M0 69.5H949'/%3E%3Cpath fill='%2325101a' d='M949 196.1V77.3L1000 76.8V181.5z'/%3E%3Cpath fill='%233e101c' d='M949 69V77.3L1000 76.8V68.4z'/%3E%3Cpath stroke='%23ff7a6a' stroke-opacity='.45' d='M949 69.5L1000 68.9'/%3E%3Cuse href='%23po' x='929'/%3E%3Cuse href='%23po' x='749'/%3E%3Cuse href='%23po' x='569'/%3E%3Cuse href='%23po' x='389'/%3E%3Cuse href='%23po' x='209'/%3E%3Crect width='940' y='43.1' height='3.8' fill='%239a8a94'/%3E%3Cpath stroke='%23fff0d8' stroke-opacity='.8' d='M0 43.4H940'/%3E%3Cuse href='%23pb' x='889'/%3E%3Cuse href='%23ps' x='889'/%3E%3Cuse href='%23pb' x='844'/%3E%3Cuse href='%23pb' x='699'/%3E%3Cuse href='%23ps' x='699'/%3E%3Cuse href='%23pb' x='649'/%3E%3Cuse href='%23pb' x='519'/%3E%3Cuse href='%23pb' x='349'/%3E%3Cuse href='%23ps' x='349'/%3E%3Cuse href='%23pb' x='299'/%3E%3Cpath stroke='%234a7ac0' stroke-width='1.2' d='M879 35.8h20M834 35.8h20M689 35.8h20M639 35.8h20M509 35.8h20M339 35.8h20M289 35.8h20'/%3E%3Cuse href='%23tk' x='799'/%3E%3Cuse href='%23tk' x='784'/%3E%3Cuse href='%23tk' x='609'/%3E%3Cuse href='%23tk' x='429'/%3E%3Cuse href='%23tk' x='414'/%3E%3Cuse href='%23tk' x='249'/%3E%3Cuse href='%23bt' x='909'/%3E%3Cuse href='%23bt' x='469'/%3E%3Cuse href='%23bt' x='189'/%3E%3Cuse href='%23cu' x='824'/%3E%3Cuse href='%23cu' x='379'/%3E%3Cuse href='%23cu' x='99'/%3E%3Cuse href='%23np' x='739'/%3E%3Cuse href='%23np' x='289'/%3E%3Cuse href='%23np' x='19'/%3E%3Cpath fill='%23141018' d='M919 68.7v-6h4v6zM913 63l2-11h13l1 11z'/%3E%3Crect x='916' y='54' width='10' height='5' fill='%233df0e0'/%3E%3Ccircle cx='926' cy='61' r='1' fill='%23ff4fa3'/%3E%3Ccircle cx='921' cy='57' r='14' fill='%233df0e0' fill-opacity='.08'/%3E%3Cg transform='rotate(-7 789 128)'%3E%3Crect x='789' y='124' width='12' height='7' fill='%23ff4fa3' fill-opacity='.75'/%3E%3C/g%3E%3Cg transform='rotate(9 579 150)'%3E%3Crect x='579' y='146' width='9' height='9' rx='4.5' fill='%233df0e0' fill-opacity='.6'/%3E%3C/g%3E%3Crect x='429' y='112' width='16' height='6' fill='%23ffd23a' fill-opacity='.7'/%3E%3Cpath stroke='%230a0408' stroke-width='1.6' stroke-dasharray='2 2' d='M429 115h16'/%3E%3Cg transform='rotate(-4 249 100)'%3E%3Crect x='249' y='97' width='34' height='6' fill='%23a8a8b8' fill-opacity='.7'/%3E%3C/g%3E%3Cpath fill='%23e0b050' d='M642 68.7h14q0-8-7-8t-7 8z'/%3E%3Crect x='554' y='50' width='10' height='18.7' fill='%23e8d4b0' fill-opacity='.85'/%3E%3C/svg%3E") 100% 0 / 1000px 200px no-repeat;
+}
+/* The tube under its lip, pink, and the one along the pass, cyan: each lights
+   what is near it, the slats and the stools, the bowls and the cooks. */
+.scenery .comptoir::before,
+.scenery .comptoir::after { content: ""; position: absolute; left: 0; transition: opacity 0.4s ease; }
+.scenery .comptoir::after {
+  right: 51px;
+  top: 76px;
+  height: 66px;
+  background:
+    linear-gradient(#ffd9ec, #ffd9ec) 0 2.2px / 100% 1.2px no-repeat,
+    linear-gradient(var(--pink), var(--pink)) 0 1px / 100% 3.6px no-repeat,
+    linear-gradient(rgb(var(--pink-rgb) / 0.5), rgb(var(--pink-rgb) / 0.14) 35%, transparent) 0 4px / 100% 62px no-repeat;
+}
+.scenery .comptoir::before {
+  right: 60px;
+  top: 28px;
+  height: 38px;
+  background:
+    linear-gradient(#e4fffb, #e4fffb) 0 18.2px / 100% 1px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) 0 17px / 100% 3.2px no-repeat,
+    linear-gradient(transparent, rgb(var(--cyan-rgb) / 0.3) 46%, rgb(var(--cyan-rgb) / 0.3) 54%, transparent);
+}
+.scenery .comptoir i { bottom: 167px; width: 22px; height: 44px; animation-duration: 5s; transition: opacity 1.2s ease; }
+.scenery .comptoir i:nth-child(1) { right: 100px; }
+.scenery .comptoir i:nth-child(2) { right: 470px; animation-delay: -2.5s; }
+/* Stools in front of it; at closing time they stand upside down on it. */
+.scenery .tabourets { left: 0; right: 0; bottom: 130px; height: 140px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='140' viewBox='0 0 92 140'%3E%3Cdefs%3E%3ClinearGradient id='sp' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%237a6a7c'/%3E%3Cstop offset='0.5' stop-color='%23d8cad8'/%3E%3Cstop offset='1' stop-color='%235a4a5c'/%3E%3C/linearGradient%3E%3ClinearGradient id='se' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d02c42'/%3E%3Cstop offset='1' stop-color='%23741022'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='46' cy='135' rx='29' ry='4.5' fill='%23000' fill-opacity='.4'/%3E%3Cellipse cx='46' cy='134' rx='16' ry='3' fill='%235a4a58'/%3E%3Crect x='44' y='37' width='4' height='97' fill='url(%23sp)'/%3E%3Cellipse cx='46' cy='87.5' rx='15' ry='3' fill='none' stroke='%239a8a98' stroke-width='2'/%3E%3Crect x='16' y='21' width='60' height='13' rx='4' fill='url(%23se)'/%3E%3Crect x='18' y='33' width='56' height='3.5' fill='%232a1018'/%3E%3Cellipse cx='46' cy='21.5' rx='30' ry='3' fill='%23ff8fbf'/%3E%3Cpath stroke='%23ff9ad0' stroke-opacity='.8' d='M46.8 38V133'/%3E%3Cpath fill='none' stroke='%23ff7ac0' stroke-opacity='.7' d='M33 88.5q13 2.5 26 0'/%3E%3C/svg%3E") 100% 100% / 92px 140px; transition: opacity 1.2s ease; }
+.scenery .upturned { left: 0; right: 0; bottom: 280px; height: 110px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='110' viewBox='0 0 92 110'%3E%3Crect x='44' y='25' width='4' height='73' fill='%237a7088'/%3E%3Cpath stroke='%23e8c8d0' stroke-opacity='.55' d='M47.5 26v71'/%3E%3Cellipse cx='46' cy='54' rx='12.5' ry='2.5' fill='none' stroke='%238a8098' stroke-width='1.8'/%3E%3Cellipse cx='46' cy='25' rx='13' ry='2.8' fill='%236a6078'/%3E%3Cpath stroke='%23e8c8d0' stroke-opacity='.5' d='M33 25.5h26'/%3E%3Crect x='21' y='97.5' width='50' height='11' rx='3' fill='%238e1c30'/%3E%3Cellipse cx='46' cy='98' rx='25' ry='2.5' fill='%233a0c18'/%3E%3Cpath stroke='%23ff8a7a' stroke-opacity='.7' d='M22 99.5h48'/%3E%3C/svg%3E") 100% 100% / 92px 110px; opacity: 0; transition: opacity 1.2s ease; }
+/* The board over the pass is a hologram, projected down from an emitter under
+   the beam: the dish of the day is what plays next, and under it a strip of
+   orders runs by. */
+.scenery .carte {
+  left: calc(var(--bx) - var(--bw) / 2);
+  width: var(--bw);
+  bottom: 430px;
+  height: 100px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 12px 17px;
+  text-align: center;
+  border: 1px solid rgb(190 255 250 / 0.75);
+  border-radius: 3px;
+  background: repeating-linear-gradient(transparent 0 2px, rgb(var(--cyan-rgb) / 0.1) 2px 3px), linear-gradient(rgb(var(--cyan-rgb) / 0.22), rgb(var(--cyan-rgb) / 0.1));
+  box-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.4), inset 0 0 16px rgb(var(--cyan-rgb) / 0.2);
+  animation: scene-noodles-holo 21s ease-in-out -6s infinite;
+  transition: opacity 1.2s ease;
+}
+.scenery .carte::before {
+  content: "PLAT DU JOUR";
+  font: 700 10px/1 var(--mono);
+  letter-spacing: 0.24em;
+  color: #c8fff8;
+  text-shadow: 0 0 6px var(--cyan);
+}
+.scenery .carte::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 100%;
+  height: 30px;
+  background:
+    linear-gradient(#1c1826, #1c1826) 50% 0 / 40% 8px no-repeat,
+    linear-gradient(var(--cyan), var(--cyan)) 50% 8px / 30% 1.5px no-repeat,
+    linear-gradient(rgb(var(--cyan-rgb) / 0.04), rgb(var(--cyan-rgb) / 0.22)) 0 10px / 100% 20px no-repeat;
+  clip-path: polygon(30% 0, 70% 0, 70% 10px, 100% 100%, 0 100%, 30% 10px);
+}
+.scenery .carte i {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 3px;
+  height: 12px;
+  overflow: hidden;
+  border-top: 1px solid rgb(var(--cyan-rgb) / 0.35);
+}
+.scenery .carte i::before {
+  content: "COMMANDE 42 PRÊTE · BOUILLON · 麺 · 24H · RECHARGE · COMMANDE 43 · COMMANDE 42 PRÊTE · BOUILLON · 麺 · 24H · RECHARGE · COMMANDE 43 · ";
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  font: 700 8px/11px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  animation: scene-noodles-ticker 22s linear infinite;
+}
+@keyframes scene-noodles-ticker { to { transform: translateX(-50%); } }
+.scenery .carte small { font: 700 9px/1.2 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: #ff8ac0; }
+.scenery .carte b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: italic 800 17px/1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #f4fffd;
+  text-shadow: 0 0 6px var(--cyan);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Pipes along the top of the back wall, under the ceiling: a cable tray whose
+   cables sag between brackets, a copper pipe and a big one. */
+.scenery .tuyaux { left: 0; right: 0; bottom: 515px; height: 36px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='36' viewBox='0 0 400 36'%3E%3Cdefs%3E%3ClinearGradient id='pp' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23141020'/%3E%3Cstop offset='0.35' stop-color='%2355506c'/%3E%3Cstop offset='0.7' stop-color='%23241d30'/%3E%3Cstop offset='1' stop-color='%230c0812'/%3E%3C/linearGradient%3E%3ClinearGradient id='cp' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232a1612'/%3E%3Cstop offset='0.4' stop-color='%23a0644a'/%3E%3Cstop offset='1' stop-color='%2322120e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect y='2' width='400' height='6' fill='%23120c16'/%3E%3Cpath stroke='%232e2638' d='M0 2.5H400M0 7.5H400'/%3E%3Crect y='10' width='400' height='7' fill='url(%23cp)'/%3E%3Crect y='19' width='400' height='14' fill='url(%23pp)'/%3E%3Cpath stroke='%23ff6ab8' stroke-opacity='.35' d='M0 19.5H400'/%3E%3Cpath stroke='%235af0e4' stroke-opacity='.55' d='M0 32.5H400'/%3E%3Cpath fill='none' stroke='%2306030a' stroke-width='1.8' d='M10 8Q60 28 110 8T210 8T310 8T410 8M-30 8Q20 22 70 8T170 8T270 8T370 8T470 8'/%3E%3Cpath stroke='%2308040c' stroke-width='3' d='M10 0V34M210 0V34'/%3E%3Ccircle cx='10' cy='26' r='1.6' fill='%236a6478'/%3E%3Ccircle cx='210' cy='26' r='1.6' fill='%236a6478'/%3E%3Crect x='122' y='17' width='16' height='13' rx='1' fill='%231c1624' stroke='%233a3248'/%3E%3Ccircle cx='134' cy='21' r='1.4' fill='%239dff3a'/%3E%3C/svg%3E") 50% 0 / 400px 36px; }
+/* The beam across the whole room, its underside lit where the lanterns hang,
+   cables sagging under it from clip to clip. */
+.scenery .poutre {
+  left: 0;
+  right: 0;
+  bottom: 544px;
+  height: 65px;
+  background:
+    radial-gradient(ellipse 110px 26px at calc(50% - 225px) 49px, rgb(255 120 80 / 0.4), transparent),
+    radial-gradient(ellipse 110px 26px at calc(50% + 50px) 49px, rgb(255 120 80 / 0.4), transparent),
+    radial-gradient(ellipse 110px 26px at calc(50% + 325px) 49px, rgb(255 120 80 / 0.4), transparent),
+    radial-gradient(ellipse 110px 26px at calc(50% + 600px) 49px, rgb(255 120 80 / 0.4), transparent),
+    radial-gradient(ellipse 110px 26px at calc(50% + 875px) 49px, rgb(255 120 80 / 0.4), transparent),
+    radial-gradient(ellipse 110px 26px at calc(50% + 1150px) 49px, rgb(255 120 80 / 0.4), transparent),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='65' viewBox='0 0 240 65'%3E%3Cdefs%3E%3ClinearGradient id='u' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2352222a'/%3E%3Cstop offset='1' stop-color='%2322101a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='240' height='31.8' fill='%233e0e1a'/%3E%3Cpath fill='none' stroke='%23c9963f' stroke-opacity='.45' stroke-width='1.2' d='M0 2.6H240M0 29.2H240'/%3E%3Cpath fill='none' stroke='%23d9a548' stroke-opacity='.35' stroke-width='1.2' d='M120 9.9l6 6-6 6-6-6zM96 15.9h14M130 15.9h14'/%3E%3Crect y='31.8' width='240' height='17.2' fill='url(%23u)'/%3E%3Cpath stroke='%23070306' stroke-width='1.2' d='M0 48.5H240'/%3E%3Cpath fill='none' stroke='%2308040c' stroke-width='2' d='M20 49Q80 64 140 49M140 48Q200 61 260 48M-100 48Q-40 61 20 48'/%3E%3Cpath fill='%232a2432' d='M17 47h6v4h-6zM137 47h6v4h-6z'/%3E%3C/svg%3E") 50% 0 / 240px 65px;
+}
+/* A tube of pink along the foot of the beam lights its underside and the caps
+   of the lanterns. */
+.scenery .poutre::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 68px;
+  background:
+    linear-gradient(rgb(255 217 236 / 0.75), rgb(255 217 236 / 0.75)) 0 25.4px / 100% 1px no-repeat,
+    linear-gradient(rgb(var(--pink-rgb) / 0.8), rgb(var(--pink-rgb) / 0.8)) 0 24.4px / 100% 3px no-repeat,
+    linear-gradient(transparent 24%, rgb(var(--pink-rgb) / 0.1) 32%, rgb(var(--pink-rgb) / 0.3) 40%, rgb(var(--pink-rgb) / 0.13) 70%, transparent);
+  transition: opacity 0.4s ease;
+}
+/* The lanterns, each on its cord from the beam, swaying a little out of step,
+   with their halo; at closing time a veil darkens their paper. */
+.scenery .lanterns { left: 0; right: 0; bottom: 443px; height: 127px; }
+.scenery .lanterns i {
+  position: absolute;
+  top: 0;
+  left: calc(50% + var(--x));
+  width: 60px;
+  height: 127px;
+  margin-left: -30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='127' viewBox='0 0 60 127'%3E%3Cdefs%3E%3CradialGradient id='lb' cx='.5' cy='.46' r='.56'%3E%3Cstop offset='0' stop-color='%23ffe08a'/%3E%3Cstop offset='0.38' stop-color='%23ff7a3c'/%3E%3Cstop offset='0.75' stop-color='%23da2236'/%3E%3Cstop offset='1' stop-color='%237a0a1e'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath stroke='%232a1a14' stroke-width='1.5' d='M30 3V21'/%3E%3Ccircle cx='30' cy='3' r='2.6' fill='none' stroke='%23c9963f' stroke-width='1.2'/%3E%3Crect x='19' y='20' width='22' height='7' rx='2' fill='%231a0c08' stroke='%23d9a548' stroke-opacity='.8'/%3E%3Cellipse cx='30' cy='62' rx='29.5' ry='35' fill='url(%23lb)'/%3E%3Cpath fill='none' stroke='%234a0814' stroke-opacity='.45' d='M30 27V97M20 28.5Q10 62 20 95.5M40 28.5Q50 62 40 95.5M10.5 34Q-5 62 10.5 90M49.5 34Q65 62 49.5 90'/%3E%3Cpath fill='none' stroke='%23fff2c0' stroke-opacity='.35' stroke-width='3' stroke-linecap='round' d='M13 46Q9 56 11 68'/%3E%3Cpath fill='none' stroke='%237af4ea' stroke-opacity='.6' stroke-width='1.6' stroke-linecap='round' d='M52 40Q62 62 52 84'/%3E%3Cpath stroke='%23ff8ad0' stroke-width='1.4' d='M20 20.6h20'/%3E%3Crect x='21' y='97' width='18' height='6' rx='2' fill='%231a0c08' stroke='%23d9a548' stroke-opacity='.8'/%3E%3Ccircle cx='30' cy='106' r='3' fill='%23e2b354'/%3E%3Cpath fill='%23c4263a' d='M27 109h6l2 18h-10z'/%3E%3Cpath stroke='%23e2b354' stroke-width='1.6' d='M26.5 112h7'/%3E%3C/svg%3E");
+  transform-origin: 50% 3px;
+  animation: scene-noodles-sway var(--t) ease-in-out var(--dl) infinite alternate;
+}
+.scenery .lanterns i::before,
+.scenery .lanterns i::after { content: ""; position: absolute; transition: opacity 1.2s ease; }
+.scenery .lanterns i::before {
+  inset: -14px -45px -10px;
+  background: radial-gradient(circle 74px at 50% 76px, rgb(255 110 74 / 0.3), rgb(255 70 70 / 0.1) 55%, transparent);
+}
+.scenery .lanterns i::after {
+  left: 0;
+  top: 27px;
+  width: 60px;
+  height: 70px;
+  border-radius: 50%;
+  background: rgb(46 6 18 / 0.72);
+  opacity: 0;
+}
+.scenery .lanterns i:nth-child(1) { --x: -225px; --t: 6.1s; --dl: -2s; }
+.scenery .lanterns i:nth-child(2) { --x: 50px; --t: 7.3s; --dl: -5s; }
+.scenery .lanterns i:nth-child(3) { --x: 325px; --t: 5.4s; --dl: -1s; }
+.scenery .lanterns i:nth-child(4) { --x: 600px; --t: 8.2s; --dl: -3.5s; }
+.scenery .lanterns i:nth-child(5) { --x: 875px; --t: 6.7s; --dl: -6s; }
+.scenery .lanterns i:nth-child(6) { --x: 1150px; --t: 7.9s; --dl: -4s; }
+@keyframes scene-noodles-sway {
+  from { transform: rotate(-1.8deg); }
+  to { transform: rotate(1.8deg); }
+}
+
+/* A vent in the duct over the window's margin breathes steam now and then. */
+.scenery .soupirail { left: calc(50% + 595px); bottom: 676px; width: 64px; height: 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='22' viewBox='0 0 64 22'%3E%3Crect x='1' y='3' width='62' height='16' rx='8' fill='%232a2436' stroke='%235a5272'/%3E%3Crect x='7' y='6' width='50' height='10' rx='5' fill='%230a070e'/%3E%3Cpath stroke='%233a3248' stroke-width='1.6' d='M10 9H54M9 12H55M10 15H54'/%3E%3Cpath stroke='%23ff7ac0' stroke-opacity='.35' d='M8 18.5H56'/%3E%3C/svg%3E"); }
+.scenery .soupirail i {
+  position: absolute;
+  left: 6px;
+  top: 10px;
+  width: 52px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(230 220 240 / 0.42), rgb(230 220 240 / 0.14) 60%, transparent);
+  opacity: 0.5;
+  transform: translateY(14px) scale(1.2);
+  animation: scene-noodles-puff 9s ease-out infinite;
+}
+.scenery .soupirail i + i { animation-delay: -4.5s; }
+@keyframes scene-noodles-puff {
+  0% { transform: translateY(0) scale(0.4, 0.3); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(46px) scale(2.2, 1.6); opacity: 0; }
+}
+/* A surveillance dome hung under the beam, its red light slow. */
+.scenery .vigie { left: calc(50% + 513px); bottom: 543px; width: 24px; height: 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='18' viewBox='0 0 24 18'%3E%3Crect x='4' width='16' height='3.5' fill='%232a2432'/%3E%3Cpath fill='%230a0810' d='M2.5 3.5H21.5A9.5 9.5 0 0 1 2.5 3.5z'/%3E%3Cpath fill='none' stroke='%238a86a0' stroke-opacity='.6' d='M5 7.5Q8 11.5 12 12'/%3E%3Ccircle cx='14' cy='8.5' r='1.6' fill='%232a2a3a'/%3E%3C/svg%3E"); }
+.scenery .vigie::after,
+.scenery .livreur::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 7.5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ff3a5a;
+  box-shadow: 0 0 4px 1px rgb(255 58 90 / 0.8);
+  animation: scene-noodles-rec 2.4s steps(1) infinite;
+}
+@keyframes scene-noodles-rec { 50% { opacity: 0.15; } }
+/* Now and then a delivery drone crosses the room under the ceiling, a bowl to go. */
+.scenery .livreur { left: -70px; bottom: 612px; width: 56px; height: 32px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='32' viewBox='0 0 56 32'%3E%3Cellipse cx='8' cy='6' rx='8' ry='2' fill='%23c8d4e0' fill-opacity='.35'/%3E%3Cellipse cx='48' cy='6' rx='8' ry='2' fill='%23c8d4e0' fill-opacity='.35'/%3E%3Cpath stroke='%231a1622' stroke-width='3' d='M8 7.5H48'/%3E%3Crect x='18' y='5' width='20' height='8' rx='3' fill='%231c1828'/%3E%3Cpath stroke='%233df0e0' stroke-width='1.4' d='M21 9H35'/%3E%3Cpath stroke='%230a0810' d='M28 13V20'/%3E%3Crect x='20' y='20' width='16' height='11' rx='1' fill='%232a1a22'/%3E%3Cpath stroke='%23ff4fa3' stroke-width='2' d='M28 20V31'/%3E%3C/svg%3E"); animation: scene-noodles-fly 67s linear -40s infinite; }
+.scenery .livreur::after { left: 26px; top: 4px; background: var(--pink); animation-duration: 1s; }
+@keyframes scene-noodles-fly {
+  0%, 86% { transform: translate(0, 0); }
+  93% { transform: translate(calc(50vw + 70px), -6px); }
+  100% { transform: translate(calc(100vw + 140px), 0); }
+}
+
+/* Closing time, while the music is paused: the kitchen goes dark and its cooks
+   home, the stools go up on the counter, the lanterns burn low, the box in the
+   window says closed, the robot arm stops, the hologram of the board dims and
+   the drone stays home, and the neons go out one after the other but for the
+   bowl, which stays on over the dark room with the sign in the window. */
+:root[data-music="off"] .scenery :is(.cuistot, .vapour, .wokfire, .comptoir i, .tabourets) { opacity: 0; }
+:root[data-music="off"] .scenery .upturned,
+:root[data-music="off"] .scenery .hob::after { opacity: 1; }
+:root[data-music="off"] .scenery .carte { opacity: 0.5; animation: none; }
+:root[data-music="off"] .scenery :is(.etiquette, .livreur) { opacity: 0; animation: none; }
+:root[data-music="off"] .scenery .galley::before { opacity: 0.2; }
+:root[data-music="off"] .scenery .lanterns i::before { opacity: 0.25; }
+:root[data-music="off"] .scenery .lanterns i::after { opacity: 1; }
+:root[data-music="off"] .scenery .flaques { opacity: 0.5; }
+:root[data-music="off"] .scenery .enseigne u { color: #b06a78; text-shadow: none; border-color: #8a3a4a; box-shadow: none; }
+:root[data-music="off"] .scenery .enseigne u::before { content: "FERMÉ"; }
+:root[data-music="off"] .scenery .comptoir::after { opacity: 0; }
+:root[data-music="off"] .scenery .comptoir::before { opacity: 0; transition-delay: 0.35s; }
+:root[data-music="off"] .scenery .lisere { opacity: 0; transition-delay: 1.05s; }
+:root[data-music="off"] .scenery .poutre::after { opacity: 0; transition-delay: 1.4s; }
+:root[data-music="off"] .scenery .cove { opacity: 0; transition-delay: 1.75s; }
+:root[data-music="off"] .scenery .dining::after { opacity: 0; transition-delay: 2.1s; }
+:root[data-music="off"] .scenery .neons { opacity: 0; transition-delay: 2.45s; }
+:root[data-music="off"] .scenery .anneau { opacity: 0; transition-delay: 2.8s; }
+:root[data-music="off"] .scenery .reflets { opacity: 0.25; }
+:root[data-music="off"] .scenery .bol i { animation: none; opacity: 1; }
+:root[data-music="off"] .scenery :is(.lanterns i, .maneki i, .cuistot i, .automate i, .vapour i, .comptoir i, .enseigne i, .livreur),
+:root[data-music="off"] .scenery .carte i::before,
+:root[data-music="off"] .scenery .wokfire::before,
+:root[data-music="off"] .scenery .wokfire::after { animation-play-state: paused; }
+
+/* In the noodle bar, the jail of the crowd is the washing-up. */
+:root[data-place="noodles"] .cell::before { content: "PLONGE"; color: #fff3d6; background: #c8283c; box-shadow: 0 0 14px 3px rgb(200 40 60 / 0.7); }
+
+/* Where the margins are too narrow for the kitchen and the window, on a phone
+   too, the room keeps its middle: the round window, a table, the lanterns. */
+@media (max-width: 1127px) {
+  .scenery :is(.galley, .vista, .aquarium, .etiquette, .soupirail, .vigie) { display: none; }
+}

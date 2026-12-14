@@ -115,7 +115,7 @@ if (KEEP_FILES) {
  * Compresses the kept files in the background, one at a time on a thread of
  * Node's pool, so that the start is not delayed and the server keeps answering:
  * gzip first, quick, then Brotli at its best, which takes a few seconds for
- * scenery.css. Until its copy is ready, a file goes out as it is.
+ * all of them. Until its copy is ready, a file goes out as it is.
  */
 async function compressFiles() {
   const [gzipped, brotli] = [promisify(gzip), promisify(brotliCompress)];

@@ -1,0 +1,1041 @@
+/* The sheet of one place, garage: scenery.js loads it when the page goes
+   there, after scenery.css, which holds what every place shares. */
+
+/* --- 9. The garage ------------------------------------------------------------------- */
+
+/* Indoors: a workshop where robots build and mend cars, at the end of the
+   day. The sun and the city sink out of sight and the stars go out; the roof
+   and the back wall stand where the sky was, and the dusk shows only through
+   their glass. */
+:root[data-place="garage"] .scenery { --sun-shift: 300px; --city-drop: 240px; }
+:root[data-place="garage"] .scenery :is(.vault, .sun, .city) *,
+:root[data-place="garage"] .scenery :is(.vault, .sun, .city) *::before,
+:root[data-place="garage"] .scenery :is(.vault, .sun, .city) *::after { animation-play-state: paused; }
+
+/* The roof, seen from below: saw-tooth bays whose glass faces us, a truss
+   under each, the lamps hanging from them; then the back wall, with its high
+   windows, the fan and the door. All of it runs to the one vanishing point of
+   the floor, 285px above the foot of the screen. */
+.scenery .tint.garage {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1700' viewBox='0 0 2600 1700'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop stop-color='%2307060c'/%3E%3Cstop offset='.7' stop-color='%23141220'/%3E%3Cstop offset='1' stop-color='%2334303a'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%232a2430'/%3E%3Cstop offset='.55' stop-color='%234e4650'/%3E%3Cstop offset='1' stop-color='%237a6a5c'/%3E%3C/linearGradient%3E%3Cpattern id='m0' width='219' height='1700' x='198' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23140930' d='M0 0h13.1V1700H0z'/%3E%3C/pattern%3E%3Cpattern id='z0' width='278' height='95' x='190' y='371' patternUnits='userSpaceOnUse'%3E%3Cpath fill='none' stroke='%2322164a' stroke-width='11.7' d='M0 95L139 0L278 95'/%3E%3C/pattern%3E%3Cpattern id='m1' width='103' height='1700' x='56' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23140930' d='M0 0h6.2V1700H0z'/%3E%3C/pattern%3E%3Cpattern id='z1' width='131' height='45' x='121' y='922' patternUnits='userSpaceOnUse'%3E%3Cpath fill='none' stroke='%2322164a' stroke-width='5.5' d='M0 45L65 0L131 45'/%3E%3C/pattern%3E%3Cpattern id='m2' width='68' height='1700' x='12.3' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23140930' d='M0 0h4.1V1700H0z'/%3E%3C/pattern%3E%3Cpattern id='z2' width='86' height='29.3' x='14.3' y='1092' patternUnits='userSpaceOnUse'%3E%3Cpath fill='none' stroke='%2322164a' stroke-width='3.6' d='M0 29.3L43 0L86 29.3'/%3E%3C/pattern%3E%3Cpattern id='m3' width='50' height='1700' x='41' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23140930' d='M0 0h3V1700H0z'/%3E%3C/pattern%3E%3Cpattern id='z3' width='64' height='21.8' x='26' y='1175' patternUnits='userSpaceOnUse'%3E%3Cpath fill='none' stroke='%2322164a' stroke-width='2.7' d='M0 21.8L31.9 0L64 21.8'/%3E%3C/pattern%3E%3ClinearGradient id='d' x2='0' y2='1'%3E%3Cstop stop-color='%23f0dca8' stop-opacity='.1'/%3E%3Cstop offset='1' stop-color='%23f0dca8' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop stop-color='%231e1a26'/%3E%3Cstop offset='1' stop-color='%23100c18'/%3E%3C/linearGradient%3E%3ClinearGradient id='o' gradientUnits='userSpaceOnUse' x1='0' y1='1237' x2='0' y2='1333'%3E%3Cstop stop-color='%236c6660'/%3E%3Cstop offset='.5' stop-color='%23a1907a'/%3E%3Cstop offset='1' stop-color='%23c9a77c'/%3E%3C/linearGradient%3E%3Cpattern id='p' width='29.9' height='31.9' x='13.8' y='1237' patternUnits='userSpaceOnUse'%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='2' d='M0 0V31.9M0 0H29.9'/%3E%3C/pattern%3E%3Cpattern id='t' width='18' height='12' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%232c2232' d='M0 0h18v12H0z'/%3E%3Cpath fill='%23ffd36e' fill-opacity='.6' d='M3 2h2v2H3z'/%3E%3Cpath fill='%233df0e0' d='M9 2h3v2H9z'/%3E%3Cpath fill='%23ff4fa3' d='M5 8h4v2H5z'/%3E%3C/pattern%3E%3Cpattern id='u' width='10' height='4' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%233c3546' d='M0 0h10v3H0z'/%3E%3Cpath fill='%231a1424' d='M0 3h10v1H0z'/%3E%3C/pattern%3E%3Cpattern id='v' width='4' height='3' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ff4fa3' fill-opacity='.35' d='M0 0h4v1H0z'/%3E%3C/pattern%3E%3CclipPath id='c'%3E%3Cpath d='M50 1237H157V1333H50zM199 1237H307V1333H199zM349 1237H456V1333H349zM498 1237H606V1333H498zM797 1237H905V1333H797zM947 1237H1055V1333H947zM1097 1237H1204V1333H1097zM1246 1237H1354V1333H1246zM1396 1237H1503V1333H1396zM1545 1237H1653V1333H1545zM1695 1237H1803V1333H1695zM1844 1237H1952V1333H1844zM1994 1237H2102V1333H1994zM2144 1237H2251V1333H2144zM2293 1237H2401V1333H2293zM2443 1237H2550V1333H2443z'/%3E%3C/clipPath%3E%3ClinearGradient id='q' gradientUnits='userSpaceOnUse' x1='0' y1='1237' x2='0' y2='1333'%3E%3Cstop stop-color='%232a2018' stop-opacity='.6'/%3E%3Cstop offset='.3' stop-color='%232a2018' stop-opacity='0'/%3E%3Cstop offset='.8' stop-color='%233a2a18' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%233a2a18' stop-opacity='.65'/%3E%3C/linearGradient%3E%3CradialGradient id='f'%3E%3Cstop offset='0' stop-color='%23e6d3a6'/%3E%3Cstop offset='.6' stop-color='%23a08a72'/%3E%3Cstop offset='1' stop-color='%234a3c44'/%3E%3C/radialGradient%3E%3ClinearGradient id='l' x2='0' y2='1'%3E%3Cstop stop-color='%23f0dca8' stop-opacity='.16'/%3E%3Cstop offset='1' stop-color='%23f0dca8' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2600' height='1700' fill='%2307060c'/%3E%3Cpath fill='url(%23s)' d='M0 0H2600V261H0z'/%3E%3Cpath fill='url(%23s)' d='M0 371H2600V870H0z'/%3E%3Cpath fill='url(%23s)' d='M0 922H2600V1058H0z'/%3E%3Cpath fill='url(%23s)' d='M0 1092H2600V1150H0z'/%3E%3Cpath fill='url(%23g)' d='M0 261H2600V371H0z'/%3E%3Cpath fill='%23e8d8a8' fill-opacity='.1' d='M0 338H2600V371H0z'/%3E%3Cpath fill='url(%23m0)' d='M0 261H2600V371H0z'/%3E%3Cpath stroke='%23140930' stroke-width='10.2' d='M0 316H2600'/%3E%3Cpath fill='url(%23z0)' d='M0 371H2600V466H0z'/%3E%3Cpath fill='%231b1140' d='M0 371H2600v23.4H0zM0 442H2600v23.4H0z'/%3E%3Cpath stroke='%235b4596' stroke-opacity='.7' stroke-width='3.7' d='M0 442H2600'/%3E%3Cpath fill='url(%23g)' d='M0 870H2600V922H0z'/%3E%3Cpath fill='%23e8d8a8' fill-opacity='.1' d='M0 907H2600V922H0z'/%3E%3Cpath fill='url(%23m1)' d='M0 870H2600V922H0z'/%3E%3Cpath stroke='%23140930' stroke-width='4.8' d='M0 896H2600'/%3E%3Cpath fill='url(%23z1)' d='M0 922H2600V967H0z'/%3E%3Cpath fill='%231b1140' d='M0 922H2600v11H0zM0 956H2600v11H0z'/%3E%3Cpath stroke='%235b4596' stroke-opacity='.7' stroke-width='1.7' d='M0 956H2600'/%3E%3Cpath fill='url(%23g)' d='M0 1058H2600V1092H0z'/%3E%3Cpath fill='%23e8d8a8' fill-opacity='.1' d='M0 1082H2600V1092H0z'/%3E%3Cpath fill='url(%23m2)' d='M0 1058H2600V1092H0z'/%3E%3Cpath stroke='%23140930' stroke-width='3.2' d='M0 1075H2600'/%3E%3Cpath fill='url(%23z2)' d='M0 1092H2600V1122H0z'/%3E%3Cpath fill='%231b1140' d='M0 1092H2600v7.2H0zM0 1114H2600v7.2H0z'/%3E%3Cpath stroke='%235b4596' stroke-opacity='.7' stroke-width='1.1' d='M0 1114H2600'/%3E%3Cpath fill='url(%23g)' d='M0 1150H2600V1175H0z'/%3E%3Cpath fill='%23e8d8a8' fill-opacity='.1' d='M0 1168H2600V1175H0z'/%3E%3Cpath fill='url(%23m3)' d='M0 1150H2600V1175H0z'/%3E%3Cpath stroke='%23140930' stroke-width='2.3' d='M0 1163H2600'/%3E%3Cpath fill='url(%23z3)' d='M0 1175H2600V1197H0z'/%3E%3Cpath fill='%231b1140' d='M0 1175H2600v5.4H0zM0 1192H2600v5.4H0z'/%3E%3Cpath stroke='%235b4596' stroke-opacity='.7' stroke-width='1' d='M0 1192H2600'/%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='5' d='M817 967Q885 1077 953 1122M1658 967Q1608 1088 1558 1122M-891 466Q-364 829 163 967M3199 466Q2742 801 2286 967M1165 1122Q1177 1171 1189 1197M1706 1122Q1669 1175 1632 1197'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.35' stroke-width='1.5' d='M817 967Q885 1077 953 1122M1658 967Q1608 1088 1558 1122M-891 466Q-364 829 163 967M3199 466Q2742 801 2286 967M1165 1122Q1177 1171 1189 1197M1706 1122Q1669 1175 1632 1197'/%3E%3Cpath fill='url(%23w)' d='M0 1190H2600V1500H0z'/%3E%3Cpath fill='url(%23r)' opacity='.8' d='M0 1341H2600V1500H0z'/%3E%3Cg clip-path='url(%23c)'%3E%3Cpath fill='url(%23o)' d='M0 1237H2600V1333H0z'/%3E%3Ccircle cx='2028' cy='1267' r='26' fill='%23f2e6bf' fill-opacity='.55'/%3E%3Cpath fill='%237a6c6a' d='M0 1333V1272h29V1333zM49 1333V1269h27V1333zM136 1333V1278h35V1333zM217 1333V1222h44V1333zM265 1333V1223h46V1333zM328 1333V1193h62V1333zM420 1333V1250h62V1333zM465 1333V1268h51V1333zM516 1333V1253h42V1333zM564 1333V1216h30V1333zM644 1333V1204h27V1333zM734 1333V1257h43V1333zM782 1333V1279h54V1333zM855 1333V1191h42V1333zM894 1333V1246h51V1333zM967 1333V1240h42V1333zM1031 1333V1269h42V1333zM1091 1333V1199h54V1333zM1133 1333V1259h58V1333zM1225 1333V1298h54V1333zM1297 1333V1216h37V1333zM1352 1333V1196h51V1333zM1430 1333V1259h24V1333zM1486 1333V1278h28V1333zM1579 1333V1270h47V1333zM1641 1333V1250h60V1333zM1691 1333V1184h52V1333zM1767 1333V1282h33V1333zM1851 1333V1193h27V1333zM1886 1333V1275h58V1333zM1929 1333V1212h35V1333zM1992 1333V1187h33V1333zM2044 1333V1230h31V1333zM2078 1333V1220h40V1333zM2119 1333V1272h24V1333zM2198 1333V1270h38V1333zM2288 1333V1286h35V1333zM2344 1333V1247h27V1333zM2382 1333V1194h25V1333zM2452 1333V1209h46V1333zM2540 1333V1275h29V1333z'/%3E%3Cpath fill='url(%23t)' d='M10 1333V1220h75V1333zM158 1333V1280h74V1333zM280 1333V1282h69V1333zM451 1333V1284h62V1333zM614 1333V1209h79V1333zM749 1333V1219h68V1333zM907 1333V1212h74V1333zM1059 1333V1189h53V1333zM1238 1333V1220h64V1333zM1335 1333V1267h46V1333zM1417 1333V1305h32V1333zM1536 1333V1266h42V1333zM1690 1333V1272h60V1333zM1810 1333V1228h47V1333zM1932 1333V1302h34V1333zM2028 1333V1211h50V1333zM2159 1333V1203h33V1333zM2313 1333V1280h75V1333zM2403 1333V1207h50V1333zM2486 1333V1263h73V1333zM2569 1333V1214h47V1333z'/%3E%3Cpath fill='%235a2a6e' d='M548 1333V1287h8V1333z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.08' d='M549 1287L492 1243H612z'/%3E%3Cpath fill='url(%23v)' stroke='%23ff7ac0' stroke-opacity='.7' d='M516 1281q0-14 14.4-20q-7.2-14 21.6-18q24-2 26.414q0 8-7.214q14.44 19.210z'/%3E%3Ctext x='595' y='1251' font-family='monospace' font-weight='700' font-size='9' fill='%23ffe066' fill-opacity='.85' writing-mode='tb'%3ENEURO%3C/text%3E%3Cpath fill='%235a2a6e' d='M2044 1333V1287h8V1333z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.08' d='M2045 1287L1993 1243H2103z'/%3E%3Cpath fill='url(%23v)' stroke='%23ff7ac0' stroke-opacity='.7' d='M2015 1281q0-14 13.2-20q-6.6-14 19.8-18q22-2 24.214q0 8-6.614q13.24 17.610z'/%3E%3Ctext x='2087' y='1251' font-family='monospace' font-weight='700' font-size='9' fill='%23ffe066' fill-opacity='.85' writing-mode='tb'%3ESYNTH%3C/text%3E%3C/g%3E%3Cpath fill='url(%23p)' stroke='%230f0722' stroke-width='3' d='M50 1237H157V1333H50zM199 1237H307V1333H199zM349 1237H456V1333H349zM498 1237H606V1333H498zM797 1237H905V1333H797zM947 1237H1055V1333H947zM1097 1237H1204V1333H1097zM1246 1237H1354V1333H1246zM1396 1237H1503V1333H1396zM1545 1237H1653V1333H1545zM1695 1237H1803V1333H1695zM1844 1237H1952V1333H1844zM1994 1237H2102V1333H1994zM2144 1237H2251V1333H2144zM2293 1237H2401V1333H2293zM2443 1237H2550V1333H2443z'/%3E%3Cpath fill='url(%23u)' d='M50 1237H157V1266H50zM199 1237H307V1285H199zM947 1237H1055V1333H947zM1396 1237H1503V1280H1396zM2144 1237H2251V1333H2144zM2443 1237H2550V1289H2443z'/%3E%3Cpath fill='%232e1f3a' stroke='%234a3458' d='M1699 1243H1797V1329H1699z'/%3E%3Cpath fill='none' stroke='%23d8c890' stroke-opacity='.5' stroke-width='6' d='M797 1237L905 1333M905 1237L797 1333'/%3E%3Cpath fill='url(%23q)' d='M50 1237H157V1333H50zM199 1237H307V1333H199zM349 1237H456V1333H349zM498 1237H606V1333H498zM797 1237H905V1333H797zM947 1237H1055V1333H947zM1097 1237H1204V1333H1097zM1246 1237H1354V1333H1246zM1396 1237H1503V1333H1396zM1545 1237H1653V1333H1545zM1695 1237H1803V1333H1695zM1844 1237H1952V1333H1844zM1994 1237H2102V1333H1994zM2144 1237H2251V1333H2144zM2293 1237H2401V1333H2293zM2443 1237H2550V1333H2443z'/%3E%3Cpath stroke='%23f0dca8' stroke-opacity='.3' stroke-width='1.5' d='M0 1335H2600'/%3E%3Cpath fill='%2317131f' d='M19.8 1190H37.7V1500H19.8zM169 1190H187V1500H169zM319 1190H337V1500H319zM468 1190H486V1500H468zM618 1190H636V1500H618zM768 1190H786V1500H768zM917 1190H935V1500H917zM1067 1190H1085V1500H1067zM1216 1190H1234V1500H1216zM1366 1190H1384V1500H1366zM1515 1190H1533V1500H1515zM1665 1190H1683V1500H1665zM1814 1190H1832V1500H1814zM1964 1190H1982V1500H1964zM2114 1190H2132V1500H2114zM2263 1190H2281V1500H2263zM2413 1190H2431V1500H2413zM2562 1190H2580V1500H2562z'/%3E%3Cpath fill='%23140a2c' d='M649 1232h106v106h-106z'/%3E%3Ccircle cx='702' cy='1285' r='45' fill='url(%23f)'/%3E%3Ccircle cx='702' cy='1285' r='45' fill='none' stroke='%232b1a52' stroke-width='3'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.22' d='M0 1401H2600V1410H0z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.4' d='M0 1482H2600V1489H0z'/%3E%3Cpath fill='%231e1444' stroke='%233e2f78' stroke-width='1' d='M630 1425h16.8V1497h-16.8zM649 1425h16.8V1497h-16.8zM668 1425h16.8V1497h-16.8zM687 1425h16.8V1497h-16.8zM707 1425h16.8V1497h-16.8zM726 1425h16.8V1497h-16.8zM745 1425h16.8V1497h-16.8z'/%3E%3Cpath fill='%233df0e0' d='M642 1434h2v2h-2zM661 1434h2v2h-2zM680 1434h2v2h-2zM699 1434h2v2h-2zM719 1434h2v2h-2zM738 1434h2v2h-2zM757 1434h2v2h-2z'/%3E%3Cpath fill='%23251a4c' stroke='%235a4898' stroke-width='1' d='M809 1494v-26.9l9 -20.9h9v48zM830 1494v-26.9l9 -20.9h9v48zM851 1494l12 -45h9l-6 45zM872 1494v-26.9l9 -20.9h9v48zM893 1494v-26.9l9 -20.9h9v48zM914 1494l12 -45h9l-6 45zM935 1494v-26.9l9 -20.9h9v48zM956 1494v-26.9l9 -20.9h9v48z'/%3E%3Cpath fill='none' stroke='%233e2f78' stroke-width='3' d='M803 1494H977M803 1440H977'/%3E%3Cpath fill='%232c1f58' d='M1007 1497h15v-12h-15zM1031 1497h15v-6h-15zM1058 1497h15v-4.5h-15zM1079 1497h15v-4.5h-15zM1097 1497h15v-10.5h-15zM1121 1497h15v-4.5h-15zM1007 1470h15v-12h-15zM1031 1470h15v-6h-15zM1058 1470h15v-4.5h-15zM1079 1470h15v-4.5h-15zM1097 1470h15v-10.5h-15zM1121 1470h15v-4.5h-15zM1007 1443h15v-12h-15zM1031 1443h15v-6h-15zM1058 1443h15v-4.5h-15zM1079 1443h15v-4.5h-15zM1097 1443h15v-10.5h-15zM1121 1443h15v-4.5h-15z'/%3E%3Cpath fill='none' stroke='%233e2f78' stroke-width='2.5' d='M1001 1413V1500M1150 1413V1500M1001 1497H1150M1001 1470H1150M1001 1443H1150M1001 1416H1150'/%3E%3Cpath fill='%232c1f58' d='M1485 1497h15v-17.9h-15zM1524 1497h15v-13.5h-15zM1551 1497h15v-12h-15zM1587 1497h15v-13.5h-15zM1620 1497h15v-20.9h-15zM1659 1497h15v-16.5h-15zM1485 1470h15v-17.9h-15zM1524 1470h15v-13.5h-15zM1551 1470h15v-12h-15zM1587 1470h15v-13.5h-15zM1620 1470h15v-20.9h-15zM1659 1470h15v-16.5h-15zM1485 1443h15v-17.9h-15zM1524 1443h15v-13.5h-15zM1551 1443h15v-12h-15zM1587 1443h15v-13.5h-15zM1620 1443h15v-20.9h-15zM1659 1443h15v-16.5h-15z'/%3E%3Cpath fill='none' stroke='%233e2f78' stroke-width='2.5' d='M1479 1413V1500M1689 1413V1500M1479 1497H1689M1479 1470H1689M1479 1443H1689M1479 1416H1689'/%3E%3Cpath fill='%231e1444' stroke='%233e2f78' stroke-width='1' d='M1701 1425h16.8V1497h-16.8zM1720 1425h16.8V1497h-16.8zM1739 1425h16.8V1497h-16.8zM1758 1425h16.8V1497h-16.8zM1777 1425h16.8V1497h-16.8zM1797 1425h16.8V1497h-16.8z'/%3E%3Cpath fill='%233df0e0' d='M1713 1434h2v2h-2zM1732 1434h2v2h-2zM1751 1434h2v2h-2zM1770 1434h2v2h-2zM1789 1434h2v2h-2zM1808 1434h2v2h-2z'/%3E%3Cpath fill='%23251a4c' stroke='%235a4898' stroke-width='1' d='M1997 1494v-26.9l9 -20.9h9v48zM2018 1494v-26.9l9 -20.9h9v48zM2039 1494l12 -45h9l-6 45zM2060 1494v-26.9l9 -20.9h9v48zM2081 1494v-26.9l9 -20.9h9v48zM2102 1494l12 -45h9l-6 45zM2123 1494v-26.9l9 -20.9h9v48zM2144 1494v-26.9l9 -20.9h9v48zM2164 1494l12 -45h9l-6 45z'/%3E%3Cpath fill='none' stroke='%233e2f78' stroke-width='3' d='M1991 1494H2185M1991 1440H2185'/%3E%3Ctext x='1007' y='1412' font-family='monospace' font-weight='700' font-size='8' fill='%23e8e0ff'%3EA2 &%23183; F6%3C/text%3E%3Ctext x='1485' y='1412' font-family='monospace' font-weight='700' font-size='8' fill='%23e8e0ff'%3EK1 &%23183; K3%3C/text%3E%3Cpath fill='%230a0618' stroke='%23ffe066' stroke-width='1.5' d='M1509 1359h156v20.9h-156z'/%3E%3Ctext x='1587' y='1374' text-anchor='middle' font-family='monospace' font-weight='700' font-size='14' fill='%23ffe066'%3EPI&%23200;CES%3C/text%3E%3Cpath fill='%230a0618' stroke='%23ffe066' stroke-width='1.5' d='M983 1359h156v20.9h-156z'/%3E%3Ctext x='1061' y='1374' text-anchor='middle' font-family='monospace' font-weight='700' font-size='14' fill='%23ffe066'%3EPI&%23200;CES%3C/text%3E%3Cpath fill='%230a0618' stroke='%239dff3a' stroke-width='1.5' d='M630 1359h132v20.9h-132z'/%3E%3Ctext x='696' y='1374' text-anchor='middle' font-family='monospace' font-weight='700' font-size='14' fill='%239dff3a'%3ERECHARGE%3C/text%3E%3Cpath fill='%230a0618' stroke='%239dff3a' stroke-width='1.5' d='M1701 1359h114v20.9h-114z'/%3E%3Ctext x='1758' y='1374' text-anchor='middle' font-family='monospace' font-weight='700' font-size='14' fill='%239dff3a'%3ERECHARGE%3C/text%3E%3Cpath fill='none' stroke='%239dff3a' stroke-opacity='.7' stroke-width='2.5' stroke-linecap='round' d='M522 1440q8-14 16 0t16 0t14-6M1360 1458l10-12 6 12 10-14 4 10'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.75' stroke-width='2.5' stroke-linecap='round' d='M1225 1431c10-20 30 10 40-6s14-8 20 2M1928 1458q10-16 22-2q8 10 18-6'/%3E%3Cpath fill='%232b1c55' d='M0 1346H2600v7H0z'/%3E%3Cpath stroke='%236b56a8' stroke-opacity='.6' d='M0 1347H2600'/%3E%3Cpath fill='%23120926' d='M0 1490H2600V1500H0z'/%3E%3Cpath fill='%230f0822' d='M1817 1325H1979V1500H1817z'/%3E%3Cpath fill='%231f1442' d='M1815 1323H1981v16H1815z'/%3E%3Cpath stroke='%23ffe066' stroke-opacity='.75' stroke-width='3' stroke-dasharray='6 6' d='M1817 1338H1979'/%3E%3Cpath fill='%23ffe066' d='M1983 1359h22v40h-22z'/%3E%3Ctext x='1994' y='1375' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='10' fill='%23120a24'%3E%3Ctspan x='1994'%3E&%2321361;%3C/tspan%3E%3Ctspan x='1994' dy='12'%3E&%2338522;%3C/tspan%3E%3C/text%3E%3Cpath fill='url(%23l)' d='M666 1285L738 1285L892 1560L642 1560z'/%3E%3Cpath fill='url(%23d)' d='M266 922h110L525 1783H9.2zM1165 1092h72L1689 1600H1430zM1920 922h110L3624 1783H3107zM2157 1092h72L3117 1600H2858zM127 1092h72L197 1600H-63z'/%3E%3Cpath fill='none' stroke='%232a1c52' stroke-width='1.5' d='M686 466V689M1914 466V689M1010 967V1072M1590 967V1072M487 967V1072M2113 967V1072M-37.4 967V1072M2637 967V1072M1111 1122V1191M1489 1122V1191M768 1122V1191M1832 1122V1191M425 1122V1191M2175 1122V1191M1159 1197V1248M1441 1197V1248M904 1197V1248M1696 1197V1248M650 1197V1248M1950 1197V1248'/%3E%3Cpath fill='%231b1038' d='M666 689h41l53 61h-146zM1893 689h41l53 61h-146zM1001 1072h19.3l24.8 29h-69zM1580 1072h19.3l24.8 29h-69zM477 1072h19.3l24.8 29h-69zM2104 1072h19.3l24.8 29h-69zM-47 1072h19.3l24.8 29h-69zM2628 1072h19.3l24.8 29h-69zM1104 1191h12.6l16.2 18.9h-45zM1483 1191h12.6l16.2 18.9h-45zM761 1191h12.6l16.2 18.9h-45zM1826 1191h12.6l16.2 18.9h-45zM418 1191h12.6l16.2 18.9h-45zM2169 1191h12.6l16.2 18.9h-45zM1154 1248h9.4l12.1 14.1h-33.5zM1436 1248h9.4l12.1 14.1h-33.5zM900 1248h9.4l12.1 14.1h-33.5zM1691 1248h9.4l12.1 14.1h-33.5zM645 1248h9.4l12.1 14.1h-33.5zM1946 1248h9.4l12.1 14.1h-33.5z'/%3E%3Cpath fill='none' stroke='%236e58b0' stroke-width='1.2' d='M613 750h146M1840 750h146M976 1101h69M1555 1101h69M452 1101h69M2079 1101h69M-72 1101h69M2603 1101h69M1088 1210h45M1467 1210h45M745 1210h45M1810 1210h45M402 1210h45M2153 1210h45M1142 1262h33.5M1424 1262h33.5M888 1262h33.5M1679 1262h33.5M633 1262h33.5M1934 1262h33.5'/%3E%3C/svg%3E") 50% 100% / 2600px 1700px no-repeat,
+    #0a0520;
+}
+:root[data-place="garage"] .scenery .tint.garage { opacity: 1; }
+/* The light of the lamps, which the end of the shift turns down. */
+.scenery .tint.garage i {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 2600px;
+  height: 1700px;
+  margin-left: -1300px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1700' viewBox='0 0 2600 1700'%3E%3Cdefs%3E%3CradialGradient id='h'%3E%3Cstop offset='0' stop-color='%23e2fbff' stop-opacity='.38'/%3E%3Cstop offset='.35' stop-color='%237fe9ff' stop-opacity='.1'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cellipse id='e' rx='170' ry='120' fill='url(%23h)'/%3E%3C/defs%3E%3Cuse href='%23e' transform='matrix(1.461 0 0 1.461 686 759)'/%3E%3Cuse href='%23e' transform='matrix(1.461 0 0 1.461 1914 759)'/%3E%3Cuse href='%23e' transform='matrix(0.689 0 0 0.689 1010 1105)'/%3E%3Cuse href='%23e' transform='matrix(0.689 0 0 0.689 1590 1105)'/%3E%3Cuse href='%23e' transform='matrix(0.689 0 0 0.689 487 1105)'/%3E%3Cuse href='%23e' transform='matrix(0.689 0 0 0.689 2113 1105)'/%3E%3Cuse href='%23e' transform='matrix(0.689 0 0 0.689 -37.4 1105)'/%3E%3Cuse href='%23e' transform='matrix(0.689 0 0 0.689 2637 1105)'/%3E%3Cuse href='%23e' transform='matrix(0.451 0 0 0.451 1111 1212)'/%3E%3Cuse href='%23e' transform='matrix(0.451 0 0 0.451 1489 1212)'/%3E%3Cuse href='%23e' transform='matrix(0.451 0 0 0.451 768 1212)'/%3E%3Cuse href='%23e' transform='matrix(0.451 0 0 0.451 1832 1212)'/%3E%3Cuse href='%23e' transform='matrix(0.451 0 0 0.451 425 1212)'/%3E%3Cuse href='%23e' transform='matrix(0.451 0 0 0.451 2175 1212)'/%3E%3Cuse href='%23e' transform='matrix(0.335 0 0 0.335 1159 1264)'/%3E%3Cuse href='%23e' transform='matrix(0.335 0 0 0.335 1441 1264)'/%3E%3Cuse href='%23e' transform='matrix(0.335 0 0 0.335 904 1264)'/%3E%3Cuse href='%23e' transform='matrix(0.335 0 0 0.335 1696 1264)'/%3E%3Cuse href='%23e' transform='matrix(0.335 0 0 0.335 650 1264)'/%3E%3Cuse href='%23e' transform='matrix(0.335 0 0 0.335 1950 1264)'/%3E%3Cpath fill='%23eafcff' d='M622 750h129q-14.6 13.1-64 13.1t-64-13.1zM1849 750h129q-14.6 13.1-64 13.1t-64-13.1zM980 1101h61q-6.9 6.2-30.3 6.2t-30.3-6.2zM1559 1101h61q-6.9 6.2-30.3 6.2t-30.3-6.2zM456 1101h61q-6.9 6.2-30.3 6.2t-30.3-6.2zM2083 1101h61q-6.9 6.2-30.3 6.2t-30.3-6.2zM-68 1101h61q-6.9 6.2-30.3 6.2t-30.3-6.2zM2607 1101h61q-6.9 6.2-30.3 6.2t-30.3-6.2zM1091 1210h39.7q-4.5 4.1-19.8 4.1t-19.8-4.1zM1470 1210h39.7q-4.5 4.1-19.8 4.1t-19.8-4.1zM748 1210h39.7q-4.5 4.1-19.8 4.1t-19.8-4.1zM1812 1210h39.7q-4.5 4.1-19.8 4.1t-19.8-4.1zM405 1210h39.7q-4.5 4.1-19.8 4.1t-19.8-4.1zM2155 1210h39.7q-4.5 4.1-19.8 4.1t-19.8-4.1zM1144 1262h29.5q-3.4 3-14.8 3t-14.8-3zM1426 1262h29.5q-3.4 3-14.8 3t-14.8-3zM890 1262h29.5q-3.4 3-14.8 3t-14.8-3zM1681 1262h29.5q-3.4 3-14.8 3t-14.8-3zM635 1262h29.5q-3.4 3-14.8 3t-14.8-3zM1936 1262h29.5q-3.4 3-14.8 3t-14.8-3z'/%3E%3C/svg%3E");
+  transition: opacity 1.6s ease;
+}
+
+/* Where things stand. --m is the margin the page leaves on each side of a
+   wide screen; each bay stands in the middle of one, at the depth --k (the
+   scale of what stands there: 1 at the foot of the screen), deeper where the
+   margin is narrow, so that its car fits in it. The hidden spots of the place
+   read the same numbers (spots.css). */
+.scenery [data-set="garage"],
+.scene-spot[data-place="garage"] {
+  --m: max(0px, calc(50vw - 485px));
+  --k: clamp(0.5, 0.36 + tan(atan2(var(--m), 1350px)), 0.74);
+  /* Where the middle of each bay stands on the floor, in the units of the
+     tilted sheet: across from the middle of the screen, and up from its foot. */
+  --bx: calc((max(var(--m) / 2, 130px) - 50vw) / var(--k));
+  --bd: calc(443.9px / var(--k) - 443.9px);
+  --bx2: calc(0px - var(--bx));
+}
+
+/* The floor: polished concrete in slabs, the lines of the aisle, the bays
+   painted on it, the lane of the cart,
+   the pools of the lamps, and the dusk of the high windows given back. */
+.scenery .slab { background: #0b0619; }
+.scenery .joints {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='680' height='380' viewBox='0 0 680 380'%3E%3Cdefs%3E%3Cpattern id='z' width='30' height='30' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23ffe066' d='M0 0h15v30H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='none' stroke='%23ffe066' stroke-opacity='.45' stroke-width='10' d='M5 10h670v365H5z'/%3E%3Cpath fill='url(%23z)' fill-opacity='.5' d='M0 5h120v24H24v60H0zM680 5H560v24h96v60h24zM0 380h120v-24H24v-60H0zM680 380H560v-24h96v-60h24z'/%3E%3Cg fill='%23e8e0ff' fill-opacity='.24' fill-rule='evenodd'%3E%3Cpath transform='translate(282 265) scale(.8 1)' d='M0 0h60v100H0zM18 18v64h24V18z'/%3E%3Cpath transform='translate(352 265) scale(.8 1)' d='M20 0h22v100H20z'/%3E%3C/g%3E%3C/svg%3E") calc(50% + var(--bx)) calc(100% - var(--bd) + 140px) / 680px 380px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='680' height='380' viewBox='0 0 680 380'%3E%3Cdefs%3E%3Cpattern id='z' width='30' height='30' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23ffe066' d='M0 0h15v30H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='none' stroke='%23ffe066' stroke-opacity='.45' stroke-width='10' d='M5 10h670v365H5z'/%3E%3Cpath fill='url(%23z)' fill-opacity='.5' d='M0 5h120v24H24v60H0zM680 5H560v24h96v60h24zM0 380h120v-24H24v-60H0zM680 380H560v-24h96v-60h24z'/%3E%3Cg fill='%23e8e0ff' fill-opacity='.24' fill-rule='evenodd'%3E%3Cpath transform='translate(282 265) scale(.8 1)' d='M0 0h60v100H0zM18 18v64h24V18z'/%3E%3Cpath transform='translate(352 265) scale(.8 1)' d='M0 0h60v58H20v24h40v18H0V42h40V18H0z'/%3E%3C/g%3E%3C/svg%3E") calc(50% + var(--bx2)) calc(100% - var(--bd) + 140px) / 680px 380px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5600' height='1040' viewBox='0 0 5600 1040'%3E%3Cdefs%3E%3CradialGradient id='q'%3E%3Cstop offset='0' stop-color='%23ffd9b0' stop-opacity='.2'/%3E%3Cstop offset='.5' stop-color='%23ff9ec0' stop-opacity='.07'/%3E%3Cstop offset='1' stop-color='%23ff9ec0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='2380' cy='840' r='240' fill='url(%23q)'/%3E%3Ccircle cx='3220' cy='840' r='240' fill='url(%23q)'/%3E%3Ccircle cx='1620' cy='840' r='240' fill='url(%23q)'/%3E%3Ccircle cx='3980' cy='840' r='240' fill='url(%23q)'/%3E%3Ccircle cx='860' cy='840' r='240' fill='url(%23q)'/%3E%3Ccircle cx='4740' cy='840' r='240' fill='url(%23q)'/%3E%3Ccircle cx='2380' cy='500' r='240' fill='url(%23q)'/%3E%3Ccircle cx='3220' cy='500' r='240' fill='url(%23q)'/%3E%3Ccircle cx='1620' cy='500' r='240' fill='url(%23q)'/%3E%3Ccircle cx='3980' cy='500' r='240' fill='url(%23q)'/%3E%3Ccircle cx='860' cy='500' r='240' fill='url(%23q)'/%3E%3Ccircle cx='4740' cy='500' r='240' fill='url(%23q)'/%3E%3Ccircle cx='2380' cy='160' r='240' fill='url(%23q)'/%3E%3Ccircle cx='3220' cy='160' r='240' fill='url(%23q)'/%3E%3Ccircle cx='1620' cy='160' r='240' fill='url(%23q)'/%3E%3Ccircle cx='3980' cy='160' r='240' fill='url(%23q)'/%3E%3Ccircle cx='860' cy='160' r='240' fill='url(%23q)'/%3E%3Ccircle cx='4740' cy='160' r='240' fill='url(%23q)'/%3E%3C/svg%3E") 50% 100% / 5600px 1040px no-repeat,
+    repeating-linear-gradient(90deg, rgb(var(--cyan-rgb) / 0.55) 0 40px, transparent 40px 72px) 0 calc(100% - 646px) / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, rgb(var(--cyan-rgb) / 0.55) 0 40px, transparent 40px 72px) 0 calc(100% - 714px) / 100% 6px no-repeat,
+    linear-gradient(#ffe066, #ffe066) calc(50% - 560px) 0 / 12px 100% no-repeat,
+    linear-gradient(#ffe066, #ffe066) calc(50% + 560px) 0 / 12px 100% no-repeat,
+    linear-gradient(90deg, rgb(170 150 255 / 0.08) 0 3px, transparent 3px) calc(50% + 150px) 0 / 300px 100%,
+    linear-gradient(rgb(170 150 255 / 0.08) 0 3px, transparent 3px) 0 100% / 100% 210px,
+    linear-gradient(#2c1b50, #1a0f36 30%, #0d0720 70%, #08041a);
+}
+.scenery .slab::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='200' viewBox='0 0 2600 200'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23e8cf9a' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%23e8cf9a' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M56 0H151l14 80H42zM205 0H301l14 80H191zM355 0H451l14 80H341zM504 0H600l14 80H490zM803 0H899l14 80H789zM953 0H1049l14 80H939zM1103 0H1198l14 80H1089zM1252 0H1348l14 80H1238zM1402 0H1497l14 80H1388zM1551 0H1647l14 80H1537zM1701 0H1797l14 80H1687zM1850 0H1946l14 80H1836zM2000 0H2096l14 80H1986zM2149 0H2245l14 80H2135zM2299 0H2395l14 80H2285zM2449 0H2544l14 80H2435z'/%3E%3Cpath fill='%23040208' fill-opacity='.55' d='M560 120q60-14 150-4t40 22-170 8-20-26zM1880 150q70-12 140 2t-20 20-140-2 20-20zM1180 70q40-6 90 2t-30 10-70-4z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.18' d='M600 126q50-6 90 0t-20 8-60-2z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.2' d='M1910 155q40-4 80 2t-20 8-60-4z'/%3E%3C/svg%3E") 50% 0 / 2600px 200px no-repeat,
+    linear-gradient(rgb(8 4 20 / 0.6), transparent 6px, transparent 55%, rgb(6 3 16 / 0.55));
+}
+
+/* The steelwork: columns that carry the trusses, the runways of the crane on
+   them, and its bridge over the line at the back; with the haze of the hall
+   hanging in front of the back wall. */
+.scenery .girders {
+  left: 50%;
+  bottom: 0;
+  width: 2600px;
+  height: 1700px;
+  margin-left: -1300px;
+  background:
+    linear-gradient(transparent 1180px, rgb(110 40 150 / 0.2) 1330px, rgb(40 160 170 / 0.08) 1450px, transparent 1520px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1700' viewBox='0 0 2600 1700'%3E%3Cdefs%3E%3Cpattern id='hz' width='14' height='14' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23ffe066' d='M0 0h7v14H0z'/%3E%3Cpath fill='%23120a22' d='M7 0h7v14H7z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='%23110a28' d='M832 1505L848 1502L848 1216L832 1209zM1768 1505L1752 1502L1752 1216L1768 1209zM715 1528L739 1523L739 1168L715 1157zM1885 1528L1861 1523L1861 1168L1885 1157zM520 1565L562 1557L562 1090L520 1071zM2080 1565L2038 1557L2038 1090L2080 1071zM130 1641L222 1623L222 940L130 900zM2470 1641L2378 1623L2378 940L2470 900z'/%3E%3Cpath fill='%231d1340' d='M817 1505L832 1505L832 1209L817 1209zM1783 1505L1768 1505L1768 1209L1783 1209zM696 1528L715 1528L715 1157L696 1157zM1904 1528L1885 1528L1885 1157L1904 1157zM495 1565L520 1565L520 1071L495 1071zM2105 1565L2080 1565L2080 1071L2105 1071zM92 1641L130 1641L130 900L92 900zM2508 1641L2470 1641L2470 900L2508 900z'/%3E%3Cpath fill='url(%23hz)' opacity='.85' d='M817 1505L832 1505L832 1467L817 1467zM1783 1505L1768 1505L1768 1467L1783 1467zM696 1528L715 1528L715 1480L696 1480zM1904 1528L1885 1528L1885 1480L1904 1480zM495 1565L520 1565L520 1502L495 1502zM2105 1565L2080 1565L2080 1502L2105 1502zM92 1641L130 1641L130 1546L92 1546zM2508 1641L2470 1641L2470 1546L2508 1546z'/%3E%3Cpath stroke='%237a63c4' stroke-opacity='.75' stroke-width='2' d='M832 1467V1209M1768 1467V1209M716 1480V1157M1884 1480V1157M521 1502V1071M2079 1502V1071M131 1546V900M2469 1546V900'/%3E%3Cpath fill='%2321164a' d='M-3254 -81L859 1270L859 1291L-3254 135z'/%3E%3Cpath stroke='%238d78d8' stroke-opacity='.7' stroke-width='2' d='M-3254 -81L859 1270'/%3E%3Cpath stroke='%230c0620' stroke-width='2' d='M-3254 135L859 1291'/%3E%3Cpath fill='%2321164a' d='M5854 -81L1741 1270L1741 1291L5854 135z'/%3E%3Cpath stroke='%238d78d8' stroke-opacity='.7' stroke-width='2' d='M5854 -81L1741 1270'/%3E%3Cpath stroke='%230c0620' stroke-width='2' d='M5854 135L1741 1291'/%3E%3Cpath fill='%231a1040' d='M782 1248L1818 1248L1802 1253L798 1253z'/%3E%3Cpath fill='%232a1d58' d='M782 1223L1818 1223L1818 1248L782 1248z'/%3E%3Cpath stroke='%23ffe066' stroke-opacity='.85' stroke-width='1.8' d='M782 1234L1818 1234'/%3E%3Cpath fill='url(%23hz)' d='M782 1223L838 1223L838 1248L782 1248zM1762 1223L1818 1223L1818 1248L1762 1248z'/%3E%3C/svg%3E");
+}
+
+/* The line at the back: car bodies hung in cradles from an overhead rail
+   move slowly along the wall, from bare metal to painted. */
+.scenery .conveyor {
+  left: 0;
+  right: 0;
+  bottom: 296.9px;
+  height: 200.3px;
+  overflow: hidden;
+  background:
+    linear-gradient(#3a2c6c, #3a2c6c) 0 140px / 100% 2px no-repeat,
+    linear-gradient(#22164a, #120a2a) 0 141px / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 96px, #1d1340 96px 99px) 0 0 / 100% 140px no-repeat;
+}
+.scenery .conveyor i {
+  position: absolute;
+  left: 0;
+  top: 141px;
+  width: calc(100% + 653.8px);
+  height: 60.3px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='217.9' height='60.3' viewBox='0 0 217.9 60.3'%3E%3Cdefs%3E%3ClinearGradient id='g0' x2='0' y2='1'%3E%3Cstop offset='.15' stop-color='%238a7cb8'/%3E%3Cstop offset='.6' stop-color='%235e5088'/%3E%3Cstop offset='1' stop-color='%230c0620'/%3E%3C/linearGradient%3E%3ClinearGradient id='g1' x2='0' y2='1'%3E%3Cstop offset='.15' stop-color='%234a4270'/%3E%3Cstop offset='.6' stop-color='%232e2848'/%3E%3Cstop offset='1' stop-color='%230c0620'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x2='0' y2='1'%3E%3Cstop offset='.15' stop-color='%233a2a70'/%3E%3Cstop offset='.6' stop-color='%231a0e3a'/%3E%3Cstop offset='1' stop-color='%230c0620'/%3E%3C/linearGradient%3E%3Cpath id='b' d='M6 101L2 74L3 58L0 52L6 47L42 49L62 49Q100 30 148 22L228 19Q262 32 302 51Q370 60 424 68L437 74L440 84L433 101L396 101A40 40 0 0 0 316 101L118 101A40 40 0 0 0 38 101z'/%3E%3Cpath id='r' fill='none' stroke='%23ffb8a8' stroke-opacity='.85' stroke-width='4' d='M6 47L42 49L62 49Q100 30 148 22L228 19Q262 32 302 51Q370 60 424 68'/%3E%3Cpath id='w' d='M84 49Q118 33 152 26L224 23Q252 34 280 49z'/%3E%3Cg id='h'%3E%3Cpath fill='%234a3a86' d='M196 0h56v18h-56zM60 160h30v14H60zM300 160h30v14h-30z'/%3E%3Cpath fill='none' stroke='%235c4aa0' stroke-width='12' stroke-linejoin='round' d='M224 18V28H-18V170H350'/%3E%3C/g%3E%3C/defs%3E%3Cg transform='translate(33.5 0) scale(0.3353)'%3E%3Cuse href='%23h'/%3E%3Cg transform='translate(0 56)'%3E%3Cuse href='%23b' fill='url(%23g0)' stroke='%239a8cc8' stroke-width='3'/%3E%3Cuse href='%23w' fill='%23120a26'/%3E%3Cuse href='%23r'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(251.4 0) scale(0.3353)'%3E%3Cuse href='%23h'/%3E%3Cg transform='translate(0 56)'%3E%3Cuse href='%23b' fill='url(%23g1)' stroke='%235a527e' stroke-width='3'/%3E%3Cuse href='%23w' fill='%23120a26'/%3E%3Cuse href='%23r'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(469.4 0) scale(0.3353)'%3E%3Cuse href='%23h'/%3E%3Cg transform='translate(0 56)'%3E%3Cuse href='%23b' fill='url(%23g2)' stroke='%233df0e0' stroke-width='5'/%3E%3Cuse href='%23w' fill='%232b2a6a'/%3E%3Cuse href='%23r'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0 / 653.8px 60.3px repeat-x;
+  animation: scene-garage-line 150s linear infinite;
+}
+@keyframes scene-garage-line {
+  to { transform: translateX(-653.8px); }
+}
+
+/* The door in the back wall. Now and then an amber lamp turns over it and
+   it rolls up on the yard at dusk, lets the light in across the floor, and
+   comes down again. */
+.scenery .shutter { left: calc(50% + 523.5px); bottom: 200px; width: 149.6px; height: 155.5px; }
+.scenery .shutter > i { position: absolute; inset: 0; overflow: hidden; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='155' viewBox='0 0 150 155'%3E%3Cdefs%3E%3ClinearGradient id='y' x2='0' y2='1'%3E%3Cstop stop-color='%237a7266'/%3E%3Cstop offset='.44' stop-color='%23c4a47c'/%3E%3Cstop offset='.46' stop-color='%232a2228'/%3E%3Cstop offset='1' stop-color='%2316101c'/%3E%3C/linearGradient%3E%3Cpattern id='w' width='8' height='7' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ffd36e' d='M2 2h2v2H2z'/%3E%3Cpath fill='%233df0e0' d='M6 5h1v1H6z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='url(%23y)' d='M0 0h150v155H0z'/%3E%3Cpath fill='%234a4048' d='M6 70V-1h30v71zM96 70V8h40v62z'/%3E%3Cpath fill='url(%23w)' d='M10 70V2h22v68zM100 70V14h32v56z'/%3E%3Cpath fill='%230b0518' d='M40 70V30h22v40zM66 70V44h26v26z'/%3E%3Cpath fill='%230a0618' stroke='%23ff4fa3' stroke-width='1.5' d='M44 34h14v22H44z'/%3E%3Ctext x='51' y='49' text-anchor='middle' font-family='monospace' font-weight='700' font-size='8' fill='%23ffd0ea'%3E24H%3C/text%3E%3Cpath stroke='%233df0e0' stroke-width='1' stroke-dasharray='3 5' d='M0 22h150'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.22' d='M44 76h14v40H44z'/%3E%3Cpath fill='%23ffd36e' fill-opacity='.12' d='M100 76h32v26h-32z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.12' d='M0 90h150v2H0z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.scenery .shutter > i > i {
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='155' viewBox='0 0 150 155'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop stop-color='%232a1d50'/%3E%3Cstop offset='.5' stop-color='%2322173f'/%3E%3Cstop offset='1' stop-color='%231a1032'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23s)' d='M0 0h150v155H0z'/%3E%3Cpath stroke='%23140b2a' stroke-width='1.5' d='M0 7h150M0 14h150M0 21h150M0 28h150M0 35h150M0 42h150M0 49h150M0 56h150M0 63h150M0 70h150M0 77h150M0 84h150M0 91h150M0 98h150M0 105h150M0 112h150M0 119h150M0 126h150M0 133h150M0 140h150M0 147h150'/%3E%3Cpath fill='%233a2c6c' d='M0 146h150v9H0z'/%3E%3Cpath fill='%23ffe066' d='M0 149h150v3H0z'/%3E%3Cpath fill='%23120a24' d='M70 120h10v20H70z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: scene-garage-roll 83s ease-in-out infinite;
+}
+.scenery .shutter b {
+  position: absolute;
+  right: 6px;
+  top: -36px;
+  width: 14px;
+  height: 10px;
+  border-radius: 7px 7px 1px 1px;
+  background: #6a3a1c;
+}
+.scenery .shutter b::before,
+.scenery .shutter b::after { content: ""; position: absolute; opacity: 0; }
+/* The lamp lit, and its beam going round. */
+.scenery .shutter b::after {
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 70%, #fff1c8, #ffab3d 70%);
+  box-shadow: 0 0 6px 2px rgb(255 160 60 / 0.8);
+  animation: scene-garage-beacon 83s linear infinite;
+}
+.scenery .shutter b::before {
+  left: -93px;
+  top: -25px;
+  width: 200px;
+  height: 60px;
+  background: radial-gradient(closest-side, rgb(255 190 90 / 0.75), rgb(255 150 50 / 0.2) 50%, transparent);
+  animation: scene-garage-beacon 83s linear infinite, scene-garage-turn 1.1s linear infinite;
+}
+.scenery .yardlight {
+  left: calc(50% + 503.5px);
+  bottom: 40px;
+  width: 600px;
+  height: 160px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='160' viewBox='0 0 600 160'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23ffb08a' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23ff7aa0' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffc29a' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23ff7aa0' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M20 0H169.6L554.6 49H319.5z'/%3E%3Cpath fill='url(%23b)' d='M24 0H165.6V150H24z'/%3E%3C/svg%3E");
+  opacity: 0;
+  animation: scene-garage-dusk 83s ease-in-out infinite;
+}
+/* 0% rather than 0, to the end: blending a length with a percentage, Safari keeps a calc() for good at each frame. */
+@keyframes scene-garage-roll {
+  0% { transform: translateY(0%); }
+  72.289% { transform: translateY(0%); }
+  79.518% { transform: translateY(-100%); }
+  91.566% { transform: translateY(-100%); }
+  97.59%, 100% { transform: translateY(0%); }
+}
+@keyframes scene-garage-dusk {
+  0% { opacity: 0; }
+  72.892% { opacity: 0; }
+  80.12% { opacity: 1; }
+  91.566% { opacity: 1; }
+  96.988% { opacity: 0; }
+}
+@keyframes scene-garage-beacon {
+  0% { opacity: 0; }
+  69.88% { opacity: 0; }
+  70.361% { opacity: 1; }
+  98.795% { opacity: 1; }
+  99.277% { opacity: 0; }
+}
+@keyframes scene-garage-turn {
+  0%, 100% { transform: scaleX(0.15); }
+  50% { transform: scaleX(1); }
+}
+
+/* The trolley of the crane, travelling slowly along its bridge over the line
+   with an engine on its hook, from one end to the other and back. */
+.scenery .crane {
+  left: calc(50% - 35.1px);
+  bottom: 290.5px;
+  width: 70.2px;
+  height: 196.7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='560' viewBox='0 0 200 560'%3E%3Cpath fill='%23251a50' d='M20 0h160v60H20z'/%3E%3Cpath fill='%23ffe066' d='M20 44h160v8H20z'/%3E%3Ccircle cx='50' cy='4' r='10' fill='%23120a24'/%3E%3Ccircle cx='150' cy='4' r='10' fill='%23120a24'/%3E%3Cpath fill='%233a2c6c' d='M70 60h60v34H70z'/%3E%3Cpath stroke='%235a4898' stroke-width='3' d='M88 94v190M112 94v190'/%3E%3Cpath fill='%23ffe066' d='M80 284h40v34H80z'/%3E%3Cpath fill='none' stroke='%239a88d8' stroke-width='8' d='M100 318v18a14 14 0 1 1-18 13'/%3E%3Cpath stroke='%235a4898' stroke-width='3' d='M96 350L50 400M104 350l46 50'/%3E%3Cpath fill='%232c1f5c' d='M40 400h120v90l-20 30H60l-20-30z'/%3E%3Cpath fill='%233e2d82' d='M30 410l26-30h40v18zM170 410l-26-30h-40v18z'/%3E%3Cpath fill='%23ff4fa3' d='M34 404l22-24h34v8H60l-20 22zM166 404l-22-24h-34v8h30l20 22z'/%3E%3Ccircle cx='100' cy='452' r='16' fill='%231a1040' stroke='%233df0e0' stroke-width='4'/%3E%3Cpath fill='none' stroke='%23b9a8ff' stroke-opacity='.7' stroke-width='3' d='M42 488V402'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  transform: translateX(-196.7px);
+  animation: scene-garage-travel 64s ease-in-out infinite alternate;
+}
+@keyframes scene-garage-travel {
+  0%, 8% { transform: translateX(-386.3px); }
+  92%, 100% { transform: translateX(386.3px); }
+}
+
+/* Over the left margin, a wall of salvaged screens strapped to a frame and
+   hung on chains like the board, with the sign of the shop on its side: the
+   big one follows the line (the seam under way, the pulse of the welder),
+   the others show bars, a ticker, a silhouette; one is dead. */
+.scenery .cadence {
+  left: calc(max(var(--m) / 2, 130px) - 87.4px);
+  bottom: 462px;
+  width: 230px;
+  height: 104px;
+  padding: 36px 0 0 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='104' viewBox='0 0 230 104'%3E%3Cpath fill='none' stroke='%233a2c6c' stroke-width='4' d='M2 8h226M2 100h226M4 8v92M226 8v92'/%3E%3Cpath fill='%2306030f' stroke='%232e2260' stroke-width='3' d='M6 30h116v66H6z'/%3E%3Cpath fill='%23160c2c' stroke='%232e2260' stroke-width='3' d='M128 12h62q6 0 6 6v42q0 6-6 6h-62q-6 0-6-6V18q0-6 6-6z'/%3E%3Cpath fill='%23ffab3d' d='M136 54h8v-14h-8zM148 54h8v-26h-8zM160 54h8v-18h-8zM172 54h8v-32h-8z'/%3E%3Cpath fill='%23050208' stroke='%232e2260' stroke-width='3' d='M200 14h24v30h-24z'/%3E%3Cpath fill='none' stroke='%235a4898' stroke-width='1' d='M203 17l8 10-3 6 9 8'/%3E%3Cpath fill='%2306030f' stroke='%232e2260' stroke-width='3' d='M128 72h64v24h-64z'/%3E%3Ctext x='132' y='87' font-family='monospace' font-weight='700' font-size='8' fill='%239dff3a'%3ER&%23201;SEAU 7%3C/text%3E%3Cpath fill='%230a0618' stroke='%232e2260' stroke-width='3' d='M198 50h26v46h-26z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.7' d='M211 62a5 5 0 1 0 .1 0zM202 86q9-14 18 0z'/%3E%3Cpath fill='%23d8c890' fill-opacity='.6' d='M100 26l26 8-2 6-26-8zM186 92l18-6 2 5-18 6z'/%3E%3Cpath fill='%23ff4fa3' d='M12 88h10v6H12z'/%3E%3C/svg%3E");
+}
+.scenery .cadence::before {
+  content: "";
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  top: -166.2px;
+  height: 163.2px;
+  border-inline: 2px dotted #3a2c6c;
+}
+.scenery .cadence small { display: block; width: 106px; font: 700 7.5px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); }
+.scenery .cadence b {
+  position: absolute;
+  left: 10px;
+  top: 50px;
+  width: 106px;
+  height: 22px;
+  overflow: hidden;
+}
+.scenery .cadence b::before {
+  content: "";
+  position: absolute;
+  inset: 0 -60px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='22' viewBox='0 0 60 22'%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='2' d='M0 14h12l4-10 5 16 5-12 4 6h30'/%3E%3C/svg%3E") 0 0 / 60px 22px repeat-x;
+  animation: scene-garage-pulse 3s linear infinite;
+}
+.scenery .cadence i {
+  position: absolute;
+  left: 10px;
+  top: 80px;
+  width: 106px;
+  height: 5px;
+  background: #1e1444;
+}
+.scenery .cadence i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #ffab3d, #ffe066);
+  transform-origin: 0 50%;
+  transform: scaleX(0.62);
+  animation: scene-garage-fill 72s linear 1.8s infinite backwards;
+}
+@keyframes scene-garage-fill {
+  0% { transform: scaleX(0.04); }
+  83.3%, 100% { transform: scaleX(1); }
+}
+/* The sign of the shop: repairs, in a tube of pink. */
+.scenery .cadence::after {
+  content: "修理";
+  position: absolute;
+  left: -30px;
+  top: 6px;
+  padding: 6px 3px;
+  writing-mode: vertical-rl;
+  font: 700 19px/1 sans-serif;
+  color: #ffe2f0;
+  text-shadow: 0 0 4px var(--pink), 0 0 10px var(--pink);
+  border: 2px solid var(--pink);
+  border-radius: 6px;
+  background: #0b0418;
+  box-shadow: 0 0 10px rgb(var(--pink-rgb) / 0.6), inset 0 0 6px rgb(var(--pink-rgb) / 0.4);
+}
+@keyframes scene-garage-pulse {
+  to { transform: translateX(-60px); }
+}
+
+/* Through the high windows, the traffic of the city in its lanes: craft
+   small with distance, their lights on, crossing slowly one way and the
+   other. Only the glass shows them. */
+.scenery .traffic {
+  left: calc(50% - 1300px);
+  bottom: 367.5px;
+  width: 2600px;
+  height: 95.7px;
+  overflow: hidden;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='96' viewBox='0 0 2600 96'%3E%3Cpath transform='translate(0 -1237)' d='M50 1237H157V1333H50zM199 1237H307V1333H199zM349 1237H456V1333H349zM498 1237H606V1333H498zM797 1237H905V1333H797zM947 1237H1055V1333H947zM1097 1237H1204V1333H1097zM1246 1237H1354V1333H1246zM1396 1237H1503V1333H1396zM1545 1237H1653V1333H1545zM1695 1237H1803V1333H1695zM1844 1237H1952V1333H1844zM1994 1237H2102V1333H1994zM2144 1237H2251V1333H2144zM2293 1237H2401V1333H2293zM2443 1237H2550V1333H2443z'/%3E%3C/svg%3E");
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='96' viewBox='0 0 2600 96'%3E%3Cpath transform='translate(0 -1237)' d='M50 1237H157V1333H50zM199 1237H307V1333H199zM349 1237H456V1333H349zM498 1237H606V1333H498zM797 1237H905V1333H797zM947 1237H1055V1333H947zM1097 1237H1204V1333H1097zM1246 1237H1354V1333H1246zM1396 1237H1503V1333H1396zM1545 1237H1653V1333H1545zM1695 1237H1803V1333H1695zM1844 1237H1952V1333H1844zM1994 1237H2102V1333H1994zM2144 1237H2251V1333H2144zM2293 1237H2401V1333H2293zM2443 1237H2550V1333H2443z'/%3E%3C/svg%3E");
+}
+.scenery .traffic::before,
+.scenery .traffic::after {
+  content: "";
+  position: absolute;
+  left: -400px;
+  right: -400px;
+  top: 24px;
+  height: 4px;
+  background: radial-gradient(circle, #2a2232 0 1.6px, transparent 2px) 0 0 / 23px 4px, radial-gradient(circle, #ffe066 0 1px, transparent 1.4px) 9px 0 / 160px 4px;
+  animation: scene-garage-traffic 70s linear infinite;
+}
+.scenery .traffic::after {
+  top: 44px;
+  background-size: 31px 4px, 210px 4px;
+  animation-duration: 95s;
+  animation-direction: reverse;
+}
+@keyframes scene-garage-traffic {
+  to { transform: translateX(400px); }
+}
+
+/* The fan in the back wall, turning slowly against the light outside. */
+.scenery .blades {
+  left: calc(50% - 643.2px);
+  bottom: 370.3px;
+  width: 90px;
+  height: 90px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='%23140a2a' transform='rotate(0 45 45)' d='M45 45Q40 22 49 4Q60 8 58 18Q54 32 45 45z'/%3E%3Cpath fill='%23140a2a' transform='rotate(72 45 45)' d='M45 45Q40 22 49 4Q60 8 58 18Q54 32 45 45z'/%3E%3Cpath fill='%23140a2a' transform='rotate(144 45 45)' d='M45 45Q40 22 49 4Q60 8 58 18Q54 32 45 45z'/%3E%3Cpath fill='%23140a2a' transform='rotate(216 45 45)' d='M45 45Q40 22 49 4Q60 8 58 18Q54 32 45 45z'/%3E%3Cpath fill='%23140a2a' transform='rotate(288 45 45)' d='M45 45Q40 22 49 4Q60 8 58 18Q54 32 45 45z'/%3E%3Ccircle cx='45' cy='45' r='7' fill='%231e1240' stroke='%234a3a80' stroke-width='1.5'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: scene-garage-spin 9s linear infinite;
+}
+@keyframes scene-garage-spin {
+  to { transform: rotate(1turn); }
+}
+
+/* The production board, hung on long chains from the nearest truss over the
+   right margin: it says what plays next. */
+.scenery .roster {
+  right: calc(max(var(--m) / 2, 130px) - 103.4px);
+  bottom: 476px;
+  width: 206.8px;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 14px;
+  text-align: center;
+  border: 3px solid #2a1d56;
+  border-top-color: #ffe066;
+  border-radius: 3px;
+  background:
+    radial-gradient(circle, rgb(255 224 102 / 0.08) 0.8px, transparent 1.3px) 0 0 / 4px 4px,
+    linear-gradient(#0c0720, #06030f);
+  box-shadow: 0 0 0 1px #0b0620, 0 6px 18px rgb(255 79 163 / 0.18);
+}
+.scenery .roster::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: -180.2px;
+  height: 177.2px;
+  border-inline: 2px dotted #3a2c6c;
+}
+.scenery .roster small { font: 700 10px/1.2 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--cyan); }
+.scenery .roster b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: italic 800 17px/1.08 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff4d6;
+  text-shadow: 0 0 6px rgb(255 160 80 / 0.8), 0 0 14px rgb(255 79 163 / 0.5);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The middle of the hall: an inspection tunnel on the axis of the floor, four
+   arches of neon one behind the other, a finished coupe on a lit plate inside
+   it, seen from behind, and now and then a ring of light that sweeps through
+   it from the far arch to the near one. Its posts glow on the floor and in it. */
+.scenery .tunnel { left: calc(50% - 360px); bottom: 0; width: 720px; height: 440px; }
+.scenery .tunnel > * { position: absolute; }
+.scenery .tunnel::before,
+.scenery .tunnel::after { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='440' viewBox='0 0 720 440'%3E%3Cdefs%3E%3CradialGradient id='p'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='r' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.3'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cg id='a'%3E%3Cpath fill='none' stroke='%23160c34' stroke-width='34' d='M60 440V130Q60 60 130 60H590Q660 60 660 130V440'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.28' stroke-width='18' d='M60 440V130Q60 60 130 60H590Q660 60 660 130V440'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='5' d='M60 440V130Q60 60 130 60H590Q660 60 660 130V440'/%3E%3Cpath fill='none' stroke='%23eafffd' stroke-width='1.8' d='M60 440V130Q60 60 130 60H590Q660 60 660 130V440'/%3E%3Cellipse cx='60' cy='440' rx='90' ry='16' fill='url(%23p)'/%3E%3Cpath fill='url(%23r)' d='M54 442h12v60h-12z'/%3E%3Cellipse cx='660' cy='440' rx='90' ry='16' fill='url(%23p)'/%3E%3Cpath fill='url(%23r)' d='M654 442h12v60h-12z'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23a' transform='matrix(0.42519999999999997 0 0 0.42519999999999997 206.9 89.1)'/%3E%3Cuse href='%23a' transform='matrix(0.49110000000000004 0 0 0.49110000000000004 183.2 78.9)'/%3E%3Cuse href='%23a' transform='matrix(0.5811000000000001 0 0 0.5811000000000001 150.8 64.9)'/%3E%3Cg transform='translate(50.4 342.7) scale(0.659)'%3E%3Cellipse cx='60' cy='-2' rx='110' ry='10' fill='%233df0e0' fill-opacity='.12'/%3E%3Cpath fill='%231c1240' d='M0 0V-60L20-74H110L130-60V0z'/%3E%3Cpath fill='%232e2260' d='M20-74L30-88H100L110-74z'/%3E%3Cpath fill='%23ff4fa3' d='M34-82h6v4h-6zM48-82h6v4h-6z'/%3E%3Cpath fill='%23ffe066' d='M66-82h14v4H66z'/%3E%3Cpath stroke='%233a2c6c' stroke-width='4' d='M40-88v-20M90-88v-20'/%3E%3Cpath fill='%230a0618' stroke='%233a2c6c' stroke-width='3' d='M6-160h66v52H6zM62-166h66v58H62z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='2.5' d='M12-126l10-8 8 10 10-18 10 12 10-6 8 4'/%3E%3Cpath fill='%23ffab3d' d='M72-118h8v-14h-8zM86-118h8v-26h-8zM100-118h8v-18h-8zM114-118h8v-34h-8z'/%3E%3Cpath fill='%23170e36' d='M150 0v-72h11V0zM169 0v-72h11V0zM144-70h42l4-62h-50z'/%3E%3Cpath fill='none' stroke='%2314093a' stroke-width='9' stroke-linecap='round' d='M148-124l-22 38M184-124l6 50'/%3E%3Cpath fill='none' stroke='%236a58b8' stroke-opacity='.8' stroke-width='2' d='M141-131l3 60M151-72V0'/%3E%3Cellipse cx='166' cy='-146' rx='13' ry='15' fill='%231e1444'/%3E%3Cpath stroke='%233df0e0' stroke-width='3' stroke-linecap='round' d='M156-148h18'/%3E%3Ccircle cx='-50' cy='-40' r='40' fill='%231a1036' stroke='%233a2c6c' stroke-width='5'/%3E%3Ccircle cx='-50' cy='-40' r='26' fill='none' stroke='%23ff4fa3' stroke-opacity='.7' stroke-width='9'/%3E%3Ccircle cx='-50' cy='-40' r='8' fill='%233a2c6c'/%3E%3C/g%3E%3Cg transform='translate(669.6 342.7) scale(0.659)'%3E%3Cellipse cx='0' cy='-2' rx='90' ry='9' fill='%2305020c' fill-opacity='.6'/%3E%3Cpath fill='%23ff4fa3' d='M-74-6h124v6H-74zM-56-104h10V-6h-10zM-56-106h30v10h-30z'/%3E%3Ccircle cx='-68' cy='2' r='6' fill='%23120a24'/%3E%3Ccircle cx='44' cy='2' r='6' fill='%23120a24'/%3E%3Cpath fill='%232c1f5c' d='M-30-120h100v60H-30z'/%3E%3Cpath fill='%233e2d82' d='M-24-120l8-30h72l8 30z'/%3E%3Cpath fill='%23ffe066' d='M-10-160h60v10h-60z'/%3E%3Cpath fill='%231a1040' d='M-20-60h80l-8 12h-64z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='5' d='M0-112q10 30 34 50'/%3E%3Ccircle cx='80' cy='-100' r='16' fill='%231a1040' stroke='%233df0e0' stroke-width='3'/%3E%3Ccircle cx='76' cy='-70' r='9' fill='%231a1040' stroke='%233df0e0' stroke-width='2'/%3E%3Cpath fill='none' stroke='%238d7ad8' stroke-opacity='.8' stroke-width='2' d='M-30-119h100M-24-121l8-29h72'/%3E%3C/g%3E%3Cpath fill='%231e1444' stroke='%233a2c6c' d='M342 109.7h36v12l-6 6h-24l-6-6z'/%3E%3Cpath fill='%23bffaf4' d='M352 125.7h16v3h-16z'/%3E%3Cpath fill='%23ff4fa3' d='M370 113.7h3v3h-3z'/%3E%3C/svg%3E"); }
+.scenery .tunnel::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='440' viewBox='0 0 720 440'%3E%3Cdefs%3E%3CradialGradient id='p'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='r' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.3'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cg id='a'%3E%3Cpath fill='none' stroke='%23160c34' stroke-width='34' d='M60 440V130Q60 60 130 60H590Q660 60 660 130V440'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.28' stroke-width='18' d='M60 440V130Q60 60 130 60H590Q660 60 660 130V440'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='5' d='M60 440V130Q60 60 130 60H590Q660 60 660 130V440'/%3E%3Cpath fill='none' stroke='%23eafffd' stroke-width='1.8' d='M60 440V130Q60 60 130 60H590Q660 60 660 130V440'/%3E%3Cellipse cx='60' cy='440' rx='90' ry='16' fill='url(%23p)'/%3E%3Cpath fill='url(%23r)' d='M54 442h12v60h-12z'/%3E%3Cellipse cx='660' cy='440' rx='90' ry='16' fill='url(%23p)'/%3E%3Cpath fill='url(%23r)' d='M654 442h12v60h-12z'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23a' transform='matrix(0.7115 0 0 0.7115 103.9 44.7)'/%3E%3C/svg%3E"); }
+/* The plate, on the floor, and the lights that run round its rim. */
+.scenery .tunnel s {
+  left: 60px;
+  bottom: 0;
+  width: 600px;
+  height: 600px;
+  transform-origin: 50% 100%;
+  transform: perspective(340px) rotateX(50deg);
+  background: radial-gradient(circle 160px at 300px 310px, #1c1240 88%, #3df0e0 89% 90%, rgb(61 240 224 / 0.15) 91%, transparent 96%);
+}
+.scenery .tunnel s::before {
+  content: "";
+  position: absolute;
+  left: 130px;
+  top: 140px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ff4fa3 0 3deg, transparent 3deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 94%, #000 95% 99%, transparent);
+  mask: radial-gradient(closest-side, transparent 94%, #000 95% 99%, transparent);
+  animation: scene-garage-chase 30s linear infinite;
+}
+@keyframes scene-garage-chase {
+  to { transform: rotate(1turn); }
+}
+/* The coupe, and its reflection in the polished floor. */
+.scenery .tunnel > b {
+  left: 293.5px;
+  bottom: 112.6px;
+  width: 133.1px;
+  height: 72.6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120' viewBox='0 0 220 120'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='.1' stop-color='%234a3888'/%3E%3Cstop offset='.5' stop-color='%231c1040'/%3E%3Cstop offset='1' stop-color='%23090418'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%2306030c' d='M16 86h30v32q0 2-2 2H18q-2 0-2-2zM174 86h30v32q0 2-2 2h-26q-2 0-2-2z'/%3E%3Cpath fill='url(%23s)' stroke='%233df0e0' stroke-width='2.5' stroke-linejoin='round' d='M8 104L6 74Q6 64 16 62L44 58L64 30Q68 26 74 26H146Q152 26 156 30L176 58L204 62Q214 64 214 74L212 104Q210 108 204 108H16Q10 108 8 104z'/%3E%3Cpath fill='%232a2468' stroke='%237fe9ff' stroke-opacity='.5' d='M56 56L70 34H150L164 56z'/%3E%3Cpath stroke='%23120a2c' stroke-width='3' d='M64 40h92M60 46h100M57 52h106'/%3E%3Cpath fill='%230b0620' stroke='%233df0e0' stroke-width='1.5' d='M4 44h212v6H4zM40 50h6v10h-6zM174 50h6v10h-6z'/%3E%3Cpath fill='%2307030f' d='M16 70h188v14H16z'/%3E%3Cpath stroke='%23ff3d7a' stroke-width='7' d='M20 77h44M156 77h44'/%3E%3Cpath stroke='%23ff7aa6' stroke-width='3' d='M68 77h84'/%3E%3Cpath stroke='%23ffe3ea' stroke-width='2' stroke-dasharray='4 2.4' d='M22 77h40M158 77h40'/%3E%3Cpath fill='%23ffe066' fill-opacity='.85' d='M96 88h28v9H96z'/%3E%3Cpath fill='%2306030c' stroke='%236d5aa8' stroke-width='1.5' d='M60 101a4 4 0 1 0 8 0a4 4 0 1 0-8 0zM152 101a4 4 0 1 0 8 0a4 4 0 1 0-8 0z'/%3E%3Cpath fill='none' stroke='%23d4c4ff' stroke-opacity='.55' stroke-width='1.5' d='M16 62L44 58L64 30Q68 26 74 26H146Q152 26 156 30L176 58L204 62'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+.scenery .tunnel > b::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 -100%;
+  background: inherit;
+  transform: scaleY(-1);
+  opacity: 0.22;
+  -webkit-mask: linear-gradient(transparent 30%, #000);
+  mask: linear-gradient(transparent 30%, #000);
+}
+/* Over the car, the hologram of what is scanned: the wireframe of the coupe
+   turning slowly in the cone of a projector hung under the second arch,
+   breathing, with a rare stutter; and its readout beside it. */
+.scenery .tunnel > i {
+  left: 260px;
+  top: 123.7px;
+  width: 200px;
+  height: 82.5px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120' viewBox='0 0 160 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='.04'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M74 0h12l74 120H0z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: scene-garage-breathe 7s ease-in-out infinite;
+}
+.scenery .tunnel > i::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  bottom: 6px;
+  width: 180px;
+  height: 64px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='64' viewBox='0 0 180 64'%3E%3Cdefs%3E%3Cpattern id='l' width='4' height='3' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%233df0e0' fill-opacity='.3' d='M0 0h4v1H0z'/%3E%3C/pattern%3E%3C/defs%3E%3Cg transform='translate(4 4) scale(.39)' fill='none' stroke='%239ffbf4' stroke-width='4'%3E%3Cpath fill='url(%23l)' d='M6 101L2 74L3 58L0 52L6 47L42 49L62 49Q100 30 148 22L228 19Q262 32 302 51Q370 60 424 68L437 74L440 84L433 101L396 101A40 40 0 0 0 316 101L118 101A40 40 0 0 0 38 101z'/%3E%3Cpath d='M84 49Q118 33 152 26L224 23Q252 34 280 49zM196 51l4 47M286 52l3 46M12 64L300 63L410 72'/%3E%3Ccircle cx='78' cy='87' r='33'/%3E%3Ccircle cx='356' cy='87' r='33'/%3E%3Ccircle cx='78' cy='87' r='14'/%3E%3Ccircle cx='356' cy='87' r='14'/%3E%3C/g%3E%3C/svg%3E");
+  animation: scene-garage-turntable 16s ease-in-out infinite;
+}
+.scenery .tunnel > u {
+  left: 456px;
+  top: 116.2px;
+  padding: 3px 6px;
+  border: 1px solid rgb(var(--cyan-rgb) / 0.6);
+  background: rgb(var(--cyan-rgb) / 0.1);
+  font: 700 8px/1.3 var(--mono);
+  letter-spacing: 0.1em;
+  color: #bffaf4;
+  text-decoration: none;
+  white-space: pre;
+  animation: scene-garage-breathe 7s ease-in-out -3s infinite;
+}
+.scenery .tunnel > u::before { content: "SCAN  92 %\A CHÂSSIS  OK\A Z7-0412"; }
+@keyframes scene-garage-breathe {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.72; }
+  93% { opacity: 0.95; }
+  94% { opacity: 0.35; }
+  95% { opacity: 0.95; }
+}
+@keyframes scene-garage-turntable {
+  50% { transform: scaleX(-1); }
+}
+
+/* The third arm, bolted to the floor of the tunnel beside the car, passes
+   a scanner over its roof, from one end to the other and back. */
+.scenery .tunnel .robot {
+  left: 147.9px;
+  bottom: 112.6px;
+  width: 140px;
+  height: 120px;
+  transform-origin: 70px 120px;
+  transform: scale(0.6048);
+  background: var(--plinth);
+}
+.scenery .tunnel .robot > i { left: 42px; top: -150px; --work: 7.9deg; --rest: -20deg;  animation: scene-garage-unfold 1.8s ease-in-out, scene-garage-probe-1 7s ease-in-out 1.8s infinite alternate;}
+.scenery .tunnel .robot > i > i { --work: 87.5deg; --rest: 150deg;  animation: scene-garage-unfold 1.8s ease-in-out, scene-garage-probe-2 7s ease-in-out 1.8s infinite alternate;}
+.scenery .tunnel .robot > i > i > i { --work: 84.7deg; --rest: 30deg; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='94' viewBox='0 0 36 94'%3E%3Cpath fill='%2333246e' d='M6 80a12 12 0 1 0 24 0a12 12 0 1 0-24 0z'/%3E%3Cpath fill='%233e2d82' d='M10 74V30h16v44z'/%3E%3Cpath fill='%231a1038' stroke='%233df0e0' stroke-width='2' d='M4 30V14q0-6 6-6h16q6 0 6 6v16z'/%3E%3Cpath fill='%23bffaf4' d='M10 12h16v4H10z'/%3E%3Ccircle cx='18' cy='80' r='5' fill='%233df0e0'/%3E%3C/svg%3E");  animation: scene-garage-unfold 1.8s ease-in-out, scene-garage-probe-3 7s ease-in-out 1.8s infinite alternate;}
+.scenery .tunnel .robot b {
+  position: absolute;
+  left: -14px;
+  top: -52px;
+  width: 64px;
+  height: 58px;
+  background: linear-gradient(0deg, rgb(160 255 248 / 0.7), rgb(61 240 224 / 0));
+  clip-path: polygon(40% 100%, 60% 100%, 100% 0, 0 0);
+}
+@keyframes scene-garage-probe-1 {
+  from { transform: rotate(7.9deg); }
+  to { transform: rotate(52.6deg); }
+}
+@keyframes scene-garage-probe-2 {
+  from { transform: rotate(87.5deg); }
+  to { transform: rotate(16.2deg); }
+}
+@keyframes scene-garage-probe-3 {
+  from { transform: rotate(84.7deg); }
+  to { transform: rotate(111.2deg); }
+}
+
+/* A wheeled robot brings tyres from the store: now and then it crosses the
+   hall on its lane behind the tunnel, its eye lit and its lamp pulsing. Still, it stands
+   on its lane. */
+.scenery .cart {
+  left: -80px;
+  bottom: 172.4px;
+  width: 67.1px;
+  height: 47.4px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='120' viewBox='0 0 170 120'%3E%3Cpath fill='%2306030c' d='M18 108h16v12H18zM136 108h16v12h-16z'/%3E%3Cpath fill='%232a1d5c' d='M6 86h158v24H6z'/%3E%3Cpath stroke='%233df0e0' stroke-width='3' d='M12 98h146'/%3E%3Cpath fill='%23ffe066' d='M6 86h10v24H6zM154 86h10v24h-10z'/%3E%3Cpath fill='%230b0717' stroke='%235a4898' stroke-width='2' d='M40 66h90q5 0 5 5v10q0 5-5 5H40q-5 0-5-5v-10q0-5 5-5zM40 45h90q5 0 5 5v10q0 5-5 5H40q-5 0-5-5v-10q0-5 5-5zM40 24h90q5 0 5 5v10q0 5-5 5H40q-5 0-5-5v-10q0-5 5-5z'/%3E%3Cpath stroke='%23ffd04a' stroke-opacity='.6' stroke-width='2' d='M48 76h74M48 55h74M48 34h74'/%3E%3Cpath stroke='%234a3a80' stroke-width='3' d='M156 86V62'/%3E%3Cpath fill='%232e2264' d='M136 62h26v24h-26z'/%3E%3Cpath fill='%233df0e0' d='M140 68h18v6h-18z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  transform: translateX(calc(30vw + 80px));
+  animation: scene-garage-cart 77s linear -20s infinite;
+}
+.scenery .cart i {
+  position: absolute;
+  right: 0;
+  top: 22.1px;
+  width: 4.7px;
+  height: 3.9px;
+  border-radius: 50%;
+  background: #ffab3d;
+  box-shadow: 0 0 6px 3px rgb(255 171 61 / 0.7);
+  animation: scene-garage-blink 1.6s ease-in-out infinite;
+}
+@keyframes scene-garage-cart {
+  0%, 52% { transform: translateX(0); }
+  92%, 100% { transform: translateX(calc(100vw + 160px)); }
+}
+@keyframes scene-garage-blink {
+  50% { opacity: 0.25; }
+}
+
+/* The bays, one in each margin, drawn at their own scale and set at the depth
+   --k: the floor under them is 285px x (1 - k) up the screen. */
+.scenery :is(.hoist, .booth) {
+  bottom: calc(285px * (1 - var(--k)));
+  width: 720px;
+  height: 520px;
+  transform: scale(var(--k));
+  transform-origin: 50% 100%;
+}
+.scenery :is(.hoist, .booth) > * { position: absolute; }
+.scenery .hoist { left: calc(max(var(--m) / 2, 130px) - 360px); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='520' viewBox='0 0 720 520'%3E%3Cdefs%3E%3ClinearGradient id='p' x2='1'%3E%3Cstop stop-color='%232c1f5c'/%3E%3Cstop offset='.5' stop-color='%231e1444'/%3E%3Cstop offset='1' stop-color='%23100828'/%3E%3C/linearGradient%3E%3Cpattern id='z' width='12' height='12' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23ffe066' d='M0 0h6v12H0z'/%3E%3Cpath fill='%23120a22' d='M6 0h6v12H6z'/%3E%3C/pattern%3E%3C/defs%3E%3Cellipse cx='360' cy='516' rx='330' ry='10' fill='%2305020c' fill-opacity='.7'/%3E%3Cpath fill='%230d0720' d='M71 512h54v8h-54z'/%3E%3Cpath fill='url(%23p)' d='M83 96h30v416h-30z'/%3E%3Cpath fill='%230b0620' d='M94 120h8v380h-8z'/%3E%3Cpath fill='url(%23z)' d='M83 462h30v50h-30z'/%3E%3Cpath stroke='%238d7ad8' stroke-opacity='.7' stroke-width='1.5' d='M84 98V462'/%3E%3Cpath fill='%230d0720' d='M595 512h54v8h-54z'/%3E%3Cpath fill='url(%23p)' d='M607 96h30v416h-30z'/%3E%3Cpath fill='%230b0620' d='M618 120h8v380h-8z'/%3E%3Cpath fill='url(%23z)' d='M607 462h30v50h-30z'/%3E%3Cpath stroke='%238d7ad8' stroke-opacity='.7' stroke-width='1.5' d='M608 98V462'/%3E%3Cpath fill='%231c1240' d='M66 74h588v26H66z'/%3E%3Cpath stroke='%238d7ad8' stroke-opacity='.7' stroke-width='1.5' d='M66 75h588'/%3E%3Cpath stroke='%23ffe066' stroke-width='3' d='M80 92h560'/%3E%3Cpath fill='none' stroke='%230c0620' stroke-width='5' d='M120 100q120 18 240 4M150 100q-8 70 10 120M520 100q14 60-4 110'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.6' stroke-width='2' d='M150 100q-8 70 10 120M520 100q14 60-4 110'/%3E%3Cpath fill='%23ffe066' d='M154 216h12v8h-12zM510 206h12v8h-12z'/%3E%3Cpath fill='%232a1d56' d='M336 100h48l-6 12h-36z'/%3E%3Cpath fill='%23fff4dc' d='M344 112h32l-2 3h-28z'/%3E%3Cpath fill='none' stroke='%239a88d8' stroke-width='3' d='M637 250h10'/%3E%3Cpath fill='none' stroke='%23ffd04a' stroke-width='3' d='M646 252q-26 4-20 40t26 30q20-8 4-50q-14-26-26 6q-8 30 16 42'/%3E%3C/svg%3E"); }
+.scenery .booth { right: calc(max(var(--m) / 2, 130px) - 360px); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='520' viewBox='0 0 720 520'%3E%3Cdefs%3E%3ClinearGradient id='p' x2='1'%3E%3Cstop stop-color='%232c1f5c'/%3E%3Cstop offset='.5' stop-color='%231e1444'/%3E%3Cstop offset='1' stop-color='%23100828'/%3E%3C/linearGradient%3E%3Cpattern id='z' width='12' height='12' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23ffe066' d='M0 0h6v12H0z'/%3E%3Cpath fill='%23120a22' d='M6 0h6v12H6z'/%3E%3C/pattern%3E%3CradialGradient id='s'%3E%3Cstop stop-color='%2305020c'/%3E%3Cstop offset='1' stop-color='%2305020c' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='360' cy='517' rx='270' ry='12' fill='url(%23s)'/%3E%3Cpath fill='%230d0720' d='M47 512h46v8h-46z'/%3E%3Cpath fill='url(%23p)' d='M57 110h26v402h-26z'/%3E%3Cpath fill='url(%23z)' d='M57 470h26v42h-26z'/%3E%3Cpath stroke='%238d7ad8' stroke-opacity='.7' stroke-width='1.5' d='M58 116V470'/%3E%3Cpath fill='%230d0720' d='M627 512h46v8h-46z'/%3E%3Cpath fill='url(%23p)' d='M637 110h26v402h-26z'/%3E%3Cpath fill='url(%23z)' d='M637 470h26v42h-26z'/%3E%3Cpath stroke='%238d7ad8' stroke-opacity='.7' stroke-width='1.5' d='M638 116V470'/%3E%3Cpath fill='%231c1240' d='M40 88h640v28H40z'/%3E%3Cpath stroke='%238d7ad8' stroke-opacity='.7' stroke-width='1.5' d='M40 89h640'/%3E%3Cpath fill='url(%23z)' d='M40 88h40v28H40zM640 88h40v28h-40z'/%3E%3Cpath stroke='%230b0620' stroke-width='4' d='M60 118h600'/%3E%3Cpath stroke='%23fff4dc' stroke-opacity='.8' stroke-width='2' d='M100 122h80M540 122h80'/%3E%3Cpath fill='none' stroke='%230c0620' stroke-width='6' d='M640 88q-40-30-90 0M600 116q-20 120 30 200M180 116q30 140-10 240'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.5' stroke-width='2' d='M600 116q-20 120 30 200M180 116q30 140-10 240'/%3E%3Cpath fill='%23ffe066' d='M624 310h12v8h-12zM164 352h12v8h-12z'/%3E%3Cpath fill='%232a1a56' d='M600 448h40v72h-40zM646 460h40v60h-40z'/%3E%3Cpath fill='%23ff4fa3' d='M600 470h40v10h-40zM646 480h40v10h-40z'/%3E%3Cpath fill='none' stroke='%234a3a80' stroke-width='3' d='M620 448q0-60 40-120'/%3E%3Cpath fill='%230d0720' d='M88 512h24v8H88z'/%3E%3Cpath stroke='%233a2c6c' stroke-width='4' d='M100 512V362'/%3E%3Cpath fill='none' stroke='%232a1d56' stroke-width='2.5' d='M100 440q30 60 60 30'/%3E%3Cg transform='translate(580 400) scale(-1 1)'%3E%3Cdefs%3E%3ClinearGradient id='k' x2='0' y2='1'%3E%3Cstop offset='.2' stop-color='%234a3888'/%3E%3Cstop offset='.42' stop-color='%232a1c5c'/%3E%3Cstop offset='.62' stop-color='%23140b30'/%3E%3Cstop offset='1' stop-color='%23090418'/%3E%3C/linearGradient%3E%3ClinearGradient id='kg' x2='1' y2='.3'%3E%3Cstop stop-color='%231a0f3c'/%3E%3Cstop offset='.45' stop-color='%235a3f9a'/%3E%3Cstop offset='.55' stop-color='%232a1d5e'/%3E%3Cstop offset='1' stop-color='%23140a30'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='78' cy='87' r='33' fill='%2307040f'/%3E%3Ccircle cx='78' cy='87' r='22' fill='%231a1036' stroke='%233df0e0' stroke-width='3'/%3E%3Cpath stroke='%235a4898' stroke-width='4' d='M63 87h30M78 72v30M68 77l20 20M88 77l-20 20'/%3E%3Ccircle cx='78' cy='87' r='5' fill='%238a78c8'/%3E%3Ccircle cx='356' cy='87' r='33' fill='%2307040f'/%3E%3Ccircle cx='356' cy='87' r='22' fill='%231a1036' stroke='%233df0e0' stroke-width='3'/%3E%3Cpath stroke='%235a4898' stroke-width='4' d='M341 87h30M356 72v30M346 77l20 20M366 77l-20 20'/%3E%3Ccircle cx='356' cy='87' r='5' fill='%238a78c8'/%3E%3Cpath fill='url(%23k)' d='M6 101L2 74L3 58L0 52L6 47L42 49L62 49Q100 30 148 22L228 19Q262 32 302 51Q370 60 424 68L437 74L440 84L433 101L396 101A40 40 0 0 0 316 101L118 101A40 40 0 0 0 38 101z'/%3E%3Cpath fill='url(%23kg)' stroke='%237fe9ff' stroke-opacity='.5' stroke-width='1' d='M84 49Q118 33 152 26L224 23Q252 34 280 49z'/%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='1.5' d='M196 51l4 47M286 52l3 46M236 62h22M238 68h20M240 74h18'/%3E%3Cpath fill='%237a62c8' fill-opacity='.22' d='M8 66L300 65L414 74L424 69Q370 61 302 52L280 50H84L62 50L42 50L6 48z'/%3E%3Cpath fill='none' stroke='%23d4c4ff' stroke-opacity='.6' stroke-width='1.5' d='M44 50L62 50Q100 31 148 23L228 20Q262 33 302 52Q370 61 424 69'/%3E%3Cpath fill='%2305020c' fill-opacity='.5' d='M14 84L118 84V101H38A40 40 0 0 0 30 101H8zM316 84H430L433 101H396z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='2.5' stroke-linecap='round' d='M12 64L300 63L410 72'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='2.5' stroke-linejoin='round' d='M6 101L2 74L3 58L0 52L6 47L42 49L62 49Q100 30 148 22L228 19Q262 32 302 51Q370 60 424 68L437 74L440 84L433 101L396 101A40 40 0 0 0 316 101L118 101A40 40 0 0 0 38 101z'/%3E%3Cpath stroke='%23fff3fa' stroke-width='3' stroke-linecap='round' d='M410 71l22 5'/%3E%3Cpath stroke='%23ff3d7a' stroke-width='4' d='M3 58v12'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* Bay 01: a coupe up on the lift, and a robot welding under it. The arc
+   lights the car from below, the wall behind and the floor, and sparks fall
+   from it and bounce. Every few seams the car is finished: the robot folds
+   away, the lift brings the car down, its lamps come on, and it goes back up
+   for the next. All of it starts once the robot has woken (1.8s).
+   The glow of the arc flickers, so it is a layer of its own: having nothing
+   sharp, it is drawn at half its size, 1100px by 600px, and scaled up twice
+   (Safari keeps a layer at the size it is drawn, 10 MB at full size). */
+.scenery .hoist::before {
+  content: "";
+  position: absolute;
+  left: -120px;
+  top: 28px;
+  width: 550px;
+  height: 300px;
+  transform-origin: 0 0;
+  transform: scale(2);
+  background:
+    radial-gradient(160px 18px at 275px 242px, rgb(120 255 240 / 0.42), transparent),
+    radial-gradient(closest-side, rgb(61 240 224 / 0.26), rgb(61 240 224 / 0.08) 45%, transparent);
+  animation: scene-garage-glow 72s linear 1.8s infinite backwards;
+}
+/* The lamp under the beam of the lift, and its light. */
+.scenery .hoist::after {
+  content: "";
+  position: absolute;
+  left: 140px;
+  top: 112px;
+  width: 440px;
+  height: 408px;
+  background: linear-gradient(rgb(255 240 220 / 0.16), rgb(255 240 220 / 0.03));
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  transition: opacity 1.6s ease;
+}
+.scenery .coupe {
+  left: 140px;
+  bottom: 175px;
+  width: 440px;
+  height: 120px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='120' viewBox='0 0 440 120'%3E%3Cdefs%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='.2' stop-color='%234a3888'/%3E%3Cstop offset='.42' stop-color='%232a1c5c'/%3E%3Cstop offset='.62' stop-color='%23140b30'/%3E%3Cstop offset='1' stop-color='%23090418'/%3E%3C/linearGradient%3E%3ClinearGradient id='cg' x2='1' y2='.3'%3E%3Cstop stop-color='%231a0f3c'/%3E%3Cstop offset='.45' stop-color='%235a3f9a'/%3E%3Cstop offset='.55' stop-color='%232a1d5e'/%3E%3Cstop offset='1' stop-color='%23140a30'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='78' cy='87' r='33' fill='%2307040f'/%3E%3Ccircle cx='78' cy='87' r='22' fill='%231a1036' stroke='%23ff4fa3' stroke-width='3'/%3E%3Cpath stroke='%235a4898' stroke-width='4' d='M63 87h30M78 72v30M68 77l20 20M88 77l-20 20'/%3E%3Ccircle cx='78' cy='87' r='5' fill='%238a78c8'/%3E%3Ccircle cx='356' cy='87' r='33' fill='%2307040f'/%3E%3Ccircle cx='356' cy='87' r='22' fill='%231a1036' stroke='%23ff4fa3' stroke-width='3'/%3E%3Cpath stroke='%235a4898' stroke-width='4' d='M341 87h30M356 72v30M346 77l20 20M366 77l-20 20'/%3E%3Ccircle cx='356' cy='87' r='5' fill='%238a78c8'/%3E%3Cpath fill='url(%23c)' d='M6 101L2 74L3 58L0 52L6 47L42 49L62 49Q100 30 148 22L228 19Q262 32 302 51Q370 60 424 68L437 74L440 84L433 101L396 101A40 40 0 0 0 316 101L118 101A40 40 0 0 0 38 101z'/%3E%3Cpath fill='url(%23cg)' stroke='%237fe9ff' stroke-opacity='.5' stroke-width='1' d='M84 49Q118 33 152 26L224 23Q252 34 280 49z'/%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='1.5' d='M196 51l4 47M286 52l3 46M236 62h22M238 68h20M240 74h18'/%3E%3Cpath fill='%237a62c8' fill-opacity='.22' d='M8 66L300 65L414 74L424 69Q370 61 302 52L280 50H84L62 50L42 50L6 48z'/%3E%3Cpath fill='none' stroke='%23d4c4ff' stroke-opacity='.6' stroke-width='1.5' d='M44 50L62 50Q100 31 148 23L228 20Q262 33 302 52Q370 61 424 69'/%3E%3Cpath fill='%2305020c' fill-opacity='.5' d='M14 84L118 84V101H38A40 40 0 0 0 30 101H8zM316 84H430L433 101H396z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='2.5' stroke-linecap='round' d='M12 64L300 63L410 72'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='2.5' stroke-linejoin='round' d='M6 101L2 74L3 58L0 52L6 47L42 49L62 49Q100 30 148 22L228 19Q262 32 302 51Q370 60 424 68L437 74L440 84L433 101L396 101A40 40 0 0 0 316 101L118 101A40 40 0 0 0 38 101z'/%3E%3Cpath stroke='%23fff3fa' stroke-width='3' stroke-linecap='round' d='M410 71l22 5'/%3E%3Cpath stroke='%23ff3d7a' stroke-width='4' d='M3 58v12'/%3E%3C/svg%3E");
+  animation: scene-garage-lower 72s ease-in-out 1.8s infinite;
+}
+/* The arms of the lift under it, on their carriages up the posts. */
+.scenery .coupe::before {
+  content: "";
+  position: absolute;
+  left: -60px;
+  top: 82px;
+  width: 560px;
+  height: 46px;
+  background:
+    linear-gradient(#2c1f5c, #120a2a) 0 0 / 34px 46px no-repeat,
+    linear-gradient(#2c1f5c, #120a2a) 100% 0 / 34px 46px no-repeat,
+    linear-gradient(#3a2a70, #1a1040) 30px 22px / 110px 9px no-repeat,
+    linear-gradient(#3a2a70, #1a1040) calc(100% - 30px) 22px / 110px 9px no-repeat,
+    linear-gradient(#ffe066, #ffe066) 0 6px / 34px 4px no-repeat,
+    linear-gradient(#ffe066, #ffe066) 100% 6px / 34px 4px no-repeat;
+}
+/* Its lamps, when it is started. */
+.scenery .coupe i {
+  left: 0;
+  top: -5px;
+  width: 640px;
+  height: 130px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='130' viewBox='0 0 640 130'%3E%3Cdefs%3E%3ClinearGradient id='l'%3E%3Cstop stop-color='%23fff6e0' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23fff6e0' stop-opacity='0'/%3E%3C/linearGradient%3E%3CradialGradient id='u'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='220' cy='124' rx='250' ry='14' fill='url(%23u)'/%3E%3Cpath fill='url(%23l)' d='M434 74L640 56V108L434 80z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='5' stroke-linecap='round' stroke-opacity='.6' d='M12 64L300 63L410 72'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' d='M12 64L300 63L410 72'/%3E%3Cpath stroke='%23fff' stroke-width='4' stroke-linecap='round' d='M410 71l22 5'/%3E%3Cpath stroke='%23ff7aa6' stroke-width='6' d='M3 57v14'/%3E%3C/svg%3E");
+  opacity: 0;
+  animation: scene-garage-start 72s linear 1.8s infinite;
+}
+/* The light of the arc on its underside. */
+.scenery .coupe b {
+  left: 120px;
+  top: 60px;
+  width: 340px;
+  height: 80px;
+  background: radial-gradient(closest-side, rgb(110 255 240 / 0.55), rgb(61 240 224 / 0.15) 60%, transparent);
+  animation: scene-garage-glow 72s linear 1.8s infinite backwards;
+}
+.scenery .coupe > * { position: absolute; }
+
+/* A robot: a heavy base or carriage, and three links nested in each other,
+   each a shell turning about its joint: shoulder, elbow, wrist. When it
+   wakes it unfolds from its rest. */
+.scenery [data-set="garage"] { --plinth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'%3E%3Cdefs%3E%3ClinearGradient id='d' x2='1'%3E%3Cstop stop-color='%235a46a8'/%3E%3Cstop offset='.3' stop-color='%2333246e'/%3E%3Cstop offset='1' stop-color='%23110828'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%230b0618' d='M2 110h136v10H2z'/%3E%3Cpath fill='%231c1240' d='M8 100h124v12H8z'/%3E%3Cpath fill='%236a58b8' d='M16 104h6v4h-6zM118 104h6v4h-6z'/%3E%3Cpath fill='url(%23d)' d='M18 100V62q0-10 10-10h84q10 0 10 10v38z'/%3E%3Cpath fill='%23ffe066' d='M18 84h104v7H18z'/%3E%3Cpath fill='%23140a2a' d='M24 84l7 7h7l-7-7zM42 84l7 7h7l-7-7zM60 84l7 7h7l-7-7zM78 84l7 7h7l-7-7zM96 84l7 7h7l-7-7z'/%3E%3Cpath fill='url(%23d)' d='M30 52V30q0-14 14-14h52q14 0 14 14v22z'/%3E%3Cpath fill='%232a1d5c' d='M96 26h20v22H96z'/%3E%3Cpath fill='none' stroke='%23b9a8ff' stroke-opacity='.7' stroke-width='2' d='M19 98V62q0-9 9-9M31 50V30q0-13 13-13'/%3E%3Ccircle cx='104' cy='72' r='4' fill='%233df0e0'/%3E%3Ccircle cx='92' cy='72' r='2.5' fill='%23ff4fa3'/%3E%3C/svg%3E"); }
+.scenery .hoist .robot { left: 220px; bottom: 0; width: 140px; height: 120px; background: var(--plinth); }
+.scenery .robot i { position: absolute; transform: rotate(var(--work)); }
+.scenery .robot > i { width: 63px; height: 200px; transform-origin: 28px 172px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='63' height='200' viewBox='0 0 63 200'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='1'%3E%3Cstop stop-color='%236a55bc'/%3E%3Cstop offset='.28' stop-color='%233e2d82'/%3E%3Cstop offset='.7' stop-color='%23231656'/%3E%3Cstop offset='1' stop-color='%230f0828'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M7.3 22L1.7 172A26.3 26.3 0 0 0 54.3 172L48.7 22A20.7 20.7 0 0 0 7.3 22z'/%3E%3Cpath fill='none' stroke='%23b9a8ff' stroke-opacity='.75' stroke-width='2' d='M8.8 22L3.2 172'/%3E%3Cpath fill='none' stroke='%230d0722' stroke-width='1.5' d='M26 50L26 138'/%3E%3Cpattern id='z' width='9' height='9' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23140a2a' d='M0 0h4v9H0z'/%3E%3C/pattern%3E%3Cpath fill='%23ffe066' d='M5.2 104.5h45.5v18h-45.5z'/%3E%3Cpath fill='url(%23z)' d='M5.2 104.5h45.5v18h-45.5z'/%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='5' stroke-linecap='round' d='M52.3 168Q61 97 47.7 26'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.7' stroke-width='1.5' d='M52.3 168Q61 97 47.7 26'/%3E%3Ccircle cx='28' cy='172' r='19.6' fill='%231a1038' stroke='%233df0e0' stroke-width='3.5'/%3E%3Ccircle cx='28' cy='172' r='8.4' fill='%235b48a8'/%3E%3Ccircle cx='28' cy='22' r='11' fill='%23140a2c' stroke='%236a58b8' stroke-width='2'/%3E%3C/svg%3E"); }
+.scenery .robot > i > i { left: 6px; top: -129px; width: 51px; height: 173px; transform-origin: 22px 151px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='51' height='173' viewBox='0 0 51 173'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='1'%3E%3Cstop stop-color='%236a55bc'/%3E%3Cstop offset='.28' stop-color='%233e2d82'/%3E%3Cstop offset='.7' stop-color='%23231656'/%3E%3Cstop offset='1' stop-color='%230f0828'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M7 16L1.3 151A20.7 20.7 0 0 0 42.7 151L37 16A15 15 0 0 0 7 16z'/%3E%3Cpath fill='none' stroke='%23b9a8ff' stroke-opacity='.75' stroke-width='2' d='M8.5 16L2.8 151'/%3E%3Cpath fill='none' stroke='%230d0722' stroke-width='1.5' d='M20 38L20 123'/%3E%3Cpattern id='z' width='9' height='9' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Cpath fill='%23140a2a' d='M0 0h4v9H0z'/%3E%3C/pattern%3E%3Cpath fill='%23ffe066' d='M4.6 90.3h34.7v16.2h-34.7z'/%3E%3Cpath fill='url(%23z)' d='M4.6 90.3h34.7v16.2h-34.7z'/%3E%3Cpath fill='none' stroke='%230a0518' stroke-width='5' stroke-linecap='round' d='M40.7 147Q49 83.5 36 20'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.7' stroke-width='1.5' d='M40.7 147Q49 83.5 36 20'/%3E%3Ccircle cx='22' cy='151' r='15.4' fill='%231a1038' stroke='%233df0e0' stroke-width='3.5'/%3E%3Ccircle cx='22' cy='151' r='6.6' fill='%235b48a8'/%3E%3Ccircle cx='22' cy='16' r='8' fill='%23140a2c' stroke='%236a58b8' stroke-width='2'/%3E%3C/svg%3E"); }
+.scenery .robot > i > i > i { left: 4px; top: -64px; width: 36px; height: 94px; transform-origin: 18px 80px; }
+.scenery .hoist .robot > i { left: 42px; top: -150px; --work: 29.7deg; --rest: -25deg;  animation: scene-garage-unfold 1.8s ease-in-out, scene-garage-shoulder 72s ease-in-out 1.8s infinite;}
+.scenery .hoist .robot > i > i { --work: 117.8deg; --rest: 150deg;  animation: scene-garage-unfold 1.8s ease-in-out, scene-garage-elbow 72s ease-in-out 1.8s infinite;}
+.scenery .hoist .robot > i > i > i { --work: -152.6deg; --rest: 25deg; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='94' viewBox='0 0 36 94'%3E%3Cpath fill='%2333246e' d='M6 80a12 12 0 1 0 24 0a12 12 0 1 0-24 0z'/%3E%3Cpath fill='%233e2d82' d='M10 74V40q0-4 4-4h8q4 0 4 4v34z'/%3E%3Cpath fill='%23ffe066' d='M10 56h16v5H10z'/%3E%3Cpath fill='none' stroke='%23a898e8' stroke-width='7' stroke-linecap='round' d='M18 38V12'/%3E%3Cpath fill='%23e2d6ff' d='M15 2h6l1 10h-8z'/%3E%3Ccircle cx='18' cy='80' r='5' fill='%233df0e0'/%3E%3C/svg%3E");  animation: scene-garage-unfold 1.8s ease-in-out, scene-garage-wrist 72s ease-in-out 1.8s infinite;}
+@keyframes scene-garage-unfold {
+  from { transform: rotate(var(--rest)); }
+}
+/* The arc at the tip of the torch: a white point in a cyan glow that wavers. */
+.scenery .hoist .robot b {
+  position: absolute;
+  left: -12px;
+  top: -28px;
+  width: 60px;
+  height: 60px;
+  background: radial-gradient(closest-side, #fff 0 9%, rgb(200 255 250 / 0.9) 16%, rgb(61 240 224 / 0.35) 45%, transparent);
+  animation: scene-garage-glow 72s linear 1.8s infinite backwards;
+}
+.scenery .hoist .robot b::before {
+  content: "";
+  position: absolute;
+  inset: -44px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(61 240 224 / 0.4), transparent);
+  animation: scene-garage-waver 0.9s ease-in-out infinite alternate;
+}
+/* A drone looks the car over from above, drifting along it, its rotors a
+   blur, a fan of light under it. */
+.scenery .drone {
+  left: 150px;
+  top: 128px;
+  width: 90px;
+  height: 30px;
+  transform: translateX(100px);
+  animation: scene-garage-drift-drone 13s ease-in-out infinite alternate;
+}
+.scenery .drone::before,
+.scenery .drone::after { content: ""; position: absolute; }
+.scenery .drone::before {
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='30' viewBox='0 0 90 30'%3E%3Cpath stroke='%233a2c6c' stroke-width='4' d='M14 8h62'/%3E%3Cellipse cx='14' cy='6' rx='14' ry='3' fill='%23b9a8ff' fill-opacity='.35'/%3E%3Cellipse cx='76' cy='6' rx='14' ry='3' fill='%23b9a8ff' fill-opacity='.35'/%3E%3Cpath fill='%232e2264' d='M30 8h30l-4 14H34z'/%3E%3Cpath fill='%23ffe066' d='M32 12h26v3H32z'/%3E%3Ccircle cx='45' cy='24' r='4' fill='%233df0e0'/%3E%3Ccircle cx='56' cy='10' r='1.6' fill='%23ff4fa3'/%3E%3C/svg%3E");
+  animation: scene-garage-hover 2.3s ease-in-out infinite alternate;
+}
+.scenery .drone::after {
+  left: 20px;
+  top: 24px;
+  width: 50px;
+  height: 64px;
+  background: linear-gradient(rgb(61 240 224 / 0.45), transparent);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+}
+@keyframes scene-garage-drift-drone {
+  from { transform: translateX(0); }
+  to { transform: translateX(230px); }
+}
+@keyframes scene-garage-hover {
+  to { transform: translateY(-7px); }
+}
+/* The fumes of the weld, rising and thinning. */
+.scenery .hoist .robot b::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: -70px;
+  width: 40px;
+  height: 90px;
+  background: radial-gradient(closest-side, rgb(170 150 210 / 0.35), transparent);
+  animation: scene-garage-fume 4s ease-out infinite;
+}
+@keyframes scene-garage-fume {
+  from { transform: translateY(30px) scale(0.5); opacity: 0.9; }
+  to { transform: translateY(-50px) scale(1.4, 1.8); opacity: 0; }
+}
+/* The sparks: each drifts sideways (<i>) while it falls, hits the floor and
+   bounces once (::before). Still, they hang along their paths. */
+.scenery .hoist u {
+  left: 430px;
+  top: 328px;
+  animation: scene-garage-glow 72s linear 1.8s infinite backwards;
+}
+.scenery .hoist u i {
+  position: absolute;
+  transform: translateX(calc(var(--dx) * var(--p)));
+  animation: scene-garage-drift var(--t) linear var(--at) infinite;
+}
+.scenery .hoist u i::before {
+  content: "";
+  position: absolute;
+  left: -2.5px;
+  top: -2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff6cf;
+  box-shadow: 0 0 5px 2px rgb(255 190 110 / 0.85);
+  transform: translateY(calc(192px * var(--p)));
+  animation: scene-garage-fall var(--t) linear var(--at) infinite;
+}
+.scenery .hoist u i:nth-child(1) { --dx: -70px; --p: 0.3; --t: 1.1s; --at: -0.2s; }
+.scenery .hoist u i:nth-child(2) { --dx: 46px; --p: 0.55; --t: 1.3s; --at: -0.7s; }
+.scenery .hoist u i:nth-child(3) { --dx: -24px; --p: 0.8; --t: 0.95s; --at: -0.4s; }
+.scenery .hoist u i:nth-child(4) { --dx: 88px; --p: 0.45; --t: 1.45s; --at: -1.1s; }
+.scenery .hoist u i:nth-child(5) { --dx: -110px; --p: 0.65; --t: 1.6s; --at: -0.9s; }
+.scenery .hoist u i:nth-child(6) { --dx: 18px; --p: 0.2; --t: 1.2s; --at: -0.1s; }
+.scenery .hoist u i:nth-child(7) { --dx: 120px; --p: 0.9; --t: 1.7s; --at: -1.4s; }
+@keyframes scene-garage-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--dx)); }
+}
+@keyframes scene-garage-fall {
+  0% { transform: translateY(0); opacity: 1; animation-timing-function: cubic-bezier(0.3, 0.6, 0.6, 1); }
+  12% { transform: translateY(-20px); animation-timing-function: cubic-bezier(0.5, 0, 1, 1); }
+  62% { transform: translateY(192px); opacity: 0.85; animation-timing-function: cubic-bezier(0, 0, 0.5, 1); }
+  76% { transform: translateY(170px); animation-timing-function: cubic-bezier(0.5, 0, 1, 1); }
+  88% { transform: translateY(192px); opacity: 0.6; }
+  100% { transform: translateY(192px); opacity: 0; }
+}
+@keyframes scene-garage-waver {
+  0% { opacity: 1; }
+  30% { opacity: 0.7; }
+  55% { opacity: 0.95; }
+  100% { opacity: 0.75; }
+}
+@keyframes scene-garage-shoulder {
+  0% { transform: rotate(29.7deg); }
+  11.806% { transform: rotate(29.7deg); }
+  14.306% { transform: rotate(40deg); }
+  16.667% { transform: rotate(29.7deg); }
+  28.472% { transform: rotate(29.7deg); }
+  30.972% { transform: rotate(40deg); }
+  33.333% { transform: rotate(29.7deg); }
+  45.139% { transform: rotate(29.7deg); }
+  47.639% { transform: rotate(40deg); }
+  50% { transform: rotate(29.7deg); }
+  61.806% { transform: rotate(29.7deg); }
+  64.306% { transform: rotate(40deg); }
+  66.667% { transform: rotate(29.7deg); }
+  78.472% { transform: rotate(29.7deg); }
+  80.972% { transform: rotate(40deg); }
+  83.333% { transform: rotate(29.7deg); }
+  86.806% { transform: rotate(-25deg); }
+  97.917% { transform: rotate(-25deg); }
+  100% { transform: rotate(29.7deg); }
+}
+@keyframes scene-garage-elbow {
+  0% { transform: rotate(117.8deg); }
+  11.806% { transform: rotate(117.8deg); }
+  14.306% { transform: rotate(115.3deg); }
+  16.667% { transform: rotate(117.8deg); }
+  28.472% { transform: rotate(117.8deg); }
+  30.972% { transform: rotate(115.3deg); }
+  33.333% { transform: rotate(117.8deg); }
+  45.139% { transform: rotate(117.8deg); }
+  47.639% { transform: rotate(115.3deg); }
+  50% { transform: rotate(117.8deg); }
+  61.806% { transform: rotate(117.8deg); }
+  64.306% { transform: rotate(115.3deg); }
+  66.667% { transform: rotate(117.8deg); }
+  78.472% { transform: rotate(117.8deg); }
+  80.972% { transform: rotate(115.3deg); }
+  83.333% { transform: rotate(117.8deg); }
+  86.806% { transform: rotate(150deg); }
+  97.917% { transform: rotate(150deg); }
+  100% { transform: rotate(117.8deg); }
+}
+@keyframes scene-garage-wrist {
+  0% { transform: rotate(-152.6deg); }
+  4.167% { transform: rotate(-158.3deg); }
+  8.333% { transform: rotate(-144.7deg); }
+  11.806% { transform: rotate(-152.6deg); }
+  14.306% { transform: rotate(-169.3deg); }
+  16.667% { transform: rotate(-152.6deg); }
+  20.833% { transform: rotate(-158.3deg); }
+  25% { transform: rotate(-144.7deg); }
+  28.472% { transform: rotate(-152.6deg); }
+  30.972% { transform: rotate(-169.3deg); }
+  33.333% { transform: rotate(-152.6deg); }
+  37.5% { transform: rotate(-158.3deg); }
+  41.667% { transform: rotate(-144.7deg); }
+  45.139% { transform: rotate(-152.6deg); }
+  47.639% { transform: rotate(-169.3deg); }
+  50% { transform: rotate(-152.6deg); }
+  54.167% { transform: rotate(-158.3deg); }
+  58.333% { transform: rotate(-144.7deg); }
+  61.806% { transform: rotate(-152.6deg); }
+  64.306% { transform: rotate(-169.3deg); }
+  66.667% { transform: rotate(-152.6deg); }
+  70.833% { transform: rotate(-158.3deg); }
+  75% { transform: rotate(-144.7deg); }
+  78.472% { transform: rotate(-152.6deg); }
+  80.972% { transform: rotate(-169.3deg); }
+  83.333% { transform: rotate(-152.6deg); }
+  86.806% { transform: rotate(25deg); }
+  97.917% { transform: rotate(25deg); }
+  100% { transform: rotate(-152.6deg); }
+}
+@keyframes scene-garage-glow {
+  0% { opacity: 0; }
+  0.347% { opacity: 1; }
+  11.806% { opacity: 1; }
+  12.639% { opacity: 0; }
+  16.667% { opacity: 0; }
+  17.014% { opacity: 1; }
+  28.472% { opacity: 1; }
+  29.306% { opacity: 0; }
+  33.333% { opacity: 0; }
+  33.681% { opacity: 1; }
+  45.139% { opacity: 1; }
+  45.972% { opacity: 0; }
+  50% { opacity: 0; }
+  50.347% { opacity: 1; }
+  61.806% { opacity: 1; }
+  62.639% { opacity: 0; }
+  66.667% { opacity: 0; }
+  67.014% { opacity: 1; }
+  78.472% { opacity: 1; }
+  79.306% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes scene-garage-lower {
+  0% { transform: translateY(0); }
+  86.806% { transform: translateY(0); }
+  91.667% { transform: translateY(175px); }
+  96.528% { transform: translateY(175px); }
+  99.306% { transform: translateY(0); }
+}
+@keyframes scene-garage-start {
+  0% { opacity: 0; }
+  91.667% { opacity: 0; }
+  92.222% { opacity: 1; }
+  92.778% { opacity: 0.65; }
+  93.333% { opacity: 1; }
+  95.833% { opacity: 1; }
+  96.667% { opacity: 0; }
+}
+
+/* Bay 02: a robot hung from a gantry paints the roof of a coupe, there and
+   back. The mist lights the car pink where it falls; a stand beside the car
+   shows its diagnostics. */
+.scenery .booth::after {
+  content: "";
+  position: absolute;
+  left: 110px;
+  top: 124px;
+  width: 500px;
+  height: 396px;
+  background: linear-gradient(rgb(255 240 220 / 0.12), rgb(255 240 220 / 0.02));
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%);
+  transition: opacity 1.6s ease;
+}
+.scenery .booth .robot {
+  left: 190px;
+  top: 116px;
+  width: 120px;
+  height: 96px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='96' viewBox='0 0 120 96'%3E%3Cdefs%3E%3ClinearGradient id='d' x2='1'%3E%3Cstop stop-color='%235a46a8'/%3E%3Cstop offset='.3' stop-color='%2333246e'/%3E%3Cstop offset='1' stop-color='%23110828'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%231c1240' d='M0 0h120v22H0z'/%3E%3Cpath fill='%23ffe066' d='M6 8h108v6H6z'/%3E%3Cpath fill='%230d0720' d='M12 8l6 6h6l-6-6zM28 8l6 6h6l-6-6zM44 8l6 6h6l-6-6zM60 8l6 6h6l-6-6zM76 8l6 6h6l-6-6zM92 8l6 6h6l-6-6z'/%3E%3Cpath fill='url(%23d)' d='M24 22v50q0 14 14 14h44q14 0 14-14V22z'/%3E%3Cpath fill='none' stroke='%23b9a8ff' stroke-opacity='.7' stroke-width='2' d='M25 24v48q0 12 12 12'/%3E%3Ccircle cx='86' cy='34' r='4' fill='%23ff4fa3'/%3E%3Cpath fill='%232a1d5c' d='M80 44h12v18H80z'/%3E%3C/svg%3E");
+  transform: translateX(70px);
+  animation: scene-garage-glide 16s ease-in-out infinite;
+}
+.scenery .booth .robot > i { left: 32px; top: -96px; --work: 95.1deg; --rest: 120deg;  animation: scene-garage-unfold 1.8s ease-in-out;}
+.scenery .booth .robot > i > i { --work: -244.1deg; --rest: 150deg;  animation: scene-garage-unfold 1.8s ease-in-out;}
+.scenery .booth .robot > i > i > i { --work: 329.1deg; --rest: -90deg; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='94' viewBox='0 0 36 94'%3E%3Cpath fill='%2333246e' d='M6 80a12 12 0 1 0 24 0a12 12 0 1 0-24 0z'/%3E%3Cpath fill='%233e2d82' d='M8 74V32q0-6 6-6h8q6 0 6 6v42z'/%3E%3Cpath fill='%23ff4fa3' d='M8 44h20v6H8z'/%3E%3Cpath fill='%23d8c8ff' d='M13 26V12h10v14z'/%3E%3Cpath fill='%23fff' d='M15 6h6v6h-6z'/%3E%3Ccircle cx='18' cy='80' r='5' fill='%23ff4fa3'/%3E%3C/svg%3E");  animation: scene-garage-unfold 1.8s ease-in-out, scene-garage-tilt 16s ease-in-out 1.8s infinite;}
+/* The mist from the gun, and the glow it leaves on the car under it. */
+.scenery .booth .robot b {
+  position: absolute;
+  left: -8px;
+  top: -44px;
+  width: 52px;
+  height: 50px;
+  background: linear-gradient(0deg, rgb(255 170 215 / 0.85), rgb(255 79 163 / 0.1));
+  clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
+  animation: scene-garage-spray 16s linear infinite;
+}
+.scenery .booth .robot::after {
+  content: "";
+  position: absolute;
+  left: 65px;
+  top: 280px;
+  width: 150px;
+  height: 48px;
+  background: radial-gradient(closest-side, rgb(255 120 195 / 0.6), rgb(255 79 163 / 0.16) 60%, transparent);
+  animation: scene-garage-spray 16s linear infinite;
+}
+@keyframes scene-garage-glide {
+  0% { transform: translateX(0); }
+  3.75% { transform: translateX(0); }
+  42.5% { transform: translateX(140px); }
+  53.75% { transform: translateX(140px); }
+  92.5% { transform: translateX(0); }
+}
+@keyframes scene-garage-tilt {
+  0% { transform: rotate(329.1deg); }
+  3.75% { transform: rotate(321.1deg); }
+  42.5% { transform: rotate(321.1deg); }
+  53.75% { transform: rotate(337.1deg); }
+  92.5% { transform: rotate(337.1deg); }
+  100% { transform: rotate(329.1deg); }
+}
+@keyframes scene-garage-spray {
+  0% { opacity: 0; }
+  3.75% { opacity: 0; }
+  5.625% { opacity: 1; }
+  41.25% { opacity: 1; }
+  43.125% { opacity: 0; }
+  53.75% { opacity: 0; }
+  55.625% { opacity: 1; }
+  91.25% { opacity: 1; }
+  93.125% { opacity: 0; }
+}
+
+/* The diagnostics stand: the coupe as a wireframe, a scan crossing it. */
+.scenery .scope {
+  left: 64px;
+  top: 300px;
+  width: 72px;
+  height: 52px;
+  overflow: hidden;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='52' viewBox='0 0 72 52'%3E%3Cpath fill='%230a0618' stroke='%233a2c6c' stroke-width='3' d='M1.5 1.5h69v49h-69z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.18' d='M4 14h64M4 26h64M4 38h64M18 4v44M36 4v44M54 4v44'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.2' stroke-linejoin='round' d='M9 34L8.5 29L9 27L15 27Q24 21 33 20L45 20Q52 23 58 27Q63 28 64 30L64 33L61 34A4 4 0 0 0 53 34L22 34A4 4 0 0 0 14 34z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1.2' d='M18 34a4 4 0 1 0 0.1 0M57 34a4 4 0 1 0 0.1 0'/%3E%3Cpath fill='%23ffe066' d='M6 6h10v2H6zM6 44h22v2H6z'/%3E%3Cpath fill='%233df0e0' d='M50 44h16v2H50z'/%3E%3C/svg%3E");
+}
+.scenery .scope::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 2px;
+  height: 44px;
+  background: rgb(var(--cyan-rgb) / 0.8);
+  box-shadow: 0 0 6px var(--cyan);
+  transform: translateX(30px);
+  animation: scene-garage-scan 2.6s ease-in-out infinite alternate;
+}
+.scenery .scope::after {
+  content: "VEILLE";
+  position: absolute;
+  inset: 3px;
+  display: grid;
+  place-items: center;
+  background: #0a0618;
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.2em;
+  color: rgb(255 224 102 / 0.55);
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+@keyframes scene-garage-scan {
+  from { transform: translateX(0); }
+  to { transform: translateX(62px); }
+}
+
+/* Beside the lift, out of sight but where the margin is wide: a tool chest
+   covered in stickers and tags. */
+.scenery .hoist .kit { left: -262px; bottom: 0; width: 250px; height: 244px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='244' viewBox='0 0 250 244'%3E%3Cpath fill='%230b0618' fill-opacity='.7' d='M0 236h250v6H0z'/%3E%3Cpath fill='%2324184a' d='M130 120h104v110H130z'/%3E%3Cpath fill='%232e2060' d='M126 112h112v14H126z'/%3E%3Cpath fill='%231a1036' d='M136 136h92v16h-92zM136 158h92v16h-92zM136 180h92v16h-92zM136 202h92v16h-92zM136 224h92v16h-92z'/%3E%3Cpath stroke='%23ffe066' stroke-width='3' d='M168 144h28M168 166h28M168 188h28M168 210h28M168 232h28'/%3E%3Ccircle cx='144' cy='236' r='6' fill='%23120a24'/%3E%3Ccircle cx='222' cy='236' r='6' fill='%23120a24'/%3E%3Cpath stroke='%238d7ad8' stroke-opacity='.7' stroke-width='1.5' d='M126 113h112'/%3E%3Cpath fill='%239dff3a' d='M140 140h18v12h-18z'/%3E%3Cpath fill='%23ff4fa3' d='M200 170l14-4 4 14-14 4z'/%3E%3Ccircle cx='214' cy='130' r='8' fill='%233df0e0'/%3E%3Cpath fill='%23ffe066' d='M150 196h26v10h-26z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='3' stroke-linecap='round' d='M134 218q10-14 20 0t20 0t18-8'/%3E%3C/svg%3E"); }
+
+/* When the music is paused, the shift is over: the robots fold up, the arc,
+   the mist and the hologram go out, what moves stops, the lamps and screens
+   go down. When it plays again the robots unfold and the welder starts its
+   loop afresh; the painter takes up its pass where it left it. */
+:root[data-music="off"] .scenery .robot i { transform: rotate(var(--rest)); animation: scene-garage-fold 1.8s ease-in-out; }
+@keyframes scene-garage-fold {
+  from { transform: rotate(var(--work)); }
+}
+:root[data-music="off"] .scenery :is(.hoist .robot b, .hoist u, .coupe b),
+:root[data-music="off"] .scenery .hoist::before { animation: none; opacity: 0; transition: opacity 0.8s ease; }
+:root[data-music="off"] .scenery :is(.coupe, .coupe i) { animation: none; }
+:root[data-music="off"] .scenery :is(.booth .robot, .booth .robot b),
+:root[data-music="off"] .scenery .booth .robot::after { animation-play-state: paused; }
+:root[data-music="off"] .scenery .booth .robot b,
+:root[data-music="off"] .scenery .booth .robot::after { visibility: hidden; }
+:root[data-music="off"] .scenery :is(.hoist, .booth)::after { opacity: 0.25; }
+:root[data-music="off"] .scenery :is(.conveyor i, .hoist u i),
+:root[data-music="off"] .scenery .hoist u i::before,
+:root[data-music="off"] .scenery .hoist .robot b::before,
+:root[data-music="off"] .scenery .hoist .robot b::after { animation-play-state: paused; }
+:root[data-music="off"] .scenery :is(.shutter i, .yardlight),
+:root[data-music="off"] .scenery .shutter b::before,
+:root[data-music="off"] .scenery .shutter b::after { animation: none; }
+:root[data-music="off"] .scenery .tint.garage i { opacity: 0.45; }
+:root[data-music="off"] .scenery .scope::before { animation: none; opacity: 0; }
+:root[data-music="off"] .scenery .scope::after { opacity: 1; }
+:root[data-music="off"] .scenery .cadence { opacity: 0.45; transition: opacity 1.6s ease; }
+:root[data-music="off"] .scenery :is(.crane, .drone, .cart, .cart i),
+:root[data-music="off"] .scenery :is(.tunnel > s, .drone, .cadence b, .traffic)::before,
+:root[data-music="off"] .scenery .traffic::after { animation-play-state: paused; }
+:root[data-music="off"] .scenery :is(.drone, .tunnel .robot b)::after,
+:root[data-music="off"] .scenery .tunnel .robot b { opacity: 0; }
+:root[data-music="off"] .scenery .cadence i::before { animation: none; }
+:root[data-music="off"] .scenery .tunnel > :is(i, u) { animation: none; opacity: 0.15; }
+:root[data-music="off"] .scenery .tunnel > i::after { animation-play-state: paused; }
+:root[data-music="off"] .scenery .tunnel::before,
+:root[data-music="off"] .scenery .tunnel::after { opacity: 0.4; transition: opacity 1.6s ease; }
+
+/* In the garage, the jail of the crowd is the pound. */
+:root[data-place="garage"] .cell::before { content: "FOURRIÈRE"; background: #ffab3d; box-shadow: 0 0 14px 3px rgb(255 171 61 / 0.6); }
+
+/* A phone shows the tunnel in the middle, and the board over it. */
+@media (max-width: 620px) {
+  .scenery [data-set="garage"] { --bx: 4000px; --bx2: 4000px; }
+  .scenery .roster { right: calc(50% - 103.4px); }
+  .scenery :is(.hoist, .booth, .cadence, .shutter, .yardlight, .blades) { display: none; }
+}

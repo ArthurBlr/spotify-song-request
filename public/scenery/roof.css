@@ -1,0 +1,480 @@
+/* The sheet of one place, roof: scenery.js loads it when the page goes
+   there, after scenery.css, which holds what every place shares. */
+
+:root[data-place="roof"] .scenery .city { --far: rgb(96 88 168); --mist: rgb(236 156 196); }
+
+/* --- 4. The rooftop ------------------------------------------------------------------ */
+
+/* The hour: the blue one, deep in the city. The sun is down; the last of the
+   day lies in a pale rose band low behind the towers, with teal to the right,
+   under a sky that goes from blue to violet. Bands of haze still catch the
+   light underneath, the smog of the city glows only faintly yet, and the
+   searchlights are pale. A few stars at most. */
+:root[data-place="roof"] .scenery { --sun-shift: 300px; --city-drop: 60px; }
+:root[data-place="roof"] .scenery .vault { opacity: 0.15; }
+:root[data-place="roof"] .scenery .smog { opacity: 0.5; }
+.scenery .tint.roof {
+  --sky: calc(100% - var(--horizon));
+  background:
+    radial-gradient(1.5px 1.5px at 14% 6%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 39% 9%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 71% 7%, rgb(255 255 255 / 0.6), transparent),
+    /* Each band of haze: a darker body, and under it the edge the low light catches. */
+    radial-gradient(ellipse 46% 6px at 22% calc(var(--sky) - 236px), rgb(255 196 214 / 0.4), transparent),
+    radial-gradient(ellipse 50% 16px at 24% calc(var(--sky) - 245px), rgb(46 40 110 / 0.5), transparent),
+    radial-gradient(ellipse 40% 6px at 78% calc(var(--sky) - 292px), rgb(160 240 232 / 0.32), transparent),
+    radial-gradient(ellipse 44% 14px at 76% calc(var(--sky) - 300px), rgb(40 40 110 / 0.45), transparent),
+    radial-gradient(ellipse 60% 5px at 52% calc(var(--sky) - 372px), rgb(255 196 214 / 0.2), transparent),
+    radial-gradient(ellipse 64% 12px at 54% calc(var(--sky) - 380px), rgb(36 34 100 / 0.4), transparent),
+    radial-gradient(ellipse 40% 260px at 88% var(--sky), rgb(110 230 220 / 0.4), transparent 70%),
+    radial-gradient(ellipse 70% 260px at 40% var(--sky), rgb(255 170 196 / 0.45), transparent 70%),
+    linear-gradient(to top, #f0a6ba var(--horizon), #c08fc8 calc(var(--horizon) + 70px), #7579c6 calc(var(--horizon) + 170px), #3f4ea6 calc(var(--horizon) + 300px), #26307e calc(var(--horizon) + 450px), #1a1c5c calc(var(--horizon) + 620px), #140f42);
+}
+:root[data-place="roof"] .scenery .tint.roof { opacity: 0.97; }
+
+/* A pool party on a terrace halfway up a megatower, deep in the city. The pool stands on the terrace, lit from
+   below; giant letters on a truss stand behind it and lie broken in its water.
+   The bar is on the left, in the margin of the page, the loungers on the
+   right; megatowers rise out of the screen on both sides. The terrace is
+   a floor tilted like that of the grid and the street, and the top of the pool
+   lies on a copy of it lifted off it. What stands on or beside the pool is
+   placed by hand where that top puts the edge of the pool at the same height
+   on the screen, as a share of the width plus a few pixels, so that it stays
+   in place at any width. */
+
+/* The city across the void, below and around ours: a far row of towers in the
+   haze, and a nearer one with lit floors, crowns and spires, skybridges, screens
+   and signs up their sides. Low in the middle, behind the letters, high at the
+   sides. One drawing of 2400px, so that nothing shows twice. */
+.scenery .spires { left: 0; right: 0; bottom: calc(var(--horizon) - 4px); height: 640px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='640' viewBox='0 0 2400 640'%3E%3Cdefs%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop stop-color='%235a5cae' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%237466b4'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' x2='0' y2='1'%3E%3Cstop stop-color='%231c1a4c'/%3E%3Cstop offset='1' stop-color='%232e2460'/%3E%3C/linearGradient%3E%3ClinearGradient id='h' x2='0' y2='1'%3E%3Cstop offset='.5' stop-color='%23ffb0c8' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23ffb0c8' stop-opacity='.2'/%3E%3C/linearGradient%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%237ffcf2'/%3E%3Cstop offset='1' stop-color='%232a6cff'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ff7ac0'/%3E%3Cstop offset='1' stop-color='%237a2cff'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe066'/%3E%3Cstop offset='1' stop-color='%23ff8a3d'/%3E%3C/linearGradient%3E%3Cpattern id='pf' width='7' height='8' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ffb3d9' fill-opacity='.38' d='M2 3h2v2H2z'/%3E%3C/pattern%3E%3Cpattern id='pw' width='10' height='9' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ffd98a' fill-opacity='.45' d='M3 3h4v3H3z'/%3E%3C/pattern%3E%3Cpattern id='pc' width='10' height='9' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%238ff7ef' fill-opacity='.45' d='M3 3h4v3H3z'/%3E%3C/pattern%3E%3Cpattern id='pd' width='10' height='9' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%234a3c86' fill-opacity='.8' d='M3 3h4v3H3z'/%3E%3C/pattern%3E%3Cpattern id='pl' width='40' height='22' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ff8fd0' fill-opacity='.4' d='M0 9h40v2H0z'/%3E%3Cpath fill='%238ff7ef' fill-opacity='.18' d='M0 3h40v5H0z'/%3E%3C/pattern%3E%3Cpattern id='sl' width='8' height='4' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23140a30' fill-opacity='.55' d='M0 0h8v1.5H0z'/%3E%3C/pattern%3E%3Cpattern id='ps' width='60' height='45' patternUnits='userSpaceOnUse'%3E%3Cpath fill='%23ffd98a' fill-opacity='.85' d='M13 3h4v3h-4zM43 21h4v3h-4zM23 30h4v3h-4zM53 39h4v3h-4zM33 12h4v3h-4z'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath fill='url(%23f)' d='M-20 32.2h74v609.8h-74zM62 243.4h54v398.6h-54zM116 192.7h73v449.3h-73zM189 109h59v533h-59zM206.7 87h23.6v24h-23.6zM248 95.6h79v546.4h-79zM271.7 73.6h31.6v24h-31.6zM327 131.5h83v510.5h-83zM410 179.5h73v462.5h-73zM431.9 157.5h29.2v24h-29.2zM488 270.5h76v371.5h-76zM510.8 248.5h30.4v24h-30.4zM564 158.3h72v483.7h-72zM636 339.3h87v302.7h-87zM662.1 317.3h34.8v24h-34.8zM723 315.5h38v326.5h-38zM734.4 293.5h15.2v24h-15.2zM761 394.8h36v247.2h-36zM797 423.7h92v218.3h-92zM889 505.6h66v136.4h-66zM968 507.6h77v134.4h-77zM1045 514.8h50v127.2h-50zM1095 515h86v127h-86zM1181 533.7h62v108.3h-62zM1243 515.8h47v126.2h-47zM1290 545.2h82v96.8h-82zM1372 513.1h43v128.9h-43zM1415 513.6h90v128.4h-90zM1505 468.3h62v173.7h-62zM1577 397.4h61v244.6h-61zM1638 394.3h67v247.7h-67zM1705 297.3h86v344.7h-86zM1730.8 275.3h34.4v24h-34.4zM1791 312.1h69v329.9h-69zM1811.7 290.1h27.6v24h-27.6zM1873 318h55v324h-55zM1889.5 296h22v24h-22zM1928 227.8h59v414.2h-59zM1945.7 205.8h23.6v24h-23.6zM1998 177.2h63v464.8h-63zM2016.9 155.2h25.2v24h-25.2zM2061 150.3h90v491.7h-90zM2088 128.3h36v24h-36zM2151 114.3h89v527.7h-89zM2177.7 92.3h35.6v24h-35.6zM2240 60.9h46v581.1h-46zM2253.8 38.9h18.4v24h-18.4zM2286 193.9h58v448.1h-58zM2303.4 171.9h23.2v24h-23.2zM2344 249.6h37v392.4h-37zM2381 20h47v622h-47z'/%3E%3Cpath fill='url(%23pf)' d='M-20 32.2h74v609.8h-74zM62 243.4h54v398.6h-54zM116 192.7h73v449.3h-73zM189 109h59v533h-59zM206.7 87h23.6v24h-23.6zM248 95.6h79v546.4h-79zM271.7 73.6h31.6v24h-31.6zM327 131.5h83v510.5h-83zM410 179.5h73v462.5h-73zM431.9 157.5h29.2v24h-29.2zM488 270.5h76v371.5h-76zM510.8 248.5h30.4v24h-30.4zM564 158.3h72v483.7h-72zM636 339.3h87v302.7h-87zM662.1 317.3h34.8v24h-34.8zM723 315.5h38v326.5h-38zM734.4 293.5h15.2v24h-15.2zM761 394.8h36v247.2h-36zM797 423.7h92v218.3h-92zM889 505.6h66v136.4h-66zM968 507.6h77v134.4h-77zM1045 514.8h50v127.2h-50zM1095 515h86v127h-86zM1181 533.7h62v108.3h-62zM1243 515.8h47v126.2h-47zM1290 545.2h82v96.8h-82zM1372 513.1h43v128.9h-43zM1415 513.6h90v128.4h-90zM1505 468.3h62v173.7h-62zM1577 397.4h61v244.6h-61zM1638 394.3h67v247.7h-67zM1705 297.3h86v344.7h-86zM1730.8 275.3h34.4v24h-34.4zM1791 312.1h69v329.9h-69zM1811.7 290.1h27.6v24h-27.6zM1873 318h55v324h-55zM1889.5 296h22v24h-22zM1928 227.8h59v414.2h-59zM1945.7 205.8h23.6v24h-23.6zM1998 177.2h63v464.8h-63zM2016.9 155.2h25.2v24h-25.2zM2061 150.3h90v491.7h-90zM2088 128.3h36v24h-36zM2151 114.3h89v527.7h-89zM2177.7 92.3h35.6v24h-35.6zM2240 60.9h46v581.1h-46zM2253.8 38.9h18.4v24h-18.4zM2286 193.9h58v448.1h-58zM2303.4 171.9h23.2v24h-23.2zM2344 249.6h37v392.4h-37zM2381 20h47v622h-47z'/%3E%3Cpath fill='%231c1a4c' d='M6 301h33v48h-33zM114 196h61v37h-61zM233 290h32v50h-32zM308 294h78v44h-78zM486 376h51v35h-51zM598 385h40v52h-40zM1758 315h78v60h-78zM1892 275h56v62h-56zM2018 305h78v29h-78zM2194 157h60v45h-60zM2304 273h45v59h-45z'/%3E%3Cpath fill='url(%23m)' d='M-10 348h65v294h-65zM93 232h102v410h-102zM215 339h67v303h-67zM282 337h130v305h-130zM462 410h99v232h-99zM582 436h72v206h-72zM654 475h116v167h-116zM770 502h64v140h-64zM834 502h120v140h-120zM971 588h119v54h-119zM1131 590h67v52h-67zM1198 585h82v57h-82zM1280 583h159v59h-159zM1468 516h78v126h-78zM1546 503h160v139h-160zM1731 374h131v268h-131zM1862 336h116v306h-116zM1978 333h158v309h-158zM2168 201h111v441h-111zM2279 331h94v311h-94z'/%3E%3Cpath fill='url(%23pw)' d='M-10 348h65v294h-65zM654 475h116v167h-116zM770 502h64v140h-64zM1862 336h116v306h-116zM1978 333h158v309h-158zM2279 331h94v311h-94z'/%3E%3Cpath fill='url(%23pc)' d='M282 337h130v305h-130zM582 436h72v206h-72zM971 588h119v54h-119zM1280 583h159v59h-159zM1468 516h78v126h-78zM1731 374h131v268h-131z'/%3E%3Cpath fill='url(%23pd)' d='M215 339h67v303h-67zM462 410h99v232h-99zM834 502h120v140h-120zM1131 590h67v52h-67zM1198 585h82v57h-82zM1546 503h160v139h-160z'/%3E%3Cpath fill='url(%23ps)' d='M215 339h67v303h-67zM462 410h99v232h-99zM834 502h120v140h-120zM1131 590h67v52h-67zM1198 585h82v57h-82zM1546 503h160v139h-160zM-10 348h65v294h-65zM654 475h116v167h-116zM770 502h64v140h-64zM1862 336h116v306h-116zM1978 333h158v309h-158zM2279 331h94v311h-94z'/%3E%3Cpath fill='url(%23pl)' d='M93 232h102v410h-102zM2168 201h111v441h-111z'/%3E%3Cpath fill='%23160e34' d='M53 425h42v9h-42zM410 480h54v9h-54zM2134 429h36v9h-36z'/%3E%3Cpath fill='%238ff7ef' fill-opacity='.14' d='M130 417h70v71h-70zM220 392h46v38h-46zM289 401h97v73h-97zM478 494h73v55h-73zM1729 480h96v82h-96zM1869 400h74v59h-74zM2005 432h83v84h-83zM2165 317h72v66h-72z'/%3E%3Cpath fill='url(%23a)' fill-opacity='.85' d='M136 423h58v59h-58zM484 500h61v43h-61z'/%3E%3Cpath fill='url(%23b)' fill-opacity='.85' d='M226 398h34v26h-34zM295 407h85v61h-85zM1735 486h84v70h-84zM1875 406h62v47h-62zM2011 438h71v72h-71z'/%3E%3Cpath fill='url(%23c)' fill-opacity='.8' d='M2171 323h60v54h-60z'/%3E%3Cpath fill='url(%23sl)' d='M136 423h58v59h-58zM484 500h61v43h-61zM226 398h34v26h-34zM295 407h85v61h-85zM1735 486h84v70h-84zM1875 406h62v47h-62zM2011 438h71v72h-71zM2171 323h60v54h-60z'/%3E%3Cpath fill='%23ff4fa3' fill-opacity='.85' d='M552 444h5v65h-5zM2172 266h5v54h-5z'/%3E%3Cpath fill='%233df0e0' fill-opacity='.8' d='M46 397h5v65h-5zM273 364h5v30h-5zM645 503h5v52h-5z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.8' d='M1866 365h5v40h-5z'/%3E%3Cg fill='none'%3E%3Cpath stroke='%238ff7ef' stroke-opacity='.7' stroke-width='2' d='M55 430.5h38M412 485.5h50M2136 434.5h32'/%3E%3Cpath stroke='%23ff4fa3' stroke-opacity='.45' stroke-width='1.6' d='M54.2 348V640M194.2 232V640M281.2 339V640M411.2 337V640M560.2 410V640M653.2 436V640M769.2 475V640M833.2 502V640M953.2 502V640M1089.2 588V640M1197.2 590V640'/%3E%3Cpath stroke='%233df0e0' stroke-opacity='.4' stroke-width='1.6' d='M1198.8 585V640M1280.8 583V640M1468.8 516V640M1546.8 503V640M1731.8 374V640M1862.8 336V640M1978.8 333V640M2168.8 201V640M2279.8 331V640'/%3E%3Cpath stroke='%233a2c74' stroke-width='2' d='M23 301v-65M145 196v-48M249 290v-62M347 294v-59M512 376v-56M1797 315v-65M1920 275v-50M2327 273v-37'/%3E%3Cpath stroke='%23ff4d6d' stroke-width='4' stroke-linecap='round' d='M23 236h0M145 148h0M249 228h0M347 235h0M512 320h0M1797 250h0M1920 225h0M2327 236h0'/%3E%3C/g%3E%3Cpath fill='url(%23h)' d='M0 0h2400v640H0z'/%3E%3C/svg%3E") 50% 100% / 2400px 640px no-repeat; }
+
+/* The low light and the glow of the streets far below haze the feet of the towers. */
+.scenery .uplight { left: 0; right: 0; bottom: var(--horizon); height: 190px; background: linear-gradient(to top, rgb(255 160 196 / 0.3), rgb(170 140 220 / 0.1) 50%, transparent); }
+
+/* Flying traffic in lanes between the towers: three strings of lights, the far
+   one the smallest, each a tile that slides by its own length and starts again. */
+.scenery .lanes { inset: 0; }
+.scenery .lanes i { position: absolute; left: -320px; right: -320px; bottom: 352px; height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='14' viewBox='0 0 320 14'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23ff4fa3' stroke-opacity='.3' stroke-width='6.24' d='M14 9h0M17.84 9h0M96 5h0M99.84 5h0M128 10h0M131.84 10h0M230 6h0M233.84 6h0M262 9h0M265.84 9h0'/%3E%3Cpath stroke='%23ff6f8f' stroke-width='2.4' d='M14 9h0M17.84 9h0M96 5h0M99.84 5h0M128 10h0M131.84 10h0M230 6h0M233.84 6h0M262 9h0M265.84 9h0'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 320px 14px; --lane: 320px; animation: scene-roof-lane 64s linear infinite; }
+.scenery .lanes i + i { bottom: 396px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='14' viewBox='0 0 320 14'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%233df0e0' stroke-opacity='.3' stroke-width='6.24' d='M40 6h0M43.84 6h0M150 9h0M153.84 9h0M182 4h0M185.84 4h0M270 8h0M273.84 8h0'/%3E%3Cpath stroke='%23e8fbff' stroke-width='2.4' d='M40 6h0M43.84 6h0M150 9h0M153.84 9h0M182 4h0M185.84 4h0M270 8h0M273.84 8h0'/%3E%3C/g%3E%3C/svg%3E"); animation-duration: 52s; animation-direction: reverse; }
+.scenery .lanes i + i + i { bottom: 438px; height: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='10' viewBox='0 0 220 10'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23ff8fd0' stroke-opacity='.3' stroke-width='4.16' d='M30 4h0M32.56 4h0M110 7h0M112.56 7h0M150 5h0M152.56 5h0M190 6h0M192.56 6h0'/%3E%3Cpath stroke='%23ffe6f2' stroke-width='1.6' d='M30 4h0M32.56 4h0M110 7h0M112.56 7h0M150 5h0M152.56 5h0M190 6h0M192.56 6h0'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 220px 10px; --lane: 220px; animation-duration: 96s; animation-direction: normal; opacity: 0.7; }
+@keyframes scene-roof-lane {
+  from { transform: translateX(calc(-1 * var(--lane))); }
+  to { transform: translateX(0); }
+}
+
+/* Two megatowers across the void, rising out of the screen: flats on the
+   left, offices on the right. Their floors repeat up as far as the screen
+   goes, with a sparser tile of lit windows over the first, of another height,
+   so that no pattern shows; each catches the pink of the letters on the side
+   that faces them. On the flats, a sign in tall letters: hotel. */
+.scenery .highrise { top: calc(460px - 100vh - 40px); bottom: calc(var(--horizon) - 6px); }
+.scenery .highrise.west { left: -30px; width: 250px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='154' viewBox='0 0 250 154'%3E%3Cpath fill='%23ffd98a' fill-opacity='.8' d='M86 5.5h11v9h-11zM24 27.5h11v9h-11zM188 27.5h11v9h-11zM102 49.5h11v9h-11zM24 93.5h11v9h-11zM226 93.5h11v9h-11zM86 115.5h11v9h-11zM102 115.5h11v9h-11zM210 115.5h11v9h-11z'/%3E%3Cpath fill='%238ff7ef' fill-opacity='.7' d='M24 49.5h11v9h-11zM156 71.5h11v9h-11zM188 137.5h11v9h-11z'/%3E%3Cpath fill='%23ff8fd0' fill-opacity='.75' d='M156 93.5h11v9h-11z'/%3E%3C/svg%3E") 0 100% / 250px 154px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='132' viewBox='0 0 250 132'%3E%3Cpath fill='%230f0a28' d='M8 5.5h11v9h-11zM40 5.5h11v9h-11zM86 5.5h11v9h-11zM102 5.5h11v9h-11zM140 5.5h11v9h-11zM188 5.5h11v9h-11zM8 27.5h11v9h-11zM24 27.5h11v9h-11zM40 27.5h11v9h-11zM70 27.5h11v9h-11zM86 27.5h11v9h-11zM102 27.5h11v9h-11zM156 27.5h11v9h-11zM172 27.5h11v9h-11zM188 27.5h11v9h-11zM210 27.5h11v9h-11zM8 49.5h11v9h-11zM24 49.5h11v9h-11zM40 49.5h11v9h-11zM70 49.5h11v9h-11zM86 49.5h11v9h-11zM102 49.5h11v9h-11zM156 49.5h11v9h-11zM172 49.5h11v9h-11zM226 49.5h11v9h-11zM8 71.5h11v9h-11zM24 71.5h11v9h-11zM40 71.5h11v9h-11zM70 71.5h11v9h-11zM86 71.5h11v9h-11zM102 71.5h11v9h-11zM156 71.5h11v9h-11zM172 71.5h11v9h-11zM188 71.5h11v9h-11zM210 71.5h11v9h-11zM226 71.5h11v9h-11zM8 93.5h11v9h-11zM24 93.5h11v9h-11zM40 93.5h11v9h-11zM70 93.5h11v9h-11zM86 93.5h11v9h-11zM102 93.5h11v9h-11zM140 93.5h11v9h-11zM156 93.5h11v9h-11zM172 93.5h11v9h-11zM188 93.5h11v9h-11zM210 93.5h11v9h-11zM226 93.5h11v9h-11zM8 115.5h11v9h-11zM24 115.5h11v9h-11zM40 115.5h11v9h-11zM102 115.5h11v9h-11zM140 115.5h11v9h-11zM156 115.5h11v9h-11zM172 115.5h11v9h-11zM210 115.5h11v9h-11zM226 115.5h11v9h-11z'/%3E%3Cpath fill='%23ffd98a' fill-opacity='.8' d='M24 5.5h11v9h-11zM70 5.5h11v9h-11zM156 5.5h11v9h-11zM210 5.5h11v9h-11zM226 5.5h11v9h-11zM226 27.5h11v9h-11zM140 49.5h11v9h-11zM188 49.5h11v9h-11zM210 49.5h11v9h-11zM140 71.5h11v9h-11zM70 115.5h11v9h-11zM86 115.5h11v9h-11z'/%3E%3Cpath fill='%238ff7ef' fill-opacity='.7' d='M172 5.5h11v9h-11z'/%3E%3Cpath fill='%23ff8fd0' fill-opacity='.75' d='M140 27.5h11v9h-11zM188 115.5h11v9h-11z'/%3E%3Cpath fill='none' stroke='%232c2266' stroke-width='2' d='M0 21h250M0 43h250M0 65h250M0 87h250M0 109h250M0 131h250'/%3E%3Cpath fill='%2307051a' d='M56 0h8v132h-8zM124 0h8v132h-8zM200 0h8v132h-8z'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.6' stroke-width='2' d='M249 0v132'/%3E%3C/svg%3E") 0 100% / 250px 132px, linear-gradient(90deg, #08061c, #171040); }
+.scenery .highrise.east { right: -30px; width: 220px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='198' viewBox='0 0 220 198'%3E%3Cpath fill='%23ffd98a' fill-opacity='.8' d='M112 5h24v6h-24zM154 5h24v6h-24zM182 5h24v6h-24zM154 77h24v6h-24zM84 113h24v6h-24zM154 167h24v6h-24z'/%3E%3Cpath fill='%23ffe066' fill-opacity='.7' d='M84 5h24v6h-24zM10 23h24v6h-24zM182 59h24v6h-24zM84 77h24v6h-24zM182 77h24v6h-24zM154 113h24v6h-24zM112 149h24v6h-24z'/%3E%3Cpath fill='%23ff8fd0' fill-opacity='.75' d='M10 59h24v6h-24zM38 131h24v6h-24zM182 131h24v6h-24zM84 167h24v6h-24zM84 185h24v6h-24z'/%3E%3C/svg%3E") 0 100% / 220px 198px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='144' viewBox='0 0 220 144'%3E%3Cpath fill='%230f0a28' d='M38 5h24v6h-24zM112 5h24v6h-24zM154 5h24v6h-24zM182 5h24v6h-24zM38 23h24v6h-24zM112 23h24v6h-24zM154 23h24v6h-24zM182 23h24v6h-24zM38 41h24v6h-24zM112 41h24v6h-24zM154 41h24v6h-24zM182 41h24v6h-24zM10 59h24v6h-24zM38 59h24v6h-24zM84 59h24v6h-24zM112 59h24v6h-24zM154 59h24v6h-24zM10 77h24v6h-24zM112 77h24v6h-24zM182 77h24v6h-24zM10 95h24v6h-24zM84 95h24v6h-24zM112 95h24v6h-24zM10 113h24v6h-24zM84 113h24v6h-24zM154 113h24v6h-24zM182 113h24v6h-24zM10 131h24v6h-24zM84 131h24v6h-24zM154 131h24v6h-24zM182 131h24v6h-24z'/%3E%3Cpath fill='%239fd0ff' fill-opacity='.8' d='M10 5h24v6h-24zM84 5h24v6h-24zM84 23h24v6h-24zM182 59h24v6h-24zM84 77h24v6h-24zM154 77h24v6h-24zM38 95h24v6h-24zM154 95h24v6h-24zM182 95h24v6h-24zM38 131h24v6h-24z'/%3E%3Cpath fill='%238ff7ef' fill-opacity='.7' d='M10 23h24v6h-24zM10 41h24v6h-24zM84 41h24v6h-24zM38 113h24v6h-24zM112 113h24v6h-24z'/%3E%3Cpath fill='%23ff8fd0' fill-opacity='.75' d='M38 77h24v6h-24zM112 131h24v6h-24z'/%3E%3Cpath fill='none' stroke='%232c2266' stroke-width='2' d='M0 17h220M0 35h220M0 53h220M0 71h220M0 89h220M0 107h220M0 125h220M0 143h220'/%3E%3Cpath fill='%2307051a' d='M70 0h8v144h-8zM142 0h8v144h-8z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.5' stroke-width='2' d='M1 0v144'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-opacity='.35' d='M4 0v144'/%3E%3C/svg%3E") 0 100% / 220px 144px, linear-gradient(90deg, #191246, #0a0720); }
+.scenery .highrise.west b { position: absolute; right: 8px; bottom: 170px; width: 46px; padding: 8px 0; border: 2px solid rgb(var(--pink-rgb) / 0.5); border-radius: 4px; background: rgb(12 6 30 / 0.9); font: 700 30px/1.15 var(--display); text-align: center; color: #ffe1f0; writing-mode: vertical-rl; text-orientation: upright; text-shadow: 0 0 6px var(--pink), 0 0 18px var(--pink); }
+/* On the flats, a screen of waves and a ticker of short words in gold; on the
+   offices, an emitter on a bracket throws a hologram into the void: a globe of
+   wires that turns, over a word. It breathes, and now and then stutters. */
+.scenery .highrise.west i { position: absolute; left: 62px; bottom: 336px; width: 124px; height: 70px; overflow: hidden; border: 2px solid #2c2266; background: linear-gradient(#0b2a48, #0a0a2a); box-shadow: 0 0 18px rgb(var(--cyan-rgb) / 0.22); }
+.scenery .highrise.west i::before { content: ""; position: absolute; inset: 9px -62px 9px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='52' viewBox='0 0 62 52'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%233df0e0' stroke-width='2' d='M0 26c8-18 23-18 31 0s23 18 31 0'/%3E%3Cpath stroke='%23ff4fa3' stroke-opacity='.8' stroke-width='1.4' d='M0 26c8 10 23 10 31 0s23-10 31 0'/%3E%3Cpath stroke='%23ffe066' stroke-opacity='.6' d='M4 46v-6M12 46v-11M20 46v-4M28 46v-9M36 46v-13M44 46v-6M52 46v-10M60 46v-5'/%3E%3C/g%3E%3C/svg%3E") 0 50% / 62px 52px repeat-x; animation: scene-roof-scroll 7s linear infinite; }
+.scenery .highrise.west i::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 2px, rgb(4 2 14 / 0.4) 2px 3px); }
+.scenery .highrise.west s { position: absolute; left: 48px; bottom: 306px; width: 152px; height: 18px; overflow: hidden; border-block: 1px solid rgb(255 224 102 / 0.35); background: #0c0820; text-decoration: none; }
+.scenery .highrise.west s::before { content: "NEURO · SYNTH · RECHARGE 24H · CRÉDIT · MÉMOIRE · ZONE 7 · NEURO · SYNTH · RECHARGE 24H · CRÉDIT · MÉMOIRE · ZONE 7 · "; position: absolute; left: 0; top: 2px; white-space: nowrap; font: 700 11px/14px var(--mono); color: var(--gold); text-shadow: 0 0 6px rgb(255 224 102 / 0.7); animation: scene-roof-ticker 30s linear infinite; }
+@keyframes scene-roof-scroll { to { transform: translateX(-62px); } }
+@keyframes scene-roof-ticker { to { transform: translateX(-50%); } }
+.scenery .highrise.east i { position: absolute; left: -128px; bottom: 330px; width: 116px; height: 128px; display: flex; align-items: flex-end; justify-content: center; background: repeating-linear-gradient(rgb(var(--cyan-rgb) / 0.12) 0 1px, transparent 1px 4px); font: 800 22px/1 var(--display); font-style: normal; letter-spacing: 0.14em; color: rgb(255 120 190 / 0.28); -webkit-text-stroke: 1px #ff9ad0; text-shadow: 0 0 8px rgb(var(--pink-rgb) / 0.6); animation: scene-roof-holo 29s ease-in-out -11s infinite; }
+.scenery .highrise.east i::before,
+.scenery .highrise.east i::after { content: ""; position: absolute; left: 18px; top: 0; width: 80px; height: 80px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%239ffcf4' stroke-width='1.3'%3E%3Ccircle cx='40' cy='40' r='36' fill='%233df0e0' fill-opacity='.14'/%3E%3Cpath d='M4 40h72M9 22h62M9 58h62' stroke-opacity='.8'/%3E%3Cellipse cx='40' cy='40' rx='14' ry='36' stroke-opacity='.5'/%3E%3C/g%3E%3C/svg%3E"); }
+.scenery .highrise.east i::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cellipse cx='40' cy='40' rx='30' ry='36' fill='none' stroke='%23ff9ad0' stroke-width='1.4'/%3E%3C/svg%3E"); animation: scene-roof-spin 6s ease-in-out infinite alternate; }
+@keyframes scene-roof-spin {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(-1); }
+}
+.scenery .highrise.east b { position: absolute; left: -82px; bottom: 290px; width: 84px; height: 8px; border-radius: 4px 0 0 4px; background: radial-gradient(circle at 12px 50%, #e8ffff 0 2px, #3df0e0 3px, transparent 6px), linear-gradient(#3a2f70, #1c1440); }
+.scenery .highrise.east b::after { content: ""; position: absolute; left: -46px; bottom: 6px; width: 116px; height: 36px; background: linear-gradient(to top, rgb(var(--cyan-rgb) / 0.35), rgb(var(--cyan-rgb) / 0.04)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); }
+
+/* The floor: square stone slabs, tilted like the floor of the grid, so that
+   their seams run to the same far point. The pool lights the slabs around it
+   and throws a shadow at the foot of its glass; the bar lights those in front
+   of it, where the pad of its drone is painted. */
+.scenery .ground.roof { background: #0b0718; }
+.scenery .terrace {
+  background:
+    linear-gradient(rgb(3 2 12 / 0.75), transparent) 50% 805px / 28.4% 16px no-repeat,
+    linear-gradient(rgb(var(--cyan-rgb) / 0.16), transparent) 50% 805px / 27% 70px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23ffe066' stroke-opacity='.5'%3E%3Ccircle cx='80' cy='80' r='70' stroke-width='5' stroke-dasharray='16 10'/%3E%3Ccircle cx='80' cy='80' r='52' stroke-width='2'/%3E%3Cpath stroke-width='7' d='M62 56v48M98 56v48M62 80h36'/%3E%3C/g%3E%3C/svg%3E") calc(35.77% - 175px) 638px / 160px 160px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 118px, rgb(170 160 255 / 0.08) 118px 120px),
+    repeating-linear-gradient(transparent 0 118px, rgb(170 160 255 / 0.06) 118px 120px),
+    radial-gradient(4% 9% at calc(33.9% - 167px) 64%, rgb(255 190 130 / 0.32), transparent),
+    linear-gradient(#3a3680, #1c1848 22%, #0f0c2c 55%, #07040f);
+}
+.scenery .terrace::before { content: ""; position: absolute; left: 30%; right: 30%; top: 170px; height: 680px; background: radial-gradient(closest-side, rgb(var(--cyan-rgb) / 0.26), rgb(var(--cyan-rgb) / 0.1) 62%, transparent); opacity: var(--lit); transition: --lit 1.4s ease; }
+
+/* The pool, in a coping of pale stone whose inner lip the water lights. The
+   water stands a little below the coping, so the walls that face you show a
+   band of mosaic above it, cut by a dark waterline; below it they go on down,
+   bluer, with the lamps of the far wall, spaced so that none lands in a corner.
+   The floor is light at the shallow end, on the left, and deep blue at
+   the other, with its lanes and joints, and darker where it meets the walls.
+   Its top lies on a sheet tilted like the floor and lifted off it; the
+   inner walls are bands painted on that sheet next to the edges, which the
+   tilt shows where a wall would drop.
+   Inside the coping: 34px of wall above the water at the sides (40px at the
+   far end), 66px more below it (120px), then the floor. */
+.scenery .basin {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 15px;
+  height: 555px;
+  border: 24px solid transparent;
+  border-radius: 12px;
+  background:
+    linear-gradient(rgb(0 40 100 / 0.5), transparent) 100px 160px / calc(100% - 200px) 44px no-repeat padding-box,
+    linear-gradient(90deg, rgb(0 40 100 / 0.45), transparent) 100px 160px / 44px 100% no-repeat padding-box,
+    linear-gradient(-90deg, rgb(0 40 100 / 0.5), transparent) calc(100% - 100px) 160px / 44px 100% no-repeat padding-box,
+    radial-gradient(120px 100px, rgb(170 255 250 / 0.5), transparent) 50% 60px / 300px 200px space no-repeat padding-box,
+    radial-gradient(30px 52px, #fff 32%, rgb(190 255 250 / 0.9) 50%, rgb(120 240 255 / 0.35) 76%, transparent) 50% 46px / 300px 108px space no-repeat padding-box,
+    linear-gradient(#08406e, #08406e) 0 35px / 100% 5px no-repeat padding-box,
+    linear-gradient(#08406e, #08406e) 29px 0 / 5px 100% no-repeat padding-box,
+    linear-gradient(#08406e, #08406e) calc(100% - 29px) 0 / 5px 100% no-repeat padding-box,
+    linear-gradient(#3f9fc0, #3f9fc0) 0 16px / 100% 2px no-repeat padding-box,
+    repeating-linear-gradient(90deg, #7fdcea 0 10px, #3f9fc0 10px 12px) 0 0 / 100% 35px no-repeat padding-box,
+    repeating-linear-gradient(#7fdcea 0 10px, #3f9fc0 10px 12px) 0 0 / 29px 100% no-repeat padding-box,
+    repeating-linear-gradient(#7fdcea 0 10px, #3f9fc0 10px 12px) 100% 0 / 29px 100% no-repeat padding-box,
+    linear-gradient(#1b8fbf, #0b5c90) 0 40px / 100% 120px no-repeat padding-box,
+    linear-gradient(90deg, #127cae, #0e6699) 34px 0 / 66px 100% no-repeat padding-box,
+    linear-gradient(-90deg, #0b68a0, #09548c) calc(100% - 34px) 0 / 66px 100% no-repeat padding-box,
+    linear-gradient(rgb(5 50 120 / 0.42), rgb(5 50 120 / 0.42)) 50% 240px / calc(100% - 380px) 12px no-repeat padding-box,
+    linear-gradient(rgb(5 50 120 / 0.42), rgb(5 50 120 / 0.42)) 50% 320px / calc(100% - 380px) 12px no-repeat padding-box,
+    linear-gradient(rgb(5 50 120 / 0.42), rgb(5 50 120 / 0.42)) 50% 400px / calc(100% - 380px) 12px no-repeat padding-box,
+    repeating-linear-gradient(90deg, transparent 0 38px, rgb(255 255 255 / 0.09) 38px 40px) padding-box,
+    repeating-linear-gradient(transparent 0 38px, rgb(255 255 255 / 0.07) 38px 40px) padding-box,
+    linear-gradient(rgb(170 255 250 / 0.3), transparent 45%, rgb(0 30 80 / 0.18)) padding-box,
+    linear-gradient(90deg, #5ce6d6, #2ec3d6 35%, #1697c8 70%, #0d76af) padding-box,
+    linear-gradient(#dce4fb, #c4cdf0) border-box;
+  box-shadow: 0 0 0 1.5px rgb(240 246 255 / 0.9), inset 0 0 0 3px rgb(205 255 250 / 0.85);
+}
+/* While the music is paused, the lamps under the water are turned down. */
+.scenery .basin::after { content: ""; position: absolute; inset: 0; background: rgb(8 28 70 / 0.62); opacity: 0; transition: opacity 1.4s ease; }
+
+/* The top of the pool: the floor of the roof, lifted by the height of the pool
+   (60px, a little under a metre) straight up the screen before the
+   perspective, so that its sides stay upright like every wall of the scene: it
+   rises 39px at the near edge and 22px at the far one. The sheet ends at the
+   near edge of the pool, 235px into the floor, so it is 1040px less those. */
+.scenery .raised { left: 0; right: 0; bottom: 0; height: 805px; transform-origin: 50% 100%; transform: perspective(340px) translateY(-60px) rotateX(50deg); }
+
+/* The front of the pool, a wall of glass standing on the roof under that near
+   edge, as wide as the pool there and 39px tall. Behind the glass the water
+   shows in section: the surface seen from below as a bright line, lit
+   turquoise under it going down to deep blue and dark at the foot, the lamps
+   of the far wall, light playing, bubbles rising. A thick coping on top, a
+   steel frame with eight bays, a dark plinth on the roof. */
+.scenery .front {
+  left: 13.4%;
+  right: 13.4%;
+  bottom: 99px;
+  height: 39px;
+  overflow: hidden;
+  background:
+    linear-gradient(#f6f9ff, #cdd5f3 45%, #8a84c4) 0 0 / 100% 7px no-repeat,
+    linear-gradient(#433a80, #1d1640) 0 7px / 100% 2px no-repeat,
+    linear-gradient(#1c1438, #090514) 0 100% / 100% 5px no-repeat,
+    linear-gradient(90deg, #1d1640 0 3px, rgb(170 160 240 / 0.6) 3px 4px, transparent 4px) 0 0 / calc(100% / 8) 100% repeat-x,
+    linear-gradient(90deg, transparent calc(100% - 3px), #1d1640 0),
+    linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.1) 35%, transparent 40%, transparent 58%, rgb(255 120 190 / 0.14) 63%, transparent 70%),
+    linear-gradient(transparent 0 11px, rgb(235 255 255 / 0.95) 11px 12px, rgb(160 255 250 / 0.5) 12px 13px, transparent 13px),
+    radial-gradient(22px 6px, rgb(225 255 252 / 0.95), rgb(120 240 255 / 0.35) 50%, transparent) 50% 15px / 170px 12px repeat-x,
+    linear-gradient(rgb(14 10 44 / 0.85) 0 9px, #74f4ee 9px, #36cbe0 13px, #1590c4 20px, #0c5592 26px, #08204a 31px, #050c22 34px);
+}
+.scenery .front::before { content: ""; position: absolute; left: -46px; right: 0; top: 13px; height: 9px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23e6fffd' stroke-linecap='round'%3E%3Cpath stroke-opacity='.16' stroke-width='13' d='M60 0Q61.7 25.9 52 50M150 0Q144.8 21.7 132 40M52 50Q90.8 35.4 132 40M0 40Q26.2 43.8 52 50M132 40Q166 36.8 200 40M132 40Q153 68.7 170 100M170 100Q185.3 114.7 200 130M170 100Q135.1 114.2 98 108M52 50Q73.7 80 98 108M98 108Q71.5 135.1 35 145M0 130Q18 136.4 35 145M35 145Q38 176.8 60 200M98 108Q110.3 136.8 112 168M112 168Q127.5 188.1 150 200M112 168Q144.9 165.1 178 165M178 165Q188.6 147.2 200 130M170 100Q175.8 132.3 178 165'/%3E%3Cpath stroke-opacity='.5' stroke-width='4.5' d='M60 0Q61.7 25.9 52 50M150 0Q144.8 21.7 132 40M52 50Q90.8 35.4 132 40M0 40Q26.2 43.8 52 50M132 40Q166 36.8 200 40M132 40Q153 68.7 170 100M170 100Q185.3 114.7 200 130M170 100Q135.1 114.2 98 108M52 50Q73.7 80 98 108M98 108Q71.5 135.1 35 145M0 130Q18 136.4 35 145M35 145Q38 176.8 60 200M98 108Q110.3 136.8 112 168M112 168Q127.5 188.1 150 200M112 168Q144.9 165.1 178 165M178 165Q188.6 147.2 200 130M170 100Q175.8 132.3 178 165'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 46px 30px; opacity: 0.3; animation: scene-roof-sway 26s linear infinite; }
+.scenery .front i { position: absolute; left: 0; right: 0; top: 13px; bottom: 6px; overflow: hidden; }
+.scenery .front i::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 40px); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='none' stroke='%23e8ffff' stroke-opacity='.75' stroke-width='.9'%3E%3Ccircle cx='14' cy='50' r='1.6'/%3E%3Ccircle cx='18' cy='31' r='1.1'/%3E%3Ccircle cx='16' cy='12' r='1.4'/%3E%3Ccircle cx='58' cy='44' r='1.2'/%3E%3Ccircle cx='61' cy='20' r='1.8'/%3E%3Ccircle cx='96' cy='54' r='1.4'/%3E%3Ccircle cx='99' cy='36' r='1'/%3E%3Ccircle cx='94' cy='8' r='1.5'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 80px 40px; opacity: 0.7; animation: scene-roof-bubbles 9s linear infinite; }
+/* Steps up to the coping at the shallow end, against the glass. */
+.scenery .front b { position: absolute; left: 0; top: 0; width: 60px; height: 39px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='60' viewBox='0 0 90 60' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23958fd6'/%3E%3Cstop offset='1' stop-color='%232a2260'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M0 0h30v20h30v20h30v20H0z'/%3E%3Cpath fill='%23e2e8fd' d='M0 0h30v3H0zM30 20h30v3H30zM60 40h30v3H60z'/%3E%3Cpath fill='none' stroke='%237ffcf2' stroke-opacity='.85' stroke-width='1.5' d='M30.75 3v17M60.75 23v17M89.25 43v17'/%3E%3Cpath fill='%2305030c' fill-opacity='.4' d='M0 56h90v4H0z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+/* While the music is paused, the water behind the glass goes dark too. */
+.scenery .front::after { content: ""; position: absolute; left: 0; right: 0; top: 9px; bottom: 5px; background: rgb(4 12 36 / 0.62); opacity: 0; transition: opacity 1.4s ease; }
+@keyframes scene-roof-sway { to { transform: translateX(46px); } }
+@keyframes scene-roof-bubbles { to { transform: translateY(-40px); } }
+
+/* Steps down from the corner of the shallow end, each a little deeper, with
+   a light nosing and the riser that faces the middle of the pool. */
+.scenery .steps { position: absolute; left: 100px; bottom: 0; width: 300px; height: 120px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120' viewBox='0 0 300 120' preserveAspectRatio='none'%3E%3Cpath fill='%2304406e' fill-opacity='.3' d='M280 0h14v120h-14z'/%3E%3Cpath fill='%23bdfcf4' fill-opacity='.2' d='M0 0h280v120H0z'/%3E%3Cpath fill='%2304406e' fill-opacity='.3' d='M190 25h14v95h-14z'/%3E%3Cpath fill='%23bdfcf4' fill-opacity='.28' d='M0 25h190v95H0z'/%3E%3Cpath fill='%2304406e' fill-opacity='.3' d='M100 50h14v70h-14z'/%3E%3Cpath fill='%23bdfcf4' fill-opacity='.36' d='M0 50h100v70H0z'/%3E%3Cpath fill='none' stroke='%23f0ffff' stroke-opacity='.7' stroke-width='5' d='M0 2.5h277.5V120M0 27.5h187.5V120M0 52.5h97.5V120'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+
+/* The light the waves gather under the water, on the floor and the walls: two
+   nets that drift apart, one over the other. */
+.scenery .caustics { position: absolute; top: 40px; left: 34px; right: 34px; bottom: 0; overflow: hidden; opacity: 0.85; transition: opacity 1.4s ease; }
+/* Each is only as much larger than the water as it moves, toward where it
+   comes from, its pattern placed where it always was. */
+.scenery .caustics::before,
+.scenery .caustics::after { content: ""; position: absolute; inset: -150px 0 0 -150px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23e6fffd' stroke-linecap='round'%3E%3Cpath stroke-opacity='.16' stroke-width='13' d='M60 0Q52.2 24.4 52 50M150 0Q143 20.9 132 40M52 50Q91.1 37.5 132 40M0 40Q26.7 41.4 52 50M132 40Q166 41.8 200 40M132 40Q159.1 64.9 170 100M170 100Q184.7 115.3 200 130M170 100Q133 94.7 98 108M52 50Q81.7 73.7 98 108M98 108Q63.9 122.1 35 145M0 130Q15.7 141.8 35 145M35 145Q55.1 169.1 60 200M98 108Q95 140.3 112 168M112 168Q129.7 185.5 150 200M112 168Q145.1 168.7 178 165M178 165Q189.5 147.8 200 130M170 100Q176.8 132.2 178 165'/%3E%3Cpath stroke-opacity='.5' stroke-width='4.5' d='M60 0Q52.2 24.4 52 50M150 0Q143 20.9 132 40M52 50Q91.1 37.5 132 40M0 40Q26.7 41.4 52 50M132 40Q166 41.8 200 40M132 40Q159.1 64.9 170 100M170 100Q184.7 115.3 200 130M170 100Q133 94.7 98 108M52 50Q81.7 73.7 98 108M98 108Q63.9 122.1 35 145M0 130Q15.7 141.8 35 145M35 145Q55.1 169.1 60 200M98 108Q95 140.3 112 168M112 168Q129.7 185.5 150 200M112 168Q145.1 168.7 178 165M178 165Q189.5 147.8 200 130M170 100Q176.8 132.2 178 165'/%3E%3C/g%3E%3C/svg%3E") -90px -90px / 150px 150px; animation: scene-roof-caustics 38s linear infinite; }
+.scenery .caustics::after { inset: -210px -210px 0 0; background-position: -240px -30px; background-size: 210px 210px; opacity: 0.7; animation-name: scene-roof-ripple; animation-duration: 54s; }
+@keyframes scene-roof-caustics { to { transform: translate(150px, 150px); } }
+@keyframes scene-roof-ripple { to { transform: translate(-210px, 210px); } }
+
+/* The surface: the sky at the far edge, where the water reflects more than it
+   shows, the shadow of the coping along the near side and the ends, and glints
+   that slide by faster than the light below. */
+.scenery .surface {
+  position: absolute;
+  top: 40px;
+  left: 34px;
+  right: 34px;
+  bottom: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(rgb(255 150 205 / 0.42), rgb(170 130 255 / 0.18) 7%, transparent 20%),
+    linear-gradient(to top, rgb(0 30 70 / 0.5), transparent 34px),
+    linear-gradient(90deg, rgb(0 30 70 / 0.3), transparent 30px),
+    linear-gradient(-90deg, rgb(0 30 70 / 0.3), transparent 30px);
+}
+.scenery .surface::before { content: ""; position: absolute; inset: 0 0 0 -170px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='110' viewBox='0 0 170 110'%3E%3Cpath fill='none' stroke='%23f4ffff' stroke-width='3' stroke-linecap='round' d='M12 14h12M70 6h8M122 22h16M40 44h10M96 52h14M150 64h8M18 80h16M74 92h10M130 100h12'/%3E%3C/svg%3E") -30px -200px / 170px 110px; opacity: 0.6; animation: scene-roof-glint 17s linear infinite; transition: opacity 1.4s ease; }
+@keyframes scene-roof-glint { to { transform: translateX(170px); } }
+
+
+/* Now and then someone dives in: rings spread from where they went under. */
+.scenery .splash { position: absolute; left: 40%; top: 36%; width: 240px; height: 240px; border: 7px solid rgb(225 255 255 / 0.85); border-radius: 50%; opacity: 0; animation: scene-roof-splash 37s ease-out -22s infinite; }
+.scenery .splash::before,
+.scenery .splash::after { content: ""; position: absolute; inset: 42px; border: inherit; border-radius: 50%; }
+.scenery .splash::after { inset: 84px; }
+@keyframes scene-roof-splash {
+  from { opacity: 0; transform: scale(0.08); }
+  1% { opacity: 1; }
+  11%, to { opacity: 0; transform: scale(1); }
+}
+
+/* The letters in the water: their image upside down and squashed, from the
+   far edge of the pool, under the letters themselves (same type, same middle,
+   so it lines up at any width). The ripples cut it into slices; two sets of
+   slices take turns, which makes it shimmer; standing still, each shows at
+   the mean of its swing. Cut to the outline of the water, and fading towards
+   you. */
+.scenery .glimmer {
+  left: 0;
+  right: 0;
+  bottom: 143px;
+  height: 57px;
+  overflow: hidden;
+  clip-path: polygon(calc(28.75% + 22px) 0, calc(71.25% - 22px) 0, calc(85.36% - 36.6px) 100%, calc(14.64% + 36.6px) 100%);
+  -webkit-mask: linear-gradient(#000 25%, rgb(0 0 0 / 0.45) 60%, transparent 96%);
+  mask: linear-gradient(#000 25%, rgb(0 0 0 / 0.45) 60%, transparent 96%);
+  transition: opacity 1s ease;
+}
+.scenery .glimmer i { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%) scaleY(-0.72); transform-origin: 50% 100%; }
+.scenery .glimmer b {
+  display: block;
+  margin-right: -0.06em;
+  font: 800 84px/0.92 var(--display);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: rgb(255 120 190 / 0.7);
+  text-shadow: 0 0 4px rgb(var(--pink-rgb) / 0.9), 0 0 12px rgb(var(--pink-rgb) / 0.5);
+  -webkit-mask: repeating-linear-gradient(#000 0 3px, transparent 3px 5px);
+  mask: repeating-linear-gradient(#000 0 3px, transparent 3px 5px);
+  opacity: 0.65;
+  animation: scene-roof-shimmer 2.6s ease-in-out infinite alternate;
+}
+.scenery .glimmer b + b { position: absolute; left: 0; top: 0; -webkit-mask-position: 0 2.5px; mask-position: 0 2.5px; animation-delay: -1.3s; }
+@keyframes scene-roof-shimmer {
+  from { opacity: 0.3; transform: translateX(-1.5px); }
+  to { opacity: 1; transform: translateX(1.5px); }
+}
+
+/* What floats, drawn at the size the top of the pool gives it where it
+   lies: a pink ring at the shallow end, a mattress towards the deep end, short
+   of the springboard, a ball between them. Each sits in the water, which tints
+   what is under its waterline, with a ripple around it and its image below;
+   the pool lights it from under, the letters from behind. They drift sideways,
+   at their depth, very slowly, and stay in the water at any width. */
+.scenery .float { background: 0 0 / 100% 100% no-repeat; animation: scene-roof-drift 58s ease-in-out infinite alternate; }
+.scenery .float.donut { left: calc(30% - 25px); bottom: 152px; width: 50px; height: 28px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='56' viewBox='0 0 100 56'%3E%3Cdefs%3E%3CradialGradient id='s'%3E%3Cstop stop-color='%23032640' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23032640' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='p' x2='0' y2='1'%3E%3Cstop stop-color='%23ffc2e2'/%3E%3Cstop offset='.3' stop-color='%23ff62b0'/%3E%3Cstop offset='.75' stop-color='%23c62a80'/%3E%3Cstop offset='1' stop-color='%237a1652'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x2='0' y2='1'%3E%3Cstop stop-color='%23ff6fb8' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23ff6fb8' stop-opacity='0'/%3E%3C/linearGradient%3E%3CclipPath id='c'%3E%3Cellipse cx='50' cy='22' rx='45' ry='21'/%3E%3C/clipPath%3E%3C/defs%3E%3Cellipse cx='50' cy='31' rx='50' ry='13' fill='url(%23s)'/%3E%3Cellipse cx='58' cy='46' rx='38' ry='7.5' fill='none' stroke='%23032640' stroke-opacity='.26' stroke-width='7'/%3E%3Cellipse cx='50' cy='47' rx='34' ry='6' fill='url(%23r)' opacity='.7'/%3E%3Cellipse cx='50' cy='32' rx='48' ry='11.5' fill='none' stroke='%23e6ffff' stroke-opacity='.5' stroke-width='1.2'/%3E%3Cg clip-path='url(%23c)'%3E%3Cellipse cx='50' cy='22' rx='45' ry='21' fill='url(%23p)'/%3E%3Cpath fill='%236e1046' d='M23 22a27 3.4 0 0 1 54 0z'/%3E%3Cpath fill='%2325b8d2' d='M23 22a27 3.4 0 0 0 54 0z'/%3E%3Cpath fill='none' stroke='%23ff9fd0' stroke-opacity='.7' d='M24 22.6a26 3 0 0 0 52 0'/%3E%3Cpath fill='%232fc8dc' fill-opacity='.6' d='M0 30Q50 50 100 30V56H0z'/%3E%3Cpath fill='none' stroke='%237ffcf2' stroke-opacity='.7' stroke-width='2' d='M0 27Q50 47 100 27'/%3E%3Cpath fill='none' stroke='%23e8ffff' stroke-opacity='.7' d='M0 30.5Q50 50.5 100 30.5'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='2.6' stroke-linecap='round' d='M16 18a34 13 0 0 1 68 0'/%3E%3Cpath fill='none' stroke='%23ffd3ec' stroke-opacity='.55' stroke-width='2.2' stroke-linecap='round' d='M26 25.5a24 5.5 0 0 0 48 0'/%3E%3C/svg%3E"); --dx: 36px; }
+.scenery .float.lilo { left: min(68% - 30px, 76.67% - 151px); bottom: 177px; width: 60px; height: 22px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44' viewBox='0 0 120 44'%3E%3Cdefs%3E%3CradialGradient id='s'%3E%3Cstop stop-color='%23032640' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23032640' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='t' x2='0' y2='1'%3E%3Cstop stop-color='%23fff4c6'/%3E%3Cstop offset='1' stop-color='%23ffd24a'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x2='0' y2='1'%3E%3Cstop stop-color='%23e8a630'/%3E%3Cstop offset='1' stop-color='%238e5612'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x2='0' y2='1'%3E%3Cstop stop-color='%23ffd24a' stop-opacity='.4'/%3E%3Cstop offset='1' stop-color='%23ffd24a' stop-opacity='0'/%3E%3C/linearGradient%3E%3CclipPath id='c'%3E%3Cpath d='M9 6h102q7 0 7 7v11q0 6-7 6H9q-7 0-7-6V13q0-7 7-7z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cellipse cx='60' cy='28' rx='62' ry='9' fill='url(%23s)'/%3E%3Cpath fill='%23032640' fill-opacity='.24' d='M16 34h94q5 0 5 3.5t-5 3.5H16q-5 0-5-3.5t5-3.5z'/%3E%3Cellipse cx='60' cy='37' rx='50' ry='5' fill='url(%23r)' opacity='.7'/%3E%3Cellipse cx='60' cy='29' rx='60' ry='6.5' fill='none' stroke='%23e6ffff' stroke-opacity='.5' stroke-width='1.2'/%3E%3Cg clip-path='url(%23c)'%3E%3Cpath fill='url(%23d)' d='M0 0h120v44H0z'/%3E%3Cpath fill='none' stroke='%237a4810' stroke-opacity='.6' d='M24 19v12M40 19v12M56 19v12M72 19v12M88 19v12M104 19v12'/%3E%3Cpath fill='url(%23t)' d='M9 6h102q7 0 7 6v4q0 3-7 3H9q-7 0-7-3v-4q0-6 7-6z'/%3E%3Cpath fill='%23fffbe6' fill-opacity='.85' d='M27 6h10l2 13h-10zM59 6h10l2 13h-10zM91 6h10l2 13h-10z'/%3E%3Cpath fill='none' stroke='%23c98a1c' stroke-opacity='.7' d='M21 6l2 13'/%3E%3Cpath fill='%232fc8dc' fill-opacity='.55' d='M0 25Q60 32 120 25V44H0z'/%3E%3Cpath fill='none' stroke='%237ffcf2' stroke-opacity='.65' stroke-width='1.6' d='M0 22.5Q60 29.5 120 22.5'/%3E%3Cpath fill='none' stroke='%23e8ffff' stroke-opacity='.7' d='M0 25.5Q60 32.5 120 25.5'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23ffb3da' stroke-opacity='.9' stroke-width='1.5' stroke-linecap='round' d='M9 6.6h102'/%3E%3Cpath fill='none' stroke='%23fff8d8' stroke-opacity='.75' stroke-linecap='round' d='M5 19.4h110'/%3E%3C/svg%3E"); animation-duration: 70s; animation-delay: -30s; --dx: -26px; }
+.scenery .float.ball { left: calc(43% - 8px); bottom: 172px; width: 16px; height: 20px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='40' viewBox='0 0 32 40'%3E%3Cdefs%3E%3CradialGradient id='s'%3E%3Cstop stop-color='%23032640' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23032640' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='h' cx='.36' cy='.3' r='.75'%3E%3Cstop stop-color='%23fff' stop-opacity='.8'/%3E%3Cstop offset='.32' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.75' stop-color='%230b0430' stop-opacity='.12'/%3E%3Cstop offset='1' stop-color='%230b0430' stop-opacity='.5'/%3E%3C/radialGradient%3E%3CclipPath id='c'%3E%3Ccircle cx='16' cy='18' r='12'/%3E%3C/clipPath%3E%3C/defs%3E%3Cellipse cx='16' cy='29' rx='16' ry='5' fill='url(%23s)'/%3E%3Cellipse cx='20' cy='36' rx='8' ry='2.6' fill='%23032640' fill-opacity='.28'/%3E%3Cellipse cx='16' cy='34.5' rx='8' ry='2.6' fill='%23ff8fc8' fill-opacity='.22'/%3E%3Cellipse cx='16' cy='29.5' rx='14' ry='3.6' fill='none' stroke='%23e6ffff' stroke-opacity='.55'/%3E%3Cg clip-path='url(%23c)'%3E%3Cpath fill='%23fff' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ff4fa3' d='M16 6A12 12 0 0 0 16 30A5 12 0 0 1 16 6z'/%3E%3Cpath fill='%233df0e0' d='M16 6A12 12 0 0 1 16 30A5 12 0 0 0 16 6z'/%3E%3Cpath fill='%23ffe066' d='M16 6A5 12 0 0 1 16 30z'/%3E%3Ccircle cx='16' cy='18' r='12' fill='url(%23h)'/%3E%3Cpath fill='%232fc8dc' fill-opacity='.6' d='M2 26Q16 31 30 26V40H2z'/%3E%3Cpath fill='none' stroke='%23e8ffff' stroke-opacity='.75' stroke-width='.9' d='M3 26.3Q16 31.3 29 26.3'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23ffb3da' stroke-opacity='.85' stroke-width='1.4' stroke-linecap='round' d='M20.5 7.2a12 12 0 0 1 6.5 6.8'/%3E%3C/svg%3E"); animation-duration: 44s; animation-delay: -12s; --dx: 18px; }
+@keyframes scene-roof-drift { to { transform: translateX(var(--dx)); } }
+
+/* The edge of the roof: glass between posts, under a rail that the pool lights. */
+.scenery .balustrade {
+  left: 0;
+  right: 0;
+  bottom: calc(var(--horizon) - 4px);
+  height: 26px;
+  background:
+    linear-gradient(90deg, rgb(150 210 255 / 0.3), rgb(var(--cyan-rgb) / 0.9) 25% 75%, rgb(150 210 255 / 0.3)) 0 0 / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 28px, rgb(26 18 64 / 0.85) 28px 30px),
+    linear-gradient(rgb(140 170 255 / 0.14), rgb(70 50 150 / 0.36));
+  box-shadow: 0 -1px 12px rgb(var(--cyan-rgb) / 0.3);
+}
+
+/* The cat watches the city from the rail, clear of the parasol. Its
+   tail flicks now and then. --cat-x is where it sits, which its hidden spot
+   reads too (eggs/cat.css). Where the palm, kept on the screen, would
+   come over it, it sits on the other side of the parasol; on a phone, near
+   the edge. */
+.scenery [data-set="roof"],
+.scene-spot[data-place="roof"] { --cat-x: max(var(--sun-x) - 10px, 83% + 140px); }
+@media (max-width: 1540px) {
+  .scenery [data-set="roof"],
+  .scene-spot[data-place="roof"] { --cat-x: calc(83% - 54px); }
+}
+.scenery .cat { left: var(--cat-x); bottom: calc(var(--horizon) + 21px); width: 38px; overflow: visible; }
+.scenery .cat .fur { fill: var(--ink); stroke: #4a3d80; stroke-width: 1; }
+.scenery .cat .tail { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; transform-origin: 24px 30px; animation: scene-roof-tail 23s ease-in-out infinite; }
+.scenery .cat .eyes { stroke: var(--gold); stroke-width: 2.8; stroke-linecap: round; transform-box: fill-box; transform-origin: 50% 50%; animation: scene-roof-wink 7s linear infinite; }
+@keyframes scene-roof-tail {
+  from, 86%, to { transform: rotate(-8deg); }
+  89.5% { transform: rotate(16deg); }
+  93% { transform: rotate(-12deg); }
+  96.5% { transform: rotate(12deg); }
+}
+@keyframes scene-roof-wink {
+  from, 95%, to { transform: scaleY(1); }
+  97.5% { transform: scaleY(0.1); }
+}
+
+/* The name of the pool in giant letters on a truss, the old way: a dark tube
+   under each letter, which shows when it is off. They are lit while the music
+   plays; one letter falters now and then. On the truss, a small sign: open. */
+.scenery .sign { left: 50%; bottom: calc(var(--horizon) - 10px); padding: 0 16px 62px; translate: -50% 0; }
+.scenery .sign b { display: block; margin-right: -0.06em; font: 800 84px/0.92 var(--display); letter-spacing: 0.06em; white-space: nowrap; color: rgb(40 22 76 / 0.45); -webkit-text-stroke: 2px #84497a; }
+.scenery .sign s { position: absolute; right: -8px; bottom: 34px; padding: 3px 5px 2px; border: 1.5px solid rgb(var(--cyan-rgb) / 0.6); border-radius: 3px; background: rgb(10 6 26 / 0.92); font: 700 15px/1 var(--display); letter-spacing: 0.1em; text-decoration: none; color: #d8fffb; text-shadow: 0 0 5px var(--cyan), 0 0 12px var(--cyan); }
+.scenery .sign b + b { position: absolute; left: 16px; top: 0; color: rgb(255 214 236 / 0.2); -webkit-text-stroke: 2.5px #ffd6ea; text-shadow: 0 0 5px #ff4fa3, 0 0 16px #ff4fa3, 0 0 40px rgb(var(--pink-rgb) / 0.6); transition: opacity 0.6s ease; }
+.scenery .sign b i { font-style: normal; animation: scene-roof-falter 31s steps(1) infinite; }
+@keyframes scene-roof-falter {
+  from, 90%, 92%, 94%, to { opacity: 1; }
+  91%, 93% { opacity: 0.1; }
+}
+.scenery .sign::before { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 66px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='64' viewBox='0 0 60 64' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%233b3276' stroke-width='3'%3E%3Cpath d='M0 3h60M0 34h60M1.5 0v64M58.5 0v64'/%3E%3Cpath stroke-width='2' d='M0 3l60 31M60 3L0 34M1.5 34L30 64M58.5 34L30 64'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23ff7ab8' stroke-opacity='.7' stroke-width='1.2' d='M0 1.5h60'/%3E%3Cpath fill='none' stroke='%238f84c4' stroke-opacity='.5' d='M0 32.5h60'/%3E%3C/svg%3E") 0 0 / 60px 100% round; }
+/* Their pink on the roof and the railing behind the pool. */
+.scenery .sign::after { content: ""; position: absolute; left: -80px; right: -80px; bottom: -34px; height: 100px; background: radial-gradient(closest-side, rgb(var(--pink-rgb) / 0.3), transparent); transition: opacity 0.6s ease; }
+
+/* Garlands from a post at each end of the truss, which stands a little higher
+   than the letters: to the bar on one side, to a pole by the loungers on the
+   other. They are placed in the box of the letters, so that they hold whatever
+   font draws them, and reach the bar and the pole by the width of the place
+   (cqw). Their bulbs glow, half of them a little brighter at a time. */
+.scenery [data-set="roof"] { container-type: inline-size; }
+.scenery .festoon { position: absolute; bottom: 46px; height: 106px; background: 0 0 / 3px 100% no-repeat, 0 0 / 100% 100% no-repeat; }
+.scenery .festoon.west { left: calc(50% - 33cqw - 8px); right: calc(100% - 11px); background-position: 100% 0, 0 0; background-image: linear-gradient(#8a78c4, #3b3276), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' vector-effect='non-scaling-stroke' stroke-linecap='round'%3E%3Cpath stroke='%231c1440' stroke-width='1.3' vector-effect='non-scaling-stroke' d='M0 77Q40 125 100 2'/%3E%3Cpath stroke='%23ffe7b0' stroke-width='5.5' vector-effect='non-scaling-stroke' d='M5.8 83h0M11.8 87.2h0M18.1 89.7h0M24.5 90.5h0M31.1 89.5h0M38 86.7h0M45 82.3h0M52.2 76h0M59.7 68h0M67.3 58.3h0M75.2 46.9h0M83.3 33.7h0M91.5 18.7h0'/%3E%3C/g%3E%3C/svg%3E"); }
+.scenery .festoon.east { left: calc(100% - 11px); right: calc(50% - 33cqw + 12px); bottom: 50px; height: 102px; background-image: linear-gradient(#8a78c4, #3b3276), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' vector-effect='non-scaling-stroke' stroke-linecap='round'%3E%3Cpath stroke='%231c1440' stroke-width='1.3' vector-effect='non-scaling-stroke' d='M0 2Q60 125 100 35'/%3E%3Cpath stroke='%23ffe7b0' stroke-width='5.5' vector-effect='non-scaling-stroke' d='M8.5 18.5h0M16.7 32.8h0M24.8 44.9h0M32.7 54.9h0M40.3 62.7h0M47.8 68.3h0M55 71.8h0M62 73h0M68.9 72.1h0M75.5 69h0M81.9 63.8h0M88.2 56.4h0M94.2 46.8h0'/%3E%3C/g%3E%3C/svg%3E"); }
+.scenery .festoon::before,
+.scenery .festoon::after { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23ffc864' stroke-opacity='.3' stroke-width='16' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M5.8 83h0M18.1 89.7h0M31.1 89.5h0M45 82.3h0M59.7 68h0M75.2 46.9h0M91.5 18.7h0'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; animation: scene-roof-glow 3.4s ease-in-out infinite alternate; }
+.scenery .festoon::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23ffc864' stroke-opacity='.3' stroke-width='16' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M11.8 87.2h0M24.5 90.5h0M38 86.7h0M52.2 76h0M67.3 58.3h0M83.3 33.7h0'/%3E%3C/svg%3E"); animation-delay: -1.7s; }
+.scenery .festoon.east::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23ffc864' stroke-opacity='.3' stroke-width='16' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M8.5 18.5h0M24.8 44.9h0M40.3 62.7h0M55 71.8h0M68.9 72.1h0M81.9 63.8h0M94.2 46.8h0'/%3E%3C/svg%3E"); }
+.scenery .festoon.east::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23ffc864' stroke-opacity='.3' stroke-width='16' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M16.7 32.8h0M32.7 54.9h0M47.8 68.3h0M62 73h0M75.5 69h0M88.2 56.4h0'/%3E%3C/svg%3E"); }
+.scenery .festoon i { position: absolute; right: -2px; top: 32%; width: 4px; height: 172px; border-radius: 2px 2px 0 0; background: linear-gradient(#9c8ad6, #2a2058); }
+@keyframes scene-roof-glow {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+/* The springboard, at the deep end, over the water; the pool lights it from under. */
+.scenery .springboard { left: calc(76.67% - 90.5px); bottom: 178px; width: 96px; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='30' viewBox='0 0 96 30'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23021e36' stroke-opacity='.22' stroke-width='7' d='M8 21h42'/%3E%3Cpath stroke='%23021e36' stroke-opacity='.3' stroke-width='2.5' d='M8 21h42'/%3E%3Cpath stroke='%23120a2a' stroke-width='3' d='M70 12v18M86 12v18M72 22h12'/%3E%3Cpath stroke='%23b9a8ff' stroke-width='1.4' d='M88 4v26M88 4q0-4-6-4h-6'/%3E%3Cpath stroke='%23efe6ff' stroke-width='4' d='M4 11h86'/%3E%3Cpath stroke='%233df0e0' stroke-width='1.4' d='M4 13.6h70'/%3E%3Cpath stroke='%23ffb07a' stroke-opacity='.8' stroke-width='1.2' d='M6 8.8h82'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* A ladder on the wall of the deep end: two rails, each from the coping over
+   the edge and into the water, a ripple where it goes in and its foot bent
+   under the surface. Each is placed where the top of the pool puts that wall
+   at its depth. */
+.scenery .ladder { left: calc(79.4% - 39.5px); bottom: 152px; width: 40px; height: 48px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='48' viewBox='0 0 40 48'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23a8fff8' stroke-opacity='.6' stroke-width='2.6' d='M5 35v10'/%3E%3Cpath stroke='%23a8fff8' stroke-opacity='.35' stroke-width='2' d='M5 42h-4'/%3E%3Cpath stroke='%230b0420' stroke-opacity='.45' stroke-width='5' d='M34 34V14q0-10-13-10t-13 10v20'/%3E%3Cpath stroke='%23eef8ff' stroke-width='3' d='M34 33V14q0-10-13-10t-13 10v19'/%3E%3Cpath stroke='%233df0e0' stroke-opacity='.9' stroke-width='1.4' d='M6.4 32V16'/%3E%3Cpath stroke='%23ffb3da' stroke-opacity='.7' stroke-width='1.2' d='M14 6q7-4 14 0'/%3E%3Cellipse cx='8' cy='33' rx='5' ry='1.5' stroke='%23e8ffff' stroke-opacity='.75'/%3E%3C/g%3E%3C/svg%3E"); }
+.scenery .ladder.back { left: calc(78.16% - 38px); bottom: 157px; }
+
+
+/* The bar, beside the pool: a striped awning, bottles lit from behind, stools,
+   and its name in neon. Its light falls on the slabs in front. */
+.scenery .buvette { left: calc(17% - 168px); bottom: 134px; width: 160px; height: 160px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cdefs%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop stop-color='%23ffcf8a'/%3E%3Cstop offset='1' stop-color='%23ff7a8a'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop stop-color='%232a1d5e'/%3E%3Cstop offset='1' stop-color='%23130b2c'/%3E%3C/linearGradient%3E%3ClinearGradient id='t' x2='0' y2='1'%3E%3Cstop stop-color='%232e1f60'/%3E%3Cstop offset='1' stop-color='%231a1240'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='none' stroke='%236d5aa8' stroke-width='2' d='M58 34V22M102 34V22'/%3E%3Cpath fill='url(%23w)' d='M14 62h132v42H14z'/%3E%3Cpath fill='none' stroke='%237a3a5a' stroke-width='2' d='M14 76.5h132M14 92.5h132'/%3E%3Cpath fill='%234a1e46' fill-opacity='.85' d='M22 76v-7q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v7zM34 76v-10q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v10zM46 76v-10q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v10zM54 76v-5q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v5zM65 76v-9q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v9zM74 76v-10q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v10zM82 76v-5q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v5zM93 76v-10q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v10zM102 76v-5q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v5zM113 76v-6q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v6zM124 76v-10q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v10zM136 76v-7q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v7zM22 92v-7q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v7zM32 92v-6q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v6zM42 92v-9q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v9zM50 92v-5q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v5zM62 92v-6q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v6zM71 92v-5q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v5zM82 92v-7q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v7zM93 92v-8q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v8zM105 92v-9q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v9zM115 92v-8q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v8zM123 92v-7q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v7zM135 92v-9q0-2 1.5-3v-2h1v2q1.5 1 1.5 3v9z'/%3E%3Cpath fill='none' stroke='%233a2f70' stroke-width='3' d='M12 60v46M148 60v46'/%3E%3Cpath fill='url(%23t)' d='M2 34h156v24H2z'/%3E%3Cpath fill='%23ff4fa3' d='M4 34h9.5v24h-9.5zM23 34h9.5v24h-9.5zM42 34h9.5v24h-9.5zM61 34h9.5v24h-9.5zM80 34h9.5v24h-9.5zM99 34h9.5v24h-9.5zM118 34h9.5v24h-9.5zM137 34h9.5v24h-9.5z'/%3E%3Cpath fill='url(%23t)' d='M13.5 58q4.75 7 9.5 0zM32.5 58q4.75 7 9.5 0zM51.5 58q4.75 7 9.5 0zM70.5 58q4.75 7 9.5 0zM89.5 58q4.75 7 9.5 0zM108.5 58q4.75 7 9.5 0zM127.5 58q4.75 7 9.5 0zM146.5 58q4.75 7 9.5 0z'/%3E%3Cpath fill='%23ff4fa3' d='M4 58q4.75 7 9.5 0zM23 58q4.75 7 9.5 0zM42 58q4.75 7 9.5 0zM61 58q4.75 7 9.5 0zM80 58q4.75 7 9.5 0zM99 58q4.75 7 9.5 0zM118 58q4.75 7 9.5 0zM137 58q4.75 7 9.5 0z'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-opacity='.5' d='M2 34.5h156'/%3E%3Cpath fill='%235b4a9e' d='M6 102h148v6H6z'/%3E%3Cpath fill='url(%23f)' d='M10 108h140v36H10z'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='2.5' d='M6 102.5h148'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-opacity='.25' stroke-width='8' d='M6 104h148'/%3E%3Cpath fill='none' stroke='%233a2c70' d='M30 110v32M50 110v32M70 110v32M90 110v32M110 110v32M130 110v32'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M40 92l6 6 6-6zM46 98v4M43 101.5h6'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M112 93l5 6 5-6zM117 99v3'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%23120a2a' stroke-width='5' d='M30 124h18M72 124h18M114 124h18'/%3E%3Cpath stroke='%23120a2a' stroke-width='2.5' d='M39 126v30M81 126v30M123 126v30M33 156h12M75 156h12M117 156h12M34 146h10M76 146h10M118 146h10'/%3E%3Cpath stroke='%23b9a8ff' stroke-opacity='.7' stroke-width='1.4' d='M31 121.5h16M73 121.5h16M115 121.5h16'/%3E%3Cpath stroke='%233df0e0' stroke-opacity='.55' stroke-width='1.2' d='M37.5 128v27M79.5 128v27M121.5 128v27'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.scenery .buvette b { position: absolute; left: 36px; right: 36px; top: -9px; padding: 3px 0 2px 0.14em; border: 2px solid rgb(var(--cyan-rgb) / 0.45); border-radius: 6px; background: rgb(12 8 30 / 0.88); font: italic 800 28px/1 var(--display); letter-spacing: 0.14em; text-align: center; color: #d8fffb; text-shadow: 0 0 6px var(--cyan), 0 0 16px var(--cyan), 0 0 30px rgb(var(--cyan-rgb) / 0.6); }
+
+/* On the roof of the bar, an air-conditioning box, a dish and a mast with its
+   lamp; on its post, its name in another script: alcohol. */
+.scenery .buvette::before { content: ""; position: absolute; left: -10px; top: -34px; width: 44px; height: 64px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='64' viewBox='0 0 44 64'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%233a2f70' stroke-width='2' d='M33 64V4M22 64V40M22 40l6-6'/%3E%3Cpath stroke='%235b4a9e' stroke-width='3' d='M14 30a12 12 0 0 0 16 12'/%3E%3Cpath stroke='%23ff4d6d' stroke-width='4' d='M33 3h0'/%3E%3C/g%3E%3Crect x='1' y='44' width='22' height='18' rx='2' fill='%231c1440' stroke='%235b4a9e'/%3E%3Ccircle cx='12' cy='53' r='6' fill='%230b0720' stroke='%236d5aa8'/%3E%3Cpath fill='none' stroke='%236d5aa8' d='M7 53h10M12 48v10'/%3E%3Cpath fill='%23ffe066' d='M2 44h20v2H2z' fill-opacity='.7'/%3E%3C/svg%3E"); }
+.scenery .buvette::after { content: "酒"; position: absolute; right: -14px; top: 66px; padding: 4px 3px 3px; border: 1.5px solid rgb(var(--pink-rgb) / 0.6); border-radius: 3px; background: rgb(12 6 30 / 0.92); font: 700 16px/1 var(--display); color: #ffe1f0; text-shadow: 0 0 5px var(--pink), 0 0 12px var(--pink); }
+
+/* A drone serves the bar: it hovers over the counter, its light blinking, a
+   glass on its tray. About every 47 seconds it takes one to the loungers,
+   high over the letters, and comes back. */
+.scenery .courier { left: calc(17% - 8px); bottom: 296px; width: 48px; height: 36px; --trip: calc(66cqw + 83px); animation: scene-roof-trip 47s ease-in-out -30s infinite; }
+.scenery .courier i { position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30' viewBox='0 0 40 30'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%233a2f70' stroke-width='2' d='M6 7h28M15 15v11M25 15v11'/%3E%3Cpath stroke='%23bfe9ff' stroke-opacity='.45' stroke-width='2.4' d='M1 5h10M29 5h10'/%3E%3Cpath stroke='%23b9a8ff' stroke-width='1.6' d='M11 26h18'/%3E%3Cpath stroke='%23ff4fa3' stroke-width='1.3' d='M17 19l3 4 3-4zM20 23v3'/%3E%3C/g%3E%3Crect x='12' y='6' width='16' height='9' rx='4' fill='%231c1440' stroke='%236d5aa8'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.4' d='M15 12h10'/%3E%3C/svg%3E") 0 0 / 100% 100%; animation: scene-roof-hover 3.2s ease-in-out infinite alternate; }
+.scenery .courier b { position: absolute; left: 22px; top: 10px; width: 4px; height: 4px; border-radius: 50%; background: #ff4d6d; box-shadow: 0 0 6px 2px rgb(255 77 109 / 0.7); animation: scene-roof-blink 1.6s steps(1) infinite; }
+@keyframes scene-roof-trip {
+  from, 78%, to { transform: translate(0, 0); }
+  83% { transform: translate(calc(var(--trip) * 0.5), -70px); }
+  87%, 90% { transform: translate(var(--trip), 40px); }
+  95% { transform: translate(calc(var(--trip) * 0.5), -70px); }
+}
+@keyframes scene-roof-hover { to { transform: translateY(-5px); } }
+@keyframes scene-roof-blink { 50% { opacity: 0.15; } }
+
+/* Over the water, fish of light: a hologram thrown through a faint cone by an
+   emitter that floats in the pool. Three fish swim across it and fade at its
+   ends; it breathes, and now and then stutters. */
+.scenery .shoal { left: calc(36% - 75px); bottom: 166px; width: 150px; height: 84px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 84' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23e8ffff' stroke-opacity='.9' stroke-width='1.4' vector-effect='non-scaling-stroke' d='M72 80L2 42M78 80l70-38'/%3E%3C/svg%3E") 0 0 / 100% 100%, repeating-linear-gradient(rgb(var(--cyan-rgb) / 0.2) 0 1px, transparent 1px 4px) 0 0 / 100% 46px no-repeat, radial-gradient(closest-side, rgb(var(--cyan-rgb) / 0.14), transparent) 0 0 / 100% 46px no-repeat; animation: scene-roof-holo 23s ease-in-out infinite; }
+.scenery .shoal::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 26px; height: 9px; margin-left: -13px; border-radius: 50%; background: radial-gradient(closest-side, #e8ffff, #3df0e0 40%, #0d2a4a 62%, #120a2a 82%, transparent); }
+.scenery .shoal::after { content: ""; position: absolute; left: 0; right: 0; top: 40px; bottom: 5px; background: linear-gradient(to top, rgb(225 255 255 / 0.6), rgb(var(--cyan-rgb) / 0.12)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); }
+.scenery .shoal i { position: absolute; left: 10px; top: 4px; width: 40px; height: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='14' viewBox='0 0 36 14'%3E%3Cpath fill='%233df0e0' fill-opacity='.4' stroke='%23d8fffb' stroke-width='1.3' stroke-linejoin='round' d='M3 7c5-6 16-6 23 0c-7 6-18 6-23 0zM26 7l8-5.5v11z'/%3E%3Cpath fill='none' stroke='%23b8fff8' stroke-opacity='.7' d='M13 2.6l4-2M14 11.4l3 2M7 7h.01'/%3E%3C/svg%3E"); --from: -10px; --to: 104px; animation: scene-roof-swim 15s linear infinite; }
+.scenery .shoal i + i { left: 58px; top: 18px; --from: -58px; --to: 52px; animation-duration: 19s; animation-delay: -7s; }
+.scenery .shoal i + i + i { left: 96px; top: 28px; width: 30px; height: 12px; --from: -96px; --to: 18px; animation-duration: 24s; animation-delay: -15s; }
+@keyframes scene-roof-swim {
+  from { transform: translate(var(--from), 4px); opacity: 0; }
+  15%, 85% { opacity: 1; }
+  50% { transform: translate(calc((var(--from) + var(--to)) / 2), -3px); }
+  to { transform: translate(var(--to), 3px); opacity: 0; }
+}
+@keyframes scene-roof-holo {
+  from, 88%, to { opacity: 0.85; }
+  45% { opacity: 1; }
+  91% { opacity: 0.3; }
+  92% { opacity: 0.9; }
+  93% { opacity: 0.4; }
+  94% { opacity: 0.85; }
+}
+
+/* A bundle of cables from the post of the garland to the offices. */
+.scenery .cables { left: calc(83% - 13px); right: 186px; bottom: 296px; height: 130px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' vector-effect='non-scaling-stroke'%3E%3Cpath stroke='%230b0618' stroke-width='2.4' vector-effect='non-scaling-stroke' d='M0 96Q52 116 100 8M0 92Q46 104 100 16'/%3E%3Cpath stroke='%23ff4fa3' stroke-opacity='.35' vector-effect='non-scaling-stroke' d='M0 95Q52 115 100 7'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+
+/* Two loungers under a parasol. */
+.scenery .loungers { left: calc(83% + 4px); bottom: 142px; width: 200px; height: 108px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='108' viewBox='0 0 200 108'%3E%3Cpath fill='%2305030c' fill-opacity='.55' d='M10 104q90-8 186 0q-90 6-186 0z'/%3E%3Cpath fill='none' stroke='%232a2058' stroke-width='3' d='M70 6V104'/%3E%3Cpath fill='%23ff4fa3' d='M70 4L8 30Q15.8 36 23.5 30zM70 4L39 30Q46.8 36 54.5 30zM70 4L70 30Q77.8 36 85.5 30zM70 4L101 30Q108.8 36 116.5 30z'/%3E%3Cpath fill='%232b1d55' d='M70 4L23.5 30Q31.3 36 39 30zM70 4L54.5 30Q62.3 36 70 30zM70 4L85.5 30Q93.3 36 101 30zM70 4L116.5 30Q124.3 36 132 30z'/%3E%3Cpath fill='none' stroke='%23ffd6a0' stroke-width='1.6' stroke-linecap='round' d='M70 4L8 30M70 4L132 30'/%3E%3Cpath fill='%2305030c' fill-opacity='.25' d='M8 30h124l-62-8z'/%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%23120a2a' stroke-width='3' d='M20 98l4-14h60l6 14M100 102l4-14h62l6 14'/%3E%3Cpath stroke='%233df0e0' stroke-opacity='.7' stroke-width='5' d='M24 84h60M36 84l-14-24M104 88h62M116 88l-14-24'/%3E%3Cpath stroke='%23ffe066' stroke-width='5' d='M54 84h18M136 88h18'/%3E%3Cpath stroke='%23ffffff' stroke-opacity='.6' stroke-width='1.2' d='M24 81.5h60M104 85.5h62'/%3E%3Cpath stroke='%23ffb07a' stroke-opacity='.8' stroke-width='1.2' d='M23.5 59.5l13 22M103.5 63.5l13 22'/%3E%3Cpath stroke='%23120a2a' stroke-width='2.5' d='M90 104V92h10v12M88 92h14'/%3E%3Cpath stroke='%23ff4fa3' stroke-width='1.4' d='M92 86l3 4 3-4zM95 90v2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+
+/* Palms of neon in pots: one beside the bar, one at the corner of the loungers. */
+.scenery .pot { left: calc(17% - 216px); bottom: 104px; width: 50px; height: 32px; border: 2px solid var(--c); border-radius: 4px 4px 9px 9px; background: #150d2e; box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent), 0 9px 8px -5px rgb(3 2 12 / 0.8); --c: var(--gold); }
+.scenery .pot::before { content: ""; position: absolute; left: -44px; right: -44px; top: calc(100% - 12px); height: 30px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 34%, transparent), transparent); }
+.scenery .pot svg { position: absolute; left: -30px; bottom: 100%; width: 110px; overflow: visible; transform-origin: 46% 100%; animation: scene-roof-frond 4s ease-in-out infinite alternate; }
+.scenery .pot use { fill: none; stroke: var(--c); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--c)); }
+.scenery .pot.t2 { left: min(83% + 196px, 100% - 66px); bottom: 110px; --c: var(--cyan); }
+.scenery .pot.t2 svg { animation-delay: -1.8s; }
+@keyframes scene-roof-frond {
+  from { transform: rotate(-1.6deg); }
+  to { transform: rotate(1.6deg); }
+}
+
+/* While the music is paused the party rests: the lamps of the pool are turned
+   down and its water calms, nobody dives, the letters go out, and nothing
+   floats about. (A pseudo-element cannot go inside :is(), so it follows it.) */
+:root[data-music="off"] .scenery :is(.basin, .front)::after { opacity: 1; }
+:root[data-music="off"] .scenery .terrace::before { --lit: 0.35; }
+:root[data-music="off"] .scenery .caustics { opacity: 0.3; }
+:root[data-music="off"] .scenery .surface::before { opacity: 0.25; }
+:root[data-music="off"] .scenery :is(.sign b + b, .glimmer),
+:root[data-music="off"] .scenery .sign::after { opacity: 0; }
+:root[data-music="off"] .scenery .splash { display: none; }
+:root[data-music="off"] .scenery :is(.float, .glimmer b, .sign b i),
+:root[data-music="off"] .scenery :is(.caustics, .surface, .front, .front i)::before,
+:root[data-music="off"] .scenery .caustics::after { animation-play-state: paused; }
+:root[data-music="off"] .scenery .shoal { animation: none; opacity: 0.25; }
+:root[data-music="off"] .scenery :is(.shoal i, .courier, .courier i) { animation-play-state: paused; }
+
+/* Below a wide screen the garlands and the springboard would crowd the letters and the loungers. */
+@media (max-width: 1100px) {
+  .scenery :is(.festoon, .springboard, .cables) { display: none; }
+}
+@media (max-width: 620px) {
+  .scenery :is(.buvette, .loungers, .pot, .ladder, .float.ball, .courier) { display: none; }
+  .scenery [data-set="roof"],
+  .scene-spot[data-place="roof"] { --cat-x: calc(100% - 62px); }
+  .scenery .highrise:is(.west, .east) > :is(i, s),
+  .scenery .highrise.east > b { display: none; }
+  .scenery .float.donut { left: calc(20% + 32px); }
+  .scenery .float.lilo { left: calc(75% - 90px); }
+  .scenery .sign { scale: 0.56; transform-origin: 50% 100%; }
+  .scenery .glimmer b { font-size: 47px; }
+  .scenery .highrise.west { width: 130px; }
+  .scenery .highrise.east { width: 110px; }
+}

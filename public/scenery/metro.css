@@ -1,0 +1,831 @@
+/* The sheet of one place, metro: scenery.js loads it when the page goes
+   there, after scenery.css, which holds what every place shares. */
+
+/* --- 11. The metro platform ---------------------------------------------------------- */
+
+/* Indoors and under ground: a platform of the metro, deep under the megacity.
+   We stand on it and look across the two tracks at the far wall, the mouth of
+   the tunnel on the left. The sun and the city sink out of sight; the slab
+   stands where the sky was. Everything is seen by the camera of the floor:
+   its horizon 285px above the foot of the screen, the edge of the platform
+   at the scale 0.52, the far wall at 0.269, the end wall 580px left of the
+   axis where it meets the far wall. */
+:root[data-place="metro"] .scenery { --sun-shift: 300px; --city-drop: 240px; }
+:root[data-place="metro"] .scenery :is(.vault, .sun, .city) *,
+:root[data-place="metro"] .scenery :is(.vault, .sun, .city) *::before,
+:root[data-place="metro"] .scenery :is(.vault, .sun, .city) *::after { animation-play-state: paused; }
+
+/* The slab, seen from below: beams across the room that run to the vanishing
+   point, the air duct, the pipes and the cable tray along it, the domes of the
+   cameras, and the strip lights hung in rows, nearer and larger up the screen. */
+.scenery .tint.metro {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1200' viewBox='0 0 2600 1200'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop stop-color='%2305030f'/%3E%3Cstop offset='.5' stop-color='%230b0722'/%3E%3Cstop offset='.86' stop-color='%23161040'/%3E%3Cstop offset='1' stop-color='%23221a58'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' gradientUnits='userSpaceOnUse' x2='0' y1='1200' y2='250'%3E%3Cstop stop-color='%23332a72'/%3E%3Cstop offset='.35' stop-color='%23211a52'/%3E%3Cstop offset='1' stop-color='%23120d32'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' gradientUnits='userSpaceOnUse' x2='0' y1='1200' y2='250'%3E%3Cstop stop-color='%231a1446'/%3E%3Cstop offset='1' stop-color='%23090620'/%3E%3C/linearGradient%3E%3ClinearGradient id='k' x2='0' y2='1'%3E%3Cstop stop-color='%233a2f7c'/%3E%3Cstop offset='.2' stop-color='%232a2260'/%3E%3Cstop offset='1' stop-color='%23171142'/%3E%3C/linearGradient%3E%3Cpattern id='h0' width='106.6' height='33' patternUnits='userSpaceOnUse' x='1323.1' y='1158.4'%3E%3Cpath stroke='%2305030f' stroke-width='1' d='M7.2 0v27.4M53.1 0v27.4'/%3E%3Crect y='27.4' width='60.4' height='2.8' fill='%2307041a'/%3E%3Crect y='30.2' width='60.4' height='2.8' rx='1.4' fill='%232b2a5c'/%3E%3C/pattern%3E%3Cpattern id='h1' width='140.2' height='43.5' patternUnits='userSpaceOnUse' x='1330.4' y='1107.3'%3E%3Cpath stroke='%2305030f' stroke-width='1' d='M9.5 0v36M69.9 0v36'/%3E%3Crect y='36' width='79.5' height='3.7' fill='%2307041a'/%3E%3Crect y='39.7' width='79.5' height='3.7' rx='1.9' fill='%232b2a5c'/%3E%3C/pattern%3E%3Cpattern id='h2' width='190.3' height='59' patternUnits='userSpaceOnUse' x='1341.2' y='1031.4'%3E%3Cpath stroke='%2305030f' stroke-width='1' d='M12.9 0v48.8M94.9 0v48.8'/%3E%3Crect y='48.8' width='107.8' height='5.1' fill='%2307041a'/%3E%3Crect y='53.9' width='107.8' height='5.1' rx='2.5' fill='%232b2a5c'/%3E%3C/pattern%3E%3Cpattern id='h3' width='283.4' height='87.9' patternUnits='userSpaceOnUse' x='1361.4' y='890.2'%3E%3Cpath stroke='%2305030f' stroke-width='1.5' d='M19.3 0v72.7M141.3 0v72.7'/%3E%3Crect y='72.7' width='160.6' height='7.6' fill='%2307041a'/%3E%3Crect y='80.3' width='160.6' height='7.6' rx='3.8' fill='%232b2a5c'/%3E%3C/pattern%3E%3Cpattern id='h4' width='444' height='137.6' patternUnits='userSpaceOnUse' x='1396.2' y='646.6'%3E%3Cpath stroke='%2305030f' stroke-width='2.4' d='M30.2 0v114M221.4 0v114'/%3E%3Crect y='114' width='251.6' height='11.8' fill='%2307041a'/%3E%3Crect y='125.8' width='251.6' height='11.8' rx='5.9' fill='%232b2a5c'/%3E%3C/pattern%3E%3Cpattern id='h5' width='666' height='206.5' patternUnits='userSpaceOnUse' x='1444.3' y='309.9'%3E%3Cpath stroke='%2305030f' stroke-width='3.6' d='M45.3 0v170.9M332.1 0v170.9'/%3E%3Crect y='170.9' width='377.4' height='17.8' fill='%2307041a'/%3E%3Crect y='188.7' width='377.4' height='17.8' rx='8.9' fill='%232b2a5c'/%3E%3C/pattern%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='.1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2600' height='1200' fill='url(%23s)'/%3E%3Cpath stroke='%235a4cb0' stroke-opacity='.16' d='M0 -26.8h2600M0 585.4h2600M0 815h2600M0 935.2h2600M0 1009.2h2600M0 1059.3h2600M0 1095.5h2600M0 1122.9h2600M0 1144.3h2600M0 1161.6h2600M0 1175.7h2600M0 1187.5h2600M0 1197.6h2600'/%3E%3Cpath stroke='%233a2c6c' stroke-width='3' d='M0 1146.4h2600'/%3E%3Cpath stroke='%235a1f58' stroke-width='2' d='M0 1151.4h2600'/%3E%3Cpath stroke='%2307041a' stroke-width='5' d='M0 1105.7h2600'/%3E%3Cpath stroke='%233a2c6c' stroke-width='1' stroke-dasharray='2 12' d='M0 1103.7h2600'/%3E%3Crect y='998.9' width='2600' height='40.1' fill='%23080519'/%3E%3Crect y='959.2' width='2600' height='39.6' fill='url(%23k)'/%3E%3Cpath stroke='%230d0926' stroke-width='2' d='M-91.5 959.2v39.6M122.6 959.2v39.6M336.7 959.2v39.6M550.8 959.2v39.6M764.8 959.2v39.6M978.9 959.2v39.6M1193 959.2v39.6M1407 959.2v39.6M1621.1 959.2v39.6M1835.2 959.2v39.6M2049.2 959.2v39.6M2263.3 959.2v39.6M2477.4 959.2v39.6M2691.5 959.2v39.6'/%3E%3Cpath stroke='%236a5cc0' stroke-opacity='.5' d='M0 959.8h2600'/%3E%3Crect x='182.1' y='971.2' width='95.1' height='15.6' fill='%23090620'/%3E%3Crect x='824.3' y='971.2' width='95.1' height='15.6' fill='%23090620'/%3E%3Crect x='1680.6' y='971.2' width='95.1' height='15.6' fill='%23090620'/%3E%3Crect x='2322.8' y='971.2' width='95.1' height='15.6' fill='%23090620'/%3E%3Cpath fill='url(%23d)' d='M916.2 1221.8L-3241.5 157.5L-3241.5 -90.5L916.2 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M897.8 1221.8L916.2 1221.8L-3241.5 157.5L-3458.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M916.2 1221.8L-3241.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M1073.4 1221.8L-1381.5 157.5L-1381.5 -90.5L1073.4 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M1055 1221.8L1073.4 1221.8L-1381.5 157.5L-1598.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M1073.4 1221.8L-1381.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M1230.6 1221.8L478.5 157.5L478.5 -90.5L1230.6 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M1212.2 1221.8L1230.6 1221.8L478.5 157.5L261.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M1230.6 1221.8L478.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M1369.4 1221.8L2121.5 157.5L2121.5 -90.5L1369.4 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M1369.4 1221.8L1387.8 1221.8L2338.5 157.5L2121.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M1369.4 1221.8L2121.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M1526.6 1221.8L3981.5 157.5L3981.5 -90.5L1526.6 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M1526.6 1221.8L1545 1221.8L4198.5 157.5L3981.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M1526.6 1221.8L3981.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M1683.8 1221.8L5841.5 157.5L5841.5 -90.5L1683.8 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M1683.8 1221.8L1702.2 1221.8L6058.5 157.5L5841.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M1683.8 1221.8L5841.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M1841 1221.8L7701.5 157.5L7701.5 -90.5L1841 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M1841 1221.8L1859.4 1221.8L7918.5 157.5L7701.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M1841 1221.8L7701.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M1998.2 1221.8L9561.5 157.5L9561.5 -90.5L1998.2 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M1998.2 1221.8L2016.6 1221.8L9778.5 157.5L9561.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M1998.2 1221.8L9561.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M2155.4 1221.8L11421.5 157.5L11421.5 -90.5L2155.4 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M2155.4 1221.8L2173.8 1221.8L11638.5 157.5L11421.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M2155.4 1221.8L11421.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M2312.6 1221.8L13281.5 157.5L13281.5 -90.5L2312.6 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M2312.6 1221.8L2331 1221.8L13498.5 157.5L13281.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M2312.6 1221.8L13281.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M2469.8 1221.8L15141.5 157.5L15141.5 -90.5L2469.8 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M2469.8 1221.8L2488.2 1221.8L15358.5 157.5L15141.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M2469.8 1221.8L15141.5 157.5'/%3E%3Cpath fill='url(%23d)' d='M2627 1221.8L17001.5 157.5L17001.5 -90.5L2627 1200.8z'/%3E%3Cpath fill='url(%23b)' d='M2627 1221.8L2645.4 1221.8L17218.5 157.5L17001.5 157.5z'/%3E%3Cpath stroke='%237a6cd0' stroke-opacity='.45' d='M2627 1221.8L17001.5 157.5'/%3E%3Cpath fill='url(%23b)' d='M735.1 1221.8L753.4 1221.8L-5167 157.5L-5384 157.5z'/%3E%3Cpath fill='url(%23d)' d='M753.4 1221.8L-5167 157.5L-5167 -90.5L753.4 1200.8z'/%3E%3Crect y='1158.4' width='2600' height='33' fill='url(%23h0)'/%3E%3Crect y='1107.3' width='2600' height='43.5' fill='url(%23h1)'/%3E%3Crect y='1031.4' width='2600' height='59' fill='url(%23h2)'/%3E%3Crect y='890.2' width='2600' height='87.9' fill='url(%23h3)'/%3E%3Crect y='646.6' width='2600' height='137.6' fill='url(%23h4)'/%3E%3Crect y='309.9' width='2600' height='206.5' fill='url(%23h5)'/%3E%3Cpath fill='%2305030f' stroke='%234a3c8c' stroke-width='.8' d='M1831.6 1095a8.4 8.4 0 0 0 16.8 0z'/%3E%3Ccircle cx='1837.5' cy='1099.6' r='1.3' fill='%23ff4f6d'/%3E%3Cpath fill='%2305030f' stroke='%234a3c8c' stroke-width='.8' d='M751.6 1095a8.4 8.4 0 0 0 16.8 0z'/%3E%3Ccircle cx='757.5' cy='1099.6' r='1.3' fill='%23ff4f6d'/%3E%3Cpath fill='%2305030f' stroke='%234a3c8c' stroke-width='.8' d='M1894.4 1170a5.6 5.6 0 0 0 11.2 0z'/%3E%3Ccircle cx='1898.3' cy='1173.1' r='1' fill='%23ff4f6d'/%3E%3Crect y='1050' width='2600' height='150' fill='url(%23f)'/%3E%3C/svg%3E") 50% calc(100% - 405px) / 2600px 1200px no-repeat,
+    #05030f;
+}
+:root[data-place="metro"] .scenery .tint.metro { opacity: 1; }
+/* The light of the rows: every other one is on a circuit that goes out when
+   the line is down. The tubes of the upper left are dead, where scenery mode
+   writes the title. */
+.scenery .tint.metro::before,
+.scenery .tint.metro i {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1200' viewBox='0 0 2600 1200'%3E%3Cdefs%3E%3Cpattern id='l0' width='106.6' height='11.4' patternUnits='userSpaceOnUse' x='1323.1' y='1184.3'%3E%3Crect y='0' width='60.4' height='11.4' rx='5.7' fill='%233df0e0' opacity='.2'/%3E%3Crect y='4.3' width='60.4' height='2.8' rx='1.4' fill='%23effffc'/%3E%3C/pattern%3E%3Cpattern id='l2' width='190.3' height='20.3' patternUnits='userSpaceOnUse' x='1341.2' y='1077.7'%3E%3Crect y='0' width='107.8' height='20.3' rx='10.1' fill='%233df0e0' opacity='.2'/%3E%3Crect y='7.6' width='107.8' height='5.1' rx='2.5' fill='%23effffc'/%3E%3C/pattern%3E%3Cpattern id='l4' width='444' height='47.4' patternUnits='userSpaceOnUse' x='1396.2' y='754.6'%3E%3Crect y='0' width='251.6' height='47.4' rx='23.7' fill='%233df0e0' opacity='.2'/%3E%3Crect y='17.8' width='251.6' height='11.8' rx='5.9' fill='%23effffc'/%3E%3C/pattern%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%239ffff5' stop-opacity='0'/%3E%3Cstop offset='.3' stop-color='%239ffff5' stop-opacity='.17'/%3E%3Cstop offset='1' stop-color='%239ffff5' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect y='1149.1' width='2600' height='35.5' fill='url(%23g)'/%3E%3Crect y='1184.3' width='2600' height='11.4' fill='url(%23l0)'/%3E%3Crect y='1014.9' width='2600' height='63.4' fill='url(%23g)'/%3E%3Crect y='1077.7' width='2600' height='20.3' fill='url(%23l2)'/%3E%3Crect y='608.1' width='2600' height='148' fill='url(%23g)'/%3E%3Crect y='754.6' width='2600' height='47.4' fill='url(%23l4)'/%3E%3C/svg%3E") 50% calc(100% - 405px) / 2600px 1200px no-repeat;
+  -webkit-mask: radial-gradient(42% 320px at 34% 180px, transparent 38%, #000);
+  mask: radial-gradient(42% 320px at 34% 180px, transparent 38%, #000);
+}
+.scenery .tint.metro i { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2600' height='1200' viewBox='0 0 2600 1200'%3E%3Cdefs%3E%3Cpattern id='l1' width='140.2' height='15' patternUnits='userSpaceOnUse' x='1330.4' y='1141.5'%3E%3Crect y='0' width='79.5' height='15' rx='7.5' fill='%233df0e0' opacity='.2'/%3E%3Crect y='5.6' width='79.5' height='3.7' rx='1.9' fill='%23effffc'/%3E%3C/pattern%3E%3Cpattern id='l3' width='283.4' height='30.2' patternUnits='userSpaceOnUse' x='1361.4' y='959.1'%3E%3Crect y='0' width='160.6' height='30.2' rx='15.1' fill='%233df0e0' opacity='.2'/%3E%3Crect y='11.3' width='160.6' height='7.6' rx='3.8' fill='%23effffc'/%3E%3C/pattern%3E%3Cpattern id='l5' width='666' height='71' patternUnits='userSpaceOnUse' x='1444.3' y='472'%3E%3Crect y='0' width='377.4' height='71' rx='35.5' fill='%233df0e0' opacity='.2'/%3E%3Crect y='26.6' width='377.4' height='17.8' rx='8.9' fill='%23effffc'/%3E%3C/pattern%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%239ffff5' stop-opacity='0'/%3E%3Cstop offset='.3' stop-color='%239ffff5' stop-opacity='.17'/%3E%3Cstop offset='1' stop-color='%239ffff5' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect y='1095.2' width='2600' height='46.7' fill='url(%23g)'/%3E%3Crect y='1141.5' width='2600' height='15' fill='url(%23l1)'/%3E%3Crect y='865.6' width='2600' height='94.5' fill='url(%23g)'/%3E%3Crect y='959.1' width='2600' height='30.2' fill='url(%23l3)'/%3E%3Crect y='252.2' width='2600' height='222' fill='url(%23g)'/%3E%3Crect y='472' width='2600' height='71' fill='url(%23l5)'/%3E%3C/svg%3E"); transition: opacity 1.6s ease; }
+/* One tube of the near row falters: now and then it goes dark twice. */
+.scenery .tint.metro b {
+  position: absolute;
+  left: calc(50% - 797px);
+  bottom: 618px;
+  width: 176px;
+  height: 34px;
+  background:
+    linear-gradient(#2b2a5c, #2b2a5c) 8px 13px / 160px 8px no-repeat,
+    radial-gradient(closest-side, #0a0722 70%, transparent);
+  opacity: 0;
+  animation: scene-metro-falter 17s linear infinite;
+}
+:root:not([data-place="metro"]) .scenery .tint.metro b { animation-play-state: paused; }
+@keyframes scene-metro-falter {
+  0%, 90% { opacity: 0; }
+  90.6% { opacity: 0.9; }
+  91.4% { opacity: 0; }
+  93% { opacity: 0.95; }
+  95.5% { opacity: 0.9; }
+  96.2%, 100% { opacity: 0; }
+}
+
+/* --m is the margin the page leaves on each side of a wide screen, and --holo
+   the size of the hologram, which must fit in the mouth of the tunnel there;
+   --near is the size of the bench and the machine, which must fit in the right one.
+   The hidden spots of the place read the same numbers (spots.css). */
+.scenery [data-set="metro"],
+.scene-spot[data-place="metro"] {
+  --m: max(0px, calc(50vw - 485px));
+  --holo: clamp(0.8, tan(atan2(var(--m), 330px)), 1.2);
+  --near: clamp(1, tan(atan2(var(--m), 265px)), 1.3);
+  --cab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='190' viewBox='0 0 84 190'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23514a9c'/%3E%3Cstop offset='.1' stop-color='%233b357e'/%3E%3Cstop offset='.62' stop-color='%232b2664'/%3E%3Cstop offset='1' stop-color='%231a163e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%23211c50' d='M0 4h36q18 0 27 20l-5 2q-7-14-22-14H0z'/%3E%3Cpath fill='url(%23g)' d='M0 12h40q16 0 23 16l15 52q5 16 5 34v74H0z'/%3E%3Cpath fill='%230a0f2c' stroke='%230a0720' stroke-width='2' d='M8 46h32q9 0 13 11l13 41H8z'/%3E%3Cpath fill='%236a7ac0' opacity='.25' d='M14 52h10l-6 40h-6z'/%3E%3Cpath stroke='%230a0720' stroke-width='1.5' d='M4 30v158'/%3E%3Crect y='120' width='81' height='11' fill='%233df0e0' opacity='.2'/%3E%3Crect y='124' width='81' height='3' fill='%23aefff8'/%3E%3Crect y='170' width='83' height='2' fill='%23ff4fa3' opacity='.9'/%3E%3Crect y='176' width='83' height='12' fill='%23120e30'/%3E%3Crect x='73' y='136' width='9' height='20' rx='3' fill='%23e6e0ff'/%3E%3Crect x='78' y='178' width='6' height='7' fill='%2305030f'/%3E%3C/svg%3E");
+}
+
+/* The platform: glossy tiles, the marks where the doors stop, the strip of
+   studs and the dashed line along the edge, then the edge stone. */
+.scenery .platform { background: #07041a; }
+.scenery .paving {
+  background:
+    repeating-linear-gradient(90deg, #ffe066 0 64px, #14102e 64px 82px) 0 calc(100% - 376px) / 100% 22px no-repeat,
+    linear-gradient(#a79dd6, #4a4078) 0 calc(100% - 398px) / 100% 16px no-repeat,
+    linear-gradient(90deg, transparent calc(50% - 90px), rgb(var(--cyan-rgb) / 0.6) calc(50% - 90px) calc(50% - 83px), transparent calc(50% - 83px) calc(50% + 83px), rgb(var(--cyan-rgb) / 0.6) calc(50% + 83px) calc(50% + 90px), transparent calc(50% + 90px)) calc(50% + 254.9px) calc(100% - 222px) / 509.8px 60px repeat-x,
+    linear-gradient(90deg, rgb(170 160 255 / 0.17) 0 2px, transparent 2px) calc(50% + 41px) 0 / 82px 100%,
+    linear-gradient(rgb(170 160 255 / 0.17) 0 2px, transparent 2px) 0 100% / 100% 82px,
+    linear-gradient(to top, #0b0718, #15103a 24%, #241c5c 38%);
+}
+.scenery .paving::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 290px;
+  height: 76px;
+  background:
+    radial-gradient(circle, #c9aa48 0 3.5px, transparent 4.5px) 0 0 / 19px 19px,
+    #3a3114;
+}
+/* What the tiles give back: the screens of the far wall, and the dark of the foreground, behind the heads of the crowd. */
+.scenery .platform::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(44px 58px at 215px 104px, rgb(var(--pink-rgb) / 0.22), transparent) 50% 0 / 1300px 200px,
+    radial-gradient(84px 52px at 870px 100px, rgb(var(--cyan-rgb) / 0.17), transparent) 50% 0 / 1300px 200px,
+    radial-gradient(44px 58px at 1055px 104px, rgb(255 224 102 / 0.16), transparent) 50% 0 / 1300px 200px,
+    radial-gradient(70px 16px at 650px 128px, rgb(200 215 255 / 0.13), transparent) 50% 0 / 1300px 200px,
+    radial-gradient(70px 16px at 1225px 128px, rgb(200 215 255 / 0.13), transparent) 50% 0 / 1300px 200px,
+    linear-gradient(transparent 66px, rgb(170 160 255 / 0.09) 80px, transparent 124px),
+    linear-gradient(transparent 63px, rgb(6 3 16 / 0.18) 110px, rgb(6 3 16 / 0.6));
+}
+
+/* The far wall, one stretch repeated: tiles, some put back in another glaze
+   and some gone, the name of the station on enamel, the housings of the
+   screens, a service door in its stripes, tags low down, pipes and cables
+   above; and at its foot the bed, the far track and the puddle. */
+.scenery .farwall {
+  left: calc(50% - 580px);
+  right: 0;
+  bottom: 137px;
+  height: 273px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1300' height='273' viewBox='0 0 1300 273'%3E%3Cdefs%3E%3Cpattern id='t' width='12' height='7' patternUnits='userSpaceOnUse' y='34'%3E%3Crect width='12' height='7' fill='%231a2452'/%3E%3Cpath stroke='%230d1334' d='M0 .5h12M.5 0v7'/%3E%3C/pattern%3E%3Cpattern id='z' width='9' height='9' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Crect width='9' height='9' fill='%23ffe066'/%3E%3Crect width='4.5' height='9' fill='%230a0617'/%3E%3C/pattern%3E%3Cpattern id='c' width='65' height='20' patternUnits='userSpaceOnUse' y='205'%3E%3Cpath fill='none' stroke='%2305030f' stroke-width='2' d='M0 4q32.5 5 65 0'/%3E%3Cpath fill='none' stroke='%233a1648' stroke-width='1.6' d='M0 8q32.5 7 65 0'/%3E%3Cpath fill='none' stroke='%2314304a' stroke-width='1.6' d='M0 12q32.5 4 65 0'/%3E%3Cpath fill='%232a2060' d='M0 2h2.5v13H0z'/%3E%3C/pattern%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.3'/%3E%3Cstop offset='.3' stop-color='%233df0e0' stop-opacity='.04'/%3E%3Cstop offset='.55' stop-color='%2307041a' stop-opacity='.1'/%3E%3Cstop offset='1' stop-color='%2307041a' stop-opacity='.62'/%3E%3C/linearGradient%3E%3ClinearGradient id='n' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%233df0e0' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='e' x2='0' y2='1'%3E%3Cstop stop-color='%23120c2c'/%3E%3Cstop offset='1' stop-color='%2305030d'/%3E%3C/linearGradient%3E%3CradialGradient id='o'%3E%3Cstop stop-color='%23ff4f6d' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23ff4f6d' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1300' height='34' fill='%230a0620'/%3E%3Crect y='34' width='1300' height='168' fill='url(%23t)'/%3E%3Crect x='109' y='63' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='121' y='63' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='373' y='98' width='11' height='6' fill='%235d2c66' opacity='.75'/%3E%3Crect x='565' y='49' width='11' height='6' fill='%23c9c2a8' opacity='.75'/%3E%3Crect x='577' y='49' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='697' y='126' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='709' y='133' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='865' y='77' width='11' height='6' fill='%235d2c66' opacity='.75'/%3E%3Crect x='1057' y='112' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='1153' y='56' width='11' height='6' fill='%23c9c2a8' opacity='.75'/%3E%3Crect x='1201' y='91' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='277' y='140' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='481' y='119' width='11' height='6' fill='%23c9c2a8' opacity='.75'/%3E%3Crect x='769' y='70' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='973' y='133' width='11' height='6' fill='%235d2c66' opacity='.75'/%3E%3Crect x='1249' y='126' width='11' height='6' fill='%2333427e' opacity='.75'/%3E%3Crect x='240' y='83' width='37' height='15' fill='%23080516'/%3E%3Crect x='264' y='97' width='25' height='8' fill='%23080516'/%3E%3Crect x='636' y='104' width='25' height='22' fill='%23080516'/%3E%3Crect x='660' y='111' width='13' height='8' fill='%23080516'/%3E%3Crect x='912' y='55' width='49' height='8' fill='%23080516'/%3E%3Crect x='924' y='62' width='25' height='15' fill='%23080516'/%3E%3Crect x='1116' y='139' width='37' height='15' fill='%23080516'/%3E%3Crect x='444' y='153' width='25' height='15' fill='%23080516'/%3E%3Crect x='60' y='118' width='25' height='8' fill='%23080516'/%3E%3Crect x='732' y='41' width='13' height='15' fill='%23080516'/%3E%3Crect y='153' width='1300' height='7' fill='%238a2f78' opacity='.85'/%3E%3Crect y='153' width='1300' height='1' fill='%23d85fb0' opacity='.6'/%3E%3Crect y='34' width='1300' height='168' fill='url(%23w)'/%3E%3Crect y='188' width='1300' height='14' fill='%230c0826'/%3E%3Cpath stroke='%2330266a' d='M0 188.5h1300'/%3E%3Crect x='-8' width='16' height='202' fill='%23130d34'/%3E%3Cpath stroke='%2330266a' d='M-7.5 0v202'/%3E%3Cpath stroke='%2305030f' stroke-width='2' d='M3 0v202'/%3E%3Crect x='317' width='16' height='202' fill='%23130d34'/%3E%3Cpath stroke='%2330266a' d='M317.5 0v202'/%3E%3Cpath stroke='%2305030f' stroke-width='2' d='M328 0v202'/%3E%3Crect x='642' width='16' height='202' fill='%23130d34'/%3E%3Cpath stroke='%2330266a' d='M642.5 0v202'/%3E%3Cpath stroke='%2305030f' stroke-width='2' d='M653 0v202'/%3E%3Crect x='967' width='16' height='202' fill='%23130d34'/%3E%3Cpath stroke='%2330266a' d='M967.5 0v202'/%3E%3Cpath stroke='%2305030f' stroke-width='2' d='M978 0v202'/%3E%3Crect x='1292' width='16' height='202' fill='%23130d34'/%3E%3Cpath stroke='%2330266a' d='M1292.5 0v202'/%3E%3Cpath stroke='%2305030f' stroke-width='2' d='M1303 0v202'/%3E%3Crect y='7' width='1300' height='6' fill='%232c2160'/%3E%3Cpath stroke='%236a5cb0' stroke-opacity='.7' d='M0 8.5h1300'/%3E%3Crect y='17' width='1300' height='4' fill='%234a1a50'/%3E%3Crect x='81' y='5.5' width='4' height='9' fill='%233a2c6c'/%3E%3Crect x='243.5' y='5.5' width='4' height='9' fill='%233a2c6c'/%3E%3Crect x='406' y='5.5' width='4' height='9' fill='%233a2c6c'/%3E%3Crect x='568.5' y='5.5' width='4' height='9' fill='%233a2c6c'/%3E%3Crect x='731' y='5.5' width='4' height='9' fill='%233a2c6c'/%3E%3Crect x='893.5' y='5.5' width='4' height='9' fill='%233a2c6c'/%3E%3Crect x='1056' y='5.5' width='4' height='9' fill='%233a2c6c'/%3E%3Crect x='1218.5' y='5.5' width='4' height='9' fill='%233a2c6c'/%3E%3Crect y='26' width='1300' height='3' fill='%2305030f'/%3E%3Cpath fill='none' stroke='%2305030f' stroke-width='1.6' d='M0 29q81 17 162 3t163-3'/%3E%3Cpath fill='none' stroke='%234a1440' stroke-width='1.2' d='M0 29q110 9 200 1t125-1'/%3E%3Cpath fill='none' stroke='%2305030f' stroke-width='1.6' d='M325 29q81 17 162 3t163-3'/%3E%3Cpath fill='none' stroke='%234a1440' stroke-width='1.2' d='M325 29q110 9 200 1t125-1'/%3E%3Cpath fill='none' stroke='%2305030f' stroke-width='1.6' d='M650 29q81 17 162 3t163-3'/%3E%3Cpath fill='none' stroke='%234a1440' stroke-width='1.2' d='M650 29q110 9 200 1t125-1'/%3E%3Cpath fill='none' stroke='%2305030f' stroke-width='1.6' d='M975 29q81 17 162 3t163-3'/%3E%3Cpath fill='none' stroke='%234a1440' stroke-width='1.2' d='M975 29q110 9 200 1t125-1'/%3E%3Crect y='29' width='1300' height='18' fill='url(%23n)'/%3E%3Crect y='36.5' width='1300' height='3' fill='%23c4fff9'/%3E%3Crect x='430' y='28' width='72' height='20' fill='%230b0a26'/%3E%3Crect x='430' y='36.5' width='72' height='3' fill='%231c2c48'/%3E%3Crect x='175' y='73' width='80' height='114' rx='2' fill='%2305030f' stroke='%233a2c6c'/%3E%3Crect x='180' y='78' width='70' height='104' fill='%230b0620'/%3E%3Cpath stroke='%2305030f' stroke-width='2' d='M190 73V29M240 73V29'/%3E%3Crect x='795' y='85' width='150' height='94' rx='2' fill='%2305030f' stroke='%233a2c6c'/%3E%3Crect x='800' y='90' width='140' height='84' fill='%230b0620'/%3E%3Cpath stroke='%2305030f' stroke-width='2' d='M810 85V29M930 85V29'/%3E%3Crect x='1015' y='73' width='80' height='114' rx='2' fill='%2305030f' stroke='%233a2c6c'/%3E%3Crect x='1020' y='78' width='70' height='104' fill='%230b0620'/%3E%3Cpath stroke='%2305030f' stroke-width='2' d='M1030 73V29M1080 73V29'/%3E%3Crect x='585' y='48' width='130' height='32' rx='3' fill='%230d1b54' stroke='%23e6ecff' stroke-width='1.5'/%3E%3Crect x='589' y='52' width='24' height='24' rx='2' fill='%23ff4fa3'/%3E%3Ctext x='601' y='70.5' font-family='Hiragino Sans,Hiragino Kaku Gothic ProN,Yu Gothic,Meiryo,Noto Sans CJK JP,sans-serif' font-size='17' font-weight='700' text-anchor='middle' fill='%230a0617'%3E%E9%A7%85%3C/text%3E%3Ctext x='663' y='69' font-family='Arial Narrow,Arial,sans-serif' font-size='16' font-weight='700' letter-spacing='1' text-anchor='middle' fill='%23f2f6ff'%3ESECTEUR 9%3C/text%3E%3Ctext x='663' y='77' font-family='monospace' font-size='5' letter-spacing='2' text-anchor='middle' fill='%237ff3ea'%3EZONE 7 %C2%B7 LIGNE 9%3C/text%3E%3Crect x='1160' y='48' width='130' height='32' rx='3' fill='%230d1b54' stroke='%23e6ecff' stroke-width='1.5'/%3E%3Crect x='1164' y='52' width='24' height='24' rx='2' fill='%23ff4fa3'/%3E%3Ctext x='1176' y='70.5' font-family='Hiragino Sans,Hiragino Kaku Gothic ProN,Yu Gothic,Meiryo,Noto Sans CJK JP,sans-serif' font-size='17' font-weight='700' text-anchor='middle' fill='%230a0617'%3E%E9%A7%85%3C/text%3E%3Ctext x='1238' y='69' font-family='Arial Narrow,Arial,sans-serif' font-size='16' font-weight='700' letter-spacing='1' text-anchor='middle' fill='%23f2f6ff'%3ESECTEUR 9%3C/text%3E%3Ctext x='1238' y='77' font-family='monospace' font-size='5' letter-spacing='2' text-anchor='middle' fill='%237ff3ea'%3EZONE 7 %C2%B7 LIGNE 9%3C/text%3E%3Crect x='75' y='125' width='42' height='77' fill='url(%23z)'/%3E%3Crect x='80' y='130' width='32' height='72' fill='%231c1648' stroke='%2305030f'/%3E%3Crect x='90' y='137' width='12' height='11' fill='%2307041a' stroke='%233a2c6c' stroke-width='.6'/%3E%3Crect x='84' y='157' width='24' height='12' fill='%23ffe066'/%3E%3Ctext x='96' y='166.5' font-family='Hiragino Sans,Hiragino Kaku Gothic ProN,Yu Gothic,Meiryo,Noto Sans CJK JP,sans-serif' font-size='9' font-weight='700' text-anchor='middle' fill='%230a0617'%3E%E7%A6%81%E6%AD%A2%3C/text%3E%3Crect x='106' y='176' width='2.5' height='7' fill='%238a7cc8'/%3E%3Ccircle cx='96' cy='119' r='9' fill='url(%23o)'/%3E%3Ccircle cx='96' cy='119' r='2.4' fill='%23ff8fa3'/%3E%3Crect x='71' y='201' width='50' height='3.5' fill='%233a2c6c'/%3E%3Cpath stroke='%233a2c6c' stroke-width='1.5' d='M84 204v30M108 204v30M84 211h24M84 218h24M84 225h24'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='2.2' stroke-linecap='round' opacity='.85' d='M262 184c6-16 10-20 14-9s8 11 12-7 8-13 12 2 6 13 12-2 8-11 14 5M270 196q30 6 62-4'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='.8' d='M452 186l9-22 7 18 9-24 7 22 11-20 7 16 13-9'/%3E%3Cpath fill='none' stroke='%23ffe066' stroke-width='2' stroke-linecap='round' opacity='.7' d='M1108 172q10-14 20 0t20 0M1112 184h34'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1.8' stroke-linecap='round' opacity='.6' d='M905 214q8 14 16 0t16 0 16 0M912 228h36'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.6' stroke-linecap='round' opacity='.5' d='M560 212l6 14 6-14 6 14 6-14M596 212v14h12'/%3E%3Crect x='318' y='166' width='13' height='8' fill='%23ffe066' transform='rotate(-8 324 170)'/%3E%3Crect x='333' y='176' width='9' height='9' fill='%23ff4fa3' transform='rotate(6 337 180)'/%3E%3Crect x='640' y='170' width='12' height='7' fill='%23e6ecff' transform='rotate(-5 646 173)'/%3E%3Crect x='655' y='181' width='8' height='8' fill='%233df0e0' opacity='.8'/%3E%3Crect x='968' y='162' width='14' height='8' fill='%23ff4fa3' opacity='.8' transform='rotate(4 975 166)'/%3E%3Ctext x='396' y='199' font-family='monospace' font-size='9' font-weight='700' fill='%23b9aef5' opacity='.5'%3EB9 %E2%86%92 07%3C/text%3E%3Ctext x='1196' y='199' font-family='monospace' font-size='9' font-weight='700' fill='%23b9aef5' opacity='.5'%3EZONE 7%3C/text%3E%3Crect y='202' width='1300' height='32' fill='%230c0822'/%3E%3Cpath stroke='%233a2c6c' d='M0 202.5h1300'/%3E%3Crect y='205' width='1300' height='20' fill='url(%23c)'/%3E%3Crect x='694' y='206' width='14' height='16' fill='%231c1648' stroke='%2305030f'/%3E%3Crect x='712' y='208' width='24' height='12' fill='%23ffe066'/%3E%3Ctext x='724' y='217.5' font-family='Hiragino Sans,Hiragino Kaku Gothic ProN,Yu Gothic,Meiryo,Noto Sans CJK JP,sans-serif' font-size='9' font-weight='700' text-anchor='middle' fill='%230a0617'%3E%E5%8D%B1%E9%99%BA%3C/text%3E%3Cpath fill='%2305030d' opacity='.5' d='M150 34h10l-2 120h-5zM610 34h7l-1 90h-4zM1090 190h9l2 44h-13z'/%3E%3Crect y='234' width='1300' height='39' fill='url(%23e)'/%3E%3Cpath stroke='%23231a4c' d='M0 234.5h1300'/%3E%3Crect y='250.5' width='1300' height='2' fill='%23030208'/%3E%3Cpath stroke='%2305030f' stroke-width='3.4' stroke-dasharray='6 16' d='M0 243.4h1300'/%3E%3Cpath stroke='%2305030f' stroke-width='4.4' stroke-dasharray='7 19' d='M0 261.2h1300'/%3E%3Crect y='241' width='1300' height='1.7' fill='%237468b4'/%3E%3Crect y='258.1' width='1300' height='2.3' fill='%239388d6'/%3E%3Crect x='196' y='258.1' width='60' height='2.3' fill='%23ff4fa3' opacity='.8'/%3E%3Crect x='204' y='241' width='44' height='1.7' fill='%23ff4fa3' opacity='.6'/%3E%3Crect x='820' y='258.1' width='100' height='2.3' fill='%233df0e0' opacity='.8'/%3E%3Crect x='828' y='241' width='84' height='1.7' fill='%233df0e0' opacity='.6'/%3E%3Crect x='1036' y='258.1' width='50' height='2.3' fill='%23ffe066' opacity='.8'/%3E%3Crect x='1044' y='241' width='34' height='1.7' fill='%23ffe066' opacity='.6'/%3E%3Crect x='520' y='258.1' width='90' height='2.3' fill='%23c4fff9' opacity='.8'/%3E%3Crect x='528' y='241' width='74' height='1.7' fill='%23c4fff9' opacity='.6'/%3E%3Crect x='1180' y='258.1' width='80' height='2.3' fill='%23c4fff9' opacity='.8'/%3E%3Crect x='1188' y='241' width='64' height='1.7' fill='%23c4fff9' opacity='.6'/%3E%3Cellipse cx='135' cy='251.5' rx='24' ry='4.4' fill='%230e2c44'/%3E%3Cellipse cx='131' cy='250.9' rx='13' ry='1.6' fill='%233df0e0' opacity='.45'/%3E%3C/svg%3E") -70px 0 / 1300px 273px repeat-x;
+}
+/* The wall given back by the tiles of the platform, as far as the foot of its
+   screens: nearer, the floor stays calm behind the crowd. */
+.scenery .farwall::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 142.6px);
+  height: 273px;
+  background: inherit;
+  transform: scaleY(-1);
+  opacity: 0.32;
+  -webkit-mask: linear-gradient(transparent 84px, #000 130px, transparent 130px);
+  mask: linear-gradient(transparent 84px, #000 130px, transparent 130px);
+}
+/* The dark that falls on it when half the lights go out. */
+.scenery .farwall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(5 3 14 / 0.5);
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+
+/* What the screens of the wall show: only their glass lets it through. On the
+   upright ones, three posters that roll one after the other; on the wide one,
+   a wave that runs and a ticker of words under it. */
+.scenery :is(.posters, .ticker) {
+  left: calc(50% - 580px);
+  right: 0;
+  bottom: 137px;
+  height: 273px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1300' height='273' viewBox='0 0 1300 273'%3E%3Crect x='180' y='78' width='70' height='104'/%3E%3Crect x='1020' y='78' width='70' height='104'/%3E%3C/svg%3E") -70px 0 / 1300px 273px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1300' height='273' viewBox='0 0 1300 273'%3E%3Crect x='180' y='78' width='70' height='104'/%3E%3Crect x='1020' y='78' width='70' height='104'/%3E%3C/svg%3E") -70px 0 / 1300px 273px repeat-x;
+  transition: opacity 1.6s ease;
+}
+.scenery .ticker {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1300' height='273' viewBox='0 0 1300 273'%3E%3Crect x='800' y='90' width='140' height='84'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1300' height='273' viewBox='0 0 1300 273'%3E%3Crect x='800' y='90' width='140' height='84'/%3E%3C/svg%3E");
+}
+.scenery :is(.posters, .ticker)::before,
+.scenery :is(.posters, .ticker)::after { content: ""; position: absolute; left: 0; }
+.scenery .posters::before {
+  right: 0;
+  top: 78px;
+  height: 416px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1300' height='312' viewBox='0 0 1300 312'%3E%3Cdefs%3E%3ClinearGradient id='p' x2='0' y2='1'%3E%3Cstop stop-color='%233c0e52'/%3E%3Cstop offset='1' stop-color='%230b0620'/%3E%3C/linearGradient%3E%3ClinearGradient id='q' x2='0' y2='1'%3E%3Cstop stop-color='%23083040'/%3E%3Cstop offset='1' stop-color='%230b0620'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x2='0' y2='1'%3E%3Cstop stop-color='%232c1c06'/%3E%3Cstop offset='1' stop-color='%230b0620'/%3E%3C/linearGradient%3E%3Cg id='a'%3E%3Crect width='70' height='104' fill='url(%23p)'/%3E%3Ccircle cx='35' cy='46' r='27' fill='none' stroke='%23ff4fa3' stroke-opacity='.5'/%3E%3Ctext x='35' y='62' font-family='Hiragino Sans,Hiragino Kaku Gothic ProN,Yu Gothic,Meiryo,Noto Sans CJK JP,sans-serif' font-size='44' font-weight='700' text-anchor='middle' fill='%23ff9fd0'%3E%E5%A4%A2%3C/text%3E%3Ctext x='35' y='93' font-family='monospace' font-size='9' font-weight='700' letter-spacing='2' text-anchor='middle' fill='%23ffe066'%3ESYNTH%3C/text%3E%3C/g%3E%3Cg id='b'%3E%3Crect width='70' height='104' fill='url(%23q)'/%3E%3Cpath fill='%2306121c' stroke='%233df0e0' d='M10 80q0-22 25-24q25 2 25 24z'/%3E%3Ccircle cx='35' cy='38' r='14' fill='%2306121c' stroke='%233df0e0'/%3E%3Crect x='23' y='34' width='24' height='4' fill='%23aefff8'/%3E%3Ctext x='35' y='96' font-family='monospace' font-size='9' font-weight='700' letter-spacing='2' text-anchor='middle' fill='%237ff3ea'%3ENEURO%3C/text%3E%3C/g%3E%3Cg id='c'%3E%3Crect width='70' height='104' fill='url(%23r)'/%3E%3Cpath fill='%23ffe066' d='M10 66h8v-12h-8zM22 66h8V40h-8zM34 66h8V48h-8zM46 66h8V28h-8z'/%3E%3Ctext x='35' y='20' font-family='monospace' font-size='8' font-weight='700' letter-spacing='1.5' text-anchor='middle' fill='%23ffe066'%3ECR%C3%89DIT%3C/text%3E%3Ctext x='35' y='94' font-family='Arial Narrow,Arial,sans-serif' font-size='24' font-weight='700' text-anchor='middle' fill='%23fff4c8'%3E24H%3C/text%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23a' x='180' y='0'/%3E%3Cuse href='%23b' x='180' y='104'/%3E%3Cuse href='%23c' x='180' y='208'/%3E%3Cuse href='%23b' x='1020' y='0'/%3E%3Cuse href='%23c' x='1020' y='104'/%3E%3Cuse href='%23a' x='1020' y='208'/%3E%3C/svg%3E") -70px 0 / 1300px 312px;
+  animation: scene-metro-posters 27s cubic-bezier(0.7, 0, 0.3, 1) infinite;
+}
+.scenery .posters::after {
+  inset: 0;
+  background: repeating-linear-gradient(rgb(5 3 15 / 0.28) 0 1px, transparent 1px 3px);
+}
+@keyframes scene-metro-posters {
+  0%, 29% { transform: none; }
+  33.33%, 62.33% { transform: translateY(-104px); }
+  66.67%, 95.67% { transform: translateY(-208px); }
+  100% { transform: translateY(-312px); }
+}
+.scenery .ticker::before {
+  right: -70px;
+  top: 92px;
+  height: 60px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='60' viewBox='0 0 70 60'%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='2' d='M0 30q8.75-34 17.5 0t17.5 0 17.5 0 17.5 0'/%3E%3Cpath fill='none' stroke='%233df0e0' stroke-width='1.5' d='M0 34q17.5 22 35 0t35 0'/%3E%3Cpath stroke='%233df0e0' stroke-opacity='.18' d='M0 10.5h70M0 50.5h70M17.5 0v60M52.5 0v60'/%3E%3C/svg%3E") 0 0 / 70px 60px repeat-x;
+  animation: scene-metro-wave 2.8s linear infinite;
+}
+.scenery .ticker::after {
+  right: -300px;
+  top: 155px;
+  height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='18' viewBox='0 0 300 18'%3E%3Ctext x='0' y='13' font-family='monospace' font-size='10' font-weight='700' letter-spacing='1' fill='%23ffe066'%3ER%C3%89SEAU %C2%B7 DATA %C2%B7 HOLO %C2%B7 M%C3%89MOIRE %C2%B7%3C/text%3E%3C/svg%3E") 0 0 / 300px 18px repeat-x;
+  animation: scene-metro-words 13s linear infinite;
+}
+@keyframes scene-metro-wave {
+  to { transform: translateX(-70px); }
+}
+@keyframes scene-metro-words {
+  to { transform: translateX(-300px); }
+}
+
+/* A joint of the pipes leaks: a drop swells, falls into the puddle between
+   the rails, and a ring spreads there. */
+.scenery .leak { left: calc(50% - 516px); bottom: 157px; width: 2px; height: 236px; }
+.scenery .leak::before,
+.scenery .leak::after { content: ""; position: absolute; }
+.scenery .leak::before {
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 6px;
+  border-radius: 1px;
+  background: #c4fff9;
+  transform-origin: 50% 0;
+  transform: scaleY(0.5);
+  animation: scene-metro-drop 4.6s cubic-bezier(0.55, 0, 1, 0.45) infinite;
+}
+.scenery .leak::after {
+  left: -14px;
+  bottom: -3px;
+  width: 28px;
+  height: 6px;
+  border: 1px solid rgb(174 255 248 / 0.85);
+  border-radius: 50%;
+  opacity: 0;
+  animation: scene-metro-ripple 4.6s ease-out infinite;
+}
+@keyframes scene-metro-drop {
+  0% { transform: scaleY(0.2); }
+  74% { transform: scaleY(1); }
+  100% { transform: translateY(232px); }
+}
+@keyframes scene-metro-ripple {
+  0% { opacity: 0.9; transform: scale(0.2); }
+  24%, 100% { opacity: 0; transform: scale(1.5); }
+}
+
+/* The end wall of the station, seen at a slant, and the mouth of the tunnel
+   through it: a band of stripes round the opening, red lamps over it, the
+   cables of the wall going in, and inside, the rings of the tunnel, its
+   lamps and the far track going on into the dark. */
+.scenery .tunnelmouth {
+  left: calc(50% - 1100px);
+  bottom: 137px;
+  width: 560px;
+  height: 380px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='380' viewBox='0 0 560 380'%3E%3Cdefs%3E%3CclipPath id='o'%3E%3Cpath d='M474.7 349.4L474.7 178.4L388.5 141.2L86.6 102.8L12.2 138.7L12.2 436.3z'/%3E%3C/clipPath%3E%3ClinearGradient id='i'%3E%3Cstop stop-color='%2304020c'/%3E%3Cstop offset='.5' stop-color='%230a0724'/%3E%3Cstop offset='1' stop-color='%23171446'/%3E%3C/linearGradient%3E%3ClinearGradient id='v'%3E%3Cstop stop-color='%23020106' stop-opacity='.8'/%3E%3Cstop offset='.55' stop-color='%23020106' stop-opacity='.3'/%3E%3Cstop offset='1' stop-color='%23020106' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='f'%3E%3Cstop stop-color='%231a1444'/%3E%3Cstop offset='1' stop-color='%232e2670'/%3E%3C/linearGradient%3E%3Cpattern id='z' width='9' height='9' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Crect width='9' height='9' fill='%23ffe066'/%3E%3Crect width='4.5' height='9' fill='%230a0617'/%3E%3C/pattern%3E%3CradialGradient id='l'%3E%3Cstop stop-color='%23a8c8ff' stop-opacity='.6'/%3E%3Cstop offset='.3' stop-color='%237a9cff' stop-opacity='.22'/%3E%3Cstop offset='1' stop-color='%23a8c8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='r'%3E%3Cstop stop-color='%23ff4f6d' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23ff4f6d' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect y='340.9' width='560' height='39.1' fill='%23090518'/%3E%3Crect y='348' width='560' height='1.7' fill='%237468b4'/%3E%3Crect y='365.1' width='560' height='2.3' fill='%239388d6'/%3E%3Cg clip-path='url(%23o)'%3E%3Crect width='560' height='380' fill='url(%23i)'/%3E%3Cpath stroke='%236a5cc0' stroke-opacity='.4' d='M420.7 158V340.9M366.7 158V340.9M312.7 158V340.9M258.7 158V340.9M204.7 158V340.9M150.7 158V340.9M96.7 158V340.9M42.7 158V340.9M0 158h560M0 340.9h560'/%3E%3Cpath fill='none' stroke='%2305030f' stroke-width='2.4' d='M0 172h560'/%3E%3Cpath stroke='%236a2468' stroke-width='1.8' d='M0 178h560'/%3E%3Cpath stroke='%231c5070' stroke-width='1.8' d='M0 183h560'/%3E%3Crect x='447.7' y='169' width='2.5' height='17' fill='%234a3c8c'/%3E%3Crect x='393.7' y='169' width='2.5' height='17' fill='%234a3c8c'/%3E%3Crect x='339.7' y='169' width='2.5' height='17' fill='%234a3c8c'/%3E%3Crect x='285.7' y='169' width='2.5' height='17' fill='%234a3c8c'/%3E%3Crect x='231.7' y='169' width='2.5' height='17' fill='%234a3c8c'/%3E%3Crect x='177.7' y='169' width='2.5' height='17' fill='%234a3c8c'/%3E%3Crect x='123.7' y='169' width='2.5' height='17' fill='%234a3c8c'/%3E%3Crect x='69.7' y='169' width='2.5' height='17' fill='%234a3c8c'/%3E%3Crect x='15.7' y='169' width='2.5' height='17' fill='%234a3c8c'/%3E%3Cellipse cx='414.7' cy='228' rx='48' ry='74' fill='url(%23l)' opacity='1'/%3E%3Crect x='410.7' y='202' width='8' height='3' fill='%23e2eeff' opacity='1'/%3E%3Cellipse cx='294.7' cy='228' rx='48' ry='74' fill='url(%23l)' opacity='0.8'/%3E%3Crect x='290.7' y='202' width='8' height='3' fill='%23e2eeff' opacity='0.8'/%3E%3Cellipse cx='174.7' cy='228' rx='48' ry='74' fill='url(%23l)' opacity='0.6'/%3E%3Crect x='170.7' y='202' width='8' height='3' fill='%23e2eeff' opacity='0.6'/%3E%3Cellipse cx='54.7' cy='228' rx='48' ry='74' fill='url(%23l)' opacity='0.4'/%3E%3Crect x='50.7' y='202' width='8' height='3' fill='%23e2eeff' opacity='0.4'/%3E%3Crect x='356.7' y='254' width='22' height='86.9' fill='%23020106'/%3E%3Crect x='360.7' y='246' width='14' height='5' fill='%235aa0ff'/%3E%3Crect y='340.9' width='560' height='39.1' fill='%2305030d'/%3E%3Crect y='348' width='560' height='1.7' fill='%237468b4'/%3E%3Crect y='365.1' width='560' height='2.3' fill='%239388d6'/%3E%3Crect width='474.7' height='380' fill='url(%23v)'/%3E%3C/g%3E%3Cpath fill='url(%23f)' fill-rule='evenodd' d='M520 340.9L520 109.6L12.2 2.5L12.2 436.3zM474.7 349.4L474.7 178.4L388.5 141.2L86.6 102.8L12.2 138.7L12.2 436.3z'/%3E%3Cpath fill='url(%23z)' fill-rule='evenodd' d='M493 346L493 178.2L397.1 134.5L78 90.3L-3.9 134.2L-3.9 439.4zM474.7 349.4L474.7 178.4L388.5 141.2L86.6 102.8L12.2 138.7L12.2 436.3z'/%3E%3Cpath fill='none' stroke='%2305030f' d='M474.7 349.4L474.7 178.4L388.5 141.2L86.6 102.8L12.2 138.7L12.2 436.3z'/%3E%3Cpath fill='none' stroke='%230a0720' stroke-opacity='.8' d='M520 131.1L12.2 42.8M431.6 137.4L431.6 90.9M323.8 122.2L323.8 68.2M194.4 103.9L194.4 40.9M43.5 82.6L43.5 9.1'/%3E%3Cpath fill='none' stroke='%236a5cc0' stroke-opacity='.5' d='M520 109.6L520 340.9'/%3E%3Ccircle cx='356.1' cy='114.7' r='9' fill='url(%23r)'/%3E%3Ccircle cx='356.1' cy='114.7' r='2.1' fill='%23ff8fa3'/%3E%3Ccircle cx='237.5' cy='96' r='10.4' fill='url(%23r)'/%3E%3Ccircle cx='237.5' cy='96' r='2.4' fill='%23ff8fa3'/%3E%3Ccircle cx='119' cy='77.3' r='11.8' fill='url(%23r)'/%3E%3Ccircle cx='119' cy='77.3' r='2.7' fill='%23ff8fa3'/%3E%3Cpath fill='none' stroke='%2305030f' stroke-width='2.4' d='M520 136.5Q494.1 143.5 473.6 172'/%3E%3Cpath fill='none' stroke='%233a1648' stroke-width='1.8' d='M520 140.5Q494.1 147.5 473.6 177.6'/%3E%3Cpath fill='none' stroke='%2314304a' stroke-width='1.8' d='M520 144.5Q494.1 151.5 473.6 183.2'/%3E%3Crect x='499' y='179.3' width='14' height='36' rx='3' fill='%2305030f' stroke='%234a3c8c'/%3E%3Cpath fill='%2305030f' d='M497 184.3h18v2h-18zM497 199.3h18v2h-18z'/%3E%3Ccircle cx='506' cy='189.3' r='3.4' fill='%232a0a14'/%3E%3Ccircle cx='506' cy='204.3' r='3.4' fill='%230a2420'/%3E%3Cellipse cx='506' cy='247.2' rx='10' ry='12' fill='%23ff4fa3'/%3E%3Ctext x='506' y='252.7' font-family='Arial Narrow,Arial,sans-serif' font-size='16' font-weight='700' text-anchor='middle' fill='%230a0617'%3E9%3C/text%3E%3C/svg%3E");
+}
+.scenery .tunnelmouth > * { position: absolute; }
+/* The lamps of a train that comes: their light grows along the tunnel. */
+.scenery .tunnelmouth i {
+  left: 0;
+  top: 150px;
+  bottom: -30px;
+  width: 474px;
+  background: radial-gradient(100% 50% at 0 56%, rgb(255 248 224 / 0.95), rgb(255 232 176 / 0.6) 40%, rgb(255 226 160 / 0.2) 72%, transparent);
+  transform-origin: 0 50%;
+  opacity: 0;
+  animation: scene-metro-glow 70s linear infinite;
+}
+@keyframes scene-metro-glow {
+  0% { opacity: 0.8; transform: scaleX(0.85); }
+  1.6% { opacity: 1; transform: scaleX(1); }
+  5% { opacity: 0; transform: scaleX(1); }
+  91% { opacity: 0; transform: scaleX(0.3); }
+  100% { opacity: 0.8; transform: scaleX(0.85); }
+}
+/* The signal on its post: red, and green from the time a train is due until
+   it has stopped. */
+.scenery .tunnelmouth b { left: 492.0px; top: 175.3px; width: 28px; height: 43px; }
+.scenery .tunnelmouth b::before,
+.scenery .tunnelmouth b::after { content: ""; position: absolute; inset: 0; }
+.scenery .tunnelmouth b::before {
+  background: radial-gradient(circle at 50% 14px, #ffd9df 0 1.6px, #ff4f6d 3.4px, rgb(255 79 109 / 0.5) 4px, transparent 13px);
+  animation: scene-metro-red 70s step-end infinite;
+}
+.scenery .tunnelmouth b::after {
+  background: radial-gradient(circle at 50% 29px, #e2fffb 0 1.6px, #3df0e0 3.4px, rgb(var(--cyan-rgb) / 0.5) 4px, transparent 13px);
+  opacity: 0;
+  animation: scene-metro-green 70s step-end infinite;
+}
+@keyframes scene-metro-red {
+  0%, 90% { opacity: 0; }
+  14.3% { opacity: 1; }
+}
+@keyframes scene-metro-green {
+  0%, 90% { opacity: 1; }
+  14.3% { opacity: 0; }
+}
+
+/* On the far track, every other minute, a train goes through without
+   stopping: a streak of lit windows from the right to the tunnel. */
+.scenery .express {
+  left: 0;
+  bottom: 150px;
+  width: 2600px;
+  height: 163px;
+  background:
+    linear-gradient(90deg, rgb(255 250 232 / 0.95), transparent) 0 84px / 150px 30px no-repeat,
+    linear-gradient(rgb(174 255 248 / 0.9), rgb(174 255 248 / 0.9)) 0 96px / 100% 2px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.55)) 0 50px / 100% 1px no-repeat,
+    linear-gradient(#27225c, rgb(39 34 92 / 0) 32%, rgb(39 34 92 / 0) 68%, #27225c) 0 34px / 100% 40px no-repeat,
+    repeating-linear-gradient(90deg, rgb(255 236 186 / 0.9) 0 66px, rgb(255 226 160 / 0.25) 98px 106px, rgb(255 236 186 / 0.9) 138px) 0 34px / 100% 40px no-repeat,
+    linear-gradient(rgb(43 38 100 / 0.92), rgb(26 22 62 / 0.92)) 0 0 / 100% 128px no-repeat,
+    linear-gradient(rgb(5 3 15 / 0.8), rgb(5 3 15 / 0.3)) 0 128px / 100% 35px no-repeat;
+  -webkit-mask: linear-gradient(90deg, #000 60%, transparent);
+  mask: linear-gradient(90deg, #000 60%, transparent);
+  transform: translateX(calc(100vw + 60px));
+  animation: scene-metro-express 140s linear infinite;
+}
+@keyframes scene-metro-express {
+  0%, 37.2% { transform: translateX(calc(100vw + 60px)); }
+  39.6%, 100% { transform: translateX(-2700px); }
+}
+
+/* The train: three cars (five on a screen wider than three) drawn once and repeated, the people aboard on a
+   pattern of their own so that no two cars carry the same, and the lit inside
+   behind both. About once a minute it comes out of the tunnel, slows, stops
+   for a quarter of a minute, and leaves by the right. Still, it stands at the
+   platform, its doors open. */
+.scenery .subway {
+  --half: 1560px;
+  left: calc(50% - var(--half));
+  bottom: 138px;
+  width: calc(2 * var(--half));
+  height: 190px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1040' height='190' viewBox='0 0 1040 190'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23514a9c'/%3E%3Cstop offset='.1' stop-color='%233b357e'/%3E%3Cstop offset='.62' stop-color='%232b2664'/%3E%3Cstop offset='1' stop-color='%231a163e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%23211c50' d='M8 12q0-8 12-8h1000q12 0 12 8z'/%3E%3Cpath fill='%2315113a' d='M210 0h120v5H210zM710 0h120v5H710z'/%3E%3Cpath fill='url(%23g)' fill-rule='evenodd' d='M4 12h1032v176H4zM26 48h46q6 0 6 6v52q0 6-6 6h-46q-6 0-6-6v-52q0-6 6-6zM192 48h136q6 0 6 6v52q0 6-6 6h-136q-6 0-6-6v-52q0-6 6-6zM452 48h136q6 0 6 6v52q0 6-6 6h-136q-6 0-6-6v-52q0-6 6-6zM712 48h136q6 0 6 6v52q0 6-6 6h-136q-6 0-6-6v-52q0-6 6-6zM968 48h46q6 0 6 6v52q0 6-6 6h-46q-6 0-6-6v-52q0-6 6-6zM88 30h84v158h-84zM348 30h84v158h-84zM608 30h84v158h-84zM868 30h84v158h-84z'/%3E%3Cpath fill='%2305030f' d='M0 16h4v172H0zM1036 16h4v172h-4z'/%3E%3Crect x='4' y='13' width='1032' height='2' fill='%239a90e0' opacity='.5'/%3E%3Cpath fill='%230a0720' opacity='.22' d='M200 112h14l-3 12h-8zM470 112h10l-2 9h-6zM760 112h16l-4 12h-9zM980 112h9l-2 10h-5z'/%3E%3Crect x='4' y='176' width='1032' height='12' fill='%23120e30'/%3E%3Crect x='4' y='170' width='1032' height='2' fill='%23ff4fa3' opacity='.9'/%3E%3Crect x='4' y='120' width='1032' height='11' fill='%233df0e0' opacity='.2'/%3E%3Crect x='4' y='124' width='1032' height='3' fill='%23aefff8'/%3E%3Cpath fill='none' stroke='%230a0720' stroke-width='2' d='M26 48h46q6 0 6 6v52q0 6-6 6h-46q-6 0-6-6v-52q0-6 6-6zM192 48h136q6 0 6 6v52q0 6-6 6h-136q-6 0-6-6v-52q0-6 6-6zM452 48h136q6 0 6 6v52q0 6-6 6h-136q-6 0-6-6v-52q0-6 6-6zM712 48h136q6 0 6 6v52q0 6-6 6h-136q-6 0-6-6v-52q0-6 6-6zM968 48h46q6 0 6 6v52q0 6-6 6h-46q-6 0-6-6v-52q0-6 6-6zM88 30h84v158h-84zM348 30h84v158h-84zM608 30h84v158h-84zM868 30h84v158h-84z'/%3E%3Ccircle cx='130' cy='21' r='5' fill='%23ff8a3d' opacity='.3'/%3E%3Ccircle cx='130' cy='21' r='2' fill='%23ffc48a'/%3E%3Ccircle cx='390' cy='21' r='5' fill='%23ff8a3d' opacity='.3'/%3E%3Ccircle cx='390' cy='21' r='2' fill='%23ffc48a'/%3E%3Ccircle cx='650' cy='21' r='5' fill='%23ff8a3d' opacity='.3'/%3E%3Ccircle cx='650' cy='21' r='2' fill='%23ffc48a'/%3E%3Ccircle cx='910' cy='21' r='5' fill='%23ff8a3d' opacity='.3'/%3E%3Ccircle cx='910' cy='21' r='2' fill='%23ffc48a'/%3E%3Crect x='482' y='20' width='76' height='15' rx='2' fill='%2305030f'/%3E%3Ctext x='520' y='31' font-family='monospace' font-size='9' font-weight='700' letter-spacing='1' text-anchor='middle' fill='%23ffb84a'%3ELIGNE 9%3C/text%3E%3Ctext x='227' y='152' font-family='monospace' font-size='8' font-weight='700' letter-spacing='1' fill='%23cfc8ff' opacity='.5'%3EZ7 %C2%B7 0412%3C/text%3E%3Cpath fill='%23ffe066' opacity='.7' d='M196 144h22v10h-22z'/%3E%3Cpath fill='%230a0617' d='M199 146h6l-4 6h-6zM209 146h6l-4 6h-6z' opacity='.8'/%3E%3C/svg%3E") 0 0 / 1040px 190px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1560' height='190' viewBox='0 0 1560 190'%3E%3Cdefs%3E%3Cg id='a'%3E%3Ccircle cy='-28' r='9.5'/%3E%3Cpath d='M-19 8v-14q0-12 12-13h14q12 1 12 13v14z'/%3E%3C/g%3E%3Cg id='b'%3E%3Ccircle cy='-52' r='9'/%3E%3Cpath d='M-15 76v-100q0-13 11-14h8q11 1 11 14v100z'/%3E%3C/g%3E%3Cg id='c'%3E%3Cpath d='M-13-18q-1-22 13-22t13 22zM-20 8v-14q0-12 12-13h16q12 1 12 13v14z'/%3E%3C/g%3E%3Cg id='d'%3E%3Cuse href='%23b'/%3E%3Cpath fill='none' stroke='%231c1034' stroke-width='5.5' stroke-linecap='round' d='M11-34l4-31'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23a' x='212' y='112' fill='%232a1640'/%3E%3Cuse href='%23c' x='252' y='112' fill='%231c1034'/%3E%3Cuse href='%23d' x='300' y='112' fill='%231c1034'/%3E%3Cuse href='%23b' x='118' y='112' fill='%232a1640'/%3E%3Cuse href='%23a' x='470' y='112' fill='%231c1034'/%3E%3Cuse href='%23a' x='506' y='112' fill='%231c1034'/%3E%3Cuse href='%23c' x='560' y='112' fill='%232a1640'/%3E%3Cuse href='%23d' x='742' y='112' fill='%231c1034'/%3E%3Cuse href='%23a' x='800' y='112' fill='%231c1034'/%3E%3Cuse href='%23a' x='836' y='112' fill='%232a1640'/%3E%3Cuse href='%23b' x='662' y='112' fill='%231c1034'/%3E%3Cuse href='%23c' x='1000' y='112' fill='%231c1034'/%3E%3Cuse href='%23b' x='1090' y='112' fill='%232a1640'/%3E%3Cuse href='%23a' x='1250' y='112' fill='%231c1034'/%3E%3Cuse href='%23c' x='1290' y='112' fill='%231c1034'/%3E%3Cuse href='%23a' x='1332' y='112' fill='%232a1640'/%3E%3Cuse href='%23b' x='1160' y='112' fill='%231c1034'/%3E%3Cuse href='%23d' x='1186' y='112' fill='%231c1034'/%3E%3Cuse href='%23a' x='1512' y='112' fill='%232a1640'/%3E%3Cuse href='%23b' x='40' y='112' fill='%231c1034'/%3E%3Cuse href='%23b' x='1442' y='112' fill='%231c1034'/%3E%3Cpath fill='%233df0e0' d='M246 82h12v2h-12zM1284 82h12v2h-12z'/%3E%3Cpath fill='%23ff4fa3' d='M461 82h2.5v6h-2.5zM476.5 82h2.5v6h-2.5zM1081 58h2.5v6h-2.5zM1096.5 58h2.5v6h-2.5z'/%3E%3Cpath fill='%233df0e0' d='M656 56h12v2h-12z'/%3E%3C/svg%3E") 0 0 / 1560px 190px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='190' viewBox='0 0 260 190'%3E%3Cdefs%3E%3ClinearGradient id='i' x2='0' y2='1'%3E%3Cstop stop-color='%23fff8e0'/%3E%3Cstop offset='.35' stop-color='%23ffe6b2'/%3E%3Cstop offset='.72' stop-color='%23f3bf84'/%3E%3Cstop offset='1' stop-color='%23a4644c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect y='13' width='260' height='175' fill='url(%23i)'/%3E%3Crect y='31' width='260' height='3' fill='%23fffef2'/%3E%3Cpath fill='%233d2f74' opacity='.4' d='M-69 54h138q5 0 5 5v34q0 5-5 5h-138q-5 0-5-5v-34q0-5 5-5zM191 54h138q5 0 5 5v34q0 5-5 5h-138q-5 0-5-5v-34q0-5 5-5zM106 50h17q4 0 4 4v48q0 4-4 4h-17q-4 0-4-4v-48q0-4 4-4zM137 50h17q4 0 4 4v48q0 4-4 4h-17q-4 0-4-4v-48q0-4 4-4z'/%3E%3Cpath stroke='%23a07840' stroke-width='2' d='M0 45h260'/%3E%3Cpath fill='none' stroke='%238a6238' stroke-width='1.4' d='M13 45v7a3 3 0 1 0 .1 0'/%3E%3Cpath fill='none' stroke='%238a6238' stroke-width='1.4' d='M39 45v7a3 3 0 1 0 .1 0'/%3E%3Cpath fill='none' stroke='%238a6238' stroke-width='1.4' d='M65 45v7a3 3 0 1 0 .1 0'/%3E%3Cpath fill='none' stroke='%238a6238' stroke-width='1.4' d='M195 45v7a3 3 0 1 0 .1 0'/%3E%3Cpath fill='none' stroke='%238a6238' stroke-width='1.4' d='M221 45v7a3 3 0 1 0 .1 0'/%3E%3Cpath fill='none' stroke='%238a6238' stroke-width='1.4' d='M247 45v7a3 3 0 1 0 .1 0'/%3E%3Cpath stroke='%23d8b070' stroke-width='2.4' d='M130 34v154M87 46v142M173 46v142'/%3E%3Cpath fill='%236a2a6c' d='M74 100h12v76H74zM174 100h12v76h-12z'/%3E%3Crect y='174' width='260' height='14' fill='%235a3a52'/%3E%3C/svg%3E") 0 0 / 260px 190px repeat-x;
+  animation: scene-metro-ride 70s infinite;
+}
+.scenery .subway > *,
+.scenery .subway::before,
+.scenery .subway::after { content: ""; position: absolute; }
+@keyframes scene-metro-ride {
+  0%, 1.43% { transform: translateX(calc(-50vw - var(--half) - 312px)); animation-timing-function: cubic-bezier(0.2, 0.62, 0.35, 1); }
+  14.29%, 38.57% { transform: none; animation-timing-function: cubic-bezier(0.65, 0, 0.85, 0.45); }
+  50%, 100% { transform: translateX(calc(50vw + var(--half) + 122px)); }
+}
+@media (min-width: 3000px) {
+  .scenery .subway { --half: 2600px; }
+}
+/* The leaves of its doors, the left one and the right one of each: they slide
+   apart along the flank once it has stopped, and close before it goes. */
+.scenery .subway :is(i, b) {
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='190' viewBox='0 0 260 190'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23514a9c'/%3E%3Cstop offset='.1' stop-color='%233b357e'/%3E%3Cstop offset='.62' stop-color='%232b2664'/%3E%3Cstop offset='1' stop-color='%231a163e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' fill-rule='evenodd' stroke='%230a0720' stroke-width='1.5' d='M88 30h42v158h-42zM101 46h16q5 0 5 5v60q0 5-5 5h-16q-5 0-5-5v-60q0-5 5-5z'/%3E%3Cpath fill='none' stroke='%230a0720' stroke-width='1.5' d='M101 46h16q5 0 5 5v60q0 5-5 5h-16q-5 0-5-5v-60q0-5 5-5z'/%3E%3Crect x='89' y='120' width='40' height='11' fill='%233df0e0' opacity='.2'/%3E%3Crect x='89' y='124' width='40' height='3' fill='%23aefff8'/%3E%3Crect x='89' y='170' width='40' height='2' fill='%23ff4fa3' opacity='.9'/%3E%3Crect x='89' y='176' width='40' height='12' fill='%23120e30'/%3E%3Crect x='128' y='30' width='2' height='158' fill='%23ffe066' opacity='.75'/%3E%3Crect x='118' y='134' width='3' height='14' rx='1.5' fill='%230a0720'/%3E%3C/svg%3E") 0 0 / 260px 190px repeat-x;
+  transform: translateX(-40px);
+  animation: scene-metro-doors 70s ease-in-out infinite;
+}
+.scenery .subway b { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='190' viewBox='0 0 260 190'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23514a9c'/%3E%3Cstop offset='.1' stop-color='%233b357e'/%3E%3Cstop offset='.62' stop-color='%232b2664'/%3E%3Cstop offset='1' stop-color='%231a163e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' fill-rule='evenodd' stroke='%230a0720' stroke-width='1.5' d='M130 30h42v158h-42zM143 46h16q5 0 5 5v60q0 5-5 5h-16q-5 0-5-5v-60q0-5 5-5z'/%3E%3Cpath fill='none' stroke='%230a0720' stroke-width='1.5' d='M143 46h16q5 0 5 5v60q0 5-5 5h-16q-5 0-5-5v-60q0-5 5-5z'/%3E%3Crect x='131' y='120' width='40' height='11' fill='%233df0e0' opacity='.2'/%3E%3Crect x='131' y='124' width='40' height='3' fill='%23aefff8'/%3E%3Crect x='131' y='170' width='40' height='2' fill='%23ff4fa3' opacity='.9'/%3E%3Crect x='131' y='176' width='40' height='12' fill='%23120e30'/%3E%3Crect x='130' y='30' width='2' height='158' fill='%23ffe066' opacity='.75'/%3E%3Crect x='139' y='134' width='3' height='14' rx='1.5' fill='%230a0720'/%3E%3C/svg%3E"); transform: translateX(40px); animation-name: scene-metro-doors-right; }
+@keyframes scene-metro-doors {
+  0%, 16.4%, 36.4%, 100% { transform: none; }
+  18.2%, 34.6% { transform: translateX(-40px); }
+}
+@keyframes scene-metro-doors-right {
+  0%, 16.4%, 36.4%, 100% { transform: none; }
+  18.2%, 34.6% { transform: translateX(40px); }
+}
+/* Its two ends: the lamps and their beam ahead, the red lamps behind. */
+.scenery .subway::before {
+  right: 100%;
+  top: 0;
+  width: 84px;
+  height: 190px;
+  background:
+    radial-gradient(circle at 77px 146px, #ffb0bc 0 3px, rgb(255 79 109 / 0.9) 6px, rgb(255 79 109 / 0.3) 8px, transparent 20px),
+    var(--cab);
+  transform: scaleX(-1);
+}
+.scenery .subway::after {
+  left: 100%;
+  top: 0;
+  width: 310px;
+  height: 190px;
+  background:
+    radial-gradient(circle at 77px 146px, #fff 0 5px, rgb(255 246 214 / 0.55) 7px, transparent 24px),
+    radial-gradient(farthest-side at 0 50%, rgb(255 246 214 / 0.6), transparent) 80px 108px / 228px 76px no-repeat,
+    var(--cab) 0 0 / 84px 190px no-repeat;
+}
+/* Its light on the platform: the windows and the doors given back by the
+   tiles, and the line of its flank. It goes with the train. */
+.scenery .subway u {
+  left: 0;
+  right: 0;
+  top: 189px;
+  height: 120px;
+  background:
+    linear-gradient(transparent 58px, rgb(var(--cyan-rgb) / 0.3) 61px 63px, transparent 66px),
+    repeating-linear-gradient(90deg, rgb(255 226 160 / 0.3) 0 74px, transparent 74px 92px, rgb(255 238 196 / 0.42) 92px 168px, transparent 168px 186px, rgb(255 226 160 / 0.3) 186px 260px);
+  -webkit-mask: linear-gradient(#000, rgb(0 0 0 / 0.5) 40%, transparent);
+  mask: linear-gradient(#000, rgb(0 0 0 / 0.5) 40%, transparent);
+  transition: opacity 1.6s ease;
+}
+/* The dark that takes it when the line is down. */
+.scenery .subway s {
+  z-index: 1;
+  inset: 0 -84px;
+  border-radius: 50px 50px 0 0 / 90px 90px 0 0;
+  background: rgb(4 2 12 / 0.82);
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+
+/* The end wall beside the platform, which very wide screens see left of the
+   tunnel: its door, the number of the line. The train passes behind it. */
+.scenery .endwall {
+  left: calc(50% - 1700px);
+  bottom: 40px;
+  width: 680px;
+  height: 630px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='680' height='630' viewBox='0 0 680 630'%3E%3Cdefs%3E%3ClinearGradient id='f'%3E%3Cstop stop-color='%230b0722'/%3E%3Cstop offset='1' stop-color='%231a1446'/%3E%3C/linearGradient%3E%3Cpattern id='z' width='12' height='12' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Crect width='12' height='12' fill='%23ffe066'/%3E%3Crect width='6' height='12' fill='%230a0617'/%3E%3C/pattern%3E%3CradialGradient id='r'%3E%3Cstop stop-color='%23ff8a3d' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23ff8a3d' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23f)' d='M612.2 528.8L612.2 155.5L-24.9 21L-24.9 613z'/%3E%3Cpath fill='%23101a40' d='M612.2 528.8L612.2 431.9L-24.9 459.4L-24.9 613z'/%3E%3Cpath fill='%238a2f78' opacity='.8' d='M612.2 445L612.2 431.9L-24.9 459.4L-24.9 480.2z'/%3E%3Cpath fill='%230c0826' d='M612.2 528.8L612.2 503.6L-24.9 573L-24.9 613z'/%3E%3Cpath fill='url(%23z)' d='M612.2 528.8L612.2 231.1L595 228.7L595 531.1z'/%3E%3Cpath fill='url(%23z)' d='M466.7 548L466.7 381L315.8 380.5L315.8 568z'/%3E%3Cpath fill='%231c1648' stroke='%2305030f' d='M449.4 550.3L449.4 390.2L333 390.7L333 565.7z'/%3E%3Ccircle cx='391.2' cy='357.7' r='22' fill='url(%23r)'/%3E%3Ccircle cx='391.2' cy='357.7' r='4' fill='%23ffc48a'/%3E%3Cellipse cx='169.1' cy='274.9' rx='34' ry='44' fill='none' stroke='%23ff4fa3' stroke-width='5' opacity='.7'/%3E%3Ctext x='169.1' y='294.9' font-family='Arial Narrow,Arial,sans-serif' font-size='58' font-weight='700' text-anchor='middle' fill='%23ff4fa3' opacity='.7'%3E9%3C/text%3E%3Cpath fill='none' stroke='%2305030f' stroke-width='5' d='M612.2 180.7L-24.9 61'/%3E%3Cpath fill='none' stroke='%230a0720' stroke-opacity='.8' d='M612.2 231.1L-24.9 141'/%3E%3C/svg%3E");
+}
+
+/* Those who wait near the edge, their backs to us, the light of the wall
+   round them and their shadow in the tiles. */
+.scenery .commuters {
+  left: calc(50% - 550px);
+  bottom: 124px;
+  width: 760px;
+  height: 134px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='134' viewBox='0 0 760 134'%3E%3Cdefs%3E%3Cg id='a'%3E%3Cpath d='M-10-108c-2-12 2-21 10-21s12 9 10 21zM-20-98c0-7 5-10 11-10h18c6 0 11 3 11 10l4 62c0 3-2 4-4 4h-40c-2 0-4-1-4-4zM-12-33h10l-1 33h-8zM2-33h10l-1 33H3z'/%3E%3Cpath stroke='%23ff4fa3' stroke-opacity='.55' d='M0-97v62'/%3E%3C/g%3E%3Cg id='b'%3E%3Ccircle cy='-120' r='8.5'/%3E%3Cpath d='M-18-100c0-6 4-8 9-8h18c5 0 9 2 9 8l1 44h-38zM-21-98l-3 46h5l3-40zM21-98l3 46h-5l-3-40zM-15-57h13l-2 57h-9zM2-57h13l-2 57h-9z'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='%230a0718' stroke='%235a4cb0' stroke-width='1.1' stroke-linejoin='round'%3E%3Cuse href='%23a' x='30' y='132'/%3E%3Cuse href='%23b' x='250' y='132'/%3E%3Cuse href='%23b' x='688' y='132'/%3E%3Cg transform='translate(290 132) scale(.8)'%3E%3Ccircle cy='-120' r='9'/%3E%3Cpath d='M-17-100c0-6 4-8 9-8h16c5 0 9 2 9 8l5 56h-44zM-12-45h10l-1 45h-8zM2-45h10l-1 45H3z'/%3E%3C/g%3E%3C/g%3E%3Crect x='239' y='30' width='22' height='32' rx='5' fill='%231c1440' stroke='%235a4cb0'/%3E%3Crect x='243' y='47' width='14' height='2' fill='%233df0e0'/%3E%3Cpath fill='none' stroke='%23ff4fa3' stroke-width='1.6' d='M240.5 12a9.5 9.5 0 0 1 19 0'/%3E%3Cpath fill='%23ff4fa3' d='M238.5 10h3v7h-3zM258.5 10h3v7h-3z'/%3E%3Cpath stroke='%2305030f' stroke-width='3' stroke-linecap='round' d='M305 92l5 36'/%3E%3Ccircle cx='310.2' cy='129.5' r='1.6' fill='%23ffe066'/%3E%3Cpath fill='%23aefff8' d='M679 8h18v2.5h-18z'/%3E%3C/svg%3E");
+}
+.scenery .commuters::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 -100%;
+  background: inherit;
+  transform: scaleY(-1);
+  opacity: 0.3;
+  -webkit-mask: linear-gradient(transparent 30%, #000);
+  mask: linear-gradient(transparent 30%, #000);
+}
+
+/* The map of the line, a hologram over its emitter on the platform: it
+   breathes, stutters now and then, and the station where we stand pulses. */
+.scenery .linemap {
+  left: 4px;
+  bottom: 92px;
+  width: 150px;
+  height: 44px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='44' viewBox='0 0 150 44'%3E%3Cdefs%3E%3CradialGradient id='p'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.4'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='75' cy='30' rx='74' ry='13' fill='url(%23p)'/%3E%3Cpath fill='%230c0822' stroke='%233a2c6c' d='M41 22v8a34 8 0 0 0 68 0v-8z'/%3E%3Cellipse cx='75' cy='22' rx='34' ry='8' fill='%23191446' stroke='%233df0e0' stroke-width='.8'/%3E%3Cellipse cx='75' cy='21' rx='14' ry='3.4' fill='%23d6fffb'/%3E%3C/svg%3E");
+  transform-origin: 0 100%;
+  transform: scale(var(--holo));
+}
+.scenery .linemap::before,
+.scenery .linemap::after { content: ""; position: absolute; }
+.scenery .linemap::before {
+  left: 0;
+  bottom: 22px;
+  width: 150px;
+  height: 216px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='216' viewBox='0 0 150 216'%3E%3Cdefs%3E%3Cpattern id='l' width='4' height='3' patternUnits='userSpaceOnUse'%3E%3Crect width='4' height='1' fill='%23aefff8' opacity='.2'/%3E%3C/pattern%3E%3ClinearGradient id='k' x2='0' y2='1'%3E%3Cstop stop-color='%233df0e0' stop-opacity='.03'/%3E%3Cstop offset='1' stop-color='%233df0e0' stop-opacity='.36'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23k)' d='M10 150h130l-52 66H62z'/%3E%3Crect x='10' y='6' width='130' height='144' rx='5' fill='%233df0e0' fill-opacity='.14' stroke='%23aefff8' stroke-width='1.2'/%3E%3Crect x='10' y='6' width='130' height='144' rx='5' fill='url(%23l)'/%3E%3Ctext x='20' y='29' font-family='Arial Narrow,Arial,sans-serif' font-size='16' font-weight='700' letter-spacing='2' fill='%23e6fffc'%3ELIGNE 9%3C/text%3E%3Cpath stroke='%23aefff8' stroke-opacity='.7' d='M20 36.5h110'/%3E%3Crect x='110' y='13' width='20' height='18' rx='2' fill='%23ff4fa3' fill-opacity='.4' stroke='%23ff9fd0'/%3E%3Ctext x='120' y='27' font-family='Hiragino Sans,Hiragino Kaku Gothic ProN,Yu Gothic,Meiryo,Noto Sans CJK JP,sans-serif' font-size='12' font-weight='700' text-anchor='middle' fill='%23ffe2f0'%3E%E9%A7%85%3C/text%3E%3Cpath fill='none' stroke='%23c8fffa' stroke-width='2.2' d='M32 92c0-20 19-32 43-32s43 12 43 32-19 30-43 30-43-10-43-30zM75 60V47h30M118 92h14'/%3E%3Ccircle cx='75' cy='60' r='3.2' fill='%230b2a30' stroke='%23e6fffc' stroke-width='1.2'/%3E%3Ccircle cx='105' cy='69' r='3.2' fill='%230b2a30' stroke='%23e6fffc' stroke-width='1.2'/%3E%3Ccircle cx='118' cy='92' r='3.2' fill='%230b2a30' stroke='%23e6fffc' stroke-width='1.2'/%3E%3Ccircle cx='105' cy='115' r='3.2' fill='%230b2a30' stroke='%23e6fffc' stroke-width='1.2'/%3E%3Ccircle cx='75' cy='122' r='3.2' fill='%230b2a30' stroke='%23e6fffc' stroke-width='1.2'/%3E%3Ccircle cx='45' cy='115' r='3.2' fill='%230b2a30' stroke='%23e6fffc' stroke-width='1.2'/%3E%3Ccircle cx='45' cy='69' r='3.2' fill='%230b2a30' stroke='%23e6fffc' stroke-width='1.2'/%3E%3Ccircle cx='105' cy='47' r='3.2' fill='%230b2a30' stroke='%23e6fffc' stroke-width='1.2'/%3E%3Ccircle cx='132' cy='92' r='3.2' fill='%230b2a30' stroke='%23e6fffc' stroke-width='1.2'/%3E%3Ccircle cx='32' cy='92' r='4.6' fill='%23ff4fa3' stroke='%23ffe2f0'/%3E%3Ctext x='20' y='141' font-family='monospace' font-size='7' font-weight='700' letter-spacing='1' fill='%23ffe066'%3EVOUS %C3%8ATES ICI%3C/text%3E%3Ctext x='130' y='141' font-family='monospace' font-size='7' font-weight='700' text-anchor='end' fill='%23aefff8'%3EZ7%3C/text%3E%3C/svg%3E");
+  animation: scene-metro-breathe 8s ease-in-out infinite;
+}
+.scenery .linemap::after {
+  left: 23px;
+  bottom: 137px;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid #ffb0d6;
+  border-radius: 50%;
+  animation: scene-metro-ping 2.4s ease-out infinite;
+}
+@keyframes scene-metro-breathe {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.74; }
+  91% { opacity: 0.96; }
+  92% { opacity: 0.3; }
+  93.2% { opacity: 0.96; }
+}
+@keyframes scene-metro-ping {
+  from { opacity: 0.9; transform: scale(0.5); }
+  to { opacity: 0; transform: scale(2.1); }
+}
+
+/* A pillar of the platform at the edge of the screen, the way out signed on it. */
+.scenery .pillar {
+  right: -20px;
+  bottom: 108px;
+  width: 44px;
+  height: 459px;
+  border-left: 1px solid #6a5cc0;
+  background:
+    repeating-linear-gradient(135deg, #ffe066 0 7px, #0a0617 7px 14px) 0 calc(100% - 66px) / 100% 16px no-repeat,
+    linear-gradient(#0c0826, #0c0826) 0 100% / 100% 12px no-repeat,
+    linear-gradient(90deg, #332a72, #1c1648 35%, #0f0b2a);
+}
+.scenery .pillar::before,
+.scenery .pillar::after {
+  position: absolute;
+  right: 100%;
+  width: 66px;
+  box-sizing: border-box;
+  text-align: center;
+  border: 2px solid var(--cyan);
+}
+.scenery .pillar::before {
+  content: "出口";
+  top: 176px;
+  padding: 6px 0 3px;
+  font: 700 22px/1 sans-serif;
+  letter-spacing: 2px;
+  color: #eafffb;
+  text-shadow: 0 0 6px var(--cyan);
+  border-bottom: 0;
+  border-radius: 4px 0 0 0;
+  background: #06302e;
+  box-shadow: 0 0 14px rgb(var(--cyan-rgb) / 0.5);
+}
+.scenery .pillar::after {
+  content: "SORTIE →";
+  top: 207px;
+  padding: 2px 0 4px;
+  font: 700 9px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  color: #0a0617;
+  border-top: 0;
+  border-radius: 0 0 0 4px;
+  background: var(--cyan);
+}
+
+/* The bench: someone asleep on it, a guitar against the pillar, and the
+   small amplifier of whoever plays here, its meter and its cone moving with
+   the music. */
+.scenery .bench {
+  right: 24px;
+  bottom: 100px;
+  width: 144px;
+  height: 96px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='96' viewBox='0 0 144 96'%3E%3Cdefs%3E%3Cpattern id='d' width='5' height='5' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='2.5' cy='2.5' r='1' fill='%230a0720'/%3E%3C/pattern%3E%3C/defs%3E%3Cellipse cx='80' cy='91' rx='64' ry='3.5' fill='%23030208' opacity='.7'/%3E%3Cpath fill='%233a3080' d='M42 22h4v32h-4zM116 22h4v32h-4z'/%3E%3Crect x='30' y='22' width='102' height='22' rx='2' fill='%232a2264' stroke='%235a4cb0'/%3E%3Crect x='33' y='25' width='96' height='16' fill='url(%23d)'/%3E%3Cpath fill='%232a2264' d='M44 55h4v33h-4zM36 87h20v3H36zM114 55h4v33h-4zM106 87h20v3h-20z'/%3E%3Crect x='33' y='39' width='22' height='11' rx='4' fill='%233a1a4c'/%3E%3Cpath fill='%230a0718' d='M40 41q-2-13 9-14q10 0 11 10l-1 6zM56 50q-2-16 14-17l22 1q12 1 16 9l2 7zM96 50l10-23q3-4 7 0l11 23zM66 46q-1 14 2 22q3 4 5 0q-2-10-1-22z'/%3E%3Cpath fill='none' stroke='%237ff3ea' stroke-width='1.3' d='M40.5 40q-1-11 8-12.5M57 37q4-4 12-4l22 1M97.5 47l9-20q2-3 5-1M66.5 48q-1 12 2 19'/%3E%3Cpath stroke='%23ff4fa3' stroke-width='1.2' d='M45 33.5l5-1'/%3E%3Crect x='28' y='50' width='106' height='5' rx='2' fill='%2340368c'/%3E%3Cpath stroke='%239a8ce8' d='M30 50.5h102'/%3E%3Crect x='60' y='84' width='4' height='6' fill='%23ff4fa3' opacity='.7'/%3E%3Cpath fill='none' stroke='%2305030f' stroke-width='1.2' d='M30 86q50 9 98-3'/%3E%3Cpath stroke='%233a2414' stroke-width='3' d='M139 14l-6 44'/%3E%3Crect x='136' y='8' width='6' height='9' rx='1' fill='%233a2414' transform='rotate(8 139 12)'/%3E%3Cpath fill='%232c1608' stroke='%23ffb84a' stroke-width='.7' d='M127 64q-2-8 5-9q8 0 9 8q2 6 0 12q-1 12-9 12q-8-1-8-12q0-6 3-11z'/%3E%3Ccircle cx='132.5' cy='70' r='2.5' fill='%2305030f'/%3E%3Cpath fill='none' stroke='%238a7cc8' stroke-width='1.4' d='M9 56q6-6 12 0'/%3E%3Crect y='56' width='30' height='34' rx='2' fill='%23120d2e' stroke='%233a2c6c'/%3E%3Crect x='3' y='66' width='24' height='22' fill='%231c1648'/%3E%3Crect x='3' y='66' width='24' height='22' fill='url(%23d)'/%3E%3Crect x='3' y='58' width='24' height='6' fill='%2305030f'/%3E%3Ccircle cx='5.5' cy='61' r='1.2' fill='%238a7cc8'/%3E%3Ccircle cx='9' cy='61' r='1.2' fill='%238a7cc8'/%3E%3Ccircle cx='15' cy='77' r='8' fill='%230d0926' stroke='%233a2c6c'/%3E%3C/svg%3E");
+  transform-origin: 100% 100%;
+  transform: scale(var(--near));
+}
+.scenery .bench i {
+  position: absolute;
+  left: 12px;
+  top: 59px;
+  width: 14px;
+  height: 4px;
+  background: #241c5c;
+}
+.scenery .bench i::before,
+.scenery .bench i::after { content: ""; position: absolute; }
+.scenery .bench i::before {
+  inset: 0;
+  background: linear-gradient(90deg, var(--cyan) 0 40%, #ffe066 40% 72%, var(--pink) 72%);
+  transform-origin: 0 50%;
+  transform: scaleX(0.6);
+  animation: scene-metro-meter 1.7s ease-in-out infinite;
+}
+.scenery .bench i::after {
+  left: -2px;
+  top: 12px;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #8a7cc8;
+  border-radius: 50%;
+  animation: scene-metro-cone 0.85s ease-in-out infinite alternate;
+}
+@keyframes scene-metro-meter {
+  0%, 100% { transform: scaleX(0.35); }
+  12% { transform: scaleX(0.9); }
+  30% { transform: scaleX(0.5); }
+  48% { transform: scaleX(1); }
+  66% { transform: scaleX(0.42); }
+  82% { transform: scaleX(0.78); }
+}
+@keyframes scene-metro-cone {
+  from { transform: scale(0.8); }
+  to { transform: scale(1.25); }
+}
+
+/* The vending machine: half its window lit, the other half dead but for a
+   flicker now and then, a line of words on its small screen, and its light on
+   the tiles in front of it. */
+.scenery .dispenser {
+  right: calc(24px + 146px * var(--near));
+  bottom: 101px;
+  width: 92px;
+  height: 168px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='168' viewBox='0 0 92 168'%3E%3Cdefs%3E%3ClinearGradient id='l' x2='0' y2='1'%3E%3Cstop stop-color='%23eafffc'/%3E%3Cstop offset='1' stop-color='%237fe2d8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%230b0822' d='M0 12L14 4v164H0z'/%3E%3Cpath stroke='%23231c54' d='M3 40h8M3 46h8M3 52h8M3 58h8'/%3E%3Crect x='14' y='4' width='78' height='164' rx='3' fill='%23191440' stroke='%2305030f'/%3E%3Crect x='14' y='4' width='78' height='2.5' fill='%23ff4fa3'/%3E%3Crect x='18' y='9' width='70' height='17' fill='%232c0a34' stroke='%23ff4fa3' stroke-width='.8'/%3E%3Ctext x='53' y='20.5' font-family='monospace' font-size='7' font-weight='700' letter-spacing='.6' text-anchor='middle' fill='%23ffe066'%3ERECHARGE 24H%3C/text%3E%3Crect x='18' y='30' width='34' height='80' fill='url(%23l)'/%3E%3Cpath stroke='%232a6a68' stroke-width='1.5' d='M18 50.5h34M18 70.5h34M18 90.5h34'/%3E%3Crect x='20.5' y='37' width='5' height='12.5' rx='1' fill='%23ff4fa3'/%3E%3Crect x='26.9' y='37' width='5' height='12.5' rx='1' fill='%23ffe066'/%3E%3Crect x='33.3' y='37' width='5' height='12.5' rx='1' fill='%237a5cf0'/%3E%3Crect x='39.7' y='37' width='5' height='12.5' rx='1' fill='%230b5a5a'/%3E%3Crect x='46.1' y='37' width='5' height='12.5' rx='1' fill='%23ff4fa3'/%3E%3Crect x='20.5' y='57' width='5' height='12.5' rx='1' fill='%237a5cf0'/%3E%3Crect x='26.9' y='57' width='5' height='12.5' rx='1' fill='%230b5a5a'/%3E%3Crect x='33.3' y='57' width='5' height='12.5' rx='1' fill='%23ff4fa3'/%3E%3Crect x='46.1' y='57' width='5' height='12.5' rx='1' fill='%23ffe066'/%3E%3Crect x='20.5' y='77' width='5' height='12.5' rx='1' fill='%23ff4fa3'/%3E%3Crect x='26.9' y='77' width='5' height='12.5' rx='1' fill='%237a5cf0'/%3E%3Crect x='33.3' y='77' width='5' height='12.5' rx='1' fill='%23ffe066'/%3E%3Crect x='39.7' y='77' width='5' height='12.5' rx='1' fill='%23ff4fa3'/%3E%3Crect x='46.1' y='77' width='5' height='12.5' rx='1' fill='%23ffe066'/%3E%3Crect x='20.5' y='97' width='5' height='12.5' rx='1' fill='%23ffe066'/%3E%3Crect x='39.7' y='97' width='5' height='12.5' rx='1' fill='%237a5cf0'/%3E%3Crect x='46.1' y='97' width='5' height='12.5' rx='1' fill='%230b5a5a'/%3E%3Crect x='54' y='30' width='34' height='80' fill='%230a0818' stroke='%231c1648'/%3E%3Cpath stroke='%231a1640' stroke-width='1.5' d='M54 50.5h34M54 70.5h34M54 90.5h34'/%3E%3Crect x='62.9' y='37' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='69.3' y='37' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='82.1' y='37' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='56.5' y='57' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='62.9' y='57' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='75.7' y='57' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='82.1' y='57' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='56.5' y='77' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='69.3' y='77' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='75.7' y='77' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='62.9' y='97' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='69.3' y='97' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Crect x='82.1' y='97' width='5' height='12.5' rx='1' fill='%23171238'/%3E%3Cpath fill='none' stroke='%232f2870' d='M60 34l8 14-5 9 10 16'/%3E%3Crect x='52' y='30' width='2' height='80' fill='%2305030f'/%3E%3Crect x='18' y='114' width='70' height='20' fill='%230f0b2a'/%3E%3Crect x='22' y='117' width='30' height='14' fill='%231a0f04' stroke='%23ffb84a' stroke-width='.6'/%3E%3Crect x='58' y='118' width='3' height='11' fill='%2305030f'/%3E%3Ccircle cx='68' cy='121' r='1.8' fill='%233df0e0' opacity='.75'/%3E%3Ccircle cx='68' cy='128' r='1.8' fill='%233df0e0' opacity='.75'/%3E%3Ccircle cx='75' cy='121' r='1.8' fill='%233df0e0' opacity='.75'/%3E%3Ccircle cx='75' cy='128' r='1.8' fill='%233df0e0' opacity='.75'/%3E%3Ccircle cx='82' cy='121' r='1.8' fill='%233df0e0' opacity='.75'/%3E%3Ccircle cx='82' cy='128' r='1.8' fill='%233df0e0' opacity='.75'/%3E%3Crect x='22' y='140' width='62' height='18' rx='2' fill='%2305030f' stroke='%233a2c6c'/%3E%3Cpath stroke='%235a4cb0' stroke-opacity='.6' d='M26 144.5h54'/%3E%3Crect x='14' y='165' width='78' height='3' fill='%233df0e0' opacity='.85'/%3E%3Crect x='2' y='96' width='9' height='6' fill='%23ffe066' opacity='.8' transform='rotate(-8 6 99)'/%3E%3Crect x='3' y='108' width='7' height='7' fill='%23ff4fa3' opacity='.7'/%3E%3C/svg%3E");
+  transform-origin: 100% 100%;
+  transform: scale(var(--near));
+}
+.scenery .dispenser > *,
+.scenery .dispenser::before,
+.scenery .dispenser::after { content: ""; position: absolute; }
+.scenery .dispenser::before {
+  left: -72px;
+  top: 142px;
+  width: 240px;
+  height: 64px;
+  background: radial-gradient(closest-side, rgb(var(--cyan-rgb) / 0.24), transparent);
+}
+.scenery .dispenser::after {
+  left: 14px;
+  top: 100%;
+  width: 78px;
+  height: 78px;
+  background:
+    linear-gradient(90deg, rgb(160 255 246 / 0.34) 0 44%, transparent 44% 52%, rgb(var(--pink-rgb) / 0.1) 52%),
+    linear-gradient(rgb(var(--cyan-rgb) / 0.2), transparent);
+  -webkit-mask: linear-gradient(#000, transparent);
+  mask: linear-gradient(#000, transparent);
+}
+.scenery .dispenser i { left: 23px; top: 118px; width: 28px; height: 12px; overflow: hidden; }
+.scenery .dispenser i::before {
+  content: "INSÉREZ CRÉDIT · 2 CR · 茶 ·";
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding-left: 28px;
+  font: 700 8px/12px var(--mono);
+  font-style: normal;
+  white-space: nowrap;
+  color: #ffb84a;
+  animation: scene-metro-scroll 9s linear infinite;
+}
+@keyframes scene-metro-scroll {
+  to { transform: translateX(-100%); }
+}
+.scenery .dispenser b {
+  left: 54px;
+  top: 30px;
+  width: 34px;
+  height: 80px;
+  background: linear-gradient(#eafffc, #7fe2d8);
+  opacity: 0;
+  animation: scene-metro-dead 23s linear infinite;
+}
+@keyframes scene-metro-dead {
+  0%, 88% { opacity: 0; }
+  88.6% { opacity: 0.5; }
+  89.4% { opacity: 0; }
+  91% { opacity: 0.65; }
+  92% { opacity: 0.08; }
+  93% { opacity: 0.3; }
+  94%, 100% { opacity: 0; }
+}
+
+/* Over the left margin, hung from the slab on two rods: the panel that counts
+   the seconds to the next train. Each figure is a column of numbers that
+   steps up behind its window, in time with the train. */
+.scenery .eta {
+  left: calc(max(var(--m) / 2, 130px) - 100px);
+  bottom: 472px;
+  width: 200px;
+  height: 82px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 12px 0;
+  border: 3px solid #2a1d56;
+  border-bottom-color: var(--cyan);
+  border-radius: 3px;
+  background:
+    linear-gradient(#2a1d56, #2a1d56) 0 26px / 100% 1px no-repeat,
+    radial-gradient(circle, rgb(255 224 102 / 0.07) 0.8px, transparent 1.3px) 0 0 / 4px 4px,
+    linear-gradient(#0c0720, #06030f);
+  box-shadow: 0 0 0 1px #0b0620, 0 6px 18px rgb(var(--cyan-rgb) / 0.16);
+}
+.scenery .eta::before {
+  content: "LIGNE 9 · QUAI 2";
+  position: absolute;
+  left: 34px;
+  top: 7px;
+  font: 700 10px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+}
+.scenery .eta::after {
+  content: "駅";
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  font: 700 14px/20px sans-serif;
+  text-align: center;
+  color: #0a0617;
+  border-radius: 3px;
+  background: var(--pink);
+}
+.scenery .eta small { width: 70px; font: 700 8px/1.3 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: #b9aef5; }
+.scenery .eta b {
+  display: flex;
+  height: 32px;
+  font: 700 28px/32px var(--mono);
+  color: #ffe066;
+  text-shadow: 0 0 8px rgb(255 224 102 / 0.6);
+}
+.scenery .eta b::before { content: ":"; order: 1; }
+.scenery .eta b::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: calc(100% + 3px);
+  height: 96px;
+  border-inline: 2px solid #1c1648;
+}
+.scenery .eta b i { order: 2; height: 32px; overflow: hidden; font-style: normal; }
+.scenery .eta b i:first-child { order: 0; }
+.scenery .eta b i::before {
+  content: "0\A 0\A 5\A 4\A 3\A 2\A 1";
+  display: block;
+  white-space: pre;
+  animation: scene-metro-tens 70s steps(7) infinite;
+}
+.scenery .eta b i:first-child::before { content: "0\A 1\A 0\A 0\A 0\A 0\A 0"; }
+.scenery .eta b i:last-child::before {
+  content: "9\A 8\A 7\A 6\A 5\A 4\A 3\A 2\A 1\A 0";
+  animation: scene-metro-units 10s steps(10) infinite;
+}
+@keyframes scene-metro-tens {
+  to { transform: translateY(-224px); }
+}
+@keyframes scene-metro-units {
+  to { transform: translateY(-320px); }
+}
+
+/* Over the right margin, the board of departures, hung the same way: the
+   next train is the next title. */
+.scenery .departures {
+  right: calc(max(var(--m) / 2, 130px) - 110px);
+  bottom: 468px;
+  width: 220px;
+  min-height: 90px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 28px 12px 9px;
+  border: 3px solid #2a1d56;
+  border-top-color: #ffe066;
+  border-radius: 3px;
+  background:
+    linear-gradient(#2a1d56, #2a1d56) 0 24px / 100% 1px no-repeat,
+    radial-gradient(circle, rgb(255 224 102 / 0.07) 0.8px, transparent 1.3px) 0 0 / 4px 4px,
+    linear-gradient(#0c0720, #06030f);
+  box-shadow: 0 0 0 1px #0b0620, 0 6px 18px rgb(255 160 60 / 0.16);
+}
+.scenery .departures::before {
+  content: "DÉPARTS · LIGNE 9";
+  position: absolute;
+  left: 12px;
+  top: 6px;
+  font: 700 9px/1.2 var(--mono);
+  letter-spacing: 0.16em;
+  color: #b9aef5;
+}
+.scenery .departures small { font: 700 10px/1.2 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--cyan); }
+.scenery .departures small::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: calc(100% + 3px);
+  height: 110px;
+  border-inline: 2px solid #1c1648;
+}
+.scenery .departures b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: 700 16px/1.15 var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #ffc45a;
+  text-shadow: 0 0 6px rgb(255 160 60 / 0.7);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The jail of the crowd is the ticket control. */
+:root[data-place="metro"] .cell::before { content: "CONTRÔLE"; color: #0a0617; background: #ffe066; box-shadow: 0 0 12px 2px rgb(255 224 102 / 0.6); }
+
+/* When the music is paused the line is down. Everything stops where it is:
+   the train, lit no more, at the platform or in the tunnel; half the strip
+   lights go out, the screens of the wall too; the count shows dashes and the
+   board says so; the amplifier is silent. */
+:root[data-music="off"] .scenery [data-set="metro"] *,
+:root[data-music="off"] .scenery [data-set="metro"] *::before,
+:root[data-music="off"] .scenery [data-set="metro"] *::after { animation-play-state: paused; }
+:root[data-music="off"] .scenery .tint.metro i { opacity: 0; }
+:root[data-music="off"] .scenery .tint.metro b { animation: none; }
+:root[data-music="off"] .scenery .farwall::after,
+:root[data-music="off"] .scenery .subway s { opacity: 1; }
+:root[data-music="off"] .scenery .subway u { opacity: 0; }
+:root[data-music="off"] .scenery .subway::after { background: var(--cab) 0 0 / 84px 190px no-repeat; }
+:root[data-music="off"] .scenery .subway::before { background: var(--cab); }
+:root[data-music="off"] .scenery :is(.posters, .ticker) { opacity: 0.1; }
+:root[data-music="off"] .scenery .tunnelmouth i { animation: none; }
+:root[data-music="off"] .scenery .tunnelmouth b::before { animation: none; }
+:root[data-music="off"] .scenery .tunnelmouth b::after { animation: none; }
+:root[data-music="off"] .scenery .bench i::before { transform: scaleX(0.04); animation: none; }
+:root[data-music="off"] .scenery .bench i::after { animation: none; }
+:root[data-music="off"] .scenery .eta b { color: #ff8a3d; text-shadow: 0 0 8px rgb(255 138 61 / 0.6); }
+:root[data-music="off"] .scenery .eta b i::before { content: "–"; animation: none; }
+:root[data-music="off"] .scenery .departures :is(small, b) { visibility: hidden; }
+:root[data-music="off"] .scenery .departures::after {
+  content: "TRAFIC\A INTERROMPU";
+  position: absolute;
+  inset: 25px 0 0;
+  display: grid;
+  place-items: center;
+  white-space: pre;
+  text-align: center;
+  font: 700 17px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  color: #ff8a3d;
+  text-shadow: 0 0 8px rgb(255 138 61 / 0.7);
+  animation: scene-metro-alert 2.6s ease-in-out infinite;
+  animation-play-state: running;
+}
+@keyframes scene-metro-alert {
+  50% { opacity: 0.45; }
+}
+
+/* What a phone drops: the page hides all of it but the platform and the foot of the train. */
+@media (max-width: 620px) {
+  .scenery :is(.linemap, .eta, .endwall, .pillar, .bench, .dispenser, .posters, .ticker, .leak, .express, .commuters) { display: none; }
+  .scenery .departures { right: calc(50% - 110px); }
+}
