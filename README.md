@@ -260,6 +260,21 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | Tes collègues n'arrivent pas à ouvrir le lien (sur ton ordinateur) | Ils doivent être sur le même réseau que toi, et ton pare-feu doit autoriser Docker. Certains Wi-Fi invités empêchent les appareils de se voir : dans ce cas, héberge la page. |
 | « Le port 3000 est déjà pris » | Un autre programme l'utilise. Ferme-le, ou change `PORT` dans `.env`. |
 
+## Tester la page dans un navigateur
+
+`npm test` vérifie le serveur sans rien installer. `npm run test:e2e` ouvre en plus la vraie page dans Chromium, piloté par [Playwright](https://playwright.dev), et y joue les parcours principaux : demander un titre, la file et le vote pour passer, le chat, la boîte à sons, l'avatar, la carte, les playlists, les paroles et la fenêtre de l'admin, à chaque fois vus aussi par une deuxième personne. À lancer avant et après avoir retouché la page : ce qui marchait doit encore marcher.
+
+1. Une fois : `npm install`, puis `npx playwright-core install --only-shell chromium`.
+2. Ensuite : `npm run test:e2e`. Compte une vingtaine de secondes.
+
+À savoir :
+
+- Ni Docker, ni réseau, ni Redis : chaque test démarre son propre serveur (`local-server.js`) avec un faux Lavalink et un faux LRCLIB, sur des ports libres, et l'arrête à la fin. Ton `.env` n'est pas lu. Une requête vers un autre site fait échouer le test, comme une erreur dans la console de la page.
+- Chromium tourne sans fenêtre et sans son.
+- Un fichier se lance aussi seul : `node --test e2e/queue.e2e.js`.
+- Playwright n'est qu'une dépendance de développement : l'image Docker ne le contient pas, et la page reste sans dépendance.
+- Sur GitHub, le job `e2e` de `.github/workflows/test.yml` fait la même chose à chaque push.
+
 ## Comment c'est fait
 
 | Élément | Contenu |
@@ -272,6 +287,7 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | `Dockerfile`, `lavalink/`, `cipher/` | Les trois images |
 | `compose.yaml` | Les trois conteneurs sur ton ordinateur, lancés par `npm start` |
 | `test/` | Tests, lancés par `npm test`. Ils simulent Lavalink et LRCLIB, et ne demandent ni Docker ni réseau |
+| `e2e/` | Tests dans Chromium, lancés par `npm run test:e2e` (voir « Tester la page dans un navigateur ») |
 
 - La page n'a aucune dépendance à installer. Les bruitages sont fabriqués par le navigateur (Web Audio) : aucun fichier son.
 - Le serveur est le lecteur que tout le monde suit : il sait quel titre passe et où en est la musique, et chaque navigateur joue ce titre à cet endroit. Un titre démarre deux secondes après avoir été lancé, pour que chacun en entende la première note. Rien ne sort du serveur lui-même.

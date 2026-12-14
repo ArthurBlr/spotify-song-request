@@ -6,4 +6,5 @@
 node_modules
 docs
 test
+e2e
 **/.DS_Store

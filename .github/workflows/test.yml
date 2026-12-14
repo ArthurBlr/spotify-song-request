@@ -1,5 +1,6 @@
-# Runs the tests on every push and pull request. The project has no
-# dependency: there is nothing to install.
+# Runs the tests on every push and pull request. The page has no dependency:
+# the first job installs nothing. The second drives the page in Chromium
+# (e2e/), with Playwright, the project's only dev dependency.
 name: Tests
 
 on:
@@ -18,3 +19,17 @@ jobs:
         with:
           node-version: 22
       - run: node --test
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Chromium's headless shell, the one the tests launch, with the system libraries it needs.
+      - run: npx playwright-core install --with-deps --only-shell chromium
+      - run: npm run test:e2e
