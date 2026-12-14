@@ -5,6 +5,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 
 import { GET as healthRoute } from '../api/health.js';
 import { fetchAhead, resetAudio } from '../lib/audio.js';
+import { startCopies, stopCopies } from '../lib/copies.js';
 import { health, SAVE_LATE_MS, TRIES_BEFORE_DOWN } from '../lib/health.js';
 import { enqueue, putOn, resetLineup } from '../lib/lineup.js';
 import { SNAPSHOTS } from '../lib/snapshots.js';
@@ -23,11 +24,13 @@ beforeEach(() => {
   resetLineup();
   resetAudio();
   stopStore();
+  stopCopies();
 });
 
 afterEach(() => {
   globalThis.fetch = httpFetch;
   stopStore();
+  stopCopies();
 });
 
 test('a quiet page is well: 200, with no access code asked, and nothing kept by a browser', async () => {
@@ -36,8 +39,8 @@ test('a quiet page is well: 200, with no access code asked, and nothing kept by 
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   const state = await res.json();
-  assert.deepEqual(Object.keys(state), ['ok', 'since', 'music', 'saved', 'settings']);
-  assert.deepEqual({ ...state, since: null }, { ok: true, since: null, music: 'silent', saved: 'off', settings: true });
+  assert.deepEqual(Object.keys(state), ['ok', 'since', 'music', 'saved', 'copy', 'settings']);
+  assert.deepEqual({ ...state, since: null }, { ok: true, since: null, music: 'silent', saved: 'off', copy: 'off', settings: true });
   // When this server started: the same at every call, and a date.
   assert.equal(state.since, health().since);
   assert.ok(Date.now() - Date.parse(state.since) < 60_000);
@@ -97,4 +100,27 @@ test('Redis away is late after two minutes, and on again once it answers', async
   await redis.start();
   while (status().state !== 'active' && Date.now() < deadline + 8000) await new Promise((done) => setTimeout(done, 20));
   assert.equal(health().saved, 'on');
+});
+
+test('copies of the room that fail are said, and two days without one make it 503', async () => {
+  const DAY = 24 * 3600_000;
+  const clock = { at: Date.parse('2026-12-14T03:00:00Z') };
+  const settings = { endpoint: 'https://s3.example.org', bucket: 'salle', keyId: 'KEYID', secret: 'shh', region: 'auto', keep: 30, restore: null };
+  // A bucket that holds one copy of the day before, then refuses everything.
+  let refusing = false;
+  const fetch = async () =>
+    refusing
+      ? new Response('<Error><Code>AccessDenied</Code></Error>', { status: 403 })
+      : new Response('<ListBucketResult><Contents><Key>salle/2026-12-13T03-00-00Z.json.gz</Key><Size>10</Size></Contents></ListBucketResult>');
+  await startCopies({}, { settings, fetch, log: () => {}, now: () => clock.at, firstLookMs: 5, lookMs: 10 });
+  assert.deepEqual([health().copy, health().ok], ['on', true]);
+
+  refusing = true;
+  const deadline = Date.now() + 3000;
+  while (health().copy !== 'failing' && Date.now() < deadline) await new Promise((done) => setTimeout(done, 5));
+  // One day missed is trouble to look at, not yet an alarm.
+  assert.deepEqual([health().copy, health().ok], ['failing', true]);
+  clock.at += DAY;
+  assert.deepEqual([health().copy, health().ok], ['late', false]);
+  assert.equal((await healthRoute(new Request('https://songs.example/api/health'))).status, 503);
 });
