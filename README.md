@@ -113,6 +113,23 @@ Marque-la comme secrète. La base n'est joignable que depuis les applications du
 - Pendant une mise en service, l'ancienne version tourne encore quelques secondes à côté de la nouvelle : ce qui s'y passe alors est perdu.
 - Sur ton ordinateur, `REDIS_URL` dans `.env` est passée à la page ; `compose.yaml` ne lance pas de Redis.
 
+## Garder une copie de la salle ailleurs
+
+Redis garde la salle d'un redémarrage à l'autre. Le jour où c'est Redis qui est perdu, vidé ou abîmé, il ne reste rien : les liens personnels, ce que chacun possède, les playlists, les sons de l'admin. Avec un bucket chez un stockage compatible S3, la page y dépose une copie de tout cela une fois par jour, et sait la remettre.
+
+1. Crée un bucket et une clé d'accès chez ton hébergeur, ou ailleurs. Chez Arkya : `ark bucket create "Copies de la salle"`, puis `ark bucket keys <nom> create --label song-request`. Le secret n'est montré qu'une fois.
+2. Donne à la page `BACKUP_ENDPOINT` (chez Arkya, `https://s3.arkya.gg`), `BACKUP_BUCKET`, `BACKUP_KEY_ID` et `BACKUP_SECRET`, puis relance-la.
+
+Ce qui se passe ensuite :
+
+- La première copie part une minute après le démarrage, puis une par jour, à peu près à la même heure, quels que soient les redémarrages entre-temps. Chacune est un fichier `salle/2026-12-14T03-00-00Z.json.gz` : la date et l'heure de la copie, en temps universel.
+- Les 30 dernières sont gardées (`BACKUP_KEEP`), les plus anciennes supprimées. Une copie pèse quelques kilo-octets, plus les sons de l'admin : une dizaine de méga-octets au pire.
+- Le journal du serveur dit chaque copie faite, et pourquoi une copie n'a pas pu l'être. La fenêtre **Admin**, onglet **Salle**, montre la date de la dernière à la ligne **Copie de secours**, « en échec » quand le stockage refuse ou ne répond pas, et « en retard » après deux jours sans copie.
+- Rien n'est copié tant que Redis est réglé mais n'a pas rendu la salle : une salle vide ne passe pas pour la dernière copie.
+- Une copie contient ce que la salle contient, liens personnels compris : garde le bucket privé.
+
+**Remettre une copie.** Donne à la page `BACKUP_RESTORE` avec le nom de la copie, comme `salle/2026-12-14T03-00-00Z.json.gz`, et relance-la : elle la lit avant de répondre à qui que ce soit, à la place de ce que Redis contient, puis l'écrit dans Redis. Le journal dit ce qui est revenu. L'historique de l'admin ne revient que s'il n'y en a plus. Retire ensuite `BACKUP_RESTORE` : tant qu'il reste, Redis se souvient que cette copie-là a déjà été remise et la page ne la remet pas une seconde fois, mais sans Redis du tout elle reviendrait à chaque démarrage. Tant que Redis est réglé et ne répond pas, rien n'est remis.
+
 ## Un lien par personne
 
 L'admin peut donner à chaque collègue un lien à lui, pour savoir qui fait quoi et, s'il le veut, réserver la salle à ceux qui en ont un.
@@ -244,6 +261,9 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | `SECRET` | Signe les cookies et les adresses du son. Vide : il change à chaque redémarrage, et chaque visiteur redevient alors un inconnu | au hasard |
 | `REDIS_URL` | La base Redis où garder la salle d'un redémarrage à l'autre, comme `redis://:MOT_DE_PASSE@hôte:6379` (voir « Garder la salle d'un redémarrage à l'autre »). Vide : tout reste en mémoire | vide |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_PASSWORD`, `REDIS_DB` | Les mêmes, un par un : à la place de `REDIS_URL`, ou pour en remplacer un morceau | vide, `6379`, vide, vide, `0` |
+| `BACKUP_ENDPOINT`, `BACKUP_BUCKET`, `BACKUP_KEY_ID`, `BACKUP_SECRET` | Le stockage compatible S3 où déposer une copie de la salle chaque jour : son adresse, le bucket et ses clés (voir « Garder une copie de la salle ailleurs »). Sans `BACKUP_BUCKET` : pas de copie | vide |
+| `BACKUP_REGION`, `BACKUP_KEEP` | La région du stockage, et le nombre de copies gardées | `auto`, `30` |
+| `BACKUP_RESTORE` | Le nom d'une copie à remettre au démarrage, une fois | vide |
 | `LYRICS` | `off` coupe les paroles (voir « Les paroles ») : la page n'en montre plus, et le serveur ne demande plus rien à LRCLIB | activées |
 | `LRCLIB_URL` | L'adresse du service de paroles, pour en prendre un autre qui répond comme LRCLIB | `https://lrclib.net` |
 
@@ -266,7 +286,7 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | --- | --- |
 | `public/` | La page : HTML, CSS et JavaScript sans framework. `player.js` joue le son et le garde calé sur le serveur |
 | `api/` | Une fonction par route : `search`, `queue`, `stream`, `cover`, `lyrics`, `events`, `secret`, `people`, `board`. `queue` prend aussi les demandes, les retraits, les votes, la pause, les playlists, les sons de la boîte et les messages du chat ; `stream` sert le son, `cover` les pochettes, `lyrics` les paroles du titre en cours, `events` prévient les pages que quelque chose s'est passé, `people` sert à l'admin les liens personnels et l'activité, `board` les sons qu'il ajoute à la boîte, et leurs fichiers à tout le monde |
-| `lib/` | Appels à Lavalink, file d'attente et titre en cours, paroles (`lyrics.js`), playlists et lecture de leurs liens, contrôle du code d'accès, des liens et des limites, personnes et activité (`people.js`), sons ajoutés par l'admin (`board.js`), sauvegarde dans Redis (`store.js`, `redis.js`, `snapshots.js`) |
+| `lib/` | Appels à Lavalink, file d'attente et titre en cours, paroles (`lyrics.js`), playlists et lecture de leurs liens, contrôle du code d'accès, des liens et des limites, personnes et activité (`people.js`), sons ajoutés par l'admin (`board.js`), sauvegarde dans Redis (`store.js`, `redis.js`, `snapshots.js`), copies de la salle dans un bucket (`copies.js`, `s3.js`) |
 | `local-server.js` | Le serveur de la page |
 | `update.js` | Lancé par `npm start` juste avant : récupère la dernière version |
 | `Dockerfile`, `lavalink/`, `cipher/` | Les trois images |

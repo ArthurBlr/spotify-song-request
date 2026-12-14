@@ -74,6 +74,7 @@
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
 import { boardIds, boardSounds } from '../lib/board.js';
 import { getConfig, missingSettings } from '../lib/config.js';
+import { copyStatus } from '../lib/copies.js';
 import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
 import { countGift } from '../lib/generous.js';
 import {
@@ -439,7 +440,7 @@ export function GET(request) {
       // Only for who has a purse: what is in it.
       ...(holdsPurse(purse) && { chips: chipsOf(purse) }),
       // Only for the admin, or a browser that just showed an admin code: the others get what they always did.
-      ...(admin && { admin: true, backup: backupStatus().state, mode: currentMode() }),
+      ...(admin && { admin: true, backup: backupStatus().state, copy: copyStatus(), mode: currentMode() }),
       // Only for the host, the owner of the page: the crown is theirs to wear.
       ...(host && { host: true }),
       ...(refused && { adminRefused: refused }),

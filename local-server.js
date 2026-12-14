@@ -31,6 +31,7 @@ import * as secretShop from './api/secret-shop.js';
 import * as secretTable from './api/secret-table.js';
 import * as stream from './api/stream.js';
 import { getConfig, missingSettings } from './lib/config.js';
+import { restoreCopy, startCopies } from './lib/copies.js';
 import { chooseEncoding, RAW } from './lib/http.js';
 import { playerVersion } from './lib/lavalink.js';
 import { syncActivity } from './lib/people.js';
@@ -374,6 +375,10 @@ const server = createServer(async (req, res) => {
 // answered, when a Redis is set; a few seconds at most, and nothing to wait
 // for without one (lib/store.js).
 await startStore(SNAPSHOTS);
+// A copy of the room kept elsewhere comes back in its place when BACKUP_RESTORE
+// names one, once (lib/copies.js); and a new copy goes there every day.
+await restoreCopy(SNAPSHOTS);
+startCopies(SNAPSHOTS);
 // The admin's history of the room is a list of its own in Redis: read back now,
 // then kept in step, also every half minute for what waited while Redis was away.
 syncActivity();
