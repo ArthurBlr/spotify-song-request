@@ -209,6 +209,7 @@ test('after a game, its players may start the next one first; then anyone may, a
   join('bob', 0);
   playAll(['ana', 'bob'], ANA_WINS);
   const ended = 6000;
+  assert.equal(tableOf('cleo', ended + 5000).rematch, 15_000);
   assert.equal(mayOpen('bob', ended), true);
   assert.equal(mayOpen('cleo', ended + 19_999), false);
   refused(() => open('cleo', 'duel', ended + 19_999), 'table_busy');
@@ -477,7 +478,7 @@ test('a guest of the mode « sur invitation » and someone in jail watch, and ca
   const jailed = await doing(jo, { join: true });
   assert.deepEqual([jailed.status, jailed.error], [403, 'jailed']);
   assert.match(jailed.message, /^Tu es en prison : encore 10 min sans rien toucher\.$/);
-  assert.deepEqual((await look(jo)).may, { sit: false, open: false, clear: false });
+  assert.deepEqual((await look(jo)).may, { sit: false, open: false, clear: false, why: 'jailed' });
 
   assert.equal(setMode('invite').outcome, 'done');
   const gus = browser('Gus');
@@ -488,7 +489,7 @@ test('a guest of the mode « sur invitation » and someone in jail watch, and ca
   }
   const watched = await look(gus);
   assert.equal(watched.table.phase, 'waiting');
-  assert.deepEqual(watched.may, { sit: false, open: false, clear: false });
+  assert.deepEqual(watched.may, { sit: false, open: false, clear: false, why: 'guest' });
   // A guest sees no dot for a challenge they cannot take: nothing is said to them of their seat.
   assert.equal((await poll(gus)).game.seat, undefined);
 });

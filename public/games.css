@@ -1,0 +1,477 @@
+/* The games of the room (ui/games/): a dialog over the page, in the pink tube of the
+   cards. While the table is free, a card per game; then the game on it: its players
+   face to face, whose move it is and the time left, the board in lines of light, the
+   result. Loaded with the dialog, the first time it opens. Colours of style.css; each
+   player's tokens take the colour app.js gives them (--seat-0, --seat-1, --token). */
+
+.games-dialog {
+  width: min(520px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px 20px 20px;
+  box-shadow: 0 0 40px rgb(var(--pink-rgb) / 0.3), inset 0 0 30px rgb(var(--pink-rgb) / 0.08);
+}
+
+.games-dialog::backdrop {
+  background: radial-gradient(circle at 50% 40%, rgb(10 6 23 / 0.55), rgb(5 3 12 / 0.88));
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.games-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.games-head .eyebrow {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.games-close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font: 700 0.9rem/1 var(--mono);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.games-close:hover {
+  color: var(--pink-text);
+  border-color: var(--pink);
+}
+
+/* --- The list of the games: a card each, its name lit in cyan. */
+
+.games-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.games-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 14px 16px;
+  background: rgb(var(--cyan-rgb) / 0.05);
+  border: 1px solid rgb(var(--cyan-rgb) / 0.5);
+  border-radius: 14px;
+  box-shadow: 0 0 18px rgb(var(--cyan-rgb) / 0.15), inset 0 0 18px rgb(var(--cyan-rgb) / 0.06);
+}
+
+.games-card-title,
+.games-table-title {
+  margin: 0;
+  font: 700 1.35rem/1.1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  text-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.75);
+}
+
+.games-card-about {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.games-card-meta {
+  margin: 2px 0 0;
+  font: 0.72rem var(--mono);
+  color: var(--muted);
+}
+
+.games-card .button {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+/* --- The table ------------------------------------------------------------------------ */
+
+.games-table {
+  display: grid;
+  gap: 12px;
+}
+
+.games-table-title {
+  text-align: center;
+}
+
+/* The players face to face, a « VS » between them. */
+.games-players {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.games-players.versus {
+  column-gap: 44px;
+}
+
+.games-players.versus::after {
+  content: "VS";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font: 700 0.95rem var(--display);
+  letter-spacing: 0.1em;
+  color: var(--pink-text);
+  text-shadow: 0 0 10px var(--pink);
+}
+
+.games-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 6px 12px;
+  background: rgb(6 3 16 / 0.7);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+
+/* The second player mirrors the first. */
+.games-players.versus .games-player:nth-child(2) {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.games-player .mini {
+  flex: none;
+  width: 30px;
+}
+
+.games-player-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Whose move it is: their card lit in the colour of their tokens. */
+.games-player.turn,
+.games-player.won {
+  border-color: var(--token);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--token) 50%, transparent), inset 0 0 12px color-mix(in srgb, var(--token) 18%, transparent);
+}
+
+.games-player.gone {
+  opacity: 0.5;
+}
+
+/* The seat a challenge leaves free: dashed, waiting. */
+.games-player.free,
+.games-players.versus .games-player.free {
+  text-align: center;
+  justify-content: center;
+  font: 0.78rem var(--mono);
+  color: var(--muted);
+  border-style: dashed;
+  animation: games-wait 1.6s ease-in-out infinite;
+}
+
+@keyframes games-wait {
+  50% { border-color: rgb(var(--pink-rgb) / 0.7); }
+}
+
+/* A token: a disc for the first seat, a diamond for the second, so that the two tell
+   apart without their colours. Lit from inside, like the tubes of the page. */
+.games-token,
+.duel-token {
+  display: block;
+  flex: none;
+  background: var(--token);
+  box-shadow: 0 0 10px var(--token), inset 0 0 5px rgb(255 255 255 / 0.55);
+}
+
+.games-token {
+  width: 14px;
+  height: 14px;
+}
+
+.games-token.seat-0,
+.duel-token.seat-0 {
+  border-radius: 50%;
+}
+
+.games-token.seat-1,
+.duel-token.seat-1 {
+  border-radius: 3px;
+  transform: rotate(45deg) scale(0.84);
+}
+
+.games-status {
+  margin: 0;
+  font: 700 1rem/1.3 var(--display);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.games-table.over .games-status {
+  font-size: 1.2rem;
+  color: #ffe066;
+  text-shadow: 0 0 12px rgb(255 224 102 / 0.6);
+}
+
+/* The time left for the move: a tube that empties, in the colour of whose move it is. */
+.games-clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 0.85rem var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.games-clock-bar {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.08);
+  border-radius: 2px;
+}
+
+.games-clock-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--token);
+  box-shadow: 0 0 8px var(--token);
+  transform: scaleX(var(--left));
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+
+.games-clock.hurry {
+  color: var(--danger);
+}
+
+.games-clock.hurry .games-clock-bar::before {
+  background: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
+}
+
+.games-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.games-actions .ghost {
+  margin-left: 0;
+}
+
+.games-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font: 0.74rem var(--mono);
+  color: var(--muted);
+  text-align: center;
+}
+
+.games-note {
+  margin: 12px 0 0;
+  font: 0.76rem/1.5 var(--mono);
+  color: #ffe066;
+  text-align: center;
+}
+
+/* Who watches: their small pictures, under the table. */
+.games-watchers {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 12px;
+  font: 0.74rem var(--mono);
+  color: var(--muted);
+  border-top: 1px solid rgb(var(--pink-rgb) / 0.2);
+}
+
+.games-watchers ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.games-watchers .mini {
+  width: 22px;
+}
+
+/* --- « Duel »: the grid of 6 by 6, in the violet of the soundboard. --------------------- */
+
+.duel {
+  display: flex;
+  justify-content: center;
+}
+
+.duel-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 372px);
+  padding: 10px;
+  background: linear-gradient(rgb(var(--violet-rgb) / 0.08), rgb(6 3 16 / 0.9));
+  border: 1.5px solid rgb(var(--violet-rgb) / 0.65);
+  border-radius: 16px;
+  box-shadow: 0 0 24px rgb(var(--violet-rgb) / 0.25), inset 0 0 22px rgb(var(--violet-rgb) / 0.1);
+}
+
+.duel-grid:focus {
+  outline: none;
+}
+
+/* The rows and the cells are for screen readers: the squares sit in the grid itself. */
+.duel-row,
+.duel-cell {
+  display: contents;
+}
+
+.duel-square {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  font: inherit;
+  background: rgb(6 3 16 / 0.85);
+  border: 1px solid rgb(var(--violet-rgb) / 0.3);
+  border-radius: 10px;
+  box-shadow: inset 0 0 10px rgb(var(--violet-rgb) / 0.12);
+  cursor: default;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.duel-square:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* This browser's move: a free square lights up under the pointer, with a ghost of its token. */
+.duel.mine .duel-square:not(.taken) {
+  cursor: pointer;
+}
+
+.duel.mine .duel-square:not(.taken):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--mine) 10%, rgb(6 3 16));
+  border-color: var(--mine);
+}
+
+.duel.mine .duel-square:not(.taken):is(:hover, :focus-visible)::after {
+  content: "";
+  width: 62%;
+  aspect-ratio: 1;
+  background: var(--mine);
+  opacity: 0.3;
+}
+
+.duel.you-0 .duel-square::after {
+  border-radius: 50%;
+}
+
+.duel.you-1 .duel-square::after {
+  border-radius: 3px;
+  transform: rotate(45deg) scale(0.84);
+}
+
+.duel-token {
+  width: 62%;
+  aspect-ratio: 1;
+  animation: duel-drop 0.25s ease-out;
+}
+
+.duel-token.seat-0 {
+  --token: var(--seat-0);
+}
+
+.duel-token.seat-1 {
+  --token: var(--seat-1);
+}
+
+@keyframes duel-drop {
+  from { opacity: 0; scale: 1.6; }
+}
+
+/* The last token played: its square keeps a thin ring. */
+.duel-square.last {
+  border-color: rgb(255 255 255 / 0.55);
+}
+
+/* The winning line: lit, and pulsing; the other tokens step back. */
+.duel-square.win {
+  background: rgb(255 255 255 / 0.08);
+  border-color: #fff;
+  box-shadow: 0 0 16px rgb(255 255 255 / 0.45), inset 0 0 12px rgb(255 255 255 / 0.25);
+  animation: duel-win 1.4s ease-in-out infinite;
+}
+
+@keyframes duel-win {
+  50% { box-shadow: 0 0 26px rgb(255 255 255 / 0.7), inset 0 0 16px rgb(255 255 255 / 0.4); }
+}
+
+.duel.over:has(.win) .duel-square:not(.win) .duel-token {
+  opacity: 0.35;
+}
+
+/* --- A phone ---------------------------------------------------------------------------- */
+
+@media (max-width: 480px) {
+  .games-dialog {
+    width: calc(100% - 16px);
+    padding: 14px 14px 16px;
+  }
+
+  .games-card {
+    grid-template-columns: 1fr;
+  }
+
+  .games-card .button {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 8px;
+  }
+
+  .games-players.versus {
+    column-gap: 34px;
+  }
+
+  .games-player {
+    gap: 8px;
+    padding: 6px 10px;
+  }
+
+  .games-player .mini {
+    width: 26px;
+  }
+
+  .duel-grid {
+    gap: 5px;
+    padding: 8px;
+  }
+}

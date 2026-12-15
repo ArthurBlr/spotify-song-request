@@ -270,6 +270,51 @@ body {
   font-size: 0.7rem;
 }
 
+/* The games of the room (ui/games/, with a sheet of its own: games.css): a gamepad,
+   and a dot when a challenge waits for someone or when it is this browser's move. */
+.chip.games-chip {
+  position: relative;
+  padding: 5px 12px 5px 9px;
+}
+
+.chip.games-chip svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.games-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px 2px var(--cyan);
+  animation: neon-pulse 1.8s ease-in-out infinite;
+}
+
+/* On the narrowest phones the gamepad goes alone, so that the chips keep to one line. */
+@media (max-width: 379.98px) {
+  .chip.games-chip {
+    padding: 5px 9px;
+  }
+
+  .games-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .mini {
   display: block;
   width: 20px;

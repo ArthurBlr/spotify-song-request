@@ -4,14 +4,15 @@
 //   the game on the table of the room as this browser may see it, null while the table is free
 //   (lib/games.js tableOf): who plays, whose move it is and the milliseconds it has left, the
 //   board, the result, and who watches. Asking counts as watching. `may` says what this browser
-//   may do: { sit, open, clear }: `sit` is false for a guest of the mode « sur invitation » and
-//   for someone in jail, who watch; `open` whether it may open a game now; `clear` is the admin's.
+//   may do: { sit, open, clear, why? }: `sit` is false for a guest of the mode « sur invitation »
+//   and for someone in jail, who watch, and `why` then says which: 'guest' or 'jailed'; `open`
+//   is whether it may open a game now; `clear` is the admin's.
 // POST /api/game { open: 'duel' }       -> opens a game of that name and sits down: it waits for an opponent
 // POST /api/game { join: true }         -> takes the seat of the opponent
 // POST /api/game { move: { col, row } } -> plays a move, the game's own (lib/games/<name>.js)
 // POST /api/game { leave: true }        -> takes a challenge back, gives a game up, or leaves the table once it is over
 // POST /api/game { clear: true }        -> the admin takes whatever is on the table away
-// Each answers { ok: true, table } with the table as it is then. A guest, and someone in jail,
+// Each answers { ok: true, table, may } with the table as it is then. A guest, and someone in jail,
 // are answered 403 as on /api/queue; what the table refuses is a 409 with its reason, or a 400
 // for a move that is not one.
 
@@ -44,6 +45,17 @@ function caller(request, cfg) {
   return { ...visitor, admin, guest, jailed };
 }
 
+/** What `visitor` may do at the table now, as GET says it. */
+function mayOf(visitor, now = Date.now()) {
+  const sit = Boolean(visitor.id) && !visitor.guest && !visitor.jailed;
+  return {
+    sit,
+    open: sit && mayOpen(visitor.id, now),
+    clear: visitor.admin,
+    ...(visitor.guest ? { why: 'guest' } : visitor.jailed ? { why: 'jailed' } : {}),
+  };
+}
+
 export function GET(request) {
   const cfg = getConfig();
   const denied = checkAccess(request, cfg);
@@ -53,13 +65,7 @@ export function GET(request) {
   const now = Date.now();
   seen(visitor.id, now);
   watch(visitor.id, now);
-  const sit = Boolean(visitor.id) && !visitor.guest && !visitor.jailed;
-  const response = json({
-    games: gameList(),
-    table: tableOf(visitor.id, now),
-    may: { sit, open: sit && mayOpen(visitor.id, now), clear: visitor.admin },
-    now,
-  });
+  const response = json({ games: gameList(), table: tableOf(visitor.id, now), may: mayOf(visitor, now), now });
   if (visitor.cookie) response.headers.append('set-cookie', visitor.cookie);
   return response;
 }
@@ -111,8 +117,8 @@ export async function POST(request) {
     }
   } catch (err) {
     if (!(err instanceof GameError)) throw err;
-    return send(fail(STATUS[err.code] ?? 409, err.code, err.message, { table: tableOf(id) }));
+    return send(fail(STATUS[err.code] ?? 409, err.code, err.message, { table: tableOf(id), may: mayOf(visitor) }));
   }
   markPresent(id);
-  return send(json({ ok: true, table: tableOf(id) }));
+  return send(json({ ok: true, table: tableOf(id), may: mayOf(visitor) }));
 }
