@@ -16,6 +16,22 @@ const uri = (n) => `youtube:${String(n).padStart(11, '0')}`;
 const ask = (n) => enqueue({ uri: uri(n), track: { name: `Titre ${n}`, durationMs: 200_000 }, by: 'a', avatar: null });
 const httpFetch = globalThis.fetch;
 
+function box(name, ...parts) {
+  const payload = Buffer.concat(parts);
+  const header = Buffer.alloc(8);
+  header.writeUInt32BE(8 + payload.length);
+  header.write(name, 4, 'latin1');
+  return Buffer.concat([header, payload]);
+}
+
+/** The smallest MP4 that says how long it lasts. */
+function mp4(durationMs = 200_000) {
+  const mvhd = Buffer.alloc(20);
+  mvhd.writeUInt32BE(1000, 12);
+  mvhd.writeUInt32BE(durationMs, 16);
+  return Buffer.concat([box('ftyp', Buffer.from('isom')), box('moov', box('mvhd', mvhd)), box('mdat', Buffer.from('la la la'))]);
+}
+
 beforeEach(() => {
   process.env.LAVALINK_URL = 'http://lavalink.test:2333';
   process.env.LAVALINK_PASSWORD = 'lava-pass';
@@ -74,6 +90,12 @@ test('a sound that has not come for two minutes makes it 503, and a sound that c
   ask(2);
   for (let n = 0; n < TRIES_BEFORE_DOWN; n += 1) await fetchAhead(uri(2));
   assert.equal(health().music, 'down');
+
+  // Its sound comes at last.
+  lavalink = () => new Response(mp4(), { headers: { 'content-type': 'video/mp4' } });
+  assert.equal(await fetchAhead(uri(2)), true);
+  assert.deepEqual([health().music, health().ok], ['playing', true]);
+  assert.equal((await healthRoute(new Request('https://songs.example/api/health'))).status, 200);
 });
 
 test('a missing setting makes it 503', async () => {
