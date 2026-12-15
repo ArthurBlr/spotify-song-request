@@ -11,12 +11,11 @@
 // (ui/secret/table/). Beside the table, the counter (secret-shop.js), where the
 // chips buy things to wear. In the room itself, two more things answer a press:
 // the old wheel on the wall, which comes down to the cloth, and the arcade
-// cabinet by the vault (secret-arcade.js). The games written in Svelte are
-// opened through ui/secret.js (ui/secret/), fetched with this file.
+// cabinet by the vault. The games are written in Svelte, and opened through
+// ui/secret.js (ui/secret/), fetched with this file.
 
 import { lookKey, portrait } from './avatars.js';
 import { stepAside } from './scenery.js';
-import { arcadeOpen, closeArcade, openArcade } from './secret-arcade.js';
 import { closeShop, dropShop, openShop, shopOpen } from './secret-shop.js';
 import {
   arrive,
@@ -169,7 +168,7 @@ export function leave() {
   closeGame('table');
   dropShop();
   closeGame('wheel');
-  closeArcade();
+  closeGame('cabinet');
   removeProps();
   hud.remove();
   hud = null;
@@ -327,7 +326,7 @@ function removeProps() {
 /** Closes the wheel and the cabinet. */
 function closeProps() {
   closeGame('wheel');
-  closeArcade();
+  closeGame('cabinet');
 }
 
 /** Brings the wheel down to the cloth, the table and the counter put away; or puts it back. */
@@ -336,16 +335,16 @@ function toggleRoulette() {
   if (gameOpen('wheel')) return closeGame('wheel');
   foldTable();
   if (shopOpen()) foldShop(false);
-  closeArcade();
+  closeGame('cabinet');
   openGame('wheel', hud, { api, chips: chipsFromShop }).catch(() => {});
 }
 
 /** Opens the cabinet, everything else put away; or closes it. */
 function toggleArcade() {
   if (!inside) return;
-  if (arcadeOpen()) return closeArcade();
+  if (gameOpen('cabinet')) return closeGame('cabinet');
   foldTable();
   if (shopOpen()) foldShop(false);
   closeGame('wheel');
-  openArcade({ before: hud });
+  openGame('cabinet', hud, {}).catch(() => {});
 }

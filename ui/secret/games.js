@@ -6,4 +6,5 @@
 export const GAMES = {
   table: () => import('./table/Table.svelte'),
   wheel: () => import('./wheel/Wheel.svelte'),
+  cabinet: () => import('./cabinet/Cabinet.svelte'),
 };
