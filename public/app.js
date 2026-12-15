@@ -1,5 +1,6 @@
 import {
   actAsMe,
+  avatarEditor,
   avatarHeader,
   hasName,
   lookKey,
@@ -19,7 +20,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openChat, openConfirm, openLink, openLyrics, openMap, openMenus, openName, openSounds, openToast } from './ui/page.js';
+import { openAvatar, openChat, openConfirm, openLink, openLyrics, openMap, openMenus, openName, openSounds, openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1737,6 +1738,9 @@ setUpAvatars({
   // Its pad lights up; with the soundboard shut, its button flashes.
   sounded: (name, person) => soundsPart.light(name, person) && menusPart.flash(person),
 });
+// The editor, « Mon avatar », written in Svelte (ui/avatar/): fetched the first time it opens, drawn in its dialog.
+const avatarPart = openAvatar($('avatar-dialog'), { ...avatarEditor, toast });
+$('avatar-button').addEventListener('click', () => avatarPart.open());
 
 setUpSounds();
 setUpScenery();

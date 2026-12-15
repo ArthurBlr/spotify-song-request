@@ -192,3 +192,30 @@ export function openMap(dialog, page) {
     },
   };
 }
+
+/**
+ * The editor of this browser's character, « Mon avatar », in `dialog`, a
+ * dialog of the page. It is fetched the first time it opens (ui/avatar/).
+ * `page` is avatars.js's avatarEditor, with `toast`. Returns { open() }.
+ */
+export function openAvatar(dialog, page) {
+  let loading = null;
+  let editor = null;
+  return {
+    /** Opens the editor over the page, on the look this browser wears, once it is there. */
+    open() {
+      loading ??= import('../avatar/avatar.js').then(
+        ({ drawAvatar }) => {
+          editor = drawAvatar(dialog, page);
+        },
+        (err) => {
+          console.error(err);
+          // Asked again the next time.
+          loading = null;
+          page.toast('L’éditeur d’avatar n’a pas pu se charger. Réessaie dans un instant.', 'error');
+        },
+      );
+      loading?.then(() => editor?.open());
+    },
+  };
+}

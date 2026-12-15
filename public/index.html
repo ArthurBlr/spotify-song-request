@@ -936,42 +936,9 @@
      is drawn here (ui/page/Lyrics.svelte). -->
 <template id="lyrics-place"></template>
 
-<dialog id="avatar-dialog" class="card dialog" aria-labelledby="avatar-title">
-  <form id="avatar-form">
-    <h2 id="avatar-title" class="eyebrow">Mon avatar</h2>
-    <div class="avatar-top">
-      <div id="avatar-preview" class="preview"></div>
-      <label class="field">
-        Pseudo, visible par tous
-        <input id="avatar-name" type="text" maxlength="16" autocomplete="off" placeholder="Facultatif">
-      </label>
-    </div>
-    <fieldset>
-      <legend>Style</legend>
-      <div id="avatar-style" class="choices"></div>
-    </fieldset>
-    <fieldset>
-      <legend>Couleur</legend>
-      <div id="avatar-color" class="choices"></div>
-    </fieldset>
-    <fieldset>
-      <legend>Forme</legend>
-      <div id="avatar-body" class="choices"></div>
-    </fieldset>
-    <fieldset>
-      <legend>Accessoire</legend>
-      <div id="avatar-extra" class="choices"></div>
-    </fieldset>
-    <!-- How many of the items to find this browser has found (avatars.js): hidden while there are none to find. -->
-    <p id="avatar-found" class="found-count" hidden></p>
-    <!-- The chips this browser holds (avatars.js): hidden for one that holds no purse. -->
-    <p id="avatar-chips" class="found-count purse" hidden></p>
-    <div class="row">
-      <button id="avatar-cancel" class="ghost" type="button">Annuler</button>
-      <button class="button" type="submit">Enregistrer</button>
-    </div>
-  </form>
-</dialog>
+<!-- The editor of one's character, opened from « Mon avatar » in the options. It is drawn
+     here by ui/avatar/ (Svelte), fetched the first time it opens. -->
+<dialog id="avatar-dialog" class="card dialog" aria-labelledby="avatar-title"></dialog>
 
 <!-- The first visit: a name before anything else (ui/page/Name.svelte), then where a
      personal link is pasted (ui/page/Link.svelte): drawn here. -->
