@@ -1,11 +1,12 @@
 // @ts-check
 // Playlists: the link of a YouTube playlist pasted in the search field joins
-// the list everyone sees; launched, it plays in the background.
+// the list everyone sees; launched, it plays in the background. Anyone but a
+// guest launches or stops one; whoever holds a code drops one.
 
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { inRoom, launchBrowser, nowPlaying, PLAYLIST, PLAYLIST_LINK, queueList, showQueue } from './harness.js';
+import { inRoom, launchBrowser, nowPlaying, PLAYLIST, PLAYLIST_LINK, queueList, showQueue, showSearch, until } from './harness.js';
 
 let browser;
 before(async () => {
@@ -37,4 +38,130 @@ test('a pasted playlist joins the list, and once launched its tracks play for ev
     }
     await showQueue(alice.page);
     await queueList(alice.page).getByTitle(`De la playlist « ${PLAYLIST.name} », qui joue en fond`).first().waitFor();
+  }));
+
+test('who may launch, stop and drop a playlist: the one in the background is lit, a guest only looks, a poll leaves the rows alone', () =>
+  inRoom(browser, [{ name: 'Chef', admin: true }, { name: 'Bob' }], async (boss, bob) => {
+    // Nothing yet: the help says what to do, and the list has no title.
+    const help = bob.page.getByText('Colle aussi le lien d’une playlist ou d’un album (YouTube, Spotify, Deezer, Apple Music).', { exact: false });
+    await help.waitFor();
+    assert.equal(await bob.page.locator('#playlists-title').isHidden(), true);
+
+    const field = bob.page.getByRole('searchbox');
+    await field.fill(PLAYLIST_LINK);
+    await field.press('Enter');
+    const list = (page) => page.getByRole('list', { name: 'Playlists' });
+    const row = (page) => list(page).getByRole('listitem').filter({ hasText: PLAYLIST.name });
+    for (const page of [boss.page, bob.page]) await row(page).waitFor();
+    await help.waitFor({ state: 'hidden' });
+    assert.equal(await row(bob.page).getAttribute('class'), 'track playlist');
+    assert.equal(await row(bob.page).locator('.title').textContent(), PLAYLIST.name);
+    assert.equal(await row(bob.page).locator('.cover').count(), 1);
+    // Who brought it.
+    assert.equal(await row(bob.page).locator('.asker').getAttribute('title'), 'Ajouté par toi');
+    assert.equal(await row(boss.page).locator('.asker').getAttribute('title'), 'Ajouté par Bob');
+    // Only who holds a code drops one: the admin does, Bob does not.
+    assert.equal(await row(bob.page).getByRole('button').count(), 1);
+    const drop = row(boss.page).getByRole('button', { name: `Supprimer la playlist ${PLAYLIST.name}` });
+    assert.equal(await drop.getAttribute('title'), 'Supprimer la playlist');
+    const launch = row(bob.page).getByRole('button', { name: `Lancer la playlist ${PLAYLIST.name} en fond` });
+    assert.equal(await launch.textContent(), 'Lancer');
+    assert.equal(await launch.getAttribute('class'), 'button launch');
+
+    // A poll that says the same leaves the row alone.
+    await row(bob.page).evaluate((node) => {
+      /** @type {any} */ (node).marked = true;
+    });
+    // Bob writes in the chat: his page asks for the room as soon as it is sent.
+    const said = bob.page.getByRole('textbox', { name: 'Message pour toute la salle' });
+    await said.fill('Rien de neuf');
+    await said.press('Enter');
+    await bob.page.locator('#chat-list > li').filter({ hasText: 'Rien de neuf' }).waitFor({ state: 'attached' });
+    assert.equal(await row(bob.page).evaluate((node) => /** @type {any} */ (node).marked), true);
+
+    // Launched, it plays in the background: lit, its tracks lined up in the queue behind the requests.
+    await launch.click();
+    const stop = row(bob.page).getByRole('button', { name: `Arrêter la playlist ${PLAYLIST.name}` });
+    await stop.waitFor();
+    assert.equal(await stop.textContent(), 'Arrêter');
+    assert.equal(await stop.getAttribute('class'), 'ghost launch');
+    assert.equal(await row(bob.page).getAttribute('class'), 'track playlist on');
+    assert.equal(await row(bob.page).locator('.artist').textContent(), `En fond · ${PLAYLIST.tracks.length} titres · YouTube`);
+    await showQueue(bob.page);
+    const lined = queueList(bob.page).getByRole('listitem');
+    await lined.nth(PLAYLIST.tracks.length - 2).waitFor();
+    assert.equal(await lined.count(), PLAYLIST.tracks.length - 1);
+    for (const chip of await lined.locator('.asker.from-list').all()) {
+      assert.equal(await chip.textContent(), `♫${PLAYLIST.name}`);
+      assert.equal(await chip.getAttribute('aria-label'), `De la playlist « ${PLAYLIST.name} », qui joue en fond`);
+    }
+
+    // Stopped by whoever: it goes back to waiting.
+    await showSearch(bob.page);
+    await stop.click();
+    await row(bob.page).getByRole('button', { name: `Lancer la playlist ${PLAYLIST.name} en fond` }).waitFor();
+    assert.equal(await row(bob.page).getAttribute('class'), 'track playlist');
+
+    // On invitation, Bob sees the playlists and launches none.
+    await boss.page.getByRole('button', { name: 'Options' }).click();
+    await boss.page.getByRole('button', { name: 'Admin' }).click();
+    const window = boss.page.getByRole('dialog', { name: 'Admin' });
+    await window.getByRole('group', { name: 'Rubriques de l’admin' }).getByRole('button', { name: 'Accès' }).click();
+    await window.getByRole('button', { name: /^Passer la salle sur invitation/ }).click();
+    await boss.page.getByRole('dialog').getByRole('button', { name: 'Passer sur invitation' }).last().click();
+    await row(bob.page).getByRole('button').waitFor({ state: 'detached' });
+    assert.equal(await row(bob.page).locator('.asker').count(), 1);
+    await window.getByRole('button', { name: /^Rouvrir la salle à tous/ }).click();
+    await boss.page.getByRole('dialog').getByRole('button', { name: 'Rouvrir', exact: true }).last().click();
+    await row(bob.page).getByRole('button', { name: `Lancer la playlist ${PLAYLIST.name} en fond` }).waitFor();
+    await window.getByRole('button', { name: 'Fermer l’admin' }).click();
+
+    // The admin drops it, for everyone: the help comes back.
+    await drop.click();
+    for (const page of [boss.page, bob.page]) await row(page).waitFor({ state: 'detached' });
+    await help.waitFor();
+  }));
+
+test('a link that is no playlist says so under the field and stays there to correct; the field waits while one is read', () =>
+  inRoom(browser, [{ name: 'Alice' }], async (alice) => {
+    const { page } = alice;
+    const field = page.getByRole('searchbox');
+    const wrong = 'https://www.youtube.com/playlist?list=PLe2eNoSuchList';
+    await field.fill(wrong);
+    await field.press('Enter');
+    const error = page.locator('#playlist-status');
+    await error.waitFor();
+    assert.match(await error.textContent() ?? '', /\S/);
+    assert.equal(await error.getAttribute('role'), 'status');
+    assert.equal(await field.inputValue(), wrong);
+    assert.equal(await page.locator('#status').textContent(), '');
+    assert.equal(await page.locator('#pane-search').getAttribute('data-view'), 'playlists');
+    // The server said no: the page heard it, as it should.
+    const refused = alice.problems.filter((problem) => /^HTTP 4\d\d: .*\/api\/queue$|^console error: Failed to load resource/.test(problem));
+    assert.equal(refused.length, 2, alice.problems.join('\n'));
+    alice.problems.splice(0, alice.problems.length, ...alice.problems.filter((problem) => !refused.includes(problem)));
+
+    // The next try hides it; while the playlist is read, the field waits and the line says so.
+    /** @type {(value?: unknown) => void} */
+    let release = () => {};
+    const held = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      (url) => url.pathname === '/api/queue',
+      async (route) => {
+        if (route.request().method() === 'POST' && route.request().postData()?.includes('"playlist"')) await held;
+        await route.fallback();
+      },
+    );
+    await field.fill(PLAYLIST_LINK);
+    await field.press('Enter');
+    await page.getByText('Lecture de la playlist…').waitFor();
+    assert.equal(await error.isHidden(), true);
+    assert.equal(await field.evaluate((input) => /** @type {HTMLInputElement} */ (input).readOnly), true);
+    release();
+    await page.getByRole('list', { name: 'Playlists' }).getByRole('listitem').filter({ hasText: PLAYLIST.name }).waitFor();
+    await until(page, () => document.getElementById('status')?.textContent === '');
+    assert.equal(await field.evaluate((input) => /** @type {HTMLInputElement} */ (input).readOnly), false);
+    assert.equal(await field.inputValue(), '');
   }));
