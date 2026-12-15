@@ -288,11 +288,11 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 `npm test` vérifie le serveur sans rien installer. `npm run test:e2e` ouvre en plus la vraie page dans Chromium, piloté par [Playwright](https://playwright.dev), et y joue les parcours principaux : demander un titre, la file et le vote pour passer, le chat, la boîte à sons, l'avatar, la carte, les playlists, les paroles, les jeux et la fenêtre de l'admin, à chaque fois vus aussi par une deuxième personne. À lancer avant et après avoir retouché la page : ce qui marchait doit encore marcher.
 
 1. Une fois : `npm install`, puis `npx playwright-core install --only-shell chromium`.
-2. Ensuite : `npm run test:e2e`. Compte une vingtaine de secondes.
+2. Ensuite : `npm run test:e2e`. Compte deux minutes : une centaine de parcours, trois fichiers à la fois (plus, et les navigateurs se gênent au point de faire échouer des tests).
 
 À savoir :
 
-- Ni Docker, ni réseau, ni Redis : chaque test démarre son propre serveur (`local-server.js`) avec un faux Lavalink et un faux LRCLIB, sur des ports libres, et l'arrête à la fin. Ton `.env` n'est pas lu. Une requête vers un autre site fait échouer le test, comme une erreur dans la console de la page.
+- Ni Docker, ni réseau, ni Redis : chaque test démarre son propre serveur (`local-server.js`) avec un faux Lavalink et un faux LRCLIB, sur des ports libres, et l'arrête à la fin. Un test qui échoue avant d'y arriver ne laisse rien tourner : ce qui reste est arrêté à la fin de son fichier. Ton `.env` n'est pas lu. Une requête vers un autre site fait échouer le test, comme une erreur dans la console de la page.
 - Chromium tourne sans fenêtre et sans son.
 - Un fichier se lance aussi seul : `node --test e2e/queue.e2e.js`.
 - `npm run test:e2e` construit d'abord la fenêtre de l'admin (`npm run build`, voir « Comment c'est fait »).

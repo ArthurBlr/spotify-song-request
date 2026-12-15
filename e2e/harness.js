@@ -16,6 +16,7 @@ import { createServer as createWebServer } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { chromium } from 'playwright-core';
@@ -159,6 +160,12 @@ const running = new Set();
 process.on('exit', () => {
   for (const child of running) child.kill('SIGKILL');
 });
+// A test that fails before it reaches its `finally` leaves its room open, and the file
+// would then wait on it for ever: once the tests of a file are done, what is left is stopped.
+const rooms = new Set();
+after(async () => {
+  for (const room of [...rooms]) await room.stop();
+});
 
 async function freePort() {
   const probe = createServer().listen(0, '127.0.0.1');
@@ -248,17 +255,20 @@ export async function startRoom(env = {}) {
       }
     }
   }
-  return {
+  const room = {
     origin: page.origin,
     adminUrl: `${page.origin}/?admin=${encodeURIComponent(ADMIN_CODE)}`,
     said: page.said,
     async stop() {
+      if (!rooms.delete(room)) return;
       await stopChild(page.child);
       lavalink.server.closeAllConnections();
       lrclib.server.closeAllConnections();
       await Promise.all([new Promise((done) => lavalink.server.close(done)), new Promise((done) => lrclib.server.close(done))]);
     },
   };
+  rooms.add(room);
+  return room;
 }
 
 // --- The browsers -----------------------------------------------------------------------
