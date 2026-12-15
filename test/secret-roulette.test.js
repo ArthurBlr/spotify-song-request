@@ -1,4 +1,4 @@
-// The wheel of the back room (public/roulette.js, lib/secret-roulette.js,
+// The wheel of the back room (lib/secret/roulette.js, lib/secret-roulette.js,
 // api/secret-roulette.js): what each bet covers and pays, the bets it refuses,
 // a spin and what it does to the purse, and who may spin. The cook asks the
 // tests' own question; the handlers are called as the server calls them.
@@ -21,7 +21,7 @@ import { resetRoulette, spin } from '../lib/secret-roulette.js';
 import { chipsOf, credit, resetPurse } from '../lib/secret-table.js';
 import { stopStore } from '../lib/store.js';
 import { resetWardrobe } from '../lib/wardrobe.js';
-import { cleanBets, colorOf, covers, MAX_TOTAL, payoutOf, settle, WHEEL } from '../public/roulette.js';
+import { cleanBets, colorOf, covers, MAX_TOTAL, move, outcome, payoutOf, settle, start, WHEEL } from '../lib/secret/roulette.js';
 
 const ORIGIN = 'https://songs.example';
 const CODE = 'sésame 42';
@@ -161,6 +161,17 @@ test('a spin gives back stake and win of each bet that won', () => {
     back: 490,
   });
   assert.deepEqual(settle(bets, 0), { won: [], back: 0 });
+});
+
+test('a spin is a move of the house: the pocket comes from outside, and the cloth before it is left as it was', () => {
+  const before = start();
+  assert.equal(outcome(before), null);
+  const after = move(before, 'v:anne', { bets: [{ on: 'red', amount: 20 }, { on: 'red', amount: 10 }], pocket: WHEEL.indexOf(7) });
+  assert.deepEqual(before, { bets: [], pocket: null, number: null });
+  assert.deepEqual(outcome(after), { number: 7, color: 'red', staked: 30, won: [{ on: 'red', amount: 30, back: 60 }], back: 60 });
+  assert.throws(() => move(after, 'v:anne', { bets: [{ on: 'red', amount: 10 }], pocket: 0 }), { code: 'game_over' });
+  assert.throws(() => move(before, 'v:anne', { bets: [{ on: 'blue', amount: 10 }], pocket: 0 }), { code: 'bad_bet' });
+  assert.throws(() => move(before, 'v:anne', { bets: [{ on: 'red', amount: 10 }], pocket: 37 }), { code: 'bad_move' });
 });
 
 // --- The spin ----------------------------------------------------------------------------------

@@ -11,15 +11,16 @@
 // dealer and the same round, each player their own hand at their own place
 // around the cloth. Beside the table, the counter (secret-shop.js), where the
 // chips buy things to wear. In the room itself, two more things answer a press:
-// the old wheel on the wall, which comes down to the cloth (secret-roulette.js),
-// and the arcade cabinet by the vault (secret-arcade.js).
+// the old wheel on the wall, which comes down to the cloth, and the arcade
+// cabinet by the vault (secret-arcade.js). The games written in Svelte are
+// opened through ui/secret.js (ui/secret/), fetched with this file.
 
 import { portrait } from './avatars.js';
 import * as bj from './blackjack.js';
 import { stepAside } from './scenery.js';
 import { arcadeOpen, closeArcade, openArcade } from './secret-arcade.js';
-import { closeRoulette, openRoulette, rouletteOpen } from './secret-roulette.js';
 import { closeShop, dropShop, openShop, shopOpen } from './secret-shop.js';
+import { closeGame, gameOpen, openGame, warm } from './ui/secret.js';
 
 // As long as the sweep of scenery.js from one place to the next.
 const SWEEP_MS = 1700;
@@ -210,6 +211,8 @@ export async function enter({ sweep = true, api: server, left } = {}) {
     throw err;
   }
   clearTimeout(clearing);
+  // The files of the games come now, as their code did: each opens at once when pressed.
+  warm();
   if (!set) build();
   stepAside(set, sweep);
 
@@ -239,7 +242,7 @@ export function leave() {
   panel?.remove();
   panel = null;
   dropShop();
-  closeRoulette();
+  closeGame('wheel');
   closeArcade();
   removeProps();
   hud.remove();
@@ -981,18 +984,18 @@ function removeProps() {
 
 /** Closes the wheel and the cabinet. */
 function closeProps() {
-  closeRoulette();
+  closeGame('wheel');
   closeArcade();
 }
 
 /** Brings the wheel down to the cloth, the table and the counter put away; or puts it back. */
 function toggleRoulette() {
   if (!inside) return;
-  if (rouletteOpen()) return closeRoulette();
+  if (gameOpen('wheel')) return closeGame('wheel');
   foldTable();
   if (shopOpen()) foldShop(false);
   closeArcade();
-  openRoulette({ api, before: hud, chips: chipsFromShop }).catch(() => {});
+  openGame('wheel', hud, { api, chips: chipsFromShop }).catch(() => {});
 }
 
 /** Opens the cabinet, everything else put away; or closes it. */
@@ -1001,6 +1004,6 @@ function toggleArcade() {
   if (arcadeOpen()) return closeArcade();
   foldTable();
   if (shopOpen()) foldShop(false);
-  closeRoulette();
+  closeGame('wheel');
   openArcade({ before: hud });
 }

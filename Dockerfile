@@ -11,6 +11,8 @@ WORKDIR /build
 COPY package.json package-lock.json vite.config.js ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY ui ./ui
+# Some of these parts draw by rules the server keeps in lib/: Vite takes them from there.
+COPY lib ./lib
 RUN npm run build
 
 FROM node:22-alpine

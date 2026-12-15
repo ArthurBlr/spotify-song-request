@@ -17,16 +17,19 @@ export default defineConfig({
     modulePreload: false,
     rolldownOptions: {
       // admin.js for the admin's window, page.js for what everyone sees, games.js for the
-      // games of the room, which app.js fetches the first time their button is pressed.
-      input: { admin: 'ui/admin/main.svelte.js', page: 'ui/page/main.svelte.js', games: 'ui/games/games.js' },
+      // games of the room, which app.js fetches the first time their button is pressed;
+      // secret.js for the surprise files (CLAUDE.md).
+      input: { admin: 'ui/admin/main.svelte.js', page: 'ui/page/main.svelte.js', games: 'ui/games/games.js', secret: 'ui/secret/main.svelte.js' },
       // app.js imports what an entry exports: the names stay.
       preserveEntrySignatures: 'strict',
       output: {
         entryFileNames: '[name].js',
-        chunkFileNames: '[name]-[hash].js',
-        // Svelte itself in a file of its own, shared by the parts that are fetched later. Vite's
-        // helper for those fetches goes with it: page.js and admin.js both need it, and it is small.
-        codeSplitting: { groups: [{ name: 'svelte', test: /node_modules|preload-helper/ }] },
+        // The files of the surprise files take its name, as their own did.
+        chunkFileNames: (chunk) => (chunk.moduleIds.some((id) => /\/(ui|lib)\/secret\//.test(id)) ? 'secret-[hash].js' : '[name]-[hash].js'),
+        // Svelte itself in a file of its own, shared by the parts that are fetched later. What
+        // the parts share goes with it, as it is small: Vite's helper for those fetches, and
+        // the small pictures of people (ui/shared/).
+        codeSplitting: { groups: [{ name: 'svelte', test: /node_modules|preload-helper|ui\/shared\// }] },
       },
     },
   },
