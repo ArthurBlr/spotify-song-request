@@ -1,3 +1,4 @@
+// @ts-check
 // GET /api/events -> a stream of server-sent events: "data: change" each time
 //   something happens in the room that the others should see or hear at
 //   once. The page then asks /api/queue. Same access code as the other routes.

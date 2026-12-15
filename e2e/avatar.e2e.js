@@ -1,3 +1,4 @@
+// @ts-check
 // The avatar editor: a new name chosen there goes over the character, on the
 // screens of the others too.
 //

@@ -1,7 +1,8 @@
 # Runs the tests on every push and pull request. The server has no dependency:
 # the first job installs nothing. The second builds the parts of the page
 # written in Svelte (ui/) and drives the page in Chromium (e2e/), with
-# Playwright: dev dependencies only.
+# Playwright. The third checks the types of the server's JavaScript with
+# TypeScript, which builds nothing (tsconfig.json). Dev dependencies only.
 name: Tests
 
 on:
@@ -34,3 +35,14 @@ jobs:
       # Chromium's headless shell, the one the tests launch, with the system libraries it needs.
       - run: npx playwright-core install --with-deps --only-shell chromium
       - run: npm run test:e2e
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck

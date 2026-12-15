@@ -1,3 +1,4 @@
+// @ts-check
 // Playlists: the link of a YouTube playlist pasted in the search field joins
 // the list everyone sees; launched, it plays in the background.
 

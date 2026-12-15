@@ -1,3 +1,4 @@
+// @ts-check
 // Runs before the page on every `npm start`: brings a git clone of this repo
 // up to date, so that getting the latest version only takes starting again.
 //
