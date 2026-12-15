@@ -45,6 +45,7 @@ export function online(minutes) {
 export const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
 const quoted = (detail) => `« ${detail?.title ?? '?'} »`;
+const versus = (detail) => (detail?.against ? ` contre ${detail.against}` : '');
 
 /** What an entry of the history says, after the one who did it. */
 export function deed({ kind, detail, admin, guest }) {
@@ -87,6 +88,15 @@ export function deed({ kind, detail, admin, guest }) {
       return `vide la file (${plural(detail?.count ?? 0, 'titre', 'titres')})`;
     case 'erase':
       return `efface un message de ${detail?.target}`;
+    // The games of the room (lib/games.js): `title` is the game's, `against` who else played.
+    case 'game-open':
+      return `ouvre une partie de « ${detail?.title} »`;
+    case 'game-won':
+      return `gagne une partie de « ${detail?.title} »${versus(detail)}${detail?.how === 'time' ? ', au temps' : detail?.how === 'gave-up' ? ', par abandon' : ''}`;
+    case 'game-draw':
+      return `fait match nul à « ${detail?.title} »${detail?.against ? ` avec ${detail.against}` : ''}`;
+    case 'game-forfeit':
+      return `${detail?.how === 'time' ? 'perd au temps' : 'abandonne'} une partie de « ${detail?.title} »${versus(detail)}`;
     default:
       return kind;
   }

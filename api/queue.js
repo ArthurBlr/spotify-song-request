@@ -30,6 +30,9 @@
 //   { place, stop, trips, wait }, the place where the room is, the count of places it has been
 //   through (the page shows place `stop` modulo their number), how many trips the map made, and
 //   the seconds before the next one may leave. The `image` of a track is the address of its cover on this server (/api/cover).
+//   `game` is there while a game is on the table of the room (lib/games.js stampOf):
+//   { v, game, phase, turn, seat? }, `v` going up at each change of the table, `seat` there for
+//   a browser that sits at it. The game itself is at /api/game.
 //   `playlists` are the playlists people brought, the latest first: { id, name, source, count,
 //   image, by, on }, `on` for the one that plays in the background. The tracks it lined up, six
 //   at most, wait behind the requests: they have no requester, and the name of the playlist in
@@ -80,6 +83,7 @@ import { getConfig, missingSettings } from '../lib/config.js';
 import { copyStatus } from '../lib/copies.js';
 import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
 import { countGift } from '../lib/generous.js';
+import { seen as seenAtTable, settle as settleTable, stampOf } from '../lib/games.js';
 import {
   adminOf,
   checkAccess,
@@ -233,7 +237,10 @@ function feed(now) {
 
 /** Keeps the music going while no page is on screen: `npm start` calls it every second. */
 export function tick() {
-  if (!missingSettings(getConfig()).length) step();
+  if (missingSettings(getConfig()).length) return;
+  step();
+  // A player whose time is up loses now, not at the next visit: every page hears of it.
+  settleTable();
 }
 
 /** Why the sound of the next track does not come, as the page says it; null when it does, or none waits. */
@@ -387,6 +394,8 @@ export function GET(request) {
     const pseudo = guest ? (sentAvatar(request, allowed)?.name ?? '') : (personOf(visitor.id, visitor.id).avatar?.name ?? '');
     visit(visitor.id, { person: link.person, admin, guest, away, name: pseudo });
   }
+  // A player whose page still asks, even from the background, has not left the table.
+  if (!guest) seenAtTable(visitor.id);
   step();
   // The admin reads the first name of whoever came in with a link, next to their pseudo.
   const names = admin ? realNames() : null;
@@ -406,6 +415,7 @@ export function GET(request) {
   const purse = settlePurse(visitor.id, link.person?.id ?? null);
   // A guest gets no way down (api/secret.js): no door either.
   const backRoom = guest || !visitor.id ? 0 : passLeft(visitor.id);
+  const game = stampOf(visitor.id);
   return withCookie(
     json({
       playing: playing ? { ...shownTrack(playing), stream: soundUrl(playing.uri, cfg) } : null,
@@ -465,6 +475,8 @@ export function GET(request) {
       turn: turns(),
       // Only once someone has used the map: until then, the page answers as it always did.
       ...(trip && { trip }),
+      // Only while a game is on the table: a few numbers, the game itself is at /api/game.
+      ...(game && { game }),
       // The clock the avatars walk to, for them to be at the same spot on every screen.
       now: Date.now(),
     }),
