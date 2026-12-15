@@ -997,7 +997,7 @@ a:focus-visible {
   text-shadow: 0 0 8px rgb(var(--cyan-rgb) / 0.5);
 }
 
-/* The line being sung, on the sky of scenery mode: lyrics.js only changes its text, and
+/* The line being sung, on the sky of scenery mode: Lyrics.svelte only changes its text, and
    fades it in. Its place is kept while the track has lyrics, so nothing moves under it. */
 .lyric {
   overflow: hidden;
@@ -4566,7 +4566,7 @@ code {
 
 /* --- The lyrics, line by line ---------------------------------------------------------
    Every line of the track that plays: those to come are quiet, those sung quieter still,
-   and the one being sung is lit like a tube of the page. lyrics.js keeps it in sight. */
+   and the one being sung is lit like a tube of the page. Lyrics.svelte keeps it in sight. */
 .lyrics {
   display: flex;
   flex-direction: column;

@@ -798,7 +798,7 @@
           </div>
         </div>
         <div class="actions">
-          <!-- The words of the track: their card in three columns, a dialog elsewhere (lyrics.js). -->
+          <!-- The words of the track: their card in three columns, a dialog elsewhere (ui/page/Lyrics.svelte). -->
           <button id="lyrics-button" class="ghost icon lyrics-open" type="button" aria-label="Paroles" title="Paroles">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
           </button>
@@ -887,7 +887,7 @@
       </section>
 
       <!-- Wide screens only: the words of the track, line by line, in the right card, in place
-           of the chat. lyrics.js makes the list; app.js puts it here, or in its dialog elsewhere. -->
+           of the chat. ui/page/Lyrics.svelte puts the list here, or in its dialog elsewhere. -->
       <section id="pane-lyrics" class="card pane" aria-labelledby="lyrics-side-title">
         <h2 id="lyrics-side-title" class="eyebrow">Paroles</h2>
         <div class="subtabs right-tabs" role="group" aria-label="Chat ou paroles">
@@ -928,13 +928,9 @@
      ui/admin/ (Svelte), which only the admin's browser fetches. -->
 <dialog id="admin-dialog" class="dialog admin-dialog" aria-label="Admin"></dialog>
 
-<!-- The words of the track, where the page has no card for them: under 1200px. -->
-<dialog id="lyrics-dialog" class="card dialog lyrics-dialog" aria-labelledby="lyrics-title">
-  <header class="journal-head">
-    <h2 id="lyrics-title" class="eyebrow">Paroles</h2>
-    <button id="lyrics-close" class="map-close" type="button" aria-label="Fermer les paroles">✕</button>
-  </header>
-</dialog>
+<!-- The words of the track, where the page has no card for them: under 1200px. The dialog
+     is drawn here (ui/page/Lyrics.svelte). -->
+<template id="lyrics-place"></template>
 
 <dialog id="avatar-dialog" class="card dialog" aria-labelledby="avatar-title">
   <form id="avatar-form">

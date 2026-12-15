@@ -13,7 +13,6 @@ import {
   syncClock,
 } from './avatars.js';
 import { isPlaylistLink, personalCode } from './links.js';
-import { followLyrics, lyricLine, lyricMoved, lyricsPanel, setUpLyrics } from './lyrics.js';
 import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
 import { announce, preparePlace, setMusic, setUpScenery, travel } from './scenery.js';
@@ -21,7 +20,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openChat, openConfirm, openLink, openMenus, openName, openSounds, openToast } from './ui/page.js';
+import { openChat, openConfirm, openLink, openLyrics, openMenus, openName, openSounds, openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -927,15 +926,15 @@ function arrange(on) {
   document.documentElement.dataset.scene = on ? 'on' : 'off';
   $('ident').hidden = !on;
   // The page has one progress bar: it goes where the track is shown. On the sky, where the
-  // cards are put away, the line of lyrics being sung comes under it (lyrics.js).
+  // cards are put away, the line of lyrics being sung comes under it (ui/page/Lyrics.svelte).
   if (on) {
-    $('ident-body').append($('progress'), lyricLine());
+    $('ident-body').append($('progress'), lyricsPart.line);
     scrollTo(0, 0);
   } else {
     document.querySelector('.now-row').after($('progress'));
-    lyricLine().remove();
+    lyricsPart.line.remove();
   }
-  lyricMoved();
+  lyricsPart.moved();
 }
 
 /** In scenery mode, the pointer goes after a few still seconds and comes back with a move. */
@@ -1085,7 +1084,7 @@ async function refreshQueue() {
     renderNow(data.playing, '', data.requester);
     renderIdent(data.playing, '', data.requester, Boolean(data.progress?.paused));
     renderProgress(data.progress, data.playing);
-    followLyrics(uri, data.progress);
+    lyricsPart.follow(uri, data.progress);
     renderNext(data.next, data.stuck);
     renderPlaylists(data.playlists);
     // An answer to an older ask, come in late, has nothing newer to say about the chat.
@@ -1124,7 +1123,7 @@ async function refreshQueue() {
     renderNow(null, err.message);
     renderIdent(null, err.message);
     renderProgress(null, null);
-    followLyrics(null, null);
+    lyricsPart.follow(null, null);
     renderNext([]);
     renderPlaylists([]);
     renderJail(0);
@@ -1702,7 +1701,9 @@ setUpScenery();
 setUpSpots([...SPOTS, ...eggSpots({ api, toast })]);
 setUpMap(travelTo);
 setUpSecret({ api, toast });
-setUpLyrics({ api });
+// The lyrics, drawn by ui/page/Lyrics.svelte: their dialog, and their panel in it or in
+// their card on three columns. Before scenery mode, which puts their line on the sky.
+const lyricsPart = openLyrics($('lyrics-place'), { api, gridded, pane: $('pane-lyrics') });
 $('map-button').addEventListener('click', openMap);
 
 // A screen left in scenery mode comes back in it, without showing the page first.
@@ -1806,22 +1807,12 @@ adminDialog.addEventListener('click', (event) => {
 });
 
 // The lyrics: on three columns they have their card, in place of the chat; elsewhere
-// they open in a dialog. The one list of lyrics.js goes where it shows.
+// they open in their dialog (ui/page/Lyrics.svelte), which puts its panel where it shows.
 const lyricsDialog = $('lyrics-dialog');
-function homeLyrics() {
-  (gridded.matches ? $('pane-lyrics') : lyricsDialog).append(lyricsPanel());
-  if (gridded.matches && lyricsDialog.open) lyricsDialog.close();
-}
-homeLyrics();
-gridded.addEventListener('change', homeLyrics);
 $('lyrics-button').addEventListener('click', () => {
   if (!gridded.matches) return lyricsDialog.showModal();
   if ('foldRight' in $('view-main').dataset) $('fold-right').click();
   selectSide('right', 'lyrics');
-});
-$('lyrics-close').addEventListener('click', () => lyricsDialog.close());
-lyricsDialog.addEventListener('click', (event) => {
-  if (event.target === lyricsDialog) lyricsDialog.close();
 });
 
 $('code-form').addEventListener('submit', (event) => {
