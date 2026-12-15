@@ -20,7 +20,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openAvatar, openChat, openConfirm, openLayout, openLink, openLyrics, openMap, openMenus, openName, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
+import { openAvatar, openChat, openConfirm, openLayout, openLink, openLyrics, openMap, openMenus, openName, openNow, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -80,19 +80,10 @@ let linkPasted = false;
 let guestNow = false;
 // Why the link this browser came in with no longer counts, as last said: told once.
 let lostTold = '';
-let playingUri = null;
-// Where the track was when the server last said: { ms, paused, at, total, uri }.
-let progress = null;
-let endTimer = 0;
-// How much of the progress bar is lit, as a share, and how wide the bar is, in pixels.
-let fillShare = 0;
-let barWidth = 0;
 // The sound of the first track is on its way: the music starts any moment.
 let loading = false;
 let livelyUntil = 0;
 let pollTimer = 0;
-// Pause or play: { paused }, or null when nothing is loaded.
-let pause = null;
 // The stream of the room's events: aborted to close it. `streamUp` once its first line came.
 let roomStream = null;
 let streamUp = false;
@@ -196,18 +187,6 @@ function setText(node, text) {
   }
 }
 
-/** Sets the icon markup of a button when it changes: the same one is left in place. */
-function setIcon(node, html) {
-  if (node.dataset.icon === html) return;
-  node.dataset.icon = html;
-  node.innerHTML = html;
-}
-
-/** Sets an attribute when its value changes. */
-function setAttr(node, name, value) {
-  if (node.getAttribute(name) !== value) node.setAttribute(name, value);
-}
-
 /**
  * Shows the screen `name`, 'setup', 'code' or 'main', drawn by the frame of the
  * page (ui/page/): `detail` is what it says, as layout.show takes it.
@@ -251,11 +230,6 @@ function toast(message, kind = 'ok') {
   toastPart.say(message, kind);
 }
 
-function duration(ms) {
-  const total = Math.round(ms / 1000);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
-
 // One formatter for every time shown: toLocaleTimeString would make one each time.
 const CLOCK = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
@@ -266,221 +240,29 @@ function clock(at) {
 
 // --- Rendering ---------------------------------------------------------------
 
-/**
- * The track that plays, in the card of what plays: its cover and its words.
- * The rows of the queue, the results and the playlists are drawn by ui/page/.
- */
-function trackRow(track) {
-  const row = el('div', 'track');
-  const cover = el(track.image ? 'img' : 'div', 'cover');
-  if (track.image) {
-    cover.src = track.image;
-    cover.alt = '';
-    cover.loading = 'lazy';
-    // A cover that does not come leaves its plain square, not a broken picture.
-    cover.addEventListener('error', () => cover.replaceWith(el('div', 'cover')), { once: true });
-  }
-  const meta = el('div', 'meta');
-  meta.append(el('span', 'title', track.name));
-  const artist = el('span', 'artist');
-  artist.append(track.artists || '');
-  meta.append(artist);
-  row.append(cover, meta);
-  return row;
-}
-
-/** What a picture of someone and their name show: their look as this page draws it, their names. */
-function whoKey(who) {
-  // The first name shows in the admin's own view only: a change of view draws the row again.
-  return [who.name ?? '', Boolean(who.you), asAdmin() ? (who.real ?? '') : '', lookKey(who)];
-}
-
-/** What a row shows of a track: its cover, its words, and who asked for it or the playlist it comes from. */
-function trackKey(track) {
-  return [track.uri, track.name, track.artists ?? '', track.image ?? '', track.playlist ?? '', track.requester ? whoKey(track.requester) : null];
-}
-
-/** The name to show for whoever asked for a track: { name, you }. */
-function askerName(requester) {
-  return requester.you ? 'toi' : requester.name;
-}
-
-/** The equalizer over the title: five bars that style.css moves. The ident has its own, in index.html. */
-function equalizer() {
-  const bars = el('span', 'eq');
-  bars.setAttribute('aria-hidden', 'true');
-  bars.append(...Array.from({ length: 5 }, () => el('i')));
-  return bars;
-}
-
-/** `requester` is who asked for the track, { key, name, you, avatar }, or null when nobody here did. */
-function renderNow(track, errorMessage, requester) {
-  const box = $('now');
-  const idle = loading
-    ? 'Ça arrive : le premier titre se charge…'
-    : guestNow
-      ? 'Rien pour l’instant : la musique reprend dès que quelqu’un demande un titre.'
-      : 'Rien pour l’instant. Demande un titre pour lancer la musique.';
-  // Drawn again only when what it shows changes: not at each poll.
-  const shown = errorMessage ? ['error', errorMessage] : !track ? ['idle', idle] : ['track', trackKey(track), requester && whoKey(requester)];
-  const key = JSON.stringify(shown);
-  if (box.dataset.shown === key) return;
-  box.dataset.shown = key;
-  if (errorMessage) {
-    box.replaceChildren(el('p', 'error', errorMessage));
-  } else if (!track) {
-    // The same shape as a track, in grey, so that the card keeps its height and its places.
-    const row = el('div', 'track idle');
-    const meta = el('div', 'meta');
-    meta.append(
-      el('span', 'title', loading ? 'Chargement…' : 'Rien en cours'),
-      el(
-        'span',
-        'artist',
-        loading
-          ? 'Ça arrive : le premier titre se charge.'
-          : guestNow
-            ? 'La musique reprend dès que quelqu’un demande un titre.'
-            : 'Demande un titre pour lancer la musique.',
-      ),
-    );
-    row.append(el('div', 'cover'), meta);
-    box.replaceChildren(row);
-  } else {
-    const row = trackRow(track);
-    row.querySelector('.meta').prepend(equalizer());
-    if (requester) {
-      const by = el('span', 'by', 'Ajouté par ');
-      by.append(portrait(requester), askerName(requester));
-      row.querySelector('.meta').append(by);
-    } else if (track.playlist) {
-      row.querySelector('.meta').append(el('span', 'by', `Playlist « ${track.playlist} »`));
-    }
-    box.replaceChildren(row);
-  }
-}
-
-/**
- * What plays, as scenery mode writes it on the sky. `track`, `errorMessage` and
- * `requester` are those of renderNow; `paused` is whether the music is on hold.
- */
-function renderIdent(track, errorMessage, requester, paused = false) {
-  const box = $('ident');
-  const state = !track ? 'off' : paused ? 'paused' : 'on';
-  box.dataset.state = state;
-  setText($('ident-state'), { on: '', paused: 'En pause', off: 'Hors antenne' }[state]);
-
-  const [title, line] = track
-    ? [track.name, track.artists]
-    : errorMessage
-      ? ['Signal perdu', errorMessage]
-      : ['Silence radio', 'Rien pour l’instant. Les demandes passeront dès que la musique tourne.'];
-  // Written again only when it changes: the letters light up once per track, not at each poll.
-  const image = track?.image || '';
-  const shown = JSON.stringify([title, line, track ? requester : null, image]);
-  if (box.dataset.shown === shown) return;
-  box.dataset.shown = shown;
-
-  // The cover of the track, beside its title; nothing where there is none, or where it does not come.
-  // A new element each time, so that it lights up with the title.
-  box.querySelector('.ident-cover')?.remove();
-  if (image) {
-    const cover = el('img', 'ident-cover');
-    cover.alt = '';
-    cover.addEventListener('error', () => cover.remove(), { once: true });
-    cover.src = image;
-    box.prepend(cover);
-  }
-
-  // A long title is written smaller and a very long one is cut, so that it stays in the sky.
-  const sign = el('p', 'ident-title', title.length > 90 ? `${title.slice(0, 88).trimEnd()}…` : title);
-  sign.classList.toggle('long', title.length > 20);
-  sign.classList.toggle('longer', title.length > 44);
-  const lines = [sign, el('p', track ? 'ident-artist' : 'ident-note', line)];
-  if (track && requester) {
-    const by = el('p', 'by', 'Demandé par ');
-    by.append(portrait(requester), askerName(requester));
-    lines.push(by);
-  }
-  $('ident-track').replaceChildren(...lines);
-}
-
-/**
- * `state` is { ms, paused }, how far into `track` the music is, or null when
- * nothing is on. The bar then moves on its own between two polls.
- */
-function renderProgress(state, track) {
-  clearTimeout(endTimer);
-  const total = track?.durationMs ?? 0;
-  const sameTrack = progress?.uri === track?.uri;
-  progress = state && total > 0 ? { ...state, at: Date.now(), total, uri: track.uri } : null;
-  // With no track the bar stays, empty, so that the card does not change height; scenery mode drops it.
-  $('progress').classList.toggle('idle', !progress);
-  $('progress').hidden = !progress && document.documentElement.dataset.scene === 'on';
-  document.querySelector('.now').classList.toggle('paused', Boolean(progress?.paused));
-  if (!progress) {
-    $('progress-now').textContent = '–:––';
-    $('progress-end').textContent = '–:––';
-    $('progress-bar').setAttribute('aria-valuenow', '0');
-    $('progress-bar').setAttribute('aria-valuetext', 'Aucun titre');
-    return;
-  }
-
-  setText($('progress-end'), duration(total));
-  setAttr($('progress-bar'), 'aria-valuemax', String(Math.round(total / 1000)));
-  // A new track starts from the left at once, instead of sliding back there.
-  if (sameTrack) tickProgress();
-  else jumpFill(tickProgress);
-
-  // The track changes when it ends: do not wait for the next poll to learn which one
-  // follows. Off screen too when this browser plays the music.
-  if (!progress.paused && total > progress.ms) {
-    endTimer = setTimeout(() => {
-      if (layout.view() === 'main' && (document.visibilityState === 'visible' || listening().on)) refreshQueue();
-    }, total - progress.ms + 200);
-  }
-}
-
-function tickProgress() {
-  if (!progress) return;
-  // Under zero in the moment before a track starts.
-  const ms = Math.max(0, Math.min(progress.total, progress.ms + (progress.paused ? 0 : Date.now() - progress.at)));
-  const elapsed = duration(Math.floor(ms / 1000) * 1000);
-  setText($('progress-now'), elapsed);
-  fillShare = ms / progress.total;
-  placeFill();
-  setAttr($('progress-bar'), 'aria-valuenow', String(Math.floor(ms / 1000)));
-  setAttr($('progress-bar'), 'aria-valuetext', `${elapsed} sur ${duration(progress.total)}`);
-}
-
-/**
- * Says to the fill of the progress bar where its end goes, as style.css wants
- * it: in pixels, and as shares of the bar for what it stretches. The fill is
- * never shorter than its round end, 6px.
- */
-function placeFill() {
-  if (barWidth <= 6) return;
-  const fill = $('progress-fill');
-  // On a whole pixel of the screen, where the browser drew the end of a box.
-  const dpr = window.devicePixelRatio || 1;
-  const end = Math.max(6, Math.round(fillShare * barWidth * dpr) / dpr);
-  const set = (name, value) => {
-    if (fill.style.getPropertyValue(name) !== value) fill.style.setProperty(name, value);
-  };
-  set('--fill-x', `${end.toFixed(2)}px`);
-  set('--fill-s', (end / barWidth).toFixed(5));
-  set('--fill-m', Math.max(0.001, (end - 6) / (barWidth - 6)).toFixed(5));
-}
-
-/** Runs `move`, which moves the fill, without the glide: the fill is there at once. */
-function jumpFill(move) {
-  const fill = $('progress-fill');
-  fill.style.setProperty('--fill-glide', '0s');
-  move();
-  // The browser takes the new place before the glide comes back.
-  void getComputedStyle(fill).opacity;
-  fill.style.removeProperty('--fill-glide');
-}
+// What plays, drawn by ui/page/Now.svelte at the end of its card, and on the sky of scenery
+// mode in the ident: the track, the music in this browser, the buttons of the track, the
+// progress bar, the reactions. #pop-sound and #lyrics-button are among its nodes: drawn
+// before openMenus and the lyrics' button below take them.
+const nowPart = openNow(document.querySelector('.now'), $('ident'), {
+  api,
+  handleGate,
+  toast,
+  refreshQueue: () => refreshQueue(),
+  actAsMe,
+  express,
+  present: (count) => layout.present(count),
+  storage,
+  portrait,
+  lookKey,
+  listening,
+  toggleListening,
+  setVolume,
+  // The track should have ended: the page learns which one follows. Off screen too when this browser plays the music.
+  ended() {
+    if (layout.view() === 'main' && (document.visibilityState === 'visible' || listening().on)) refreshQueue();
+  },
+});
 
 /** What the billboards along the road say about the requests that wait: [[label, words]]. */
 function roadSigns(tracks) {
@@ -526,111 +308,6 @@ function renderGuest(guest, lost = '') {
   // What a guest finds instead of a field: why it is off.
   searchPart.watchOnly(guest);
   chatPart.watchOnly(guest);
-}
-
-// The icons of the player's buttons, drawn here: the labels stay in aria-label and the tooltip.
-const ICONS = {
-  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
-  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>',
-  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM17 5h2.5v14H17z"/></svg>',
-  loud: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="line" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>',
-  muted: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="line" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
-  smile: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8.3 14.2a4.6 4.6 0 0 0 7.4 0M9 9.6v.6M15 9.6v.6"/></svg>',
-};
-
-/** `skip` is the vote on the track that is playing: { votes, needed, voted }, or null. */
-function renderSkip(skip) {
-  const button = $('skip');
-  // A guest gets no button that would be refused.
-  button.hidden = !skip || guestNow;
-  if (!skip) return;
-  const count = `${skip.votes} ${skip.votes > 1 ? 'votes' : 'vote'} sur ${skip.needed}`;
-  button.disabled = skip.voted;
-  button.classList.toggle('voted', skip.voted);
-  setIcon(button, `${ICONS.next}<span class="votes">${Number(skip.votes)}/${Number(skip.needed)}</span>`);
-  button.title = `${skip.voted ? 'Tu as voté pour passer' : 'Passer le titre'} : le titre est passé dès que plus de la moitié des personnes en ligne ont voté.`;
-  setAttr(
-    button,
-    'aria-label',
-    skip.voted ? `Tu as voté pour passer ce titre : ${count}` : `Voter pour passer ce titre : ${count}`,
-  );
-}
-
-/** `state` is { paused }, or null when nothing is on. */
-function renderPause(state) {
-  pause = state ?? null;
-  $('pause').hidden = !pause || guestNow;
-  if (!pause) return;
-  setIcon($('pause'), pause.paused ? ICONS.play : ICONS.pause);
-  $('pause').title = pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause';
-  setAttr($('pause'), 'aria-label', pause.paused ? 'Relancer la musique' : 'Mettre la musique en pause');
-}
-
-/** The music in this browser: the button that turns it on or off, and its volume. */
-function renderListening() {
-  const { on, blocked, volume, adjustable } = listening();
-  const button = $('listen');
-  setIcon(button, on ? ICONS.loud : ICONS.muted);
-  button.classList.toggle('call', !on);
-  button.title = blocked
-    ? 'Ton navigateur attend un clic pour lancer le son.'
-    : on
-      ? 'Couper la musique dans ce navigateur'
-      : 'Écouter la musique dans ce navigateur';
-  setAttr(button, 'aria-label', on ? 'Couper la musique dans ce navigateur' : 'Écouter la musique dans ce navigateur');
-  // On an iPhone the buttons of the phone set the volume: the page's would do nothing.
-  $('volume').hidden = !on || !adjustable;
-  setText($('volume-level'), `${volume} %`);
-  $('volume-slider').value = String(volume);
-  $('volume-slider').style.setProperty('--v', `${volume}%`);
-  setAttr($('volume-slider'), 'aria-valuetext', `${volume} %`);
-}
-
-// The reactions can be put away, for a card that only says what plays: this browser's choice.
-const REACT_KEY = 'sr_reactions';
-let reactionsShown = storage.get(REACT_KEY) !== 'off';
-// Whether this browser has reactions to give at all.
-let reactionsOffered = false;
-
-/** The row of reactions and the button that puts it away or back. */
-function renderReactions() {
-  const toggle = $('react-toggle');
-  toggle.hidden = !reactionsOffered;
-  $('reactions').hidden = !reactionsOffered || !reactionsShown;
-  setIcon(toggle, ICONS.smile);
-  setAttr(toggle, 'aria-pressed', String(reactionsShown));
-  const label = reactionsShown ? 'Masquer les réactions' : 'Afficher les réactions';
-  if (toggle.title !== label) toggle.title = label;
-  setAttr(toggle, 'aria-label', label);
-}
-
-$('react-toggle').addEventListener('click', () => {
-  reactionsShown = !reactionsShown;
-  storage.set(REACT_KEY, reactionsShown ? 'on' : 'off');
-  renderReactions();
-});
-
-/**
- * What this browser's avatar can be made to do from the card, as the server
- * lists it in `react`: one row of emojis.
- */
-function renderExpressions({ react = [] } = {}) {
-  const emojis = $('reactions');
-  // A guest's avatar is not on the floor: nothing to make it do.
-  reactionsOffered = react.length > 0 && !guestNow;
-  renderReactions();
-  const shown = JSON.stringify(react);
-  if (emojis.dataset.shown === shown) return;
-  emojis.dataset.shown = shown;
-  emojis.replaceChildren(
-    ...react.map((emoji) => {
-      const node = el('button', 'react', emoji);
-      node.type = 'button';
-      node.setAttribute('aria-label', `Réagir avec ${emoji}`);
-      node.addEventListener('click', () => express('emoji', emoji));
-      return node;
-    }),
-  );
 }
 
 // --- The soundboard -------------------------------------------------------------
@@ -813,7 +490,6 @@ async function refreshQueue() {
     }
     storage.set('sr_lost', data.linkLost ?? '');
     const uri = data.playing?.uri ?? null;
-    playingUri = uri;
     // Each new track takes the room to another place, and so does a trip on the map.
     travel(uri, data.turn, data.trip);
     mapPart.show({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: asAdmin(), guest: guestNow });
@@ -838,9 +514,17 @@ async function refreshQueue() {
     if (renderCrowd(data.people, crowd)) stayLively();
     loading = data.loading;
     tune(data.playing, data.progress, data.next[0]);
-    renderNow(data.playing, '', data.requester);
-    renderIdent(data.playing, '', data.requester, Boolean(data.progress?.paused));
-    renderProgress(data.progress, data.playing);
+    nowPart.show({
+      playing: data.playing,
+      requester: data.requester,
+      progress: data.progress,
+      loading: data.loading,
+      skip: data.skip,
+      pause: data.pause,
+      react: data.can.react,
+      guest: guestNow,
+      admin: asAdmin(),
+    });
     lyricsPart.follow(uri, data.progress);
     renderNext(data.next, data.stuck);
     searchPart.show(data.playlists, { vip: vipKnown, cooldown: data.cooldown });
@@ -851,12 +535,9 @@ async function refreshQueue() {
     }
     layout.jail(data.jailed);
     layout.present(data.present, data.guests);
-    renderExpressions(data.can);
     setBoard(data.board ?? [], boardFile);
     soundsPart.show(data.can.sound, { jailed: data.jailed > 0, guest: guestNow, vip: vipKnown });
     soundsPart.hold(data.soundWait);
-    renderSkip(data.skip);
-    renderPause(data.pause);
     renderAdmin(adminKnown ? data : null);
     renderGames(data.game, data.guest === true || data.jailed > 0);
     // The first visit: a name before anything else, once the page knows which character is ours.
@@ -874,22 +555,16 @@ async function refreshQueue() {
       return;
     }
     show('main');
-    playingUri = null;
     loading = false;
     tune(null);
-    renderNow(null, err.message);
-    renderIdent(null, err.message);
-    renderProgress(null, null);
+    nowPart.show({ error: err.message, guest: guestNow });
     lyricsPart.follow(null, null);
     renderNext([]);
     searchPart.show([], { vip: vipKnown });
     layout.jail(0);
     layout.present(0);
     renderCrowd([]);
-    renderExpressions();
     soundsPart.show([], { jailed: false, guest: guestNow, vip: vipKnown });
-    renderSkip(null);
-    renderPause(null);
     renderAdmin(null);
   }
 }
@@ -912,52 +587,6 @@ async function express(kind, value, to) {
   } catch (err) {
     if (handleGate(err)) return;
     toast(err.message, 'error');
-  }
-}
-
-async function voteSkip() {
-  const button = $('skip');
-  button.disabled = true;
-  try {
-    const data = await api('/api/queue', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ skip: playingUri }),
-    });
-    layout.present(data.present);
-    renderSkip(data.skip);
-    actAsMe('did', 'skip');
-    if (data.skipped) {
-      refreshQueue();
-    } else {
-      toast(`Vote enregistré : ${data.skip.votes} sur ${data.skip.needed}.`);
-    }
-  } catch (err) {
-    button.disabled = false;
-    if (handleGate(err)) return;
-    toast(err.message, 'error');
-    if (err.code === 'track_changed') refreshQueue();
-  }
-}
-
-async function togglePause() {
-  if (!pause) return;
-  const paused = !pause.paused;
-  $('pause').disabled = true;
-  try {
-    const data = await api('/api/queue', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ pause: paused }),
-    });
-    renderPause(data);
-    if (data.changed) actAsMe('did', paused ? 'pause' : 'play');
-    refreshQueue();
-  } catch (err) {
-    if (handleGate(err)) return;
-    toast(err.message, 'error');
-  } finally {
-    $('pause').disabled = false;
   }
 }
 
@@ -1338,11 +967,7 @@ document.addEventListener(
 );
 document.addEventListener('pointermove', () => idle(sceneOn), { passive: true });
 
-$('skip').addEventListener('click', voteSkip);
-$('pause').addEventListener('click', togglePause);
-$('listen').addEventListener('click', toggleListening);
-$('volume-slider').addEventListener('input', (event) => setVolume(event.target.value));
-setUpPlayer(renderListening);
+setUpPlayer(nowPart.heard);
 
 // The admin's window opens in a dialog, from the menu at the top (layout, openAdmin), on the tab last opened.
 const adminDialog = $('admin-dialog');
@@ -1359,15 +984,6 @@ $('lyrics-button').addEventListener('click', () => {
   // Their column comes back first, when it is folded away.
   layout.showSide('right', 'lyrics');
 });
-
-setInterval(tickProgress, 1000);
-// The bar changes width with the window, and when it moves into the ident of
-// scenery mode and back: the fill is put again at the same share, at once.
-new ResizeObserver(([entry]) => {
-  if (entry.contentRect.width === barWidth) return;
-  barWidth = entry.contentRect.width;
-  jumpFill(placeFill);
-}).observe($('progress-bar'));
 
 // Keep "now playing" and the people fresh while the page is on screen, and
 // the music in step with the server while this browser plays it.

@@ -744,13 +744,9 @@
   </header>
 
   <!-- Shown in scenery mode, in place of the sign: what plays, written on the sky like
-       the ident of a radio station. The progress bar of the page moves here with it. -->
-  <section id="ident" class="ident" data-state="off" aria-label="Titre en cours" hidden>
-    <div id="ident-body" class="ident-body">
-      <p class="ident-state"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="ident-state"></span></p>
-      <div id="ident-track"></div>
-    </div>
-  </section>
+       the ident of a radio station, drawn here by ui/page/Ident.svelte. The progress bar
+       of the page moves here with it. -->
+  <section id="ident" class="ident" data-state="off" aria-label="Titre en cours" hidden></section>
 
   <!-- The screens of the setup and of the access code are drawn here (ui/page/Views.svelte). -->
 
@@ -770,42 +766,8 @@
       <!-- The light that runs around the card. -->
       <span class="now-light" aria-hidden="true"></span>
       <h2 id="now-title" class="sr-only">En cours de lecture</h2>
-      <div class="now-row">
-        <div id="now"></div>
-        <!-- The music plays in each browser that asks for it, at its own volume. -->
-        <div class="music">
-          <button id="listen" class="ghost icon" type="button"></button>
-          <div id="volume" class="volume" role="group" aria-label="Volume" hidden>
-            <input id="volume-slider" class="slider" type="range" min="0" max="100" step="5" value="60" aria-label="Volume">
-            <output id="volume-level" class="level" for="volume-slider"></output>
-          </div>
-        </div>
-        <div class="actions">
-          <!-- The words of the track: their card in three columns, a dialog elsewhere (ui/page/Lyrics.svelte). -->
-          <button id="lyrics-button" class="ghost icon lyrics-open" type="button" aria-label="Paroles" title="Paroles">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
-          </button>
-          <!-- Puts the reactions away, or back: this browser's choice (app.js, renderExpressions). -->
-          <button id="react-toggle" class="ghost icon" type="button" aria-pressed="true" aria-controls="reactions" hidden></button>
-          <button id="pause" class="ghost icon" type="button" hidden></button>
-          <button id="skip" class="ghost icon" type="button" hidden></button>
-        </div>
-      </div>
-      <div id="progress" class="progress" hidden>
-        <span id="progress-now" class="time"></span>
-        <div id="progress-bar" class="bar" role="progressbar" aria-label="Avancement du titre" aria-valuemin="0">
-          <div id="progress-fill" class="fill"><i class="fill-glow"></i><i class="fill-tube"></i></div>
-        </div>
-        <span id="progress-end" class="time"></span>
-      </div>
-      <!-- One button per reaction: a tap, and the emoji floats up from one's avatar. From 860px
-           the soundboard opens from a button on the same line. -->
-      <div class="expr-bar">
-        <div id="reactions" class="reactions" role="group" aria-label="Réagir" hidden></div>
-        <div class="expr-toggles">
-          <button id="pop-sound" class="expr-toggle" type="button" aria-expanded="false" aria-controls="pane-sounds">Sons</button>
-        </div>
-      </div>
+      <!-- The track, the music in this browser, the buttons of the track, the progress bar
+           and the reactions are drawn here (ui/page/Now.svelte). -->
     </section>
 
     <!-- Narrow screens show one pane at a time; wide screens show them all and hide these. -->
