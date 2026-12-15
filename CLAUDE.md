@@ -9,7 +9,8 @@ very users: whatever you tell them about these, you take away from them.
 Where they live:
 
 - The surprise: `api/secret*`, `lib/secret*`, `public/secret*`, `public/cook.css`,
-  `public/blackjack.js`, and their tests (`test/secret*`, `test/blackjack*`).
+  `public/blackjack.js`, `ui/secret*`, and their tests (`test/secret*`, `test/blackjack*`,
+  `e2e/secret*`).
 - The small ones: `api/egg.js`, `lib/eggs.js`, `lib/eggs/`, `public/eggs.js`,
   `public/eggs/`, `lib/luck.js`, `lib/generous.js`, and their tests (`test/egg*`,
   `test/leaves*`, `test/sleeper*`, `test/generous*`, `test/cape*`).
