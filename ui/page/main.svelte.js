@@ -6,7 +6,10 @@
 import { flushSync, mount } from 'svelte';
 
 import Chat from './Chat.svelte';
+import Confirm from './Confirm.svelte';
+import Link from './Link.svelte';
 import Menus from './Menus.svelte';
+import Name from './Name.svelte';
 import Sounds from './Sounds.svelte';
 import Toast from './Toast.svelte';
 import { pictures } from '../shared/pictures.js';
@@ -62,4 +65,36 @@ export function openMenus(pops, page) {
   const menus = mount(Menus, { target: document.body, props: { pops }, context: new Map([['page', page]]) });
   flushSync();
   return menus;
+}
+
+/**
+ * Draws the dialog that asks a first visitor for a name before `place`, a node
+ * of the page. `page` is what it uses of app.js: { myPortrait, plainName,
+ * hasName, nameMe, listening(), toggleListening, named() }. Returns
+ * { ask(proposed) }.
+ */
+export function openName(place, page) {
+  const dialog = mount(Name, { target: place.parentNode, anchor: place, props: { page } });
+  flushSync();
+  return dialog;
+}
+
+/**
+ * Draws the dialog where a personal link is pasted before `place`. `page` is
+ * what it uses of app.js: { personalCode, pasted(code) }. Returns { ask() }.
+ */
+export function openLink(place, page) {
+  const dialog = mount(Link, { target: place.parentNode, anchor: place, props: { page } });
+  flushSync();
+  return dialog;
+}
+
+/**
+ * Draws the dialog that asks before what cannot be undone, before `place`.
+ * Returns { ask(title, question, yes) }, a promise of true or false.
+ */
+export function openConfirm(place) {
+  const dialog = mount(Confirm, { target: place.parentNode, anchor: place });
+  flushSync();
+  return dialog;
 }

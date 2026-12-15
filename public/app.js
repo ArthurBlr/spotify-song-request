@@ -21,7 +21,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openChat, openMenus, openSounds, openToast } from './ui/page.js';
+import { openChat, openConfirm, openLink, openMenus, openName, openSounds, openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1512,19 +1512,12 @@ async function travelTo(name) {
   }
 }
 
-// The page's own way of asking before what cannot be undone.
-const confirmDialog = $('confirm-dialog');
+// The page's own way of asking before what cannot be undone: ui/page/Confirm.svelte.
+const confirmPart = openConfirm($('confirm-place'));
 
 /** Asks `question`, with `yes` on the button that goes ahead: a promise of true or false. */
 function confirmAction(title, question, yes) {
-  $('confirm-title').textContent = title;
-  $('confirm-text').textContent = question;
-  $('confirm-yes').textContent = yes;
-  confirmDialog.returnValue = '';
-  confirmDialog.showModal();
-  return new Promise((resolve) => {
-    confirmDialog.addEventListener('close', () => resolve(confirmDialog.returnValue === 'yes'), { once: true });
-  });
+  return confirmPart.ask(title, question, yes);
 }
 
 // --- The chat --------------------------------------------------------------------
@@ -1619,12 +1612,21 @@ function readChat() {
 }
 
 // --- A name on the first visit -------------------------------------------------
-// The others see who asks for what, who says what in the chat: a browser that has
-// no name yet is asked for one before anything else, and the dialog does not
-// close without it. The name goes into the avatar, as the editor saves it.
+// A browser that has no name yet is asked for one before anything else, in a
+// dialog drawn by ui/page/Name.svelte, which does not close without it.
 
-const nameDialog = $('name-dialog');
-const NAME_LEAD = $('name-lead').textContent;
+const namePart = openName($('name-place'), {
+  myPortrait,
+  plainName,
+  hasName,
+  nameMe,
+  listening: () => listening().on,
+  toggleListening,
+  named() {
+    // On a computer, the search is next: the field is ready. A phone would open its keyboard.
+    if (finePointer.matches) $('q').focus();
+  },
+});
 
 /**
  * Opens the dialog that asks for a name, when it is not open already.
@@ -1632,52 +1634,24 @@ const NAME_LEAD = $('name-lead').textContent;
  * with their personal link: it is in the field, for them to keep or change.
  */
 function askName(proposed = '') {
-  if (nameDialog.open) return;
-  $('name-preview').replaceChildren(myPortrait());
-  $('name-error').hidden = true;
-  $('name-input').removeAttribute('aria-invalid');
-  // Offered, and ticked, to whoever does not listen yet.
-  $('name-listen-row').hidden = listening().on;
-  const name = plainName(proposed);
-  if (name && !$('name-input').value) $('name-input').value = name;
-  $('name-lead').textContent = name
-    ? `L’admin a noté ton prénom, ${name}. Garde-le comme pseudo ou choisis-en un autre : il s’affiche au-dessus de ton personnage, dans la file et dans le chat.`
-    : NAME_LEAD;
-  nameDialog.showModal();
-  $('name-input').focus();
-  if (name) $('name-input').select();
+  namePart.ask(proposed);
 }
 
-$('name-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const name = plainName($('name-input').value);
-  if (!name) {
-    $('name-error').textContent = 'Il faut un pseudo d’au moins un caractère (pas seulement des espaces).';
-    $('name-error').hidden = false;
-    $('name-input').setAttribute('aria-invalid', 'true');
-    $('name-input').focus();
-    return;
-  }
-  nameMe(name);
-  // This press is the gesture a browser asks for before it plays a sound.
-  if ($('name-listen').checked && !listening().on) toggleListening();
-  nameDialog.close();
-  // On a computer, the search is next: the field is ready. A phone would open its keyboard.
-  if (finePointer.matches) $('q').focus();
-});
-// Escape does not close it, and should a browser close it all the same, it opens again.
-nameDialog.addEventListener('cancel', (event) => event.preventDefault());
-nameDialog.addEventListener('close', () => {
-  if (!hasName()) setTimeout(askName);
-});
-
 // --- The personal link, pasted ---------------------------------------------------
-// A personal link is opened once in a browser, which the server then knows by its
-// cookie. An installed app does not always share that: on an iPhone it starts
-// with nothing, and a link never opens in it. So whoever the server does not
-// know by a link can paste theirs: in the installed app, and as a guest.
+// Whoever the server does not know by a link can paste theirs, in a dialog drawn by
+// ui/page/Link.svelte: in the installed app, which a link never opens on an iPhone,
+// and as a guest.
 
-const linkDialog = $('link-dialog');
+const linkPart = openLink($('link-place'), {
+  personalCode,
+  pasted(code) {
+    // Shown to the server like the link of the address bar: it answers at the next look.
+    personCode = code;
+    storage.set('sr_key', code);
+    linkPasted = true;
+    refreshSoon();
+  },
+});
 const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true;
 
 /** Shows where a link is pasted: `known` once the server knows this browser by one, `lost` why the last one stopped counting. */
@@ -1687,35 +1661,8 @@ function renderLinkEntry(known, guest, lost = '') {
   $('guest-link').hidden = lost === 'revoked';
 }
 
-function askLink() {
-  if (linkDialog.open) return;
-  $('link-input').value = '';
-  $('link-error').hidden = true;
-  $('link-input').removeAttribute('aria-invalid');
-  linkDialog.showModal();
-  $('link-input').focus();
-}
-
-$('link-button').addEventListener('click', askLink);
-$('guest-link').addEventListener('click', askLink);
-$('link-cancel').addEventListener('click', () => linkDialog.close());
-$('link-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const code = personalCode($('link-input').value);
-  if (!code) {
-    $('link-error').textContent = 'Ce n’est pas un lien personnel : il finit par ?k= suivi de cinq groupes de quatre caractères.';
-    $('link-error').hidden = false;
-    $('link-input').setAttribute('aria-invalid', 'true');
-    $('link-input').focus();
-    return;
-  }
-  // Shown to the server like the link of the address bar: it answers at the next look.
-  personCode = code;
-  storage.set('sr_key', code);
-  linkPasted = true;
-  linkDialog.close();
-  refreshSoon();
-});
+$('link-button').addEventListener('click', () => linkPart.ask());
+$('guest-link').addEventListener('click', () => linkPart.ask());
 
 $('chat-chip').addEventListener('click', () => {
   dockChat($('view-main').dataset.chat !== 'open', { focus: true });
