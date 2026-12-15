@@ -10,7 +10,7 @@
 // queue.js), and choosing the door takes this browser alone down, once the
 // server has said it may (api/secret.js { below }).
 
-import { placeApart } from './map.js';
+import { placeApart } from './ui/page.js';
 
 let api = null;
 let toast = null;

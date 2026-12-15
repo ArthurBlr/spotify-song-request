@@ -23,8 +23,9 @@ export default defineConfig({
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: '[name]-[hash].js',
-        // Svelte itself in a file of its own, shared by the parts that are fetched later.
-        codeSplitting: { groups: [{ name: 'svelte', test: /node_modules/ }] },
+        // Svelte itself in a file of its own, shared by the parts that are fetched later. Vite's
+        // helper for those fetches goes with it: page.js and admin.js both need it, and it is small.
+        codeSplitting: { groups: [{ name: 'svelte', test: /node_modules|preload-helper/ }] },
       },
     },
   },
