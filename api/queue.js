@@ -225,7 +225,7 @@ function feed(now) {
   const wanted = Math.max(1, Math.min(AHEAD, playlist.tracks.length - 1));
   if (queued().filter((one) => one.playlist).length >= wanted) return;
   // Lined up the moment it is found: a step that comes in between would draw one too many.
-  drawNext(now, (request) => {
+  void drawNext(now, (request) => {
     // Refused when the track plays or waits already: the next visit draws another.
     if (enqueue({ ...request, by: null, avatar: null }) === 'added') step();
   });

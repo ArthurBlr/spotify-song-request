@@ -9,9 +9,11 @@
     "build": "vite build",
     "test": "node --test",
     "test:e2e": "vite build && node --test e2e/*.e2e.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint --error-on-warnings"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "22.20.8",
     "playwright-core": "1.63.0",

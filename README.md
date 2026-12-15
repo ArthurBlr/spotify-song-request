@@ -301,6 +301,10 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 
 `npm run typecheck`, après `npm install`, vérifie les types du serveur avec TypeScript, sans rien construire : le JavaScript reste tel quel, et ses commentaires JSDoc disent les types. Un fichier est vérifié quand il commence par `// @ts-check` : `local-server.js`, `update.js`, `e2e/`, et les fichiers de `api/` et `lib/` qui portent cette ligne ; pas encore `test/`, ni la page. Les réglages sont dans `tsconfig.json`. Sur GitHub, c'est le job `typecheck`.
 
+### Relire le code
+
+`npm run lint`, après `npm install`, relit le code du serveur et des tests avec [Biome](https://biomejs.dev), autre dépendance de développement (réglages dans `biome.jsonc`). Sur GitHub, c'est le job `lint`.
+
 ## Comment c'est fait
 
 | Élément | Contenu |

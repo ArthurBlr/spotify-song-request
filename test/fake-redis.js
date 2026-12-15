@@ -27,7 +27,7 @@ function readCommands(buffer) {
       return end < 0 ? null : { text: buffer.toString('latin1', from, end), next: end + 2 };
     };
     const head = line(at);
-    if (!head || head.text[0] !== '*') return { commands, rest: buffer.subarray(start) };
+    if (head?.text[0] !== '*') return { commands, rest: buffer.subarray(start) };
     const args = [];
     let next = head.next;
     for (let i = 0; i < Number(head.text.slice(1)); i += 1) {
