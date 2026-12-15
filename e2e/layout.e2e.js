@@ -85,8 +85,9 @@ test('a room left unfinished shows what its settings miss, and the top bar offer
   try {
     const setup = page.locator('#view-setup');
     await setup.getByRole('heading', { name: 'Installation à terminer' }).waitFor();
+    // The markup, without the comments a part may leave as its marks.
     assert.equal(
-      await setup.locator('#setup-body').innerHTML(),
+      (await setup.locator('#setup-body').innerHTML()).replaceAll('<!---->', ''),
       '<p>Il manque des variables d’environnement :</p><ul><li><code>LAVALINK_URL</code></li><li><code>LAVALINK_PASSWORD</code></li></ul><p>Ajoute-les dans les réglages de la page, puis relance-la.</p>',
     );
     for (const id of ['view-code', 'view-main', 'present', ...ROOM_BUTTONS]) assert.equal(await hidden(page, id), true, id);

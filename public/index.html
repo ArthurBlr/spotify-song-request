@@ -708,10 +708,7 @@
   <header class="top">
     <div class="title-row">
       <h1>Demande un titre</h1>
-      <p id="present" class="present" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4a8 8 0 0 1 16 0v4M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
-        <span id="present-count" aria-hidden="true"></span><span id="present-label" class="sr-only"></span>
-      </p>
+      <!-- How many people have the page open is drawn here (ui/page/Present.svelte). -->
     </div>
     <div class="who">
       <button id="menu-button" class="chip menu-button" type="button" aria-expanded="false" aria-controls="menu">Options</button>
@@ -724,7 +721,7 @@
         <button id="admin-button" class="chip admin-chip" type="button" aria-haspopup="dialog" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 4.5v5M10 14.5v5"/></svg>Admin
         </button>
-        <!-- Where a personal link is pasted, for a browser that cannot open it: the installed app, and a guest (app.js, renderLinkEntry). -->
+        <!-- Where a personal link is pasted, for a browser that cannot open it: the installed app, and a guest (ui/page/TopBar.svelte). -->
         <button id="link-button" class="chip" type="button" aria-haspopup="dialog" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg>Mon lien personnel
         </button>
@@ -755,29 +752,11 @@
     </div>
   </section>
 
-  <!-- Shown while the owner has not finished the installation. -->
-  <section id="view-setup" class="card prose" hidden>
-    <h2>Installation à terminer</h2>
-    <div id="setup-body"></div>
-  </section>
+  <!-- The screens of the setup and of the access code are drawn here (ui/page/Views.svelte). -->
 
-  <!-- Shown when an access code is required. -->
-  <section id="view-code" class="card" hidden>
-    <form id="code-form" class="code-form">
-      <label for="code-input">Code d’accès</label>
-      <div class="row">
-        <input id="code-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-        <button class="button" type="submit">Entrer</button>
-      </div>
-      <p id="code-error" class="error" hidden>Ce code n’est pas le bon.</p>
-    </form>
-  </section>
-
+  <!-- The room. Which card, side and fold shows is set by ui/page/Columns.svelte. -->
   <div id="view-main" hidden>
-    <!-- Shown to someone the others sent to jail: they see everything and touch nothing. -->
-    <p id="jail-banner" class="jail-banner" role="status" hidden></p>
-    <!-- In the mode « sur invitation », to a browser without a personal link: it watches and listens. -->
-    <p id="guest-banner" class="guest-banner" role="status" hidden><span class="guest-eye" aria-hidden="true"></span><span class="guest-text"></span><button id="guest-link" class="guest-link" type="button" aria-haspopup="dialog">J’ai mon lien</button></p>
+    <!-- The banners of jail and of the guests are drawn here (ui/page/Banners.svelte). -->
 
     <!-- Three columns: the side cards fold away to their edge; these are their handles. -->
     <button id="fold-left" class="fold fold-left" type="button" aria-expanded="true" aria-controls="pane-search pane-queue" aria-label="Replier la colonne de gauche">
