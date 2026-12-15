@@ -3397,22 +3397,20 @@ code {
 }
 
 /* What plays, what waits, what plays in the background: one line each. */
+/* Two columns: the labels, as wide as the longest of them, then what each one says. */
 .admin-state {
   display: grid;
-  gap: 4px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 10px;
   margin: 16px 0 0;
   font: 0.78rem var(--mono);
 }
 
 .admin-state div {
-  display: flex;
-  gap: 10px;
-  min-width: 0;
+  display: contents;
 }
 
 .admin-state dt {
-  flex: none;
-  width: 11.5ch;
   white-space: nowrap;
   color: var(--muted);
   text-transform: uppercase;
