@@ -21,7 +21,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openToast } from './ui/page.js';
+import { openChat, openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -122,19 +122,9 @@ let noStream = false;
 // A refresh on its way, and whether another one was asked for meanwhile.
 let refreshing = null;
 let refreshAgain = false;
-// The chat: the messages shown, by id, and the id of the latest one, which the
-// page gives the server for it to send only what is newer.
-const chatMessages = new Map();
-let chatSince = 0;
-// Asks for the room are counted: the answer to an older one does not undo a newer one.
+// The chat: asks for the room are counted, the answer to an older one does not undo a newer one.
 let chatAsked = 0;
 let chatApplied = 0;
-// Whether the messages that come in are news: not those the page finds on opening.
-let chatOpened = false;
-// Whether the erase buttons of the admin are drawn on the messages.
-let chatAsAdmin = false;
-// Whether the list follows the latest message: not once someone scrolled up to read.
-let chatFollows = true;
 // The messages of the others that came while the chat was out of sight.
 let chatUnread = 0;
 // Whether the page has looked, once it opened, for a name in this browser.
@@ -740,15 +730,9 @@ function renderGuest(guest, lost = '') {
   }
   if (guest === was) return;
   // What a guest finds instead of a field: why it is off.
-  const fields = [
-    ['q', 'Titre, artiste ou lien', 'Avec ton lien personnel'],
-    ['chat-input', 'Écris à la salle…', 'Avec ton lien personnel'],
-  ];
-  for (const [id, usual, off] of fields) {
-    $(id).disabled = guest;
-    $(id).placeholder = guest ? off : usual;
-  }
-  $('chat-send').disabled = guest;
+  $('q').disabled = guest;
+  $('q').placeholder = guest ? 'Avec ton lien personnel' : 'Titre, artiste ou lien';
+  chatPart.watchOnly(guest);
   if (guest) {
     $('q').value = '';
     renderResults([]);
@@ -759,14 +743,6 @@ function renderGuest(guest, lost = '') {
   // Drawn again with or without the buttons a guest may not use.
   playlistsShown = '';
   updateSoundWait();
-}
-
-/** For the admin, the first name of someone who came in with a link, next to their pseudo. */
-function realName(who) {
-  if (!asAdmin() || !who?.real || who.real === who.name) return null;
-  const mark = el('span', 'real-name', ` (${who.real})`);
-  mark.title = 'Son prénom, que toi seul vois';
-  return mark;
 }
 
 // The icons of the player's buttons, drawn here: the labels stay in aria-label and the tooltip.
@@ -1159,7 +1135,7 @@ async function refreshQueue() {
     const provingLink = Boolean(personCode);
     // The chat: only what this page does not have yet.
     const ask = (chatAsked += 1);
-    const data = await api(`/api/queue?since=${chatSince}`, {
+    const data = await api(`/api/queue?since=${chatPart.latest()}`, {
       headers: {
         ...avatarHeader(),
         ...(proving && { 'x-vip': encodeURIComponent(vipCode) }),
@@ -1240,7 +1216,7 @@ async function refreshQueue() {
     // An answer to an older ask, come in late, has nothing newer to say about the chat.
     if (ask > chatApplied) {
       chatApplied = ask;
-      renderChat(data.chat);
+      chatPart.show(data.chat, asAdmin());
     }
     renderJail(data.jailed);
     renderPresent(data.present, data.guests);
@@ -1537,13 +1513,6 @@ async function requestTrack(track, button) {
 // phone), a button to move any request to the head in the queue, and the mark
 // of the admin in the journal.
 
-/** The small mark that tells, in the journal, what the admin did. */
-function adminMark() {
-  const mark = el('span', 'admin-mark', 'admin');
-  mark.title = 'Fait par l’admin';
-  return mark;
-}
-
 /** In the queue, for the admin: moves a request to the head, whoever asked for it. */
 function bumpButton(track) {
   const bump = el('button', 'bump', '⤒');
@@ -1684,13 +1653,26 @@ function confirmAction(title, question, yes) {
 }
 
 // --- The chat --------------------------------------------------------------------
-// One line at a time for the whole room, with the name and the colour of whoever
-// wrote it. Plain text only: a message is never read as markup. The server
-// keeps the latest fifty; the page asks only for those it does not have.
+// The messages and the field are drawn by ui/page/Chat.svelte, in the card of the
+// chat. What stays here is around it: the dock, and the marks of what is unread
+// on the tabs and the chip.
 
-const CHAT_MAX = 200;
-// A message is said in a bubble by its author's character, cut to this length.
-const BUBBLE_MAX = 40;
+const chatPart = openChat($('pane-chat'), {
+  api,
+  avatarHeader,
+  hasName,
+  askName,
+  handleGate,
+  toast,
+  refreshSoon,
+  adminAction,
+  portrait,
+  lookKey,
+  clock,
+  speakAs,
+  news: chatNews,
+});
+
 // The tabs of a phone, upright or on its side: the same query as style.css.
 const narrow = matchMedia('(max-width: 859.98px), (max-height: 499.98px)');
 // Where the cards stand in three columns, the chat among them: style.css, "Three columns".
@@ -1761,102 +1743,17 @@ const CHAT_DOCK_KEY = 'sr_chat';
 // Wide enough for the open dock to stand beside the page without covering it.
 const roomy = matchMedia('(min-width: 1720px)');
 
-/** Whether the list of messages is scrolled down to its end, or near enough. */
-function chatAtEnd() {
-  const list = $('chat-list');
-  return list.scrollHeight - list.scrollTop - list.clientHeight < 24;
-}
-
-function chatToEnd() {
-  const list = $('chat-list');
-  list.scrollTop = list.scrollHeight;
-}
-
-/** One message: { id, at, who, text, admin }, `who` being { key, name, you, avatar }. */
-function chatLine({ id, at, who, text, admin }) {
-  const line = el('li', who.you ? 'chat-line mine' : 'chat-line');
-  line.dataset.id = String(id);
-  // The author's character, then a bubble under their name and the time.
-  const face = portrait(who);
-  const avatar = el('span', 'chat-avatar');
-  avatar.setAttribute('aria-hidden', 'true');
-  avatar.style.color = face.style.color;
-  avatar.append(face);
-  const main = el('div', 'chat-main');
-  const meta = el('p', 'chat-meta');
-  const by = el('span', who.you ? 'actor sr-only' : 'actor', who.name || 'Anonyme');
-  by.style.color = face.style.color;
-  if (who.you) by.append(' (toi)');
-  meta.append(by);
-  const real = realName(who);
-  if (real && !who.you) meta.append(real);
-  if (admin) meta.append(adminMark());
-  meta.append(el('time', 'when', clock(at)));
-  main.append(meta, el('p', 'chat-bubble', text));
-  line.append(avatar, main);
-  if (asAdmin()) {
-    const erase = el('button', 'chat-erase', '✕');
-    erase.type = 'button';
-    erase.title = 'Effacer ce message';
-    erase.setAttribute('aria-label', `Effacer le message de ${who.name || 'Anonyme'}`);
-    erase.addEventListener('click', () => adminAction({ erase: id }, erase));
-    line.append(erase);
-  }
-  return line;
-}
-
-/**
- * What the server says of the chat: { messages, ids }, the messages this page
- * does not have yet and the ids of all those the server keeps. Those it no
- * longer keeps go; the new ones come at the end, each one said in a bubble by
- * its author's character, and a dot lights up on the tab of the chat when it
- * is not on screen.
- */
-function renderChat(chat) {
-  if (!chat) return;
-  const list = $('chat-list');
-  const kept = new Set(chat.ids);
-  const follow = chatFollows;
-  for (const id of [...chatMessages.keys()]) {
-    if (kept.has(id)) continue;
-    chatMessages.delete(id);
-    list.querySelector(`[data-id="${id}"]`)?.remove();
-  }
-  const latest = Math.max(0, ...chatMessages.keys());
-  let fresh = chat.messages.filter((message) => kept.has(message.id) && !chatMessages.has(message.id));
-  fresh.sort((a, b) => a.id - b.id);
-  for (const message of fresh) chatMessages.set(message.id, message);
-  chatSince = Math.max(chatSince, ...chat.ids);
-  if (chatAsAdmin !== asAdmin() || (fresh.length && fresh[0].id < latest)) {
-    // The erase buttons come or go, or a message belongs before others: all of it is drawn again.
-    chatAsAdmin = asAdmin();
-    list.replaceChildren(...[...chatMessages.values()].sort((a, b) => a.id - b.id).map(chatLine));
-  } else {
-    // Only the new ones are added, for a screen reader to read out only them.
-    list.append(...fresh.map(chatLine));
-  }
-  $('chat-empty').hidden = chatMessages.size > 0;
-  if (follow) chatToEnd();
-  if (!chatOpened) {
-    // What was written before this page opened is not news. What comes next is read out.
-    chatOpened = true;
-    list.setAttribute('aria-live', 'polite');
-    fresh = [];
-  }
-  for (const { who, text } of fresh) {
-    speakAs(who.key, [...text].length > BUBBLE_MAX ? `${[...text].slice(0, BUBBLE_MAX - 1).join('').trimEnd()}…` : text);
-  }
-  const news = fresh.filter(({ who }) => !who.you).length;
-  if (news && !chatInSight()) {
-    chatUnread += news;
-    $('chat-dot').hidden = false;
-    $('chat-tab').setAttribute('aria-label', 'Chat, nouveaux messages');
-    $('chat-count').textContent = chatUnread > 9 ? '9+' : String(chatUnread);
-    $('chat-count').hidden = false;
-    $('chat-tab-count').textContent = $('chat-count').textContent;
-    $('chat-tab-count').hidden = false;
-    $('chat-chip').setAttribute('aria-label', `Chat, ${chatUnread} ${chatUnread > 1 ? 'nouveaux messages' : 'nouveau message'}`);
-  }
+/** `count` messages of the others came: counted on the tabs and the chip while the chat is out of sight. */
+function chatNews(count) {
+  if (!count || chatInSight()) return;
+  chatUnread += count;
+  $('chat-dot').hidden = false;
+  $('chat-tab').setAttribute('aria-label', 'Chat, nouveaux messages');
+  $('chat-count').textContent = chatUnread > 9 ? '9+' : String(chatUnread);
+  $('chat-count').hidden = false;
+  $('chat-tab-count').textContent = $('chat-count').textContent;
+  $('chat-tab-count').hidden = false;
+  $('chat-chip').setAttribute('aria-label', `Chat, ${chatUnread} ${chatUnread > 1 ? 'nouveaux messages' : 'nouveau message'}`);
 }
 
 /** Whether the messages are on screen: behind their tab on a phone, in their open dock on a wide screen. */
@@ -1881,7 +1778,7 @@ function dockChat(open, { keep = true, focus = false } = {}) {
   if (keep) storage.set(CHAT_DOCK_KEY, open ? 'open' : 'closed');
   if (!open) return;
   readChat();
-  if (focus) $('chat-input').focus();
+  if (focus) chatPart.focus();
 }
 
 /** The tab of the chat is chosen: its dot goes out, and the list shows the latest message. */
@@ -1892,39 +1789,7 @@ function readChat() {
   $('chat-count').hidden = true;
   $('chat-tab-count').hidden = true;
   $('chat-chip').removeAttribute('aria-label');
-  chatFollows = true;
-  chatToEnd();
-}
-
-/** Sends what is in the field to the whole room. */
-async function sendChat() {
-  const input = $('chat-input');
-  const text = input.value.replace(/\s+/g, ' ').trim();
-  if (!text) return;
-  if (!hasName()) {
-    askName();
-    return;
-  }
-  const button = $('chat-send');
-  button.disabled = true;
-  try {
-    await api('/api/queue', {
-      method: 'POST',
-      // The look goes along: a name chosen a moment ago counts at once.
-      headers: { 'content-type': 'application/json', ...avatarHeader() },
-      body: JSON.stringify({ chat: [...text].slice(0, CHAT_MAX).join('') }),
-    });
-    input.value = '';
-    // One's own message is shown, at the end of the list, whatever was being read.
-    chatFollows = true;
-    refreshSoon();
-  } catch (err) {
-    if (handleGate(err)) return;
-    if (err.code === 'no_name') askName();
-    toast(err.message, 'error');
-  } finally {
-    button.disabled = false;
-  }
+  chatPart.toEnd();
 }
 
 // --- A name on the first visit -------------------------------------------------
@@ -2026,21 +1891,10 @@ $('link-form').addEventListener('submit', (event) => {
   refreshSoon();
 });
 
-$('chat-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  sendChat();
-});
 $('chat-chip').addEventListener('click', () => {
   dockChat($('view-main').dataset.chat !== 'open', { focus: true });
 });
 dockChat(storage.get(CHAT_DOCK_KEY) ? storage.get(CHAT_DOCK_KEY) === 'open' : roomy.matches, { keep: false });
-$('chat-list').addEventListener(
-  'scroll',
-  () => {
-    chatFollows = chatAtEnd();
-  },
-  { passive: true },
-);
 
 // --- Wiring ------------------------------------------------------------------
 
@@ -2131,7 +1985,7 @@ function selectSide(side, name) {
   }
   if (side === 'right' && name === 'chat') {
     readChat();
-    if (finePointer.matches) $('chat-input').focus();
+    if (finePointer.matches) chatPart.focus();
   }
 }
 $('view-main').dataset.left = 'search';
