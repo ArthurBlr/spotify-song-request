@@ -3,7 +3,7 @@
 <script>
   import { getContext } from 'svelte';
 
-  import Picture from './Picture.svelte';
+  import Picture from '../shared/Picture.svelte';
 
   let { view } = $props();
   const page = getContext('page');
