@@ -266,7 +266,9 @@ test('a sound is for someone on the page, who then waits twenty seconds before t
 
 test('the room hears four sounds at most in thirty seconds', () => {
   for (const id of ['a', 'b', 'c', 'd', 'e']) markPresent(id, 0);
-  ['a', 'b', 'c', 'd'].forEach((id, i) => playSound(id, 'tada', { now: i * 1_000 }));
+  ['a', 'b', 'c', 'd'].forEach((id, i) => {
+    playSound(id, 'tada', { now: i * 1_000 });
+  });
   assert.deepEqual(soundWait('e', false, 3_000), { seconds: 27, why: 'room' });
   assert.deepEqual(soundWait('e', true, 3_000), { seconds: 27, why: 'room' });
   // Held back twice, the longer wait is the one that counts.

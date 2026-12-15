@@ -41,8 +41,8 @@ test('a track drawn is handed over before anything else can draw the next one', 
   const draw = drawNext(Date.now(), (request) => order.push(`taken ${request.uri}`));
   const other = Promise.resolve()
     .then(() => {})
-    .then(() => order.push(drawNext() ? 'another draw' : 'no draw'));
-  draw.then(() => order.push('promise'));
+    .then(() => order.push(drawNext() !== null ? 'another draw' : 'no draw'));
+  void draw.then(() => order.push('promise'));
   const request = await draw;
   await other;
   assert.equal(order[0], `taken ${request.uri}`);

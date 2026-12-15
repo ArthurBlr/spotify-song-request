@@ -389,10 +389,10 @@ await startStore(SNAPSHOTS);
 // A copy of the room kept elsewhere comes back in its place when BACKUP_RESTORE
 // names one, once (lib/copies.js); and a new copy goes there every day.
 await restoreCopy(SNAPSHOTS);
-startCopies(SNAPSHOTS);
+void startCopies(SNAPSHOTS);
 // The admin's history of the room is a list of its own in Redis: read back now,
 // then kept in step, also every half minute for what waited while Redis was away.
-syncActivity();
+void syncActivity();
 setInterval(syncActivity, 30_000).unref();
 
 server.on('error', (/** @type {NodeJS.ErrnoException} */ err) => {
@@ -402,8 +402,8 @@ server.on('error', (/** @type {NodeJS.ErrnoException} */ err) => {
 });
 server.listen(PORT, HOST, () => {
   printStatus();
-  greetPlayer();
-  compressFiles();
+  void greetPlayer();
+  void compressFiles();
 });
 
 // The music goes on while nobody has the page on screen: a track that ends
@@ -418,7 +418,7 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
     if (stopping) process.exit(0);
     stopping = true;
-    flushStore().finally(() => process.exit(0));
+    void flushStore().finally(() => process.exit(0));
   });
 }
 

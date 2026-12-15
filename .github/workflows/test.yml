@@ -2,7 +2,8 @@
 # the first job installs nothing. The second builds the parts of the page
 # written in Svelte (ui/) and drives the page in Chromium (e2e/), with
 # Playwright. The third checks the types of the server's JavaScript with
-# TypeScript, which builds nothing (tsconfig.json). Dev dependencies only.
+# TypeScript, which builds nothing (tsconfig.json). The fourth lints the server
+# side with Biome (biome.jsonc). Dev dependencies only.
 name: Tests
 
 on:
@@ -46,3 +47,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint

@@ -1,0 +1,37 @@
+// Lint for the server side (`npm run lint`, where a warning fails as an error):
+// Biome's recommended rules, plus a few that catch real mistakes. Lint only: the
+// code keeps its hand-written layout, so Biome's formatter and import sorting
+// stay off.
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    // The page side (public/) is not linted yet: it is a later step.
+    "includes": ["lib/**/*.js", "api/**/*.js", "test/**/*.js", "e2e/**/*.js", "*.js", "!!public"]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        // A name that exists nowhere: a typo, or an import forgotten.
+        "noUndeclaredVariables": "error"
+      },
+      "nursery": {
+        // A promise nobody waits for: an `await` forgotten. Left on purpose, it is written `void`.
+        "noFloatingPromises": "error",
+        // A promise where a boolean is expected: an `await` forgotten in a condition.
+        "noMisusedPromises": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["test/**"],
+      // Tests write small stubs and seeded random generators that assign inside an expression on purpose.
+      "linter": { "rules": { "suspicious": { "noAssignInExpressions": "off" }, "complexity": { "noCommaOperator": "off" } } }
+    }
+  ]
+}
