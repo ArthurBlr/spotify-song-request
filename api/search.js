@@ -1,3 +1,4 @@
+// @ts-check
 // GET /api/search?q=... -> { tracks: [...] }
 // In the mode « sur invitation », a guest gets 403 `guest`: they could not ask for what they find.
 // A VIP code counts as an invitation.

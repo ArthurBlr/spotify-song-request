@@ -1,3 +1,4 @@
+// @ts-check
 // The admin, who opens the page with the admin code: a window of four tabs
 // under Options › Admin, sounds of their own added to everyone's soundboard,
 // and « Vue de tous », the page as everyone sees it.
@@ -142,7 +143,7 @@ test('from the window the admin empties the queue, passes a track, jails and fre
     // Two sounds of their own, in the order they were added.
     await tab('Sons').click();
     const sounds = window.getByRole('list', { name: 'Sons ajoutés' });
-    for (const [emoji, name, pitch] of [['🎺', 'Pouet', 440], ['🥁', 'Boum', 220]]) {
+    for (const [emoji, name, pitch] of /** @type {[string, string, number][]} */ ([['🎺', 'Pouet', 440], ['🥁', 'Boum', 220]])) {
       await window.locator('input[type="file"]').setInputFiles({ name: `${name}.wav`, mimeType: 'audio/wav', buffer: wav(500, pitch) });
       await heard(window);
       await window.getByRole('textbox', { name: 'Emoji du son' }).fill(emoji);

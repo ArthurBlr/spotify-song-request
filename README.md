@@ -297,6 +297,10 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 - Playwright n'est qu'une dépendance de développement : l'image Docker ne le contient pas, et le serveur reste sans dépendance.
 - Sur GitHub, le job `e2e` de `.github/workflows/test.yml` fait la même chose à chaque push.
 
+### Vérifier les types
+
+`npm run typecheck`, après `npm install`, vérifie les types du serveur avec TypeScript, sans rien construire : le JavaScript reste tel quel, et ses commentaires JSDoc disent les types. Un fichier est vérifié quand il commence par `// @ts-check` : `local-server.js`, `update.js`, `e2e/`, et les fichiers de `api/` et `lib/` qui portent cette ligne ; pas encore `test/`, ni la page. Les réglages sont dans `tsconfig.json`. Sur GitHub, c'est le job `typecheck`.
+
 ## Comment c'est fait
 
 | Élément | Contenu |
@@ -312,6 +316,7 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | `e2e/` | Tests dans Chromium, lancés par `npm run test:e2e` (voir « Tester la page dans un navigateur ») |
 | `ui/` | Les parties de la page écrites en Svelte : pour l'instant la fenêtre de l'admin (`ui/admin/`) |
 | `vite.config.js` | Ce que `npm run build` fait de `ui/` : les fichiers de `public/ui/` |
+| `tsconfig.json`, `globals.d.ts` | La vérification des types, lancée par `npm run typecheck` (voir « Vérifier les types ») |
 
 - Le serveur n'a aucune dépendance à installer, et la page presque aucune : tout `public/` est écrit à la main, sauf `public/ui/`. Les bruitages sont fabriqués par le navigateur (Web Audio) : aucun fichier son.
 - La fenêtre de l'admin est écrite en [Svelte 5](https://svelte.dev) (`ui/admin/`), à l'essai avant de décider si le reste de la page suit. [Vite](https://vite.dev) en fait un seul fichier, `public/ui/admin.js` (66 Ko, 23 Ko en Brotli, Svelte compris), que le serveur sert comme les autres. Seul le navigateur de l'admin le télécharge : `app.js` le demande quand le serveur le reconnaît, et lui passe ce que chaque sondage apporte. Les styles restent ceux de `style.css`.

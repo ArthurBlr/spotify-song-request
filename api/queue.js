@@ -1,3 +1,4 @@
+// @ts-check
 // GET  /api/queue                     -> { playing, progress, requester, next, playlists, loading, stuck, cooldown,
 //                                         present, people, can, soundWait, skip, pause, journal, chat, jailed,
 //                                         vip, turn, now }
@@ -293,13 +294,13 @@ function log(visitor, text) {
  * Writes down in the admin's history what a visitor did (lib/people.js):
  * `kind`, and the few words that go with it, such as a title.
  */
-function trace(visitor, kind, detail = null) {
+function trace(visitor, kind, /** @type {object | null} */ detail = null) {
   const name = visitor.id ? (personOf(visitor.id, visitor.id).avatar?.name ?? '') : '';
   record(kind, { person: visitor.person ?? null, admin: Boolean(visitor.admin), name, detail });
 }
 
 /** The same, for someone else present: `id` is their visitor id. */
-function traceOther(id, kind, detail = null) {
+function traceOther(id, kind, /** @type {object | null} */ detail = null) {
   record(kind, { person: personIdOf(id), name: personOf(id, id).avatar?.name ?? '', detail });
 }
 
@@ -335,7 +336,8 @@ function minutes(seconds) {
 /** The seconds before the map may take the room somewhere again: 0 when it may now. */
 function tripWait(now = Date.now()) {
   const at = whereabouts()?.at;
-  return at === undefined ? 0 : Math.max(0, Math.ceil((at + TRIP_WAIT_MS - now) / 1000));
+  // Never null once the room has made a trip, which `whereabouts` needs.
+  return at === undefined ? 0 : Math.max(0, Math.ceil((/** @type {number} */ (at) + TRIP_WAIT_MS - now) / 1000));
 }
 
 /** Where the map has taken the room, as /api/queue says it; null as long as nobody used it. */
@@ -393,7 +395,7 @@ export function GET(request) {
   const playing = onAir();
   const requesterOf = (request) => (request?.by ? personOf(request.by, visitor.id, request.avatar) : null);
   // A browser reads the cover of a track from this server, not from YouTube (lib/covers.js).
-  const shownTrack = ({ uri, track, playlist }) => ({
+  const shownTrack = (/** @type {{ uri: string, track: any, playlist?: { name: string } }} */ { uri, track, playlist }) => ({
     ...track,
     ...(track.image && { image: coverUrl(uri) }),
     ...(playlist && { playlist: playlist.name }),
@@ -843,7 +845,7 @@ function showOff(visitor, kind, value, to) {
   return json({ ok: true });
 }
 
-function voteSkip(request, visitor, uri) {
+function voteSkip(request, visitor, /** @type {string} */ uri) {
   if (!visitor.id || rateLimit(`skip:${clientIp(request)}`, 60, 10 * 60_000)) {
     return fail(429, 'rate_limited', 'Beaucoup de votes en ce moment, réessaie dans quelques minutes.');
   }
@@ -853,7 +855,8 @@ function voteSkip(request, visitor, uri) {
   const playing = onAir();
   if (playing?.uri !== uri) return fail(409, 'track_changed', "Ce titre n'est plus en cours de lecture.");
 
-  const tally = voteToSkip(uri, visitor.id);
+  // Never null: `uri` is not empty.
+  const tally = /** @type {NonNullable<ReturnType<typeof voteToSkip>>} */ (voteToSkip(uri, visitor.id));
   act(visitor.id, 'did', 'skip');
   log(visitor, `a voté pour passer « ${playing.track.name} » (${tally.votes}/${tally.needed})`);
   trace(visitor, 'skip', aboutTrack(playing.track));

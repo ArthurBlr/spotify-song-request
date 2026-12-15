@@ -1,3 +1,4 @@
+// @ts-check
 // Asking for titles: the first one plays at once, for everyone; the next ones
 // wait in the queue, where they can be taken back; and the vote to skip passes
 // the one that plays once more than half of those present have voted.

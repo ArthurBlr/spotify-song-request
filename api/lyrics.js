@@ -1,3 +1,4 @@
+// @ts-check
 // GET /api/lyrics -> { id, lines }: the synced lyrics of the track that plays.
 //   `lines` is [[ms, words]], the moment each line starts and what it says, ''
 //   where the singing pauses; null when there are none to trust, or LYRICS=off

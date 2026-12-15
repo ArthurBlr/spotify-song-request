@@ -1,3 +1,4 @@
+// @ts-check
 // GET /api/cover?uri=...  -> the cover of a track in the room
 // GET /api/cover?list=... -> the cover of a playlist, by its id
 //

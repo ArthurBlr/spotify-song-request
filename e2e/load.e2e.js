@@ -1,3 +1,4 @@
+// @ts-check
 // The page opens cleanly on a computer screen, a laptop screen and a phone: no
 // error in the page or its console, no request that fails, nothing asked of
 // another site, and nothing wider than the screen.

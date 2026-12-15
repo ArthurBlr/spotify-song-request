@@ -1,3 +1,4 @@
+// @ts-check
 // GET /api/stream?uri=...&until=...&sig=... -> the sound of a track
 //
 // The browsers on the page play it from here. The address is handed out by

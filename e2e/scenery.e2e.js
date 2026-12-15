@@ -1,3 +1,4 @@
+// @ts-check
 // The sheets of the scenery: a page loads scenery.css and the sheet of the
 // place it shows, not those of the others; a trip of the map brings the sheet
 // of the place it goes to, and the page waits for it before it shows the place.
@@ -76,8 +77,8 @@ test('a page loads the sheet of its place only, and a trip of the map the sheet 
       window.sheetOnArrival = {};
       new MutationObserver(() => {
         const place = document.documentElement.dataset.place;
-        const link = document.querySelector(`link[href="/scenery/${place}.css"]`);
-        window.sheetOnArrival[place] ??= Boolean(link?.sheet?.cssRules.length);
+        const link = /** @type {HTMLLinkElement | null} */ (document.querySelector(`link[href="/scenery/${place}.css"]`));
+        window.sheetOnArrival[/** @type {string} */ (place)] ??= Boolean(link?.sheet?.cssRules.length);
       }).observe(document.documentElement, { attributeFilter: ['data-place'] });
     });
     const asked = { alice: sheetsAsked(alice.page), bob: sheetsAsked(bob.page) };

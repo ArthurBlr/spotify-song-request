@@ -1,3 +1,4 @@
+// @ts-check
 // The lyrics of the track that plays, from a fake LRCLIB: in the card of the
 // right column on a wide screen, in a window on a phone. A track that has none
 // says so.

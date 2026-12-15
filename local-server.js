@@ -1,3 +1,4 @@
+// @ts-check
 // The server of the page: it serves public/ and maps /api/<name> to the
 // handlers in api/, which take a Web-standard Request and answer a Response.
 //
@@ -91,6 +92,11 @@ const TEXT = new Set(['.html', '.css', '.js', '.svg', '.webmanifest']);
 const MIN_COMPRESSED = 1024;
 const kept = new Map(); // '/app.js' -> a file, as fileOf() makes it
 
+/**
+ * @param {string} path
+ * @param {Buffer} raw
+ * @returns {{ raw: Buffer, type: string, tag: string, compressible: boolean, br: Buffer | null, gzip: Buffer | null }}
+ */
 function fileOf(path, raw) {
   return {
     raw,
@@ -209,6 +215,8 @@ async function greetPlayer() {
 
 // --- Routes ------------------------------------------------------------------
 
+// Looked up with whatever the path holds, nothing included.
+/** @type {Map<string | undefined, Record<string, any>>} */
 const routes = new Map(Object.entries({ board, cover, egg, events, health, lyrics, people, queue, search, secret, 'secret-roulette': secretRoulette, 'secret-shop': secretShop, 'secret-table': secretTable, stream }));
 
 /**
@@ -218,7 +226,7 @@ const routes = new Map(Object.entries({ board, cover, egg, events, health, lyric
  */
 function visitorAddress(req) {
   const forwarded = SITE ? String(req.headers['x-forwarded-for'] ?? '') : '';
-  return forwarded.split(',').at(-1).trim() || req.socket.remoteAddress || 'unknown';
+  return /** @type {string} */ (forwarded.split(',').at(-1)).trim() || req.socket.remoteAddress || 'unknown';
 }
 
 // What a request may carry: a few KB, but a sound the admin adds to the board (api/board.js).
@@ -293,7 +301,7 @@ async function writeEvents(res, body) {
 }
 
 async function handleApi(req, res, url, name) {
-  const handler = routes.get(name)[req.method];
+  const handler = /** @type {Record<string, any>} */ (routes.get(name))[/** @type {string} */ (req.method)];
   if (typeof handler !== 'function') {
     res.writeHead(405).end();
     return;
@@ -325,6 +333,7 @@ async function handleStatic(req, res, url) {
     res.writeHead(405).end();
     return;
   }
+  /** @type {ReturnType<typeof fileOf> | null} */
   let file = null;
   try {
     file = await fileAt(url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname));
@@ -335,7 +344,7 @@ async function handleStatic(req, res, url) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
     return;
   }
-  const coding = file.compressible ? chooseEncoding(req.headers['accept-encoding'], ['br', 'gzip'].filter((c) => file[c])) : null;
+  const coding = /** @type {string | null} */ (file.compressible ? chooseEncoding(req.headers['accept-encoding'], ['br', 'gzip'].filter((c) => file[c])) : null);
   const body = coding ? file[coding] : file.raw;
   const headers = {
     // Checked again at each visit, so a new version shows at once: a 304 when nothing changed.
@@ -359,7 +368,7 @@ async function handleStatic(req, res, url) {
 
 const server = createServer(async (req, res) => {
   try {
-    const url = new URL(req.url, `http://${req.headers.host ?? `localhost:${PORT}`}`);
+    const url = new URL(/** @type {string} */ (req.url), `http://${req.headers.host ?? `localhost:${PORT}`}`);
     const name = url.pathname.match(/^\/api\/([a-z]+(?:-[a-z]+)*)$/)?.[1];
     if (routes.has(name)) await handleApi(req, res, url, name);
     else if (url.pathname.startsWith('/api/')) res.writeHead(404).end('Not found');
@@ -386,7 +395,7 @@ startCopies(SNAPSHOTS);
 syncActivity();
 setInterval(syncActivity, 30_000).unref();
 
-server.on('error', (err) => {
+server.on('error', (/** @type {NodeJS.ErrnoException} */ err) => {
   if (err.code !== 'EADDRINUSE') throw err;
   console.error(`Le port ${PORT} est déjà pris. Ferme l'autre programme, ou choisis-en un autre avec PORT=3001.`);
   process.exit(1);

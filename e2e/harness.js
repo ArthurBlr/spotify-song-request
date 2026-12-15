@@ -1,3 +1,4 @@
+// @ts-check
 // What the browser tests (e2e/*.e2e.js) stand on: the page, started for real with
 // local-server.js, a fake Lavalink and a fake LRCLIB in this process, and
 // Chromium driven by Playwright. No network, no Docker, no Redis: the server
@@ -48,6 +49,8 @@ export const PLAYLIST_LINK = `https://www.youtube.com/playlist?list=${PLAYLIST.i
 /** The lyrics LRCLIB has: every track but « Sans parole », the same lines for each. */
 export const LYRICS = ['Première ligne de la chanson', 'Deuxième ligne, plus loin', 'Et la dernière'];
 
+// Looked up with whatever an address holds, nothing included.
+/** @type {Map<string | null | undefined, any>} */
 const known = new Map([...TRACKS, ...PLAYLIST.tracks].map((track) => [track.id, track]));
 
 /** A track as Lavalink describes it. */
@@ -139,13 +142,13 @@ function lrclibAnswer(url) {
 /** A web server on a free port of this machine, answering with `answer(url, req)`. */
 async function stub(answer) {
   const server = createWebServer((req, res) => {
-    const { status, type = 'application/json', body } = answer(new URL(req.url, 'http://stub'), req);
+    const { status, type = 'application/json', body } = answer(new URL(/** @type {string} */ (req.url), 'http://stub'), req);
     res.writeHead(status, { 'content-type': type });
     res.end(body);
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  return { server, url: `http://127.0.0.1:${server.address().port}` };
+  return { server, url: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}` };
 }
 
 // --- The page ----------------------------------------------------------------------------
@@ -160,7 +163,7 @@ process.on('exit', () => {
 async function freePort() {
   const probe = createServer().listen(0, '127.0.0.1');
   await once(probe, 'listening');
-  const { port } = probe.address();
+  const { port } = /** @type {import('node:net').AddressInfo} */ (probe.address());
   probe.close();
   await once(probe, 'close');
   return port;
@@ -274,6 +277,9 @@ export const DESKTOP = { width: 1440, height: 900 };
  * `problems` lists what went wrong in the page (an uncaught error, an error
  * in the console, a request that failed or was answered with an error), and
  * any request that tried to leave the machine.
+ * @param {import('playwright-core').Browser} browser
+ * @param {any} room
+ * @param {{ name?: string, admin?: boolean, viewport?: { width: number, height: number } }} [options]
  */
 export async function visit(browser, room, { name, admin = false, viewport = DESKTOP } = {}) {
   const context = await browser.newContext({

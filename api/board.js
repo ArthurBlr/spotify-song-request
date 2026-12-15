@@ -1,3 +1,4 @@
+// @ts-check
 // The sounds the admin adds to the soundboard (lib/board.js).
 //
 // GET /api/board?id=b-… -> the file of a sound, for every page that plays it. The same
@@ -75,6 +76,10 @@ export async function POST(request) {
   if (rateLimit(`admin:${id}`, 300, WINDOW_MS)) {
     return fail(429, 'rate_limited', 'Doucement, chef : réessaie dans quelques minutes.');
   }
+  /**
+   * @param {{ sound?: any, error?: string }} result
+   * @param {(sound: any) => string} [said]
+   */
   const done = ({ sound, error }, said) => {
     if (error) return fail(400, 'bad_request', error);
     if (said) note(id, said(sound), Date.now(), true);

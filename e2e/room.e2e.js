@@ -1,3 +1,4 @@
+// @ts-check
 // What people do together besides the music: the chat, the soundboard and the
 // places of the scenery. What Alice does, Bob sees at once, through the
 // stream of events (/api/events).
@@ -28,7 +29,7 @@ test('a message in the chat shows for the other visitor, with its author', () =>
     const field = alice.page.getByRole('textbox', { name: 'Message pour toute la salle' });
     await field.fill('Salut la salle !');
     await field.press('Enter');
-    await until(alice.page, () => document.getElementById('chat-input').value === '');
+    await until(alice.page, () => /** @type {HTMLInputElement} */ (document.getElementById('chat-input')).value === '');
 
     const message = bob.page.getByRole('list', { name: 'Messages' }).getByRole('listitem').filter({ hasText: 'Salut la salle !' });
     await message.waitFor();

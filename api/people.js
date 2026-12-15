@@ -1,3 +1,4 @@
+// @ts-check
 // The admin's view of the people with a personal link, and of what is done in
 // the room (lib/people.js). For the admin only, from their cookie: anyone
 // else gets what a route that does not exist answers, and nothing else.
@@ -131,7 +132,7 @@ export async function POST(request) {
     const { outcome, person, code } = addPerson(body.add);
     return answer(outcome, () => json({ person: shown(person), link: linkFor(request, cfg, code) }));
   }
-  for (const [field, give] of [['link', addLink], ['renew', replaceLinks]]) {
+  for (const [field, give] of /** @type {[string, typeof addLink][]} */ ([['link', addLink], ['renew', replaceLinks]])) {
     if (body?.[field] === undefined) continue;
     if (!isId(body[field])) return answer('bad');
     const { outcome, person, code } = give(body[field]);
@@ -142,7 +143,7 @@ export async function POST(request) {
     const { outcome, person } = renamePerson(body.rename, body.name);
     return answer(outcome, () => json({ person: shown(person) }));
   }
-  for (const [field, revoked] of [['revoke', true], ['restore', false]]) {
+  for (const [field, revoked] of /** @type {[string, boolean][]} */ ([['revoke', true], ['restore', false]])) {
     if (body?.[field] === undefined) continue;
     if (!isId(body[field])) return answer('bad');
     const { outcome, person } = revokePerson(body[field], revoked);
