@@ -3,3 +3,5 @@
 node_modules/
 .DS_Store
 compose.override.yaml
+# What `npm run build` makes of ui/.
+public/ui/

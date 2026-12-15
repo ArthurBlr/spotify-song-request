@@ -704,40 +704,6 @@ function renderPlaylists(lists = []) {
   );
 }
 
-/**
- * Who did what, the latest first: [{ at, who, text, admin }], `who` being null
- * for what nobody in particular did, and `admin` true for what the admin did.
- * The page shows it to the admin only, in their own view.
- */
-function renderJournal(lines = []) {
-  keep(
-    $('journal'),
-    lines,
-    ({ at, who, text, admin }) => JSON.stringify([at, who && whoKey(who), text, Boolean(admin)]),
-    ({ at, who, text, admin }) => {
-      const line = el('li', 'line');
-      line.append(el('time', 'when', clock(at)));
-      const what = el('span', 'what');
-      if (who) {
-        const name = who.name ? (who.you ? `${who.name} (toi)` : who.name) : who.you ? 'Toi' : 'Anonyme';
-        const by = el('span', 'actor', name);
-        by.prepend(portrait(who));
-        by.style.color = by.firstChild.style.color;
-        what.append(by);
-        const real = realName(who);
-        if (real) what.append(real);
-        if (admin) what.append(' ', adminMark());
-        what.append(` ${text}`);
-      } else {
-        what.append(text);
-      }
-      line.append(what);
-      return line;
-    },
-  );
-  $('journal-empty').hidden = lines.length > 0;
-}
-
 /** `seconds` is how long this browser still has to spend in jail: 0 when free. */
 function renderJail(seconds) {
   const jailed = seconds > 0;
@@ -1288,7 +1254,6 @@ async function refreshQueue() {
     followLyrics(uri, data.progress);
     renderNext(data.next, data.stuck);
     renderPlaylists(data.playlists);
-    renderJournal(adminKnown ? data.journal : []);
     // An answer to an older ask, come in late, has nothing newer to say about the chat.
     if (ask > chatApplied) {
       chatApplied = ask;
@@ -1303,7 +1268,6 @@ async function refreshQueue() {
     renderSkip(data.skip);
     renderPause(data.pause);
     renderAdmin(adminKnown ? data : null);
-    renderView();
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
     // The first visit: a name before anything else, once the page knows which character is ours.
     // Someone who came with their personal link is offered the first name the admin gave them.
@@ -1329,7 +1293,6 @@ async function refreshQueue() {
     followLyrics(null, null);
     renderNext([]);
     renderPlaylists([]);
-    renderJournal([]);
     renderJail(0);
     renderPresent(0);
     renderCrowd([]);
@@ -1608,111 +1571,62 @@ function bumpButton(track) {
   return bump;
 }
 
-/** How the admin card says whether the room is kept across restarts (`backup` in a poll). */
-const BACKUP = { active: 'active', waiting: 'en attente', off: 'désactivée' };
+// The window itself is written in Svelte (ui/admin/, built into ui/admin.js): fetched
+// the first time the server says this browser is the admin, so nobody else downloads it.
+let adminWindow = null;
+let adminLoading = null;
+// The last poll, to hand to the window once it is there.
+let adminData = null;
 
-/** How the admin card says where the copies of the room stand (`copy` in a poll): { state, last }. */
-function copyText(copy) {
-  if (!copy || copy.state === 'off') return 'désactivée';
-  const trouble = { late: 'en retard', failing: 'en échec' }[copy.state];
-  if (!copy.last) return trouble ?? 'aucune encore';
-  const made = new Date(copy.last).toLocaleString('fr-FR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  return trouble ? `${trouble}, la dernière le ${made}` : `le ${made}`;
+/** What the window uses of this page. */
+const adminPage = {
+  api,
+  toast,
+  handleGate,
+  storage,
+  portrait,
+  lookKey,
+  clock,
+  boardFile,
+  adminAction,
+  actAsMe,
+  confirm: confirmAction,
+  refreshQueue: () => refreshQueue(),
+  openPeople,
+  switchView,
+  close: () => $('admin-dialog').close(),
+};
+
+function loadAdmin() {
+  adminLoading ??= import('./ui/admin.js').then(
+    ({ openAdmin }) => {
+      adminWindow = openAdmin($('admin-dialog'), adminPage);
+      showAdmin();
+    },
+    (err) => {
+      console.error(err);
+      // Asked again at the next poll, or the next time the window opens.
+      adminLoading = null;
+      if (!$('admin-dialog').open) return;
+      $('admin-dialog').close();
+      toast('La fenêtre de l’admin n’a pas pu se charger. Réessaie dans un instant.', 'error');
+    },
+  );
 }
 
-/** What the admin card shows, to leave the list of people alone when a poll brings the same. */
-let adminShown = '';
+function showAdmin() {
+  adminWindow?.show({ data: adminData, own: asAdmin(), classic: classicView, open: $('admin-dialog').open });
+}
 
-/** The state of the page as the admin card shows it: `data` is a poll, or null for anyone else. */
+/** The state of the page as the admin's window shows it: `data` is a poll, or null for anyone else. */
 function renderAdmin(data) {
   const on = Boolean(data);
-  const card = $('pane-admin');
-  card.hidden = !on;
   $('admin-button').hidden = !on;
   if (!on && $('admin-dialog').open) $('admin-dialog').close();
   document.body.classList.toggle('admin-mode', on && asAdmin());
-  if (!on) {
-    adminShown = '';
-    return;
-  }
-
-  const requests = data.next.filter((track) => !track.playlist).length;
-  const background = data.playlists.find((list) => list.on);
-  $('admin-pass').disabled = !data.playing;
-  $('admin-clear').disabled = requests === 0;
-  $('admin-stop').disabled = !background;
-  $('admin-pass').dataset.uri = data.playing?.uri ?? '';
-  $('admin-clear').dataset.count = String(requests);
-  setText($('admin-now'), data.playing ? `« ${data.playing.name} »` : 'rien');
-  setText($('admin-queue'), requests ? `${requests} ${requests > 1 ? 'titres demandés' : 'titre demandé'}` : 'file vide');
-  setText($('admin-list'), background ? `« ${background.name} » en fond` : 'aucune playlist');
-  // Whether the room comes back after a restart of the server: kept in Redis, or in memory only.
-  setText($('admin-backup'), BACKUP[data.backup] ?? 'désactivée');
-  // The copy of the room kept away from Redis, one a day (lib/copies.js).
-  setText($('admin-copy'), copyText(data.copy));
-  // Who may act: everyone, or only those with a personal link (lib/people.js).
-  roomMode = data.mode === 'invite' ? 'invite' : 'open';
-  setText(
-    $('admin-access'),
-    roomMode === 'invite' ? `sur invitation${data.guests ? ` · ${data.guests} ${data.guests > 1 ? 'invités' : 'invité'}` : ''}` : 'ouverte à tous',
-  );
-  setText(
-    $('admin-access-text'),
-    roomMode === 'invite'
-      ? 'Seuls ceux entrés avec leur lien personnel ou un code VIP agissent. Les autres regardent et écoutent.'
-      : 'Tout le monde demande, vote, écrit et joue des sons. Les liens personnels servent à savoir qui est qui.',
-  );
-  // How many sounds the admin added, on the tab of the board.
-  const added = data.board?.length ?? 0;
-  setText($('board-tab-count'), added ? String(added) : '');
-  $('admin-access').classList.toggle('invite', roomMode === 'invite');
-  setText($('admin-mode'), roomMode === 'invite' ? '🔓 Rouvrir à tous' : '🔒 Sur invitation');
-  setAttr(
-    $('admin-mode'),
-    'aria-label',
-    roomMode === 'invite'
-      ? 'Rouvrir la salle à tous, avec ou sans lien'
-      : 'Passer la salle sur invitation : seuls les liens personnels et les codes VIP agissent',
-  );
-
-  const shown = JSON.stringify(data.people.map(({ key, you, avatar, admin, jailed, real }) => [key, you, avatar, admin, Math.ceil(jailed / 60), real]));
-  if (shown === adminShown) return;
-  adminShown = shown;
-  $('admin-count').textContent = String(data.people.length);
-  $('admin-people').replaceChildren(...data.people.map(personRow));
-}
-
-/** One person online, in the admin card: their avatar, their name, and the way to jail or out. */
-function personRow(person) {
-  const row = el('li', 'person');
-  row.classList.toggle('jailed', person.jailed > 0);
-  row.classList.toggle('boss', Boolean(person.admin));
-  const picture = portrait(person);
-  row.style.color = picture.style.color;
-  const name = person.avatar?.name || 'Anonyme';
-  const meta = el('span', 'person-meta');
-  const label = el('span', 'person-name', person.you ? `${name} (toi)` : name);
-  const real = realName({ name, real: person.real });
-  if (real) label.append(real);
-  meta.append(label);
-  const state = person.admin
-    ? 'admin'
-    : person.jailed > 0
-      ? `en prison · ${Math.ceil(person.jailed / 60)} min`
-      : person.jail
-        ? `🚔 ${person.jail.votes}/${person.jail.needed}`
-        : 'en ligne';
-  meta.append(el('span', 'person-state', state));
-  row.append(picture, meta);
-  if (!person.you && !person.admin) {
-    const jailed = person.jailed > 0;
-    const button = el('button', jailed ? 'person-jail free' : 'person-jail', jailed ? 'Libérer' : 'Prison');
-    button.type = 'button';
-    button.setAttribute('aria-label', jailed ? `Libérer ${name}` : `Envoyer ${name} en prison`);
-    button.addEventListener('click', () => jailOrFree(person.key, jailed, button));
-    row.append(button);
-  }
-  return row;
+  adminData = data;
+  if (on) loadAdmin();
+  showAdmin();
 }
 
 /**
@@ -1787,40 +1701,13 @@ function confirmAction(title, question, yes) {
   });
 }
 
-$('admin-pass').addEventListener('click', (event) => {
-  const uri = event.currentTarget.dataset.uri;
-  if (!uri) return;
-  adminAction({ pass: uri }, event.currentTarget, () => actAsMe('did', 'pass'));
-});
-
-$('admin-clear').addEventListener('click', async (event) => {
-  const button = event.currentTarget;
-  const count = Number(button.dataset.count);
-  const titles = `${count} ${count > 1 ? 'titres demandés' : 'titre demandé'}`;
-  const sure = await confirmAction(
-    'Vider la file',
-    `Les ${titles} sortent de la file, pour tout le monde. La playlist en fond, s’il y en a une, continue.`,
-    'Vider',
-  );
-  if (!sure) return;
-  adminAction({ clear: true }, button, () => actAsMe('did', 'clear'));
-});
-
-$('admin-stop').addEventListener('click', (event) => {
-  adminAction({ launch: null }, event.currentTarget, () => actAsMe('did', 'pause'));
-});
-
-// --- Personal links and the mode of the room ------------------------------------------
+// --- Personal links -------------------------------------------------------------------
 // The admin gives each person a link of their own, and sees who does what, in a
-// dialog of its own (people.js, fetched the first time it opens). The switch
-// between the two modes stays here, in the card, behind a question that says
-// who it would leave watching.
+// dialog of its own (people.js, fetched the first time it opens).
 
-// The mode the server last said: 'open', anyone does everything; 'invite', only those with a link or a VIP code.
-let roomMode = 'open';
 let peopleDialog = null;
 
-$('admin-people-open').addEventListener('click', async () => {
+async function openPeople() {
   try {
     peopleDialog ??= await import('./people.js');
     peopleDialog.openPeople({ api, toast, confirm: confirmAction });
@@ -1828,288 +1715,7 @@ $('admin-people-open').addEventListener('click', async () => {
     console.error(err);
     toast('Impossible d’ouvrir la liste pour l’instant. Réessaie dans un instant.', 'error');
   }
-});
-
-/** The question asked before switching the room to `next`, from what /api/people says: [title, text, yes]. */
-function switchQuestion(next, view) {
-  if (next === 'open') {
-    const guests = view.present.guests;
-    return [
-      'Rouvrir à tous',
-      'Tout le monde pourra de nouveau demander, voter, écrire et jouer des sons, avec ou sans lien. Les liens continuent de marcher, et l’activité d’être notée.' +
-        (guests ? `\n\n${guests} ${guests > 1 ? 'invités retrouveront' : 'invité retrouvera'} la main tout de suite.` : ''),
-      'Rouvrir',
-    ];
-  }
-  const linked = view.people.filter((one) => !one.revoked);
-  const opened = linked.filter((one) => one.lastSeen).length;
-  // A VIP code counts as an invitation: those who hold one keep their hand.
-  const vips = view.present.vips ?? 0;
-  const without = view.present.unlinked - vips;
-  const holders = linked.length
-    ? `${linked.length} ${linked.length > 1 ? 'personnes ont' : 'personne a'} un lien, dont ${opened} ${opened > 1 ? 'l’ont' : 'l’a'} déjà ouvert.`
-    : 'Personne n’a encore de lien : tout le monde, sauf toi et les codes VIP, passera en invité.';
-  const here = without
-    ? `En ce moment, ${without} ${without > 1 ? 'personnes en ligne n’ont ni lien ni code VIP : elles passeront' : 'personne en ligne n’a ni lien ni code VIP : elle passera'} en invité.`
-    : 'En ce moment, personne en ligne n’est sans lien ni code VIP.';
-  const kept = vips ? `\n${vips} ${vips > 1 ? 'personnes ont un code VIP sans lien : elles gardent' : 'personne a un code VIP sans lien : elle garde'} la main.` : '';
-  return [
-    'Passer sur invitation',
-    `Seuls les navigateurs entrés avec un lien personnel ou un code VIP, et toi, pourront demander, voter, écrire ou jouer des sons. Les autres verront et entendront tout, sans rien toucher.\n\n${holders}\n${here}${kept}`,
-    'Passer sur invitation',
-  ];
 }
-
-$('admin-mode').addEventListener('click', async (event) => {
-  const button = event.currentTarget;
-  const next = roomMode === 'invite' ? 'open' : 'invite';
-  button.disabled = true;
-  try {
-    // Counted now, for the question to say who it would leave watching.
-    const view = await api('/api/people');
-    button.disabled = false;
-    if (!(await confirmAction(...switchQuestion(next, view)))) return;
-    button.disabled = true;
-    await api('/api/people', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ mode: next }),
-    });
-  } catch (err) {
-    if (!handleGate(err)) toast(err.message, 'error');
-  } finally {
-    button.disabled = false;
-  }
-  refreshQueue();
-});
-
-// --- The admin's tabs and the sounds of the board -----------------------------------
-// The admin's dialog shows one tab at a time: the room, the sounds they add to the
-// soundboard, who may act, and the journal. The tab last opened is kept in this browser.
-
-const ADMIN_TAB_KEY = 'sr_admin_tab';
-
-function selectAdmin(name) {
-  const card = $('pane-admin');
-  if (!card.querySelector(`.admin-panel[data-panel="${name}"]`)) name = 'room';
-  card.dataset.admin = name;
-  storage.set(ADMIN_TAB_KEY, name);
-  for (const tab of card.querySelectorAll('.admin-tabs button')) tab.setAttribute('aria-pressed', String(tab.dataset.admin === name));
-  for (const panel of card.querySelectorAll('.admin-panel')) panel.hidden = panel.dataset.panel !== name;
-  if (name === 'board' && $('admin-dialog').open) loadBoard();
-}
-selectAdmin(storage.get(ADMIN_TAB_KEY) || 'room');
-
-// What the server says of the board: its limits, and the sounds, [{ id, label, emoji, size, durationMs }].
-let board = { sounds: [], max: 24, maxBytes: 300_000, maxMs: 8000 };
-// The file chosen to add: { data, durationMs, url }, once the page could hear it.
-let boardPick = null;
-let boardSending = false;
-// A sound of the board listened to here, in the admin's card only.
-let boardHearing = null;
-
-async function loadBoard() {
-  try {
-    board = await api('/api/board');
-    renderBoard();
-  } catch (err) {
-    if (!handleGate(err)) showBoardError(err.message);
-  }
-}
-
-function showBoardError(message) {
-  const error = $('board-error');
-  error.hidden = !message;
-  setText(error, message || '');
-}
-
-const kilobytes = (bytes) => `${Math.max(1, Math.round(bytes / 1000))} Ko`;
-const seconds = (ms) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
-
-function renderBoard() {
-  const { sounds, max, maxBytes, maxMs } = board;
-  const full = sounds.length >= max;
-  setText(
-    $('board-hint'),
-    full
-      ? `La boîte est pleine : ${max} sons au plus. Retires-en un pour en ajouter un autre.`
-      : `MP3, M4A, OGG ou WAV, ${maxMs / 1000} secondes et ${kilobytes(maxBytes)} au plus. Tout le monde pourra le jouer, avec les mêmes attentes que les autres sons. ${sounds.length}/${max}.`,
-  );
-  $('board-file').disabled = full;
-  updateBoardForm();
-  $('board-empty').hidden = sounds.length > 0;
-  setText($('board-tab-count'), sounds.length ? String(sounds.length) : '');
-  $('board-list').replaceChildren(...sounds.map((sound, index) => boardRow(sound, index, sounds.length)));
-}
-
-function smallButton(text, label, onClick, className = 'board-act') {
-  const button = el('button', className, text);
-  button.type = 'button';
-  button.title = label;
-  button.setAttribute('aria-label', label);
-  button.addEventListener('click', onClick);
-  return button;
-}
-
-/** One sound of the board in the admin's card: hear it, rename it, move it, take it off. */
-function boardRow(sound, index, count) {
-  const row = el('li', 'board-row');
-  const emoji = el('span', 'board-row-emoji', sound.emoji);
-  const name = el('span', 'board-row-name', sound.label);
-  const meta = el('span', 'board-row-meta', `${seconds(sound.durationMs)} · ${kilobytes(sound.size)}`);
-  const text = el('span', 'board-row-text');
-  text.append(name, meta);
-  const actions = el('span', 'board-row-actions');
-  actions.append(
-    smallButton('▶', `Écouter « ${sound.label} »`, () => hearBoardSound(sound.id)),
-    smallButton('↑', `Monter « ${sound.label} »`, () => boardChange({ move: { id: sound.id, to: index - 1 } })),
-    smallButton('↓', `Descendre « ${sound.label} »`, () => boardChange({ move: { id: sound.id, to: index + 1 } })),
-    smallButton('✎', `Renommer « ${sound.label} »`, () => renameBoardSound(row, sound)),
-    smallButton('✕', `Retirer « ${sound.label} »`, () => removeBoardSound(sound), 'board-act remove'),
-  );
-  const [, up, down] = actions.children;
-  up.disabled = index === 0;
-  down.disabled = index === count - 1;
-  row.append(emoji, text, actions);
-  return row;
-}
-
-/** Plays a sound of the board here only, from its file. */
-async function hearBoardSound(id) {
-  try {
-    boardHearing?.pause();
-    const res = await boardFile(id);
-    if (!res.ok) throw new Error();
-    const url = URL.createObjectURL(await res.blob());
-    boardHearing = new Audio(url);
-    boardHearing.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
-    await boardHearing.play();
-  } catch {
-    showBoardError('Impossible d’écouter ce son pour l’instant.');
-  }
-}
-
-/** Sends one change of the board; the answer brings the board as it is then. */
-async function boardChange(body, button = null) {
-  if (button) button.disabled = true;
-  showBoardError('');
-  try {
-    board = await api('/api/board', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    renderBoard();
-    refreshQueue();
-    return true;
-  } catch (err) {
-    if (!handleGate(err)) showBoardError(err.message);
-    return false;
-  } finally {
-    if (button) button.disabled = false;
-  }
-}
-
-/** The name and the emoji of a sound, changed in its row: Enter keeps them, Escape leaves them. */
-function renameBoardSound(row, sound) {
-  const form = el('form', 'board-rename');
-  const emoji = el('input', 'board-emoji');
-  emoji.value = sound.emoji;
-  emoji.maxLength = 16;
-  emoji.setAttribute('aria-label', 'Emoji du son');
-  const name = el('input', 'board-label');
-  name.value = sound.label;
-  name.maxLength = 24;
-  name.required = true;
-  name.setAttribute('aria-label', 'Nom du son');
-  const save = el('button', 'admin-button', 'OK');
-  save.type = 'submit';
-  form.append(emoji, name, save);
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (await boardChange({ rename: { id: sound.id, label: name.value, emoji: emoji.value } }, save)) return;
-  });
-  form.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    renderBoard();
-  });
-  row.querySelector('.board-row-text').replaceWith(form);
-  name.focus();
-  name.select();
-}
-
-async function removeBoardSound(sound) {
-  const sure = await confirmAction('Retirer ce son', `« ${sound.label} » disparaîtra de la boîte de tout le monde. Pour le remettre, il faudra l’ajouter de nouveau.`, 'Retirer');
-  if (sure) boardChange({ remove: sound.id });
-}
-
-function updateBoardForm() {
-  const ready = Boolean(boardPick) && Boolean($('board-label').value.trim()) && board.sounds.length < board.max;
-  $('board-add').disabled = !ready || boardSending;
-  $('board-try').disabled = !boardPick;
-}
-
-/** The file chosen: the page hears it first, to know how long it lasts and that it plays here. */
-$('board-file').addEventListener('change', async (event) => {
-  const file = event.target.files?.[0];
-  boardPick = null;
-  showBoardError('');
-  setText($('board-file-name'), file ? file.name : 'Choisir un fichier son');
-  updateBoardForm();
-  if (!file) return;
-  if (file.size > board.maxBytes) {
-    showBoardError(`Ce fichier pèse ${kilobytes(file.size)} : ${kilobytes(board.maxBytes)} au plus. Coupe-le, ou exporte-le moins lourd.`);
-    return;
-  }
-  const bytes = await file.arrayBuffer();
-  let durationMs = 0;
-  try {
-    const Context = window.AudioContext ?? window.webkitAudioContext;
-    const context = new Context();
-    try {
-      durationMs = Math.round((await context.decodeAudioData(bytes.slice(0))).duration * 1000);
-    } finally {
-      context.close?.();
-    }
-  } catch {
-    showBoardError('Ce navigateur n’arrive pas à lire ce fichier : essaie un MP3 ou un WAV.');
-    return;
-  }
-  if (durationMs > board.maxMs) {
-    showBoardError(`Ce son dure ${seconds(durationMs)} : ${board.maxMs / 1000} secondes au plus.`);
-    return;
-  }
-  let binary = '';
-  const view = new Uint8Array(bytes);
-  for (let i = 0; i < view.length; i += 0x8000) binary += String.fromCharCode(...view.subarray(i, i + 0x8000));
-  boardPick = { data: btoa(binary), durationMs, url: URL.createObjectURL(file) };
-  // Its name, when none was typed: the file's, without what comes after the dot.
-  if (!$('board-label').value.trim()) $('board-label').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 24);
-  updateBoardForm();
-});
-$('board-label').addEventListener('input', updateBoardForm);
-$('board-try').addEventListener('click', () => {
-  if (!boardPick) return;
-  boardHearing?.pause();
-  boardHearing = new Audio(boardPick.url);
-  boardHearing.play().catch(() => showBoardError('Impossible d’écouter ce fichier ici.'));
-});
-$('board-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!boardPick || boardSending) return;
-  boardSending = true;
-  updateBoardForm();
-  const added = await boardChange({
-    add: { label: $('board-label').value, emoji: $('board-emoji').value, data: boardPick.data, durationMs: boardPick.durationMs },
-  });
-  boardSending = false;
-  if (added) {
-    URL.revokeObjectURL(boardPick.url);
-    boardPick = null;
-    $('board-form').reset();
-    setText($('board-file-name'), 'Choisir un fichier son');
-    toast('Son ajouté : il est dans la boîte de tout le monde.');
-  }
-  updateBoardForm();
-});
 
 // --- The chat --------------------------------------------------------------------
 // One line at a time for the whole room, with the name and the colour of whoever
@@ -2510,20 +2116,13 @@ $('map-button').addEventListener('click', openMap);
 setScene(sceneWanted);
 $('scene-button').addEventListener('click', () => chooseScene(!sceneOn));
 
-/** The admin's switch between their view and everyone's: shown to them only, lit while they look as everyone. */
-function renderView() {
-  const button = $('view-button');
-  setAttr(button, 'aria-pressed', String(classicView));
-  setText(button.querySelector('span'), 'Vue de tous');
-  button.title = classicView ? 'Tu vois la page comme tout le monde : retrouver tes commandes d’admin' : 'Voir la page comme tout le monde';
-}
-
-$('view-button').addEventListener('click', () => {
+/** The admin's switch between their view and everyone's, in their window. */
+function switchView() {
   classicView = !classicView;
   storage.set(VIEW_KEY, classicView ? 'classic' : '');
-  renderView();
+  showAdmin();
   refreshQueue();
-});
+}
 // The other ways out: Escape, and a click or a tap anywhere on the scene. Both
 // listen first, to leave alone what is open over the scene: a first Escape or a
 // click elsewhere only closes the choice of gifts.
@@ -2600,16 +2199,14 @@ for (const side of ['left', 'right']) {
   gridded.addEventListener('change', () => fold(attr in $('view-main').dataset));
 }
 
-// The admin's card opens in a dialog, from the menu at the top, on the tab last opened.
+// The admin's window opens in a dialog, from the menu at the top, on the tab last opened.
 const adminDialog = $('admin-dialog');
 $('admin-button').addEventListener('click', () => {
   adminDialog.showModal();
-  if ($('pane-admin').dataset.admin === 'board') loadBoard();
+  loadAdmin();
+  showAdmin();
 });
-for (const tab of document.querySelectorAll('.admin-tabs button')) {
-  tab.addEventListener('click', () => selectAdmin(tab.dataset.admin));
-}
-$('admin-close').addEventListener('click', () => adminDialog.close());
+adminDialog.addEventListener('close', showAdmin);
 adminDialog.addEventListener('click', (event) => {
   if (event.target === adminDialog) adminDialog.close();
 });

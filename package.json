@@ -6,10 +6,14 @@
   "description": "Page web de song request : chacun demande un titre, et tout le monde l'écoute en même temps dans son navigateur.",
   "scripts": {
     "start": "node update.js && docker compose up --build --attach app",
+    "build": "vite build",
     "test": "node --test",
-    "test:e2e": "node --test e2e/*.e2e.js"
+    "test:e2e": "vite build && node --test e2e/*.e2e.js"
   },
   "devDependencies": {
-    "playwright-core": "1.63.0"
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "playwright-core": "1.63.0",
+    "svelte": "5.61.0",
+    "vite": "8.4.3"
   }
 }

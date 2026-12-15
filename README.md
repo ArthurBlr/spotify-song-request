@@ -293,7 +293,8 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 - Ni Docker, ni réseau, ni Redis : chaque test démarre son propre serveur (`local-server.js`) avec un faux Lavalink et un faux LRCLIB, sur des ports libres, et l'arrête à la fin. Ton `.env` n'est pas lu. Une requête vers un autre site fait échouer le test, comme une erreur dans la console de la page.
 - Chromium tourne sans fenêtre et sans son.
 - Un fichier se lance aussi seul : `node --test e2e/queue.e2e.js`.
-- Playwright n'est qu'une dépendance de développement : l'image Docker ne le contient pas, et la page reste sans dépendance.
+- `npm run test:e2e` construit d'abord la fenêtre de l'admin (`npm run build`, voir « Comment c'est fait »).
+- Playwright n'est qu'une dépendance de développement : l'image Docker ne le contient pas, et le serveur reste sans dépendance.
 - Sur GitHub, le job `e2e` de `.github/workflows/test.yml` fait la même chose à chaque push.
 
 ## Comment c'est fait
@@ -309,8 +310,12 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | `compose.yaml` | Les trois conteneurs sur ton ordinateur, lancés par `npm start` |
 | `test/` | Tests, lancés par `npm test`. Ils simulent Lavalink et LRCLIB, et ne demandent ni Docker ni réseau |
 | `e2e/` | Tests dans Chromium, lancés par `npm run test:e2e` (voir « Tester la page dans un navigateur ») |
+| `ui/` | Les parties de la page écrites en Svelte : pour l'instant la fenêtre de l'admin (`ui/admin/`) |
+| `vite.config.js` | Ce que `npm run build` fait de `ui/` : les fichiers de `public/ui/` |
 
-- La page n'a aucune dépendance à installer. Les bruitages sont fabriqués par le navigateur (Web Audio) : aucun fichier son.
+- Le serveur n'a aucune dépendance à installer, et la page presque aucune : tout `public/` est écrit à la main, sauf `public/ui/`. Les bruitages sont fabriqués par le navigateur (Web Audio) : aucun fichier son.
+- La fenêtre de l'admin est écrite en [Svelte 5](https://svelte.dev) (`ui/admin/`), à l'essai avant de décider si le reste de la page suit. [Vite](https://vite.dev) en fait un seul fichier, `public/ui/admin.js` (66 Ko, 23 Ko en Brotli, Svelte compris), que le serveur sert comme les autres. Seul le navigateur de l'admin le télécharge : `app.js` le demande quand le serveur le reconnaît, et lui passe ce que chaque sondage apporte. Les styles restent ceux de `style.css`.
+- `public/ui/` n'est pas dans le dépôt : `npm run build` le fabrique (après `npm install`, une fois), et l'image Docker le fabrique elle-même, dans une étape à part qui ne laisse ni Svelte ni Vite dans l'image. `npm start` et un hébergeur n'ont donc rien de plus à faire. Avec `node local-server.js` seul, sans `npm run build`, tout marche sauf la fenêtre de l'admin, qui dit qu'elle n'a pas pu se charger.
 - Le serveur est le lecteur que tout le monde suit : il sait quel titre passe et où en est la musique, et chaque navigateur joue ce titre à cet endroit. Un titre démarre deux secondes après avoir été lancé, pour que chacun en entende la première note. Rien ne sort du serveur lui-même.
 - Le son d'un titre est récupéré en entier chez YouTube avant qu'il passe, celui du titre suivant pendant que le premier joue : le serveur ne garde que ces deux-là, en mémoire. C'est un fichier MP4 d'un à douze mégaoctets, dont le serveur lit la vraie durée.
 - L'adresse du son est signée et ne vaut que quelques heures : le serveur ne sert que le titre en cours et le suivant, et ne va rien chercher sur demande d'un visiteur.

@@ -7,4 +7,6 @@ node_modules
 docs
 test
 e2e
+# Built again in the image, from ui/.
+public/ui
 **/.DS_Store

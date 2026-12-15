@@ -1,8 +1,17 @@
 # The page in a container: on your computer with `npm start` (see compose.yaml),
-# or at a host that runs Docker images (Arkya, …). Nothing to install: the
-# project has no dependency. The settings are environment variables, with
-# PUBLIC_URL set to the address of the page at a host; the server listens on
-# PORT (3000 when none is set).
+# or at a host that runs Docker images (Arkya, …). The server has no dependency:
+# the image holds Node and the files of the project, nothing installed. The
+# settings are environment variables, with PUBLIC_URL set to the address of the
+# page at a host; the server listens on PORT (3000 when none is set).
+
+# The parts of the page written in Svelte (ui/), built by Vite into public/ui/.
+# This stage is thrown away: only the files it makes go into the image.
+FROM node:22-alpine AS ui
+WORKDIR /build
+COPY package.json package-lock.json vite.config.js ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY ui ./ui
+RUN npm run build
 
 FROM node:22-alpine
 
@@ -24,6 +33,7 @@ COPY --chmod=755 package.json local-server.js ./
 COPY --chmod=755 api ./api
 COPY --chmod=755 lib ./lib
 COPY --chmod=755 public ./public
+COPY --chmod=755 --from=ui /build/public/ui ./public/ui
 
 USER node
 # Not `npm start`: an image is updated by building it again, and npm would not
