@@ -11,7 +11,7 @@ import { pictures } from './pictures.js';
  * Draws the window in `target`, the dialog of the page. `page` is what it
  * uses of app.js: { api, toast, confirm, handleGate, refreshQueue,
  * adminAction, actAsMe, portrait, lookKey, clock, storage, boardFile,
- * openPeople, switchView, close }. Returns { show }.
+ * switchView, close }. Returns { show }.
  */
 export function openAdmin(target, page) {
   // What a poll brought is read, never changed: no need to watch inside it.

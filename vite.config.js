@@ -19,7 +19,12 @@ export default defineConfig({
       input: { admin: 'ui/admin/main.svelte.js' },
       // app.js imports what an entry exports: the names stay.
       preserveEntrySignatures: 'strict',
-      output: { entryFileNames: '[name].js', chunkFileNames: '[name]-[hash].js' },
+      output: {
+        entryFileNames: '[name].js',
+        chunkFileNames: '[name]-[hash].js',
+        // Svelte itself in a file of its own, shared by the parts that are fetched later.
+        codeSplitting: { groups: [{ name: 'svelte', test: /node_modules/ }] },
+      },
     },
   },
 });
