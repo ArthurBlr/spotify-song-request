@@ -6,16 +6,22 @@
 
 import { flushSync, mount } from 'svelte';
 
+import { pictures } from '../shared/pictures.js';
 import { GAMES } from './games.js';
 import Games from './Games.svelte';
+
+// The table is more than a panel: the room sits down at it on the way down.
+export { arrive, chipsFrom, depart, fold as closeTable, heldChips, open as showTable, showChips, sitDown, tableOpen } from './table/table.svelte.js';
 
 // The games open, by name, in the order they were opened: { Game, page }.
 const open = $state({});
 const coming = new Set(); // the games whose file is on its way
 let host = null;
+let room = null; // { portrait, lookKey }: the page's small pictures of people
 
-/** Fetches the file of every game, without waiting for it. */
-export function warm() {
+/** Fetches the file of every game, without waiting for it. `ways` are the room's: { portrait, lookKey }. */
+export function warm(ways) {
+  room = ways;
   for (const load of Object.values(GAMES)) load().catch(() => {});
 }
 
@@ -38,7 +44,7 @@ export async function openGame(name, before, page) {
     page.closed?.();
   };
   // Where the panels of the room are: once, and they stay there until the page goes.
-  host ??= mount(Games, { target: before.parentNode, anchor: before, props: { open } });
+  host ??= mount(Games, { target: before.parentNode, anchor: before, props: { open }, context: new Map([['pictureOf', pictures(room)]]) });
   open[name] = { Game, page: { ...page, closed } };
   // It is open, and its nodes there, before this returns.
   flushSync();

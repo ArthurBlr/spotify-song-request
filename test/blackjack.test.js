@@ -1,9 +1,9 @@
-// The rules of the blackjack table of the back room (public/blackjack.js): no page, no server.
+// The rules of the blackjack table of the back room (lib/secret/blackjack.js): no page, no server.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { canBet, dealerDraws, DECKS, handValue, isBlackjack, isBust, MAX_BET, newShoe, outcomeOf, payout, RANKS, SUITS } from '../public/blackjack.js';
+import { canBet, deal, dealerDraws, DECKS, finish, handValue, isBlackjack, isBust, MAX_BET, move, newShoe, outcome, outcomeOf, payout, RANKS, start, SUITS, view } from '../lib/secret/blackjack.js';
 
 /** A hand from its ranks: 'A 10' is an ace and a ten. */
 const hand = (ranks) => ranks.split(' ').map((rank, i) => ({ rank, suit: SUITS[i % 4] }));
@@ -91,4 +91,36 @@ test('a bet is made of whole chips, within the tableâ€™s limits and the playerâ€
   assert.equal(canBet({ phase: 'done', chips: 5000 }, MAX_BET + 10), false);
   // Not in the middle of a hand.
   assert.equal(canBet({ phase: 'play', chips: 120 }, 10), false);
+});
+
+// --- A round, as the rules move it on ----------------------------------------------------------
+
+/** A shoe that gives `ranks` in that order: cards are drawn from its end. */
+const stacked = (ranks) => hand(ranks).reverse();
+
+test('a round moves on by the rules alone: each step a new round, the one before left as it was', () => {
+  const none = () => assert.fail('no new shoe was needed');
+  const empty = start(0, stacked('A 9 7 R 5 2'));
+  const bet = move(empty, 'p:anne', { move: 'deal', bet: 100, chips: 1000, place: 0 }, none);
+  assert.equal(empty.hands.size, 0);
+  assert.equal(view(bet, 'p:anne').staked, true);
+  assert.throws(() => move(bet, 'p:anne', { move: 'deal', bet: 100, chips: 900 }, none), { code: 'staked' });
+
+  // A shoe that runs low is replaced by the caller's before the deal.
+  const dealt = deal(bet, () => stacked('A 9 7 R 5 2'));
+  assert.equal(dealt.shuffled, true);
+  assert.deepEqual(view(dealt, 'p:anne').player.map(({ rank }) => rank), ['A', '7']);
+  assert.deepEqual(view(dealt, 'p:anne').dealer.map(({ rank }) => rank), ['9'], 'the second card of the dealer is face down');
+  assert.equal(bet.phase, 'bet');
+  assert.throws(() => move(dealt, 'p:anne', { move: 'double', chips: 50 }), { code: 'no_double' });
+
+  const hit = move(dealt, 'p:anne', { move: 'hit', chips: 900 }, none);
+  assert.deepEqual(hit.hands.get('p:anne')?.cards.map(({ rank }) => rank), ['A', '7', '5']);
+  assert.equal(dealt.hands.get('p:anne')?.cards.length, 2);
+  assert.equal(outcome(hit), null);
+
+  const over = finish(move(hit, 'p:anne', { move: 'stand' }, none), none);
+  assert.deepEqual(over.dealer.map(({ rank }) => rank), ['9', 'R']);
+  assert.deepEqual(outcome(over)?.get('p:anne'), { bet: 100, outcome: 'lose', won: 0 });
+  assert.equal(hit.phase, 'play');
 });

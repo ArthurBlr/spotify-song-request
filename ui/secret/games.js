@@ -4,5 +4,6 @@
 // a game opens at once when it is pressed. A new game adds its line here.
 
 export const GAMES = {
+  table: () => import('./table/Table.svelte'),
   wheel: () => import('./wheel/Wheel.svelte'),
 };

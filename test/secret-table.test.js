@@ -11,7 +11,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { GET as queue } from '../api/queue.js';
 import { GET as cook, POST as answerCook } from '../api/secret.js';
 import { GET as sitAt, POST as playAt } from '../api/secret-table.js';
-import { DECKS, handValue, isBlackjack, LOAN, MAX_BET, outcomeOf, payout, RANKS, STAKE, SUITS } from '../public/blackjack.js';
+import { DECKS, handValue, isBlackjack, LOAN, MAX_BET, outcomeOf, payout, RANKS, STAKE, SUITS } from '../lib/secret/blackjack.js';
 import { resetEvents } from '../lib/events.js';
 import { resetLineup } from '../lib/lineup.js';
 import { resetPeople, setMode } from '../lib/people.js';
