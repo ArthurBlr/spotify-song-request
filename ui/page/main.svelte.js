@@ -12,6 +12,8 @@ import LyricLine from './LyricLine.svelte';
 import Lyrics from './Lyrics.svelte';
 import Menus from './Menus.svelte';
 import Name from './Name.svelte';
+import Queue from './Queue.svelte';
+import Search from './Search.svelte';
 import Sounds from './Sounds.svelte';
 import Toast from './Toast.svelte';
 import { pictures } from '../shared/pictures.js';
@@ -218,4 +220,37 @@ export function openAvatar(dialog, page) {
       loading?.then(() => editor?.open());
     },
   };
+}
+
+/**
+ * Draws the requests that wait at the end of `place`, the card of the queue.
+ * `page` is what it uses of app.js: { api, handleGate, toast, refreshQueue,
+ * adminAction, actAsMe, portrait, lookKey }. Returns { show(tracks, stuck,
+ * { removable, bumpable }) }.
+ */
+export function openQueue(place, page) {
+  const context = new Map([
+    ['page', page],
+    ['pictureOf', pictures(page)],
+  ]);
+  const queue = mount(Queue, { target: place, context });
+  flushSync();
+  return queue;
+}
+
+/**
+ * Draws the search field, its hints, the results and the playlists at the end
+ * of `place`, the card where people bring what they want to hear. `page` is
+ * what it uses of app.js: { api, handleGate, toast, refreshQueue, stayLively,
+ * actAsMe, portrait, lookKey, isPlaylistLink, finePointer() }. Returns
+ * { show(playlists, { vip, cooldown }), watchOnly(on) }.
+ */
+export function openSearch(place, page) {
+  const context = new Map([
+    ['page', page],
+    ['pictureOf', pictures(page)],
+  ]);
+  const search = mount(Search, { target: place, context, props: { card: place } });
+  flushSync();
+  return search;
 }

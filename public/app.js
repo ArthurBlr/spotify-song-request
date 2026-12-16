@@ -20,7 +20,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openAvatar, openChat, openConfirm, openLink, openLyrics, openMap, openMenus, openName, openSounds, openToast } from './ui/page.js';
+import { openAvatar, openChat, openConfirm, openLink, openLyrics, openMap, openMenus, openName, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -95,11 +95,6 @@ let livelyUntil = 0;
 let pollTimer = 0;
 // Pause or play: { paused }, or null when nothing is loaded.
 let pause = null;
-let cooldownUntil = 0;
-let cooldownTimer = 0;
-let searchAbort = null;
-// What the list of playlists shows, to leave it alone when a poll brings the same.
-let playlistsShown = '';
 // The stream of the room's events: aborted to close it. `streamUp` once its first line came.
 let roomStream = null;
 let streamUp = false;
@@ -217,44 +212,6 @@ function setAttr(node, name, value) {
   if (node.getAttribute(name) !== value) node.setAttribute(name, value);
 }
 
-// What each child of a list stands for, as `keep` put it there.
-const keyOfNode = new WeakMap();
-
-/**
- * Makes `list` show `items` in their order, one child each: a child whose key,
- * `keyOf(item)`, is still there stays as it is, and only new keys get a child
- * of their own, made by `make(item)`. The key says everything the child shows:
- * a child that would show something else gets another key, and is made again.
- */
-function keep(list, items, keyOf, make) {
-  // The same key twice, as the same track asked for twice, makes two children.
-  const seen = new Map();
-  const keys = items.map((item) => {
-    const key = keyOf(item);
-    const n = (seen.get(key) ?? 0) + 1;
-    seen.set(key, n);
-    return n > 1 ? `${key}\u0000${n}` : key;
-  });
-  const children = [...list.children];
-  if (children.length === keys.length && children.every((child, i) => keyOfNode.get(child) === keys[i])) return;
-  const kept = new Map();
-  for (const child of children) {
-    const key = keyOfNode.get(child);
-    if (key !== undefined && keys.includes(key) && !kept.has(key)) kept.set(key, child);
-    else child.remove();
-  }
-  keys.forEach((key, i) => {
-    let node = kept.get(key);
-    if (!node) {
-      node = make(items[i]);
-      keyOfNode.set(node, key);
-    }
-    // Only what is out of its place moves: the others are not touched.
-    const here = list.children[i] ?? null;
-    if (here !== node) list.insertBefore(node, here);
-  });
-}
-
 function show(name) {
   currentView = name;
   for (const [key, node] of Object.entries(views)) node.hidden = key !== name;
@@ -329,51 +286,25 @@ function clock(at) {
 // --- Rendering ---------------------------------------------------------------
 
 /**
- * A track: with `button`, a button to request it; with `removable`, one to take
- * it out of the queue; with `bumpable`, the admin's, to move it to the head.
+ * The track that plays, in the card of what plays: its cover and its words.
+ * The rows of the queue, the results and the playlists are drawn by ui/page/.
  */
-function trackRow(track, { button = false, removable = false, bumpable = false, tag = 'li' } = {}) {
-  const row = el(tag, 'track');
-
-  // The results of a search show no cover: they change at each letter typed,
-  // and YouTube's image server turns away a browser that asks for that many.
-  const cover = button ? null : el(track.image ? 'img' : 'div', 'cover');
-  if (cover && track.image) {
+function trackRow(track) {
+  const row = el('div', 'track');
+  const cover = el(track.image ? 'img' : 'div', 'cover');
+  if (track.image) {
     cover.src = track.image;
     cover.alt = '';
     cover.loading = 'lazy';
     // A cover that does not come leaves its plain square, not a broken picture.
     cover.addEventListener('error', () => cover.replaceWith(el('div', 'cover')), { once: true });
   }
-
   const meta = el('div', 'meta');
   meta.append(el('span', 'title', track.name));
   const artist = el('span', 'artist');
-  const details = [track.artists, button && track.durationMs ? duration(track.durationMs) : ''];
-  artist.append(details.filter(Boolean).join(' · '));
+  artist.append(track.artists || '');
   meta.append(artist);
-
-  if (cover) row.append(cover);
-  row.append(meta);
-  if (track.requester) row.append(asker(track.requester));
-  else if (track.playlist && tag === 'li') row.append(fromPlaylist(track.playlist));
-  if (button) {
-    const add = el('button', 'add', 'Ajouter');
-    add.type = 'button';
-    add.setAttribute('aria-label', `Ajouter ${track.name} à la file d’attente`);
-    add.disabled = cooldownLeft() > 0;
-    add.addEventListener('click', () => requestTrack(track, add));
-    row.append(add);
-  }
-  if (bumpable) row.append(bumpButton(track));
-  if (removable) {
-    const remove = el('button', 'remove', '✕');
-    remove.type = 'button';
-    remove.title = 'Retirer de la file';
-    remove.setAttribute('aria-label', `Retirer ${track.name} de la file d’attente`);
-    remove.addEventListener('click', () => removeTrack(track, remove));
-    row.append(remove);
-  }
+  row.append(cover, meta);
   return row;
 }
 
@@ -391,29 +322,6 @@ function trackKey(track) {
 /** The name to show for whoever asked for a track: { name, you }. */
 function askerName(requester) {
   return requester.you ? 'toi' : requester.name;
-}
-
-/** In the queue, who asked for a track: their avatar, and their name when there is room. */
-function asker(requester) {
-  const name = askerName(requester);
-  const picture = portrait(requester);
-  const chip = el('span', 'asker');
-  chip.style.color = picture.style.color;
-  chip.title = name ? `Ajouté par ${name}` : 'Ajouté depuis cette page';
-  chip.setAttribute('aria-label', chip.title);
-  chip.append(picture);
-  if (name) chip.append(el('span', 'asker-name', name));
-  return chip;
-}
-
-/** In the queue, the playlist that lined a track up, where the one who asked for it would be. */
-function fromPlaylist(name) {
-  const chip = el('span', 'asker from-list');
-  chip.title = `De la playlist « ${name} », qui joue en fond`;
-  chip.setAttribute('aria-label', chip.title);
-  // On a phone the names are hidden, and the note stays.
-  chip.append('♫', el('span', 'asker-name', name));
-  return chip;
 }
 
 /** The equalizer over the title: five bars that style.css moves. The ident has its own, in index.html. */
@@ -458,7 +366,7 @@ function renderNow(track, errorMessage, requester) {
     row.append(el('div', 'cover'), meta);
     box.replaceChildren(row);
   } else {
-    const row = trackRow(track, { tag: 'div' });
+    const row = trackRow(track);
     row.querySelector('.meta').prepend(equalizer());
     if (requester) {
       const by = el('span', 'by', 'Ajouté par ');
@@ -604,67 +512,23 @@ function roadSigns(tracks) {
   return lines;
 }
 
+// The requests that wait, drawn by ui/page/Queue.svelte in the card of the queue.
+const queuePart = openQueue($('pane-queue'), {
+  api,
+  handleGate,
+  toast,
+  refreshQueue: () => refreshQueue(),
+  adminAction,
+  actAsMe,
+  portrait,
+  lookKey,
+});
+
 /** The requests, in the order they will play; `stuck` says why the next one does not come, when it does not. */
 function renderNext(tracks, stuck = '') {
-  const options = { removable: !guestNow, bumpable: asAdmin() };
-  keep(
-    $('next'),
-    tracks,
-    (track) => JSON.stringify([trackKey(track), options.removable, options.bumpable]),
-    (track) => trackRow(track, options),
-  );
-  $('next-empty').hidden = tracks.length > 0;
-  for (const node of document.querySelectorAll('.queue-count')) node.textContent = tracks.length ? ` · ${tracks.length}` : '';
-  $('stuck').hidden = !stuck;
-  setText($('stuck'), stuck ? `Le prochain titre attend : ${stuck}` : '');
-}
-
-const SOURCES = { youtube: 'YouTube', deezer: 'Deezer', spotify: 'Spotify', apple: 'Apple Music' };
-
-/**
- * The playlists people brought, the latest first: [{ id, name, source, count, image, by, on }],
- * `on` for the one that plays in the background. Anyone launches or stops one;
- * whoever holds a code can also take one away.
- */
-function renderPlaylists(lists = []) {
-  const shown = JSON.stringify([lists, vipKnown, guestNow]);
-  if (shown === playlistsShown) return;
-  playlistsShown = shown;
-  $('playlists').replaceChildren(
-    ...lists.map((list) => {
-      const row = el('li', list.on ? 'track playlist on' : 'track playlist');
-      const cover = el(list.image ? 'img' : 'div', 'cover');
-      if (list.image) {
-        cover.src = list.image;
-        cover.alt = '';
-        cover.loading = 'lazy';
-        cover.addEventListener('error', () => cover.replaceWith(el('div', 'cover')), { once: true });
-      }
-      const meta = el('div', 'meta');
-      meta.append(el('span', 'title', list.name));
-      const details = [list.on ? 'En fond' : '', `${list.count} titres`, SOURCES[list.source] ?? ''];
-      meta.append(el('span', 'artist', details.filter(Boolean).join(' · ')));
-      row.append(cover, meta);
-      if (list.by) row.append(asker(list.by));
-      // A guest sees the playlists, and does not launch them.
-      if (guestNow) return row;
-
-      const launch = el('button', list.on ? 'ghost launch' : 'button launch', list.on ? 'Arrêter' : 'Lancer');
-      launch.type = 'button';
-      launch.setAttribute('aria-label', list.on ? `Arrêter la playlist ${list.name}` : `Lancer la playlist ${list.name} en fond`);
-      launch.addEventListener('click', () => launchPlaylist(list, launch));
-      row.append(launch);
-      if (vipKnown) {
-        const remove = el('button', 'remove', '✕');
-        remove.type = 'button';
-        remove.title = 'Supprimer la playlist';
-        remove.setAttribute('aria-label', `Supprimer la playlist ${list.name}`);
-        remove.addEventListener('click', () => dropPlaylist(list, remove));
-        row.append(remove);
-      }
-      return row;
-    }),
-  );
+  queuePart.show(tracks, stuck, { removable: !guestNow, bumpable: asAdmin() });
+  // Their count, on the tabs that share the left card.
+  for (const node of document.querySelectorAll('.queue-count')) setText(node, tracks.length ? ` · ${tracks.length}` : '');
 }
 
 /** `seconds` is how long this browser still has to spend in jail: 0 when free. */
@@ -719,18 +583,8 @@ function renderGuest(guest, lost = '') {
   }
   if (guest === was) return;
   // What a guest finds instead of a field: why it is off.
-  $('q').disabled = guest;
-  $('q').placeholder = guest ? 'Avec ton lien personnel' : 'Titre, artiste ou lien';
+  searchPart.watchOnly(guest);
   chatPart.watchOnly(guest);
-  if (guest) {
-    $('q').value = '';
-    renderResults([]);
-    $('status').textContent = '';
-    $('playlist-status').hidden = true;
-    showLeft('playlists');
-  }
-  // Drawn again with or without the buttons a guest may not use.
-  playlistsShown = '';
 }
 
 // The icons of the player's buttons, drawn here: the labels stay in aria-label and the tooltip.
@@ -849,10 +703,6 @@ function boardFile(id) {
 
 const soundsPart = openSounds($('panes'), { api, handleGate, toast, actAsMe, stayLively, portrait, board: BOARD });
 
-function renderResults(tracks) {
-  $('results').replaceChildren(...tracks.map((track) => trackRow(track, { button: true })));
-}
-
 function renderSetup({ missing = [] } = {}) {
   const intro = el('p', '', 'Il manque des variables d’environnement :');
   const list = el('ul');
@@ -862,31 +712,6 @@ function renderSetup({ missing = [] } = {}) {
     list.append(item);
   }
   $('setup-body').replaceChildren(intro, list, el('p', '', 'Ajoute-les dans les réglages de la page, puis relance-la.'));
-}
-
-// --- Cooldown between two requests ---------------------------------------------
-
-function cooldownLeft() {
-  return Math.ceil((cooldownUntil - Date.now()) / 1000);
-}
-
-function startCooldown(seconds) {
-  if (!(seconds > 0)) return;
-  cooldownUntil = Date.now() + seconds * 1000;
-  clearInterval(cooldownTimer);
-  cooldownTimer = setInterval(updateCooldown, 500);
-  updateCooldown();
-}
-
-function updateCooldown() {
-  const left = cooldownLeft();
-  const active = left > 0;
-  if (!active) clearInterval(cooldownTimer);
-  $('cooldown').hidden = !active;
-  setText($('cooldown'), active ? `Prochaine demande possible dans ${left} s.` : '');
-  for (const button of document.querySelectorAll('.add:not(.done):not(.busy)')) {
-    button.disabled = active;
-  }
 }
 
 // --- Scenery mode ----------------------------------------------------------------
@@ -1088,7 +913,7 @@ async function refreshQueue() {
     renderProgress(data.progress, data.playing);
     lyricsPart.follow(uri, data.progress);
     renderNext(data.next, data.stuck);
-    renderPlaylists(data.playlists);
+    searchPart.show(data.playlists, { vip: vipKnown, cooldown: data.cooldown });
     // An answer to an older ask, come in late, has nothing newer to say about the chat.
     if (ask > chatApplied) {
       chatApplied = ask;
@@ -1104,7 +929,6 @@ async function refreshQueue() {
     renderPause(data.pause);
     renderAdmin(adminKnown ? data : null);
     renderGames(data.game, data.guest === true || data.jailed > 0);
-    if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
     // The first visit: a name before anything else, once the page knows which character is ours.
     // Someone who came with their personal link is offered the first name the admin gave them.
     if (!nameChecked && data.people.some((person) => person.you)) {
@@ -1128,7 +952,7 @@ async function refreshQueue() {
     renderProgress(null, null);
     lyricsPart.follow(null, null);
     renderNext([]);
-    renderPlaylists([]);
+    searchPart.show([], { vip: vipKnown });
     renderJail(0);
     renderPresent(0);
     renderCrowd([]);
@@ -1207,84 +1031,6 @@ async function togglePause() {
   }
 }
 
-async function removeTrack(track, button) {
-  button.disabled = true;
-  try {
-    await api('/api/queue', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ remove: track.uri }),
-    });
-    actAsMe('did', 'remove');
-  } catch (err) {
-    button.disabled = false;
-    if (handleGate(err)) return;
-    toast(err.message, 'error');
-  }
-  refreshQueue();
-}
-
-/** What this browser does to the playlists goes to the queue of the page, like the rest. */
-function sendPlaylist(body) {
-  return api('/api/queue', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
-/** Brings the playlist or the album whose link was sent from the field. */
-async function addPlaylist(link) {
-  const field = $('q');
-  const status = $('playlist-status');
-  field.readOnly = true;
-  showLeft('playlists');
-  $('status').textContent = 'Lecture de la playlist…';
-  try {
-    const data = await sendPlaylist({ playlist: link });
-    field.value = '';
-    actAsMe('did', 'add');
-    refreshQueue();
-  } catch (err) {
-    if (handleGate(err)) return;
-    // Next to the field, and it stays: the link is still there to correct.
-    status.textContent = err.message;
-    status.hidden = false;
-  } finally {
-    field.readOnly = false;
-    $('status').textContent = '';
-  }
-}
-
-/** Makes a playlist the music in the background, or stops it when it is. */
-async function launchPlaylist(list, button) {
-  button.disabled = true;
-  try {
-    await sendPlaylist({ launch: list.on ? null : list.id });
-    actAsMe('did', list.on ? 'pause' : 'play');
-  } catch (err) {
-    button.disabled = false;
-    if (handleGate(err)) return;
-    toast(err.message, 'error');
-  }
-  stayLively();
-  refreshQueue();
-}
-
-/** Takes a playlist away, for everyone: for whoever holds a code. */
-async function dropPlaylist(list, button) {
-  button.disabled = true;
-  try {
-    await sendPlaylist({ drop: list.id });
-    actAsMe('did', 'remove');
-  } catch (err) {
-    button.disabled = false;
-    if (handleGate(err)) return;
-    toast(err.message, 'error');
-  }
-  refreshQueue();
-}
-
 /**
  * A vote to send the person whose key is `key` to jail. The admin sends them
  * there at once instead, or lets them out when `free`.
@@ -1310,95 +1056,26 @@ async function voteJail(key, free = false) {
   }
 }
 
-/** The card of the left column shows the playlists, or the results of a search. */
-function showLeft(view) {
-  $('pane-search').dataset.view = view;
-}
-
-/** What the field holds when it is sent: a playlist to bring, or a title to look for. */
-function submitSearch() {
-  const query = $('q').value.trim();
-  $('playlist-status').hidden = true;
-  if (isPlaylistLink(query)) {
-    searchAbort?.abort();
-    searchAbort = null;
-    $('status').textContent = '';
-    addPlaylist(query);
-  } else {
-    runSearch();
-  }
-}
-
-async function runSearch() {
-  const query = $('q').value.trim();
-  searchAbort?.abort();
-  if (query.length < 2) {
-    searchAbort = null;
-    renderResults([]);
-    $('status').textContent = '';
-    showLeft('playlists');
-    return;
-  }
-  showLeft('results');
-  const controller = new AbortController();
-  searchAbort = controller;
-  $('status').textContent = 'Recherche…';
-  try {
-    const { tracks } = await api(`/api/search?q=${encodeURIComponent(query)}`, {
-      signal: controller.signal,
-    });
-    if (controller !== searchAbort) return;
-    renderResults(tracks);
-    $('status').textContent = tracks.length ? '' : 'Aucun résultat.';
-  } catch (err) {
-    if (err.name === 'AbortError' || controller !== searchAbort) return;
-    if (handleGate(err)) return;
-    renderResults([]);
-    $('status').textContent = err.message;
-  }
-}
-
-async function requestTrack(track, button) {
-  button.classList.add('busy');
-  button.disabled = true;
-  button.textContent = 'Envoi…';
-  try {
-    const data = await api('/api/queue', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ add: track.uri }),
-    });
-    button.classList.replace('busy', 'done');
-    button.textContent = data.moved ? 'En tête ✓' : 'Ajouté ✓';
-    button.setAttribute('aria-label', `${track.name} ${data.moved ? 'remonté en tête de' : 'ajouté à'} la file d’attente`);
-    startCooldown(data.cooldown);
-    actAsMe('did', data.moved ? 'bump' : 'add');
-    refreshQueue();
-  } catch (err) {
-    button.classList.remove('busy');
-    button.textContent = 'Ajouter';
-    button.disabled = cooldownLeft() > 0;
-    if (handleGate(err)) return;
-    if (err.code === 'cooldown') startCooldown(err.data.retryAfter);
-    toast(err.message, 'error');
-  }
-}
+// The field, the results and the playlists, drawn by ui/page/Search.svelte in the left card.
+const searchPart = openSearch($('pane-search'), {
+  api,
+  handleGate,
+  toast,
+  refreshQueue: () => refreshQueue(),
+  stayLively,
+  actAsMe,
+  portrait,
+  lookKey,
+  isPlaylistLink,
+  // A mouse or a trackpad: « ← Playlists » gives the field the keyboard.
+  finePointer: () => finePointer.matches,
+});
 
 // --- The admin -------------------------------------------------------------------
 // Shown only to the browser the server knows as the admin, from its cookie;
 // the server checks each of these actions again. A card of its own (a tab on a
 // phone), a button to move any request to the head in the queue, and the mark
 // of the admin in the journal.
-
-/** In the queue, for the admin: moves a request to the head, whoever asked for it. */
-function bumpButton(track) {
-  const bump = el('button', 'bump', '⤒');
-  bump.type = 'button';
-  bump.title = 'Remonter en tête';
-  bump.setAttribute('aria-label', `Remonter ${track.name} en tête de la file`);
-  bump.addEventListener('click', () => adminAction({ bump: track.uri }, bump, () => actAsMe('did', 'bump')));
-  return bump;
-}
 
 // The window itself is written in Svelte (ui/admin/, built into ui/admin.js): fetched
 // the first time the server says this browser is the admin, so nobody else downloads it.
@@ -1712,22 +1389,6 @@ $('chat-chip').addEventListener('click', () => {
 dockChat(storage.get(CHAT_DOCK_KEY) ? storage.get(CHAT_DOCK_KEY) === 'open' : roomy.matches, { keep: false });
 
 // --- Wiring ------------------------------------------------------------------
-
-// Sent, not typed: a link of a playlist pasted in the field is not looked for as a title.
-$('search-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  submitSearch();
-});
-
-$('results-back').addEventListener('click', () => {
-  searchAbort?.abort();
-  searchAbort = null;
-  $('q').value = '';
-  $('status').textContent = '';
-  renderResults([]);
-  showLeft('playlists');
-  if (finePointer.matches) $('q').focus();
-});
 
 setUpAvatars({
   // A new look is sent with the next poll: do not wait for it.

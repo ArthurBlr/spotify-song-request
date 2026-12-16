@@ -850,27 +850,7 @@
           <button type="button" data-left="search" aria-pressed="true">Ajouter</button>
           <button type="button" data-left="queue" aria-pressed="false">File d’attente<span class="queue-count"></span></button>
         </div>
-        <form id="search-form" role="search">
-          <label class="sr-only" for="q">Rechercher un titre, ou coller le lien d’une playlist</label>
-          <input id="q" type="search" placeholder="Titre, artiste ou lien" autocomplete="off" enterkeyhint="search">
-        </form>
-        <div class="hints">
-          <p id="status" class="hint" role="status"></p>
-          <p id="cooldown" class="hint" hidden></p>
-        </div>
-        <p id="playlist-status" class="error" role="status" hidden></p>
-        <div id="results-view">
-          <button id="results-back" class="back" type="button">← Playlists</button>
-          <ul id="results" class="tracks" aria-label="Résultats"></ul>
-        </div>
-        <!-- The playlists people brought. One of them at a time plays in the background:
-             its tracks follow each other whenever no request waits. -->
-        <div id="playlists-view">
-          <h3 id="playlists-title" class="list-title">Playlists</h3>
-          <!-- Shown until a first playlist is in the list. -->
-          <p class="empty playlist-help">Colle aussi le lien d’une playlist ou d’un album (YouTube, Spotify, Deezer, Apple Music). Lancée, elle joue en fond ; les titres demandés passent devant.</p>
-          <ul id="playlists" class="tracks compact" aria-labelledby="playlists-title"></ul>
-        </div>
+        <!-- The field, its hints, the results and the playlists are drawn here (ui/page/Search.svelte). -->
       </section>
 
       <!-- The chat of the room: one line at a time, plain text, for everyone present.
@@ -906,9 +886,7 @@
           <button type="button" data-left="search" aria-pressed="false">Ajouter</button>
           <button type="button" data-left="queue" aria-pressed="true">File d’attente<span class="queue-count"></span></button>
         </div>
-        <ul id="next" class="tracks compact" aria-label="Titres demandés"></ul>
-        <p id="next-empty" class="empty">Aucun titre demandé.</p>
-        <p id="stuck" class="error" hidden></p>
+        <!-- The requests that wait are drawn here (ui/page/Queue.svelte). -->
       </section>
 
       <!-- The soundboard comes last here (ui/page/Sounds.svelte): a panel under its button on a
