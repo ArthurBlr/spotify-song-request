@@ -1,10 +1,10 @@
-// The small pictures of people the window shows. avatars.js draws them as
+// The small pictures of people a part of the page shows. avatars.js draws them as
 // nodes of the page; each one is kept, and drawn again only when the look of
 // its person changes, so that a poll that brings the same leaves them alone.
 
 const MOST = 300;
 
-/** A function (id, who) → the picture of `who` for the place `id` of the window. */
+/** A function (id, who) → the picture of `who` for the place `id` of that part. */
 export function pictures(page) {
   const kept = new Map();
   return (id, who) => {

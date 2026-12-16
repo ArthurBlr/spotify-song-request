@@ -21,6 +21,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
+import { openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -98,7 +99,6 @@ let pause = null;
 let cooldownUntil = 0;
 let cooldownTimer = 0;
 let searchAbort = null;
-let toastTimer = 0;
 // What the list of playlists shows, to leave it alone when a poll brings the same.
 let playlistsShown = '';
 // The soundboard rests from `soundFrom` until `soundUntil` (ms), because of this
@@ -325,30 +325,13 @@ function handleGate(err) {
   return false;
 }
 
+// The toast, drawn by ui/page/Toast.svelte where the page keeps its place.
+const toastPart = openToast($('toast-place'));
+
+/** Says a word at the bottom of the screen: a confirmation, or an error when `kind` is 'error'. */
 function toast(message, kind = 'ok') {
-  const node = $('toast');
-  node.textContent = message;
-  node.className = kind === 'error' ? 'toast error' : 'toast';
-  node.hidden = false;
-  // An error stays longer than a confirmation: it is more to read, and it is what one must act on.
-  hideToastIn(kind === 'error' ? TOAST_ERROR_MS : TOAST_MS);
+  toastPart.say(message, kind);
 }
-
-const TOAST_MS = 4500;
-const TOAST_ERROR_MS = 8000;
-// What is left to a toast once the pointer has left it.
-const TOAST_AFTER_HOVER_MS = 2000;
-
-function hideToastIn(ms) {
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    $('toast').hidden = true;
-  }, ms);
-}
-
-// A toast under the pointer or the finger stays: one is reading it.
-$('toast').addEventListener('pointerenter', () => clearTimeout(toastTimer));
-$('toast').addEventListener('pointerleave', () => hideToastIn(TOAST_AFTER_HOVER_MS));
 
 function duration(ms) {
   const total = Math.round(ms / 1000);
@@ -1149,7 +1132,7 @@ function setScene(on, shift = false) {
   arrange(on);
   if (on) return;
   // Back on the page, the way back is no longer worth telling.
-  if ($('toast').textContent === SCENE_HINT) $('toast').hidden = true;
+  toastPart.unsay(SCENE_HINT);
   if (motion) {
     markFold();
     root.dataset.sceneShift = 'on';

@@ -5,7 +5,7 @@
 import { mount } from 'svelte';
 
 import Admin from './Admin.svelte';
-import { pictures } from './pictures.js';
+import { pictures } from '../shared/pictures.js';
 
 /**
  * Draws the window in `target`, the dialog of the page. `page` is what it

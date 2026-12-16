@@ -1069,7 +1069,8 @@
 <!-- The same things, for the keyboard: after the page, so that Tab reaches them last. -->
 <div id="spot-keys" class="spot-keys"></div>
 
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<!-- The toast is drawn here (ui/page/Toast.svelte). -->
+<template id="toast-place"></template>
 <script type="module" src="/app.js"></script>
 <script>
   // The sheet of the place the scenery opens on, asked for while the scripts come rather
