@@ -5,17 +5,22 @@
 
 import { flushSync, mount } from 'svelte';
 
+import Banners from './Banners.svelte';
 import Chat from './Chat.svelte';
+import Columns from './Columns.svelte';
 import Confirm from './Confirm.svelte';
 import Link from './Link.svelte';
 import LyricLine from './LyricLine.svelte';
 import Lyrics from './Lyrics.svelte';
 import Menus from './Menus.svelte';
 import Name from './Name.svelte';
+import Present from './Present.svelte';
 import Queue from './Queue.svelte';
 import Search from './Search.svelte';
 import Sounds from './Sounds.svelte';
 import Toast from './Toast.svelte';
+import TopBar from './TopBar.svelte';
+import Views from './Views.svelte';
 import { pictures } from '../shared/pictures.js';
 
 /**
@@ -253,4 +258,55 @@ export function openSearch(place, page) {
   const search = mount(Search, { target: place, context, props: { card: place } });
   flushSync();
   return search;
+}
+
+/**
+ * The frame of the page, in `place`, the <main> of the page: its screens (the setup
+ * and the code drawn before #view-main), the count of people in the title row, the
+ * banners of jail and of guests at the top of the room, and what it drives of the
+ * nodes of the page: which screen, card, side and fold shows, the dock of the chat
+ * and its marks of what is unread, and the buttons of the top bar that come and go.
+ * `page` is what it uses of app.js: { storage, media: { narrow, gridded, roomy,
+ * finePointer }, installed, chat: { toEnd(), focus() }, enter(code), pasteLink(),
+ * openAdmin(), toast }. Returns { show(name, { missing, wrong }), view(), news(count),
+ * showSide(side, name), queue(count), present(count, guests), jail(seconds),
+ * guest(on, lost), linkEntry(known, guest, lost), games(stamp, watching), admin(on) }.
+ */
+export function openLayout(place, page) {
+  const main = place.querySelector('#view-main');
+  const top = place.querySelector('.top');
+  const rooms = ['scene-button', 'map-button', 'games-button'].map((id) => top.querySelector(`#${id}`));
+  const context = new Map([
+    ['page', page],
+    ['main', main],
+    ['top', top],
+    ['rooms', rooms],
+  ]);
+  const views = mount(Views, { target: place, anchor: main, context });
+  const present = mount(Present, { target: top.querySelector('.title-row'), context });
+  const banners = mount(Banners, { target: main, anchor: main.querySelector('#fold-left'), context });
+  // These two draw nothing: they drive the nodes they are handed.
+  const columns = mount(Columns, { target: document.body, context });
+  const bar = mount(TopBar, { target: document.body, context });
+  flushSync();
+  return {
+    show(name, detail) {
+      views.show(name, detail);
+      // Off the room, nobody is counted.
+      if (name !== 'main') present.show(0);
+    },
+    view: views.current,
+    news: columns.news,
+    showSide: columns.showSide,
+    queue: columns.queue,
+    present: present.show,
+    jail: banners.jail,
+    guest: banners.watch,
+    linkEntry(known, guest, lost = '') {
+      bar.linkEntry(known, guest);
+      banners.linkLost(lost);
+    },
+    games: bar.table,
+    admin: bar.runs,
+  };
 }

@@ -20,11 +20,10 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openAvatar, openChat, openConfirm, openLink, openLyrics, openMap, openMenus, openName, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
+import { openAvatar, openChat, openConfirm, openLayout, openLink, openLyrics, openMap, openMenus, openName, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
-const views = { setup: $('view-setup'), code: $('view-code'), main: $('view-main') };
 const POLL_MS = 15_000;
 // While reactions fly, the page looks more often, so that they arrive in time.
 const LIVELY_POLL_MS = 3_000;
@@ -81,7 +80,6 @@ let linkPasted = false;
 let guestNow = false;
 // Why the link this browser came in with no longer counts, as last said: told once.
 let lostTold = '';
-let currentView = null;
 let playingUri = null;
 // Where the track was when the server last said: { ms, paused, at, total, uri }.
 let progress = null;
@@ -108,8 +106,6 @@ let refreshAgain = false;
 // The chat: asks for the room are counted, the answer to an older one does not undo a newer one.
 let chatAsked = 0;
 let chatApplied = 0;
-// The messages of the others that came while the chat was out of sight.
-let chatUnread = 0;
 // Whether the page has looked, once it opened, for a name in this browser.
 let nameChecked = false;
 
@@ -212,45 +208,30 @@ function setAttr(node, name, value) {
   if (node.getAttribute(name) !== value) node.setAttribute(name, value);
 }
 
-function show(name) {
-  currentView = name;
-  for (const [key, node] of Object.entries(views)) node.hidden = key !== name;
-  // The setup and code screens do not offer scenery mode, and are never put away.
-  $('scene-button').hidden = name !== 'main';
-  $('map-button').hidden = name !== 'main';
-  $('games-button').hidden = name !== 'main';
+/**
+ * Shows the screen `name`, 'setup', 'code' or 'main', drawn by the frame of the
+ * page (ui/page/): `detail` is what it says, as layout.show takes it.
+ */
+function show(name, detail) {
   if (name !== 'main') gamesWindow?.close();
   if (name !== 'main' && $('map-dialog').open) $('map-dialog').close();
   if (name !== 'main' && $('lyrics-dialog').open) $('lyrics-dialog').close();
   if (name !== 'main' && $('admin-dialog').open) $('admin-dialog').close();
+  // After the dialogs: what closes gives the focus back, and the code's field takes it.
+  layout.show(name, detail);
+  // The setup and code screens do not offer scenery mode, and are never put away.
   setScene(sceneWanted && name === 'main');
-  if (name !== 'main') {
-    renderPresent(0);
-    renderCrowd([]);
-  }
-}
-
-/** Narrow screens only: which of the panes is on screen. */
-function selectTab(name) {
-  $('panes').dataset.tab = name;
-  for (const tab of document.querySelectorAll('.tabs button')) {
-    tab.setAttribute('aria-pressed', String(tab.dataset.tab === name));
-  }
-  if (name === 'chat') readChat();
+  if (name !== 'main') renderCrowd([]);
 }
 
 /** Switches to the setup or code screen when the error calls for it. */
 function handleGate(err) {
   if (err.code === 'not_configured') {
-    renderSetup(err.data);
-    show('setup');
+    show('setup', { missing: err.data.missing });
     return true;
   }
   if (err.code === 'bad_code') {
-    $('code-error').hidden = !accessCode;
-    const wasShown = currentView === 'code';
-    show('code');
-    if (!wasShown) $('code-input').focus();
+    show('code', { wrong: Boolean(accessCode) });
     return true;
   }
   // The room went « sur invitation » meanwhile: the page says so, and puts its controls away.
@@ -455,7 +436,7 @@ function renderProgress(state, track) {
   // follows. Off screen too when this browser plays the music.
   if (!progress.paused && total > progress.ms) {
     endTimer = setTimeout(() => {
-      if (currentView === 'main' && (document.visibilityState === 'visible' || listening().on)) refreshQueue();
+      if (layout.view() === 'main' && (document.visibilityState === 'visible' || listening().on)) refreshQueue();
     }, total - progress.ms + 200);
   }
 }
@@ -528,59 +509,19 @@ const queuePart = openQueue($('pane-queue'), {
 function renderNext(tracks, stuck = '') {
   queuePart.show(tracks, stuck, { removable: !guestNow, bumpable: asAdmin() });
   // Their count, on the tabs that share the left card.
-  for (const node of document.querySelectorAll('.queue-count')) setText(node, tracks.length ? ` · ${tracks.length}` : '');
-}
-
-/** `seconds` is how long this browser still has to spend in jail: 0 when free. */
-function renderJail(seconds) {
-  const jailed = seconds > 0;
-  document.body.classList.toggle('in-jail', jailed);
-  // A guest has the line of the guests: the two share a place at the top.
-  $('jail-banner').hidden = !jailed || guestNow;
-  if (jailed) {
-    const minutes = Math.ceil(seconds / 60);
-    setText($('jail-banner'), `🚔 Les autres t’ont envoyé en prison : encore ${minutes} min. Tu vois tout, tu ne touches à rien.`);
-  }
-}
-
-/**
- * How many people have the page open; `guests`, in the mode « sur invitation »,
- * how many watch without a link besides them: counted apart, never drawn.
- */
-function renderPresent(count, guests = 0) {
-  const node = $('present');
-  node.hidden = !(count > 0) && !(guests > 0);
-  const people = count > 1 ? `${count} personnes en ligne` : count === 1 ? '1 personne en ligne' : '';
-  const watching = guests > 0 ? `${guests} ${guests > 1 ? 'invités' : 'invité'}` : '';
-  const said = people && watching ? `${people} + ${watching}` : people || watching;
-  // A headphone and the number of listeners; the whole sentence is for screen readers and the tooltip.
-  setText($('present-count'), guests > 0 ? `${count} + ${guests}` : String(count));
-  setText($('present-label'), said);
-  node.title = watching
-    ? `${said}. Les invités regardent et écoutent, sans lien personnel : ils ne peuvent rien faire.`
-    : said;
+  layout.queue(tracks.length);
 }
 
 /**
  * In the mode « sur invitation », a browser without a personal link: a line
- * says so for as long as it lasts, and the controls it may not use are put
- * away or turned off, instead of failing one by one. `lost` is why the link
- * it came in with no longer counts, when it did come in with one.
+ * says so for as long as it lasts (ui/page/Banners.svelte), and the controls it
+ * may not use are put away or turned off, instead of failing one by one. `lost`
+ * is why the link it came in with no longer counts, when it did come in with one.
  */
 function renderGuest(guest, lost = '') {
   const was = guestNow;
   guestNow = guest;
-  document.body.classList.toggle('guest', guest);
-  const banner = $('guest-banner');
-  banner.hidden = !guest;
-  if (guest) {
-    banner.querySelector('.guest-text').textContent =
-      lost === 'revoked'
-        ? 'L’admin a désactivé ton lien personnel : tu regardes en invité. Demande-lui pour participer de nouveau.'
-        : lost === 'gone'
-          ? 'Ton lien personnel ne marche plus ici : rouvre le dernier que l’admin t’a donné. En attendant, tu regardes en invité.'
-          : 'Tu regardes en invité : demande ton lien personnel à l’admin pour participer.';
-  }
+  layout.guest(guest, lost);
   if (guest === was) return;
   // What a guest finds instead of a field: why it is off.
   searchPart.watchOnly(guest);
@@ -702,17 +643,6 @@ function boardFile(id) {
 }
 
 const soundsPart = openSounds($('panes'), { api, handleGate, toast, actAsMe, stayLively, portrait, board: BOARD });
-
-function renderSetup({ missing = [] } = {}) {
-  const intro = el('p', '', 'Il manque des variables d’environnement :');
-  const list = el('ul');
-  for (const name of missing) {
-    const item = el('li');
-    item.append(el('code', '', name));
-    list.append(item);
-  }
-  $('setup-body').replaceChildren(intro, list, el('p', '', 'Ajoute-les dans les réglages de la page, puis relance-la.'));
-}
 
 // --- Scenery mode ----------------------------------------------------------------
 // One chip puts the cards away: the scene, the crowd and what plays are left, for
@@ -871,7 +801,7 @@ async function refreshQueue() {
     }
     show('main');
     renderGuest(data.guest === true, data.linkLost);
-    renderLinkEntry(Boolean(data.me), data.guest === true, data.linkLost);
+    layout.linkEntry(Boolean(data.me), data.guest === true, data.linkLost);
     // With the room open, a link that no longer counts changes nothing: said once in this browser.
     if (data.linkLost && !data.guest && storage.get('sr_lost') !== data.linkLost) {
       toast(
@@ -919,8 +849,8 @@ async function refreshQueue() {
       chatApplied = ask;
       chatPart.show(data.chat, asAdmin());
     }
-    renderJail(data.jailed);
-    renderPresent(data.present, data.guests);
+    layout.jail(data.jailed);
+    layout.present(data.present, data.guests);
     renderExpressions(data.can);
     setBoard(data.board ?? [], boardFile);
     soundsPart.show(data.can.sound, { jailed: data.jailed > 0, guest: guestNow, vip: vipKnown });
@@ -938,7 +868,7 @@ async function refreshQueue() {
     listenToRoom();
   } catch (err) {
     if (handleGate(err)) return;
-    if (currentView && currentView !== 'main') {
+    if (layout.view() && layout.view() !== 'main') {
       // Stay on the code or setup screen; the problem is elsewhere (network, server).
       toast(err.message, 'error');
       return;
@@ -953,8 +883,8 @@ async function refreshQueue() {
     lyricsPart.follow(null, null);
     renderNext([]);
     searchPart.show([], { vip: vipKnown });
-    renderJail(0);
-    renderPresent(0);
+    layout.jail(0);
+    layout.present(0);
     renderCrowd([]);
     renderExpressions();
     soundsPart.show([], { jailed: false, guest: guestNow, vip: vipKnown });
@@ -994,7 +924,7 @@ async function voteSkip() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ skip: playingUri }),
     });
-    renderPresent(data.present);
+    layout.present(data.present);
     renderSkip(data.skip);
     actAsMe('did', 'skip');
     if (data.skipped) {
@@ -1126,7 +1056,7 @@ function showAdmin() {
 /** The state of the page as the admin's window shows it: `data` is a poll, or null for anyone else. */
 function renderAdmin(data) {
   const on = Boolean(data);
-  $('admin-button').hidden = !on;
+  layout.admin(on);
   if (!on && $('admin-dialog').open) $('admin-dialog').close();
   document.body.classList.toggle('admin-mode', on && asAdmin());
   adminData = data;
@@ -1203,13 +1133,13 @@ let gameStamp = null;
 /** What the dialog uses of this page. */
 const gamesPage = { api, toast, handleGate, confirm: confirmAction, portrait, lookKey };
 
-/** What a poll says of the table (`game` of /api/queue); `watching` for a guest or someone in jail, who cannot sit. */
+/**
+ * What a poll says of the table (`game` of /api/queue); `watching` for a guest or
+ * someone in jail, who cannot sit. The dot of « Jeux » is the frame's (ui/page/).
+ */
 function renderGames(stamp, watching) {
   gameStamp = stamp ?? null;
-  const challenge = stamp?.phase === 'waiting' && stamp.seat === undefined && !watching;
-  const myMove = stamp?.phase === 'playing' && stamp.seat !== undefined && stamp.turn === stamp.seat;
-  $('games-dot').hidden = !challenge && !myMove;
-  setText($('games-dot-text'), myMove ? ' · à toi de jouer' : challenge ? ' · un défi t’attend' : '');
+  layout.games(stamp, watching);
   gamesWindow?.follow(gameStamp);
 }
 
@@ -1241,8 +1171,8 @@ function confirmAction(title, question, yes) {
 
 // --- The chat --------------------------------------------------------------------
 // The messages and the field are drawn by ui/page/Chat.svelte, in the card of the
-// chat. What stays here is around it: the dock, and the marks of what is unread
-// on the tabs and the chip.
+// chat. What is around it, the dock and the marks of what is unread on the tabs and
+// the chip, is the frame's (ui/page/Columns.svelte).
 
 const chatPart = openChat($('pane-chat'), {
   api,
@@ -1257,15 +1187,20 @@ const chatPart = openChat($('pane-chat'), {
   lookKey,
   clock,
   speakAs,
-  news: chatNews,
+  news: (count) => layout.news(count),
 });
 
-// The tabs of a phone, upright or on its side: the same query as style.css.
+// The screens the page knows, the same queries as style.css, handed to the parts that need them.
+// The tabs of a phone, upright or on its side.
 const narrow = matchMedia('(max-width: 859.98px), (max-height: 499.98px)');
 // Where the cards stand in three columns, the chat among them: style.css, "Three columns".
 const gridded = matchMedia('(min-width: 1200px)');
+// Wide enough for the open dock of the chat to stand beside the page without covering it.
+const roomy = matchMedia('(min-width: 1720px)');
 // A mouse or a trackpad: a computer, not a phone.
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+// The page opened as an installed app, where a link never opens on an iPhone.
+const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true;
 
 // --- The soundboard and the options as menus ------------------------------------------
 // Opened and closed by ui/page/Menus.svelte: each button opens its panel under it, one at a time.
@@ -1276,60 +1211,6 @@ const menusPart = openMenus(
   ],
   { portrait, narrow },
 );
-// The dock of the chat, open or closed: this browser's choice.
-const CHAT_DOCK_KEY = 'sr_chat';
-// Wide enough for the open dock to stand beside the page without covering it.
-const roomy = matchMedia('(min-width: 1720px)');
-
-/** `count` messages of the others came: counted on the tabs and the chip while the chat is out of sight. */
-function chatNews(count) {
-  if (!count || chatInSight()) return;
-  chatUnread += count;
-  $('chat-dot').hidden = false;
-  $('chat-tab').setAttribute('aria-label', 'Chat, nouveaux messages');
-  $('chat-count').textContent = chatUnread > 9 ? '9+' : String(chatUnread);
-  $('chat-count').hidden = false;
-  $('chat-tab-count').textContent = $('chat-count').textContent;
-  $('chat-tab-count').hidden = false;
-  $('chat-chip').setAttribute('aria-label', `Chat, ${chatUnread} ${chatUnread > 1 ? 'nouveaux messages' : 'nouveau message'}`);
-}
-
-/** Whether the messages are on screen: behind their tab on a phone, in their open dock on a wide screen. */
-function chatInSight() {
-  if (narrow.matches) return $('panes').dataset.tab === 'chat';
-  // The grid of a wide screen has the chat in the card of the queue, when its tab is picked.
-  if (gridded.matches) {
-    return $('view-main').dataset.right === 'chat' && !('foldRight' in $('view-main').dataset);
-  }
-  return $('view-main').dataset.chat === 'open';
-}
-
-/**
- * Opens or closes the dock of the chat, on a wide screen. The choice is kept
- * in this browser; until one is made, the dock is open where the screen has
- * room for it beside the page.
- */
-function dockChat(open, { keep = true, focus = false } = {}) {
-  if (open) $('view-main').dataset.chat = 'open';
-  else delete $('view-main').dataset.chat;
-  $('chat-chip').setAttribute('aria-expanded', String(open));
-  if (keep) storage.set(CHAT_DOCK_KEY, open ? 'open' : 'closed');
-  if (!open) return;
-  readChat();
-  if (focus) chatPart.focus();
-}
-
-/** The tab of the chat is chosen: its dot goes out, and the list shows the latest message. */
-function readChat() {
-  chatUnread = 0;
-  $('chat-dot').hidden = true;
-  $('chat-tab').removeAttribute('aria-label');
-  $('chat-count').hidden = true;
-  $('chat-tab-count').hidden = true;
-  $('chat-chip').removeAttribute('aria-label');
-  chatPart.toEnd();
-}
-
 // --- A name on the first visit -------------------------------------------------
 // A browser that has no name yet is asked for one before anything else, in a
 // dialog drawn by ui/page/Name.svelte, which does not close without it.
@@ -1371,22 +1252,30 @@ const linkPart = openLink($('link-place'), {
     refreshSoon();
   },
 });
-const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true;
 
-/** Shows where a link is pasted: `known` once the server knows this browser by one, `lost` why the last one stopped counting. */
-function renderLinkEntry(known, guest, lost = '') {
-  $('link-button').hidden = known || !(installed || guest);
-  // A link the admin turned off: pasting it again changes nothing.
-  $('guest-link').hidden = lost === 'revoked';
-}
-
-$('link-button').addEventListener('click', () => linkPart.ask());
-$('guest-link').addEventListener('click', () => linkPart.ask());
-
-$('chat-chip').addEventListener('click', () => {
-  dockChat($('view-main').dataset.chat !== 'open', { focus: true });
+// --- The frame of the page -------------------------------------------------------
+// Its screens, the tabs, the sides and their folds, the dock of the chat and its marks,
+// the banners, the count of people and the buttons of the top bar that come and go:
+// ui/page/main.svelte.js, openLayout. Where a personal link is pasted is in it, from
+// the options and the line of the guests.
+const layout = openLayout(document.querySelector('.app'), {
+  storage,
+  media: { narrow, gridded, roomy, finePointer },
+  installed,
+  chat: chatPart,
+  toast,
+  enter(code) {
+    accessCode = code;
+    storage.set('sr_code', accessCode);
+    refreshQueue();
+  },
+  pasteLink: () => linkPart.ask(),
+  openAdmin() {
+    adminDialog.showModal();
+    loadAdmin();
+    showAdmin();
+  },
 });
-dockChat(storage.get(CHAT_DOCK_KEY) ? storage.get(CHAT_DOCK_KEY) === 'open' : roomy.matches, { keep: false });
 
 // --- Wiring ------------------------------------------------------------------
 
@@ -1455,61 +1344,8 @@ $('listen').addEventListener('click', toggleListening);
 $('volume-slider').addEventListener('input', (event) => setVolume(event.target.value));
 setUpPlayer(renderListening);
 
-for (const tab of document.querySelectorAll('.tabs button')) {
-  tab.addEventListener('click', () => selectTab(tab.dataset.tab));
-}
-
-// Three columns: each side holds two cards that take turns. The search and the queue
-// on the left, the chat and the lyrics on the right; which of them shows is set here.
-function selectSide(side, name) {
-  const view = $('view-main');
-  view.dataset[side] = name;
-  for (const tab of document.querySelectorAll(`.${side}-tabs button`)) {
-    tab.setAttribute('aria-pressed', String(tab.dataset[side] === name));
-  }
-  if (side === 'right' && name === 'chat') {
-    readChat();
-    if (finePointer.matches) chatPart.focus();
-  }
-}
-$('view-main').dataset.left = 'search';
-$('view-main').dataset.right = 'chat';
-for (const side of ['left', 'right']) {
-  for (const tab of document.querySelectorAll(`.${side}-tabs button`)) {
-    tab.addEventListener('click', () => selectSide(side, tab.dataset[side]));
-  }
-}
-
-// Three columns: each side card folds away to its edge; the choice is kept in this browser.
-for (const side of ['left', 'right']) {
-  const key = `sr_fold_${side}`;
-  const attr = side === 'left' ? 'foldLeft' : 'foldRight';
-  const handle = $(`fold-${side}`);
-  const panes = (side === 'left' ? ['pane-search', 'pane-queue'] : ['pane-chat', 'pane-lyrics']).map($);
-  const fold = (folded) => {
-    if (folded) $('view-main').dataset[attr] = '';
-    else delete $('view-main').dataset[attr];
-    handle.setAttribute('aria-expanded', String(!folded));
-    handle.setAttribute('aria-label', `${folded ? 'Déplier' : 'Replier'} la colonne de ${side === 'left' ? 'gauche' : 'droite'}`);
-    for (const pane of panes) pane.inert = folded && gridded.matches;
-    if (!folded && side === 'right' && $('view-main').dataset.right === 'chat') readChat();
-  };
-  fold(storage.get(key) === '1');
-  handle.addEventListener('click', () => {
-    const folded = !(attr in $('view-main').dataset);
-    storage.set(key, folded ? '1' : '0');
-    fold(folded);
-  });
-  gridded.addEventListener('change', () => fold(attr in $('view-main').dataset));
-}
-
-// The admin's window opens in a dialog, from the menu at the top, on the tab last opened.
+// The admin's window opens in a dialog, from the menu at the top (layout, openAdmin), on the tab last opened.
 const adminDialog = $('admin-dialog');
-$('admin-button').addEventListener('click', () => {
-  adminDialog.showModal();
-  loadAdmin();
-  showAdmin();
-});
 adminDialog.addEventListener('close', showAdmin);
 adminDialog.addEventListener('click', (event) => {
   if (event.target === adminDialog) adminDialog.close();
@@ -1520,15 +1356,8 @@ adminDialog.addEventListener('click', (event) => {
 const lyricsDialog = $('lyrics-dialog');
 $('lyrics-button').addEventListener('click', () => {
   if (!gridded.matches) return lyricsDialog.showModal();
-  if ('foldRight' in $('view-main').dataset) $('fold-right').click();
-  selectSide('right', 'lyrics');
-});
-
-$('code-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  accessCode = $('code-input').value.trim();
-  storage.set('sr_code', accessCode);
-  refreshQueue();
+  // Their column comes back first, when it is folded away.
+  layout.showSide('right', 'lyrics');
 });
 
 setInterval(tickProgress, 1000);
@@ -1547,7 +1376,7 @@ function planPoll() {
   const away = document.visibilityState !== 'visible' && !listening().on;
   pollTimer = setTimeout(
     async () => {
-      if (currentView === 'main') await refreshQueue();
+      if (layout.view() === 'main') await refreshQueue();
       planPoll();
     },
     loading ? LOADING_POLL_MS : away ? AWAY_POLL_MS : Date.now() < livelyUntil && !streamUp ? LIVELY_POLL_MS : POLL_MS,
@@ -1582,7 +1411,7 @@ function refreshSoon() {
  */
 async function listenToRoom() {
   clearTimeout(streamTimer);
-  if (roomStream || noStream || currentView !== 'main' || document.visibilityState !== 'visible') return;
+  if (roomStream || noStream || layout.view() !== 'main' || document.visibilityState !== 'visible') return;
   if (!window.ReadableStream || !window.TextDecoder) return;
   const controller = new AbortController();
   roomStream = controller;
@@ -1637,7 +1466,7 @@ planPoll();
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    if (currentView === 'main') refreshQueue();
+    if (layout.view() === 'main') refreshQueue();
     listenToRoom();
   } else {
     stopListening();
@@ -1648,28 +1477,8 @@ document.addEventListener('visibilitychange', () => {
 refreshQueue();
 
 // The page installs as an app (manifest.webmanifest, sw.js). The service
-// worker only keeps the page for when the network is gone; the browsers that
-// offer to install the page say so with beforeinstallprompt, and the button
-// then shows. Safari has no such offer: there it is Share > Add to Home Screen.
+// worker only keeps the page for when the network is gone; the button that
+// installs it, where the browser offers to, is the frame's (ui/page/TopBar.svelte).
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
-
-let installOffer = null;
-window.addEventListener('beforeinstallprompt', (event) => {
-  event.preventDefault();
-  installOffer = event;
-  $('install-button').hidden = false;
-});
-$('install-button').addEventListener('click', async () => {
-  if (!installOffer) return;
-  installOffer.prompt();
-  await installOffer.userChoice.catch(() => null);
-  installOffer = null;
-  $('install-button').hidden = true;
-});
-window.addEventListener('appinstalled', () => {
-  installOffer = null;
-  $('install-button').hidden = true;
-  toast('Song request est installée : elle s’ouvre depuis ton écran d’accueil.');
-});
