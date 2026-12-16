@@ -108,10 +108,16 @@ test('the line being sung follows the music between two polls, in sight unless s
     assert.ok(state.scrollTop > 0, 'the list follows the song');
     await until(page, litInSight);
 
-    // Someone who scrolls back up reads on their own: the song goes on without them.
+    // Someone who scrolls back up reads on their own: the song goes on without them. A turn
+    // of the wheel that falls while the list glides to its new line may be lost, where the
+    // browser animates the wheel too: they keep turning it until they are at the top.
     await lyricsOf(page).hover();
-    await page.mouse.wheel(0, -20_000);
-    await until(page, () => /** @type {HTMLElement} */ (document.querySelector('.lyrics-lines')).scrollTop === 0);
+    const atTop = () => /** @type {HTMLElement} */ (document.querySelector('.lyrics-lines')).scrollTop === 0;
+    for (let turns = 0; turns < 20 && !(await page.evaluate(atTop)); turns += 1) {
+      await page.mouse.wheel(0, -20_000);
+      await page.waitForTimeout(300);
+    }
+    await until(page, atTop);
     const before = (await panelState(page)).lit;
     await page.waitForTimeout(2000);
     const held = await panelState(page);
