@@ -9,11 +9,13 @@ import Banners from './Banners.svelte';
 import Chat from './Chat.svelte';
 import Columns from './Columns.svelte';
 import Confirm from './Confirm.svelte';
+import Ident from './Ident.svelte';
 import Link from './Link.svelte';
 import LyricLine from './LyricLine.svelte';
 import Lyrics from './Lyrics.svelte';
 import Menus from './Menus.svelte';
 import Name from './Name.svelte';
+import Now from './Now.svelte';
 import Present from './Present.svelte';
 import Queue from './Queue.svelte';
 import Search from './Search.svelte';
@@ -309,4 +311,26 @@ export function openLayout(place, page) {
     games: bar.table,
     admin: bar.runs,
   };
+}
+
+/**
+ * Draws the card of what plays at the end of `card`, the card index.html keeps
+ * for it, and the same on the sky of scenery mode in `ident`, its section.
+ * `page` is what it uses of app.js: { api, handleGate, toast, refreshQueue,
+ * actAsMe, express(kind, value), present(count), storage, portrait, lookKey,
+ * listening(), toggleListening, setVolume(level), ended() }, `ended` being
+ * called when the track should have ended. Returns { show(poll), heard() }:
+ * show() takes what each poll says of the card ({ playing, requester,
+ * progress, loading, skip, pause, react, guest, admin }, or { error }), and
+ * heard() says that the music in this browser changed (player.js).
+ */
+export function openNow(card, ident, page) {
+  const context = new Map([
+    ['page', page],
+    ['pictureOf', pictures(page)],
+  ]);
+  const now = mount(Now, { target: card, context, props: { card } });
+  mount(Ident, { target: ident, context, props: { place: ident, air: now.air } });
+  flushSync();
+  return { show: now.show, heard: now.heard };
 }

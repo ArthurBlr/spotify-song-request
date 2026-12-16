@@ -1129,7 +1129,7 @@ a:focus-visible {
   opacity: 0.45;
 }
 
-/* No track, no fill: hidden here, since app.js places it with transforms and a width
+/* No track, no fill: hidden here, since Now.svelte places it with transforms and a width
    it would set to nothing would keep it away from the next track too. */
 .progress.idle .fill {
   visibility: hidden;
@@ -1191,7 +1191,7 @@ a:focus-visible {
 
 /* The tube is as long as the bar, and only stretched and moved: the browser
    does that on its own, where a change of width would lay out and paint the
-   page again at each frame. app.js says where its end is, in pixels (--fill-x,
+   page again at each frame. Now.svelte says where its end is, in pixels (--fill-x,
    at least 6px: a round dot), and as shares of the bar (--fill-s for the
    tube, --fill-m for the strip of its glow). The end of the tube is square:
    there is no lit dot on it. */
@@ -1206,7 +1206,7 @@ a:focus-visible {
 .fill-tube::before {
   content: "";
   position: absolute;
-  /* A new track starts from the left at once: app.js sets 0s for that moment. */
+  /* A new track starts from the left at once: Now.svelte sets 0s for that moment. */
   transition: transform var(--fill-glide, 1s) linear;
 }
 
