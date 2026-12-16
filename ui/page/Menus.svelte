@@ -4,16 +4,21 @@
      holds some of them from the start): this part opens and closes them, and draws nothing.
      Below 860px the soundboard is an ordinary card behind its tab, and its button is hidden. -->
 <script>
+  // @ts-check
   import { flushSync, getContext } from 'svelte';
   import { on } from 'svelte/events';
 
   const page = getContext('page');
 
+  /** @typedef {{ button: HTMLElement, panel: HTMLElement }} Pop */
+
   // [{ button, panel }]: the soundboard's first, then the options'.
+  /** @type {{ pops: Pop[] }} */
   let { pops } = $props();
   const [sounds, options] = $derived(pops);
 
   // The one that is open, or null.
+  /** @type {Pop | null} */
   let open = $state.raw(null);
   let flashTimer = 0;
 
@@ -30,7 +35,8 @@
     // A choice in the options puts them away.
     off.push(
       on(options.panel, 'click', (event) => {
-        if (event.target.closest('button')) close();
+        // A click lands on an element.
+        if (/** @type {Element} */ (event.target).closest('button')) close();
       }),
     );
     return () => {

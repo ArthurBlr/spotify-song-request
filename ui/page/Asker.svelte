@@ -2,6 +2,7 @@
      when there is room. For a track nobody asked for, the playlist in the background that lined it
      up, in the same place; on a phone the names are hidden, and its note stays. -->
 <script>
+  // @ts-check
   import Picture from '../shared/Picture.svelte';
 
   // `who` is { name, you, … } with its `picture`; or `playlist`, the name of the playlist.

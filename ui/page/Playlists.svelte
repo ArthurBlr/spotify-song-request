@@ -2,6 +2,7 @@
      its tracks follow each other whenever no request waits. Anyone but a guest launches or stops
      one; whoever holds a code can also take one away. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   import Asker from './Asker.svelte';
@@ -12,11 +13,15 @@
 
   const SOURCES = { youtube: 'YouTube', deezer: 'Deezer', spotify: 'Spotify', apple: 'Apple Music' };
 
+  /** @typedef {{ id: string, name: string, source: string, count: number, image?: string, by?: object, on?: boolean }} Playlist */
+
   // What the list shows: { lists, vip, guest }, as the polls brought it. A new one only when
   // something changed: [{ id, name, source, count, image, by, on }], `on` for the one that plays.
+  /** @type {{ lists: Playlist[], vip: boolean, guest: boolean }} */
   let drawn = $state.raw({ lists: [], vip: false, guest: false });
   let shown = '';
   // The buttons whose request is on its way, or went: each rests until the list changes.
+  /** @type {Map<string, object>} */
   let busy = $state.raw(new Map());
 
   /** The playlists, `vip` whether this browser may take one away, `guest` whether it only watches. */

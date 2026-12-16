@@ -2,6 +2,7 @@
      Empty, the card lists the playlists; after a search, the results take their place. Between
      two requests, this browser waits as long as the server says, counted down under the field. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   import Playlists from './Playlists.svelte';
@@ -30,6 +31,7 @@
   let waitUntil = 0;
   let waitTimer = 0;
   let resting = $state(0);
+  /** @type {HTMLInputElement} */
   let field;
   let playlists;
   // The last playlists the polls brought, and whether this browser may take one away.

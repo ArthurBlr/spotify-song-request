@@ -1,6 +1,7 @@
 <!-- A track a search found, with its button to ask for it. No cover: the results change at each
      search, and YouTube's image server turns away a browser that asks for that many. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   // `resting` is whether this browser waits before its next request; `wait(seconds)` makes it wait.

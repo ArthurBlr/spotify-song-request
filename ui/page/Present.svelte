@@ -2,10 +2,11 @@
      whole sentence is for screen readers and the tooltip. In the mode « sur invitation »,
      those who watch without a link are counted apart. -->
 <script>
+  // @ts-check
   // { count, guests } as last said, or null before the first time.
-  let shown = $state.raw(null);
+  let shown = $state.raw(/** @type {{ count: number, guests: number } | null} */ (null));
 
-  const count = $derived(shown?.count);
+  const count = $derived(shown?.count ?? 0);
   const guests = $derived(shown?.guests ?? 0);
   const people = $derived(count > 1 ? `${count} personnes en ligne` : count === 1 ? '1 personne en ligne' : '');
   const watching = $derived(guests > 0 ? `${guests} ${guests > 1 ? 'invités' : 'invité'}` : '');

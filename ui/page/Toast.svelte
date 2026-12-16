@@ -1,5 +1,6 @@
 <!-- The word the page says at the bottom of the screen: a confirmation, or an error, which stays longer. -->
 <script>
+  // @ts-check
   const SHORT_MS = 4500;
   // An error stays longer than a confirmation: it is more to read, and it is what one must act on.
   const ERROR_MS = 8000;

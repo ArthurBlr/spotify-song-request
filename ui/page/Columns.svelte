@@ -5,6 +5,7 @@
      of the layout reads what it writes: data-tab on #panes, data-left, data-right,
      data-fold-left, data-fold-right and data-chat on #view-main, aria-pressed on the tabs. -->
 <script>
+  // @ts-check
   import { flushSync, getContext } from 'svelte';
   import { on } from 'svelte/events';
 

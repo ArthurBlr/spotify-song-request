@@ -3,6 +3,7 @@
      an iPhone it starts with nothing, and a link never opens in it. So whoever the server
      does not know by a link can paste theirs: in the installed app, and as a guest. -->
 <script>
+  // @ts-check
   let { page } = $props();
 
   const NOT_A_LINK = 'Ce n’est pas un lien personnel : il finit par ?k= suivi de cinq groupes de quatre caractères.';
@@ -12,7 +13,9 @@
   let said = $state('');
   // Each refusal is said again, even in the same words.
   let refusals = $state(0);
+  /** @type {HTMLDialogElement} */
   let dialog;
+  /** @type {HTMLInputElement} */
   let input;
 
   /** Opens the dialog, empty, when it is not open already. */

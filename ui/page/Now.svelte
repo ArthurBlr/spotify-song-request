@@ -16,6 +16,7 @@
   style.css wants it: the tick and a change of width only set three properties.
 -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   import Cover from './Cover.svelte';
@@ -24,7 +25,14 @@
   const page = getContext('page');
   const pictureOf = getContext('pictureOf');
 
+  /**
+   * @typedef {{ name?: string, you?: boolean, real?: string }} Person
+   * @typedef {{ uri: string, name: string, artists?: string, image?: string, playlist?: string, durationMs?: number, requester?: Person | null }} Track
+   * @typedef {{ votes: number, needed: number, voted: boolean }} Skip
+   */
+
   // `card` is the card this is drawn in: it dims while the music is paused.
+  /** @type {{ card: Element }} */
   let { card } = $props();
 
   // The reactions can be put away, for a card that only says what plays: this browser's choice.
@@ -32,29 +40,33 @@
 
   // What the last poll said of the track, read and never changed: { track, error, requester,
   // loading, guest, admin, paused }. `track` is null when nothing plays, `error` what went wrong.
+  /** @type {{ track: Track | null, error: string, requester: Person | null, loading: boolean, guest: boolean, admin: boolean, paused: boolean }} */
   let poll = $state.raw({ track: null, error: '', requester: null, loading: false, guest: false, admin: false, paused: false });
 
   // The vote to skip, { votes, needed, voted }: whether there is one, and the last one said,
   // which the button keeps while it is hidden. `resting` while it waits or once voted.
   let skipOn = $state(false);
-  let skip = $state.raw(null);
+  let skip = $state.raw(/** @type {Skip | null} */ (null));
   let resting = $state(false);
   // Pause or play: { paused }, or null when nothing is loaded; the last one said; and whether it is being sent.
-  let pause = $state.raw(null);
-  let pauseShown = $state.raw(null);
+  let pause = $state.raw(/** @type {{ paused: boolean } | null} */ (null));
+  let pauseShown = $state.raw(/** @type {{ paused: boolean } | null} */ (null));
   let pausing = $state(false);
   // What this browser's avatar can do from the card: one row of emojis, when it has any.
+  /** @type {string[]} */
   let react = $state.raw([]);
   let shownReactions = $state(page.storage.get(REACT_KEY) !== 'off');
   // The music in this browser, as player.js says: { on, blocked, volume, adjustable }.
   let hearing = $state.raw(page.listening());
 
   // The bar. Where the track was when the server last said: { ms, paused, at, total, uri }.
+  /** @type {{ ms: number, paused: boolean, at: number, total: number, uri: string } | null} */
   let progress = null;
   let endTimer = 0;
   // How much of the bar is lit, as a share, and how wide the bar is, in pixels.
   let fillShare = 0;
   let barWidth = 0;
+  /** @type {HTMLDivElement} */
   let fill;
   // What the bar says: hidden before the first poll, as index.html had it.
   let barHidden = $state(true);
@@ -64,6 +76,7 @@
   let length = $state('');
   let valueNow = $state();
   let valueMax = $state();
+  /** @type {string | undefined} */
   let valueText = $state();
 
   const offered = $derived(react.length > 0 && !poll.guest);
@@ -110,6 +123,10 @@
    * way, `skip` and `pause` as /api/queue says them, `react` the emojis of this
    * browser's avatar, `guest` whether it only watches, `admin` the admin's own
    * view. `error` instead, when the server could not be asked.
+   *
+   * @param {{ playing?: Track | null, requester?: Person | null, progress?: { ms: number, paused: boolean } | null,
+   *   loading?: boolean, skip?: Skip | null, pause?: { paused: boolean } | null, react?: string[], guest?: boolean,
+   *   admin?: boolean, error?: string }} [said]
    */
   export function show({
     playing = null,
@@ -368,7 +385,7 @@
       id="react-toggle"
       class="ghost icon"
       type="button"
-      aria-pressed={String(shownReactions)}
+      aria-pressed={shownReactions ? 'true' : 'false'}
       aria-controls="reactions"
       hidden={!offered}
       title={reactLabel}

@@ -2,6 +2,7 @@
      of whoever wrote it. Plain text only: a message is never read as markup. The server keeps
      the latest fifty; the page asks only for those it does not have. -->
 <script>
+  // @ts-check
   import { flushSync, getContext } from 'svelte';
 
   import Picture from '../shared/Picture.svelte';
@@ -26,7 +27,9 @@
   let since = 0;
   // Whether the list follows the latest message: not once someone scrolled up to read.
   let follows = true;
+  /** @type {HTMLOListElement} */
   let list;
+  /** @type {HTMLInputElement} */
   let input;
 
   const byId = (a, b) => a.id - b.id;
