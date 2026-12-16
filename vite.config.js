@@ -16,8 +16,9 @@ export default defineConfig({
     target: 'es2022',
     modulePreload: false,
     rolldownOptions: {
-      // admin.js for the admin's window, page.js for what everyone sees.
-      input: { admin: 'ui/admin/main.svelte.js', page: 'ui/page/main.svelte.js' },
+      // admin.js for the admin's window, page.js for what everyone sees, games.js for the
+      // games of the room, which app.js fetches the first time their button is pressed.
+      input: { admin: 'ui/admin/main.svelte.js', page: 'ui/page/main.svelte.js', games: 'ui/games/games.js' },
       // app.js imports what an entry exports: the names stay.
       preserveEntrySignatures: 'strict',
       output: {

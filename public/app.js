@@ -260,6 +260,8 @@ function show(name) {
   // The setup and code screens do not offer scenery mode, and are never put away.
   $('scene-button').hidden = name !== 'main';
   $('map-button').hidden = name !== 'main';
+  $('games-button').hidden = name !== 'main';
+  if (name !== 'main') gamesWindow?.close();
   if (name !== 'main' && $('map-dialog').open) $('map-dialog').close();
   if (name !== 'main' && $('lyrics-dialog').open) $('lyrics-dialog').close();
   if (name !== 'main' && $('admin-dialog').open) $('admin-dialog').close();
@@ -1100,6 +1102,7 @@ async function refreshQueue() {
     renderSkip(data.skip);
     renderPause(data.pause);
     renderAdmin(adminKnown ? data : null);
+    renderGames(data.game, data.guest === true || data.jailed > 0);
     if (data.cooldown > cooldownLeft()) startCooldown(data.cooldown);
     // The first visit: a name before anything else, once the page knows which character is ours.
     // Someone who came with their personal link is offered the first name the admin gave them.
@@ -1510,6 +1513,46 @@ async function travelTo(name) {
   }
 }
 
+// --- The games of the room ---------------------------------------------------------------
+// Their dialog is written in Svelte (ui/games/, built into ui/games.js): fetched the first
+// time « Jeux » is pressed. Until then, and after, the button says with a dot that a
+// challenge waits for someone, or that it is this browser's move.
+let gamesWindow = null;
+let gamesLoading = null;
+// What the last poll said of the table: null while it is free.
+let gameStamp = null;
+
+/** What the dialog uses of this page. */
+const gamesPage = { api, toast, handleGate, confirm: confirmAction, portrait, lookKey };
+
+/** What a poll says of the table (`game` of /api/queue); `watching` for a guest or someone in jail, who cannot sit. */
+function renderGames(stamp, watching) {
+  gameStamp = stamp ?? null;
+  const challenge = stamp?.phase === 'waiting' && stamp.seat === undefined && !watching;
+  const myMove = stamp?.phase === 'playing' && stamp.seat !== undefined && stamp.turn === stamp.seat;
+  $('games-dot').hidden = !challenge && !myMove;
+  setText($('games-dot-text'), myMove ? ' · à toi de jouer' : challenge ? ' · un défi t’attend' : '');
+  gamesWindow?.follow(gameStamp);
+}
+
+function openGamesWindow() {
+  if (gamesWindow) {
+    gamesWindow.open();
+    return;
+  }
+  gamesLoading ??= import('./ui/games.js').then(
+    ({ openGames }) => {
+      gamesWindow = openGames(gamesPage);
+    },
+    (err) => {
+      console.error(err);
+      // Asked again the next time the button is pressed.
+      gamesLoading = null;
+      toast('Les jeux n’ont pas pu se charger. Réessaie dans un instant.', 'error');
+    },
+  );
+}
+
 // The page's own way of asking before what cannot be undone: ui/page/Confirm.svelte.
 const confirmPart = openConfirm($('confirm-place'));
 
@@ -1705,6 +1748,7 @@ setUpSecret({ api, toast });
 // their card on three columns. Before scenery mode, which puts their line on the sky.
 const lyricsPart = openLyrics($('lyrics-place'), { api, gridded, pane: $('pane-lyrics') });
 $('map-button').addEventListener('click', () => mapPart.open());
+$('games-button').addEventListener('click', openGamesWindow);
 
 // A screen left in scenery mode comes back in it, without showing the page first.
 // Should the setup or the code screen come up instead, `show` brings the page back.
@@ -1724,7 +1768,7 @@ function switchView() {
 document.addEventListener(
   'keydown',
   (event) => {
-    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !lyricsDialog.open && !adminDialog.open && !menusPart.isOpen()) {
+    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !lyricsDialog.open && !adminDialog.open && !gamesWindow?.isOpen() && !menusPart.isOpen()) {
       chooseScene(false);
     }
   },
