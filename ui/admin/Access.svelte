@@ -1,5 +1,5 @@
 <!-- Who may act: everyone, or only those with a personal link (lib/people.js). The links
-     and the activity are in a dialog of their own (people.js); the switch between the two
+     and the activity are in a dialog of their own (ui/people/); the switch between the two
      modes is here, behind a question that says who it would leave watching. -->
 <script>
   import { getContext } from 'svelte';
@@ -41,6 +41,17 @@
     ];
   }
 
+  /** The links and the activity, in a dialog of their own, fetched the first time it opens. */
+  async function openPeople() {
+    try {
+      const people = await import('../people/people.js');
+      people.openPeople(page);
+    } catch (err) {
+      console.error(err);
+      page.toast('Impossible d’ouvrir la liste pour l’instant. Réessaie dans un instant.', 'error');
+    }
+  }
+
   async function switchMode() {
     const next = invite ? 'open' : 'invite';
     busy = true;
@@ -78,7 +89,7 @@
     : 'Tout le monde demande, vote, écrit et joue des sons. Les liens personnels servent à savoir qui est qui.'}
 </p>
 <div class="admin-actions">
-  <button id="admin-people-open" class="admin-button" type="button" aria-haspopup="dialog" onclick={page.openPeople}>👥 Accès et activité</button>
+  <button id="admin-people-open" class="admin-button" type="button" aria-haspopup="dialog" onclick={openPeople}>👥 Accès et activité</button>
   <button
     id="admin-mode"
     class="admin-button"

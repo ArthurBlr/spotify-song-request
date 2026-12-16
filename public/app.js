@@ -1592,7 +1592,6 @@ const adminPage = {
   actAsMe,
   confirm: confirmAction,
   refreshQueue: () => refreshQueue(),
-  openPeople,
   switchView,
   close: () => $('admin-dialog').close(),
 };
@@ -1699,22 +1698,6 @@ function confirmAction(title, question, yes) {
   return new Promise((resolve) => {
     confirmDialog.addEventListener('close', () => resolve(confirmDialog.returnValue === 'yes'), { once: true });
   });
-}
-
-// --- Personal links -------------------------------------------------------------------
-// The admin gives each person a link of their own, and sees who does what, in a
-// dialog of its own (people.js, fetched the first time it opens).
-
-let peopleDialog = null;
-
-async function openPeople() {
-  try {
-    peopleDialog ??= await import('./people.js');
-    peopleDialog.openPeople({ api, toast, confirm: confirmAction });
-  } catch (err) {
-    console.error(err);
-    toast('Impossible d’ouvrir la liste pour l’instant. Réessaie dans un instant.', 'error');
-  }
 }
 
 // --- The chat --------------------------------------------------------------------
