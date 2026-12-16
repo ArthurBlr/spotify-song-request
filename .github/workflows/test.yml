@@ -2,7 +2,8 @@
 # the first job installs nothing. The second builds the parts of the page
 # written in Svelte (ui/) and drives the page in Chromium (e2e/), with
 # Playwright. The third checks the types of the server's JavaScript with
-# TypeScript, which builds nothing (tsconfig.json). The fourth lints the server
+# TypeScript (tsconfig.json), then those of the page with svelte-check, after a
+# build (tsconfig.page.json). The fourth lints the server
 # and the page with Biome (biome.jsonc). Dev dependencies only.
 name: Tests
 

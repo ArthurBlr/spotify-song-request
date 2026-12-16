@@ -27,7 +27,7 @@ import { openAvatar, openChat, openConfirm, openLayout, openLink, openLyrics, op
  * A node of the page by its id: each one asked for is in index.html, or drawn by a
  * part of ui/page/ before it is asked for. The dialogs are told apart.
  * @overload
- * @param {'admin-dialog' | 'lyrics-dialog' | 'map-dialog' | 'name-dialog'} id
+ * @param {'admin-dialog' | 'avatar-dialog' | 'lyrics-dialog' | 'map-dialog' | 'name-dialog'} id
  * @returns {HTMLDialogElement}
  */
 /**
@@ -236,7 +236,7 @@ function clock(at) {
 // mode in the ident: the track, the music in this browser, the buttons of the track, the
 // progress bar, the reactions. #pop-sound and #lyrics-button are among its nodes: drawn
 // before openMenus and the lyrics' button below take them.
-const nowPart = openNow(document.querySelector('.now'), $('ident'), {
+const nowPart = openNow(/** @type {Element} */ (document.querySelector('.now')), $('ident'), {
   api,
   handleGate,
   toast,
@@ -529,8 +529,7 @@ async function refreshQueue() {
     }
     layout.jail(data.jailed);
     layout.present(data.present, data.guests);
-    // sounds.js reads its `fetcher` as null, from its default: the cast goes once that parameter is typed.
-    setBoard(data.board ?? [], /** @type {null} */ (/** @type {unknown} */ (boardFile)));
+    setBoard(data.board ?? [], boardFile);
     soundsPart.show(data.can.sound, { jailed: data.jailed > 0, guest: guestNow, vip: vipKnown });
     soundsPart.hold(data.soundWait);
     renderAdmin(adminKnown ? data : null);
@@ -884,7 +883,7 @@ const linkPart = openLink($('link-place'), {
 // the banners, the count of people and the buttons of the top bar that come and go:
 // ui/page/main.svelte.js, openLayout. Where a personal link is pasted is in it, from
 // the options and the line of the guests.
-const layout = openLayout(document.querySelector('.app'), {
+const layout = openLayout(/** @type {Element} */ (document.querySelector('.app')), {
   storage,
   media: { narrow, gridded, roomy, finePointer },
   installed,
@@ -920,8 +919,7 @@ $('avatar-button').addEventListener('click', () => avatarPart.open());
 
 setUpSounds();
 setUpScenery();
-// spots.js reads its parameter from its default, SPOTS, whose spots all have a link: the cast goes once that parameter is typed.
-setUpSpots(/** @type {typeof SPOTS} */ ([...SPOTS, ...eggSpots({ api, toast })]));
+setUpSpots([...SPOTS, ...eggSpots({ api, toast })]);
 // The map, written in Svelte (ui/map/): fetched the first time it opens, drawn in its dialog.
 const mapPart = openMap($('map-dialog'), { go: travelTo, placeShown, toast });
 setUpSecret({ api, toast });
