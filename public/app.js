@@ -21,7 +21,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openChat, openToast } from './ui/page.js';
+import { openChat, openMenus, openSounds, openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -101,17 +101,6 @@ let cooldownTimer = 0;
 let searchAbort = null;
 // What the list of playlists shows, to leave it alone when a poll brings the same.
 let playlistsShown = '';
-// The soundboard rests from `soundFrom` until `soundUntil` (ms), because of this
-// browser's own wait or the room's: `soundWhy` is 'mine' or 'room'.
-let soundFrom = 0;
-let soundUntil = 0;
-let soundWhy = '';
-let soundTimer = 0;
-// A sound is on its way to the server: the pads wait for its answer.
-let soundSending = false;
-const litTimers = new WeakMap();
-// Someone in jail plays no sound.
-let jailedNow = false;
 // The stream of the room's events: aborted to close it. `streamUp` once its first line came.
 let roomStream = null;
 let streamUp = false;
@@ -680,7 +669,6 @@ function renderPlaylists(lists = []) {
 /** `seconds` is how long this browser still has to spend in jail: 0 when free. */
 function renderJail(seconds) {
   const jailed = seconds > 0;
-  jailedNow = jailed;
   document.body.classList.toggle('in-jail', jailed);
   // A guest has the line of the guests: the two share a place at the top.
   $('jail-banner').hidden = !jailed || guestNow;
@@ -742,7 +730,6 @@ function renderGuest(guest, lost = '') {
   }
   // Drawn again with or without the buttons a guest may not use.
   playlistsShown = '';
-  updateSoundWait();
 }
 
 // The icons of the player's buttons, drawn here: the labels stay in aria-label and the tooltip.
@@ -851,127 +838,15 @@ function renderExpressions({ react = [] } = {}) {
 }
 
 // --- The soundboard -------------------------------------------------------------
-
-// How long a pad stays lit once someone played it: about as long as most sounds.
-const LIT_MS = 2000;
-
-/** One pad per sound the server offers, in its order. They are built again only when the list changes. */
-function renderPads(sounds = []) {
-  const pads = $('pads');
-  const names = sounds.filter((name) => BOARD[name]);
-  // A sound of the board renamed draws its pad again.
-  const shown = JSON.stringify(names.map((name) => [name, BOARD[name].label, BOARD[name].emoji]));
-  if (pads.dataset.shown === shown) {
-    updateSoundWait();
-    return;
-  }
-  pads.dataset.shown = shown;
-  pads.replaceChildren(
-    ...names.map((name) => {
-      const { emoji, label } = BOARD[name];
-      const pad = el('button', BOARD[name].file ? 'pad board' : 'pad');
-      pad.type = 'button';
-      pad.dataset.sound = name;
-      pad.setAttribute('aria-label', `Jouer « ${label} » pour toute la salle`);
-      pad.append(el('span', 'pad-emoji', emoji), el('span', 'pad-label', label));
-      pad.addEventListener('click', () => playSound(name));
-      return pad;
-    }),
-  );
-  updateSoundWait();
-}
+// The pads and their waits are drawn by ui/page/Sounds.svelte, at the end of the
+// cards. The sounds the admin added join them through sounds.js (setBoard).
 
 /** The file of a sound the admin added (sounds.js fetches it), with the access code of the page. */
 function boardFile(id) {
   return fetch(`/api/board?id=${encodeURIComponent(id)}`, { headers: { 'x-access-code': encodeURIComponent(accessCode) } });
 }
 
-/** `wait` is how long the server says this browser has to wait, { seconds, why }, or null. */
-function holdSounds(wait) {
-  if (!(wait?.seconds > 0)) return;
-  const until = Date.now() + wait.seconds * 1000;
-  if (until <= soundUntil) return;
-  if (soundUntil <= Date.now()) soundFrom = Date.now();
-  soundUntil = until;
-  soundWhy = wait.why;
-  clearInterval(soundTimer);
-  soundTimer = setInterval(updateSoundWait, 250);
-  updateSoundWait();
-}
-
-/** The pads rest while this browser waits, a shade on each showing how much of the wait is left. */
-function updateSoundWait() {
-  const left = Math.max(0, soundUntil - Date.now());
-  if (!left) clearInterval(soundTimer);
-  const pads = $('pads');
-  pads.style.setProperty('--rest', left ? (left / (soundUntil - soundFrom)).toFixed(3) : '0');
-  pads.classList.toggle('resting', left > 0);
-  const off = left > 0 || soundSending || jailedNow || guestNow;
-  for (const pad of pads.children) if (pad.disabled !== off) pad.disabled = off;
-  const seconds = Math.ceil(left / 1000);
-  let hint = 'Un appui, et toute la salle l’entend.';
-  if (guestNow) hint = 'En invité, tu entends la boîte sans en jouer : il faut ton lien personnel.';
-  else if (jailedNow) hint = 'En prison, pas de son : la boîte attendra ta sortie.';
-  else if (left && soundWhy === 'room') hint = `Assez de bruit pour l’instant : prochain son dans ${seconds} s.`;
-  else if (left) hint = `Prochain son possible dans ${seconds} s.`;
-  else if (vipKnown) hint += ' Avec ton code, pas d’attente entre deux sons.';
-  setText($('sound-wait'), hint);
-}
-
-/**
- * Plays a sound for the whole room. It is heard here once the server has
- * taken it, and on the other screens at their next poll.
- */
-async function playSound(name) {
-  if (soundSending || soundUntil > Date.now() || jailedNow || guestNow) return;
-  soundSending = true;
-  updateSoundWait();
-  try {
-    const data = await api('/api/queue', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ sound: name }),
-    });
-    actAsMe('sound', name);
-    stayLively();
-    holdSounds(data.wait);
-  } catch (err) {
-    if (handleGate(err)) return;
-    holdSounds(err.data?.wait);
-    toast(err.message, 'error');
-  } finally {
-    soundSending = false;
-    updateSoundWait();
-  }
-}
-
-/**
- * Someone played a sound: its pad lights up for a moment in the colour of
- * their avatar, with a small picture of it. `person` is { key, you, avatar }.
- */
-function lightPad(name, person) {
-  const pad = [...$('pads').children].find((one) => one.dataset.sound === name);
-  if (!pad) return;
-  // With the soundboard shut, its button flashes in the colour of the one who played.
-  if (!narrow.matches && !$('pane-sounds').classList.contains('open')) flashSoundButton(person);
-  const who = portrait(person);
-  who.classList.add('pad-who');
-  pad.querySelector('.pad-who')?.remove();
-  pad.append(who);
-  pad.style.setProperty('--hit', who.style.color);
-  // Lit again from the start when it was still lit.
-  pad.classList.remove('lit');
-  void pad.offsetWidth;
-  pad.classList.add('lit');
-  clearTimeout(litTimers.get(pad));
-  litTimers.set(
-    pad,
-    setTimeout(() => {
-      pad.classList.remove('lit');
-      who.remove();
-    }, LIT_MS),
-  );
-}
+const soundsPart = openSounds($('panes'), { api, handleGate, toast, actAsMe, stayLively, portrait, board: BOARD });
 
 function renderResults(tracks) {
   $('results').replaceChildren(...tracks.map((track) => trackRow(track, { button: true })));
@@ -1222,8 +1097,8 @@ async function refreshQueue() {
     renderPresent(data.present, data.guests);
     renderExpressions(data.can);
     setBoard(data.board ?? [], boardFile);
-    renderPads(data.can.sound);
-    holdSounds(data.soundWait);
+    soundsPart.show(data.can.sound, { jailed: data.jailed > 0, guest: guestNow, vip: vipKnown });
+    soundsPart.hold(data.soundWait);
     renderSkip(data.skip);
     renderPause(data.pause);
     renderAdmin(adminKnown ? data : null);
@@ -1256,7 +1131,7 @@ async function refreshQueue() {
     renderPresent(0);
     renderCrowd([]);
     renderExpressions();
-    renderPads([]);
+    soundsPart.show([], { jailed: false, guest: guestNow, vip: vipKnown });
     renderSkip(null);
     renderPause(null);
     renderAdmin(null);
@@ -1681,63 +1556,14 @@ const gridded = matchMedia('(min-width: 1200px)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 
 // --- The soundboard and the options as menus ------------------------------------------
-// Each button opens one panel above the page, under the button. Below 860px the
-// soundboard is an ordinary card behind its tab, and its button is hidden.
-const POPS = [
-  { button: $('pop-sound'), panel: $('pane-sounds') },
-  { button: $('menu-button'), panel: $('menu') },
-];
-
-let soundFlash = 0;
-function flashSoundButton(person) {
-  const button = $('pop-sound');
-  button.style.setProperty('--hit', portrait(person).style.color);
-  button.classList.add('flash');
-  clearTimeout(soundFlash);
-  soundFlash = setTimeout(() => button.classList.remove('flash'), 700);
-}
-
-function closePops(except = null) {
-  for (const pop of POPS) {
-    if (pop === except) continue;
-    pop.panel.classList.remove('open');
-    pop.button.setAttribute('aria-expanded', 'false');
-  }
-}
-
-function openPop(pop) {
-  closePops(pop);
-  pop.panel.classList.add('open');
-  pop.button.setAttribute('aria-expanded', 'true');
-  // Under the button, its right edge on the button's, and never off the screen.
-  const at = pop.button.getBoundingClientRect();
-  const width = pop.panel.offsetWidth;
-  pop.panel.style.top = `${Math.round(at.bottom + 8)}px`;
-  pop.panel.style.left = `${Math.round(Math.max(8, Math.min(at.right - width, innerWidth - width - 8)))}px`;
-}
-
-for (const pop of POPS) {
-  pop.button.addEventListener('click', () => (pop.panel.classList.contains('open') ? closePops() : openPop(pop)));
-}
-// A choice in the menu puts it away.
-$('menu').addEventListener('click', (event) => {
-  if (event.target.closest('button')) closePops();
-});
-document.addEventListener('pointerdown', (event) => {
-  if (!POPS.some((pop) => pop.panel.contains(event.target) || pop.button.contains(event.target))) closePops();
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
-  const open = POPS.find((pop) => pop.panel.classList.contains('open'));
-  if (!open) return;
-  closePops();
-  open.button.focus();
-});
-// The panels are placed once: a scroll or a resize puts them away rather than leave them adrift.
-addEventListener('resize', () => closePops());
-addEventListener('scroll', (event) => {
-  if (!POPS.some((pop) => pop.panel.contains(event.target))) closePops();
-}, { capture: true, passive: true });
+// Opened and closed by ui/page/Menus.svelte: each button opens its panel under it, one at a time.
+const menusPart = openMenus(
+  [
+    { button: $('pop-sound'), panel: $('pane-sounds') },
+    { button: $('menu-button'), panel: $('menu') },
+  ],
+  { portrait, narrow },
+);
 // The dock of the chat, open or closed: this browser's choice.
 const CHAT_DOCK_KEY = 'sr_chat';
 // Wide enough for the open dock to stand beside the page without covering it.
@@ -1920,7 +1746,8 @@ setUpAvatars({
   give: (key, emoji) => express('gift', emoji, key),
   jail: voteJail,
   gifted: (name, emoji) => toast(`${name || 'Quelqu’un'} t’envoie ${emoji}`),
-  sounded: lightPad,
+  // Its pad lights up; with the soundboard shut, its button flashes.
+  sounded: (name, person) => soundsPart.light(name, person) && menusPart.flash(person),
 });
 
 setUpSounds();
@@ -1949,7 +1776,7 @@ function switchView() {
 document.addEventListener(
   'keydown',
   (event) => {
-    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !lyricsDialog.open && !adminDialog.open && !POPS.some((pop) => pop.panel.classList.contains('open'))) {
+    if (event.key === 'Escape' && sceneOn && $('gift-picker').hidden && !$('map-dialog').open && !$('name-dialog').open && !lyricsDialog.open && !adminDialog.open && !menusPart.isOpen()) {
       chooseScene(false);
     }
   },

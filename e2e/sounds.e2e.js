@@ -1,0 +1,405 @@
+// @ts-check
+// The soundboard, and the menus at the top. A pad, and the whole room hears
+// it: it lights up on every screen in the colour of who played it. Each person
+// waits between two sounds, code holders apart, the room hears a few at most
+// in a while, and someone in jail or a guest plays none. From 860px the
+// soundboard opens in a panel under its button, as the options do; on a phone
+// it is a card behind its tab.
+
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+
+import { inRoom, launchBrowser, openSoundboard, until, walker, wav } from './harness.js';
+
+let browser;
+before(async () => {
+  browser = await launchBrowser();
+});
+after(() => browser?.close());
+
+const PHONE = { width: 390, height: 844 };
+
+const LABELS = ['Bravo', 'Tada', 'Corne', 'Roulement', 'Ding', 'Buzzer', 'Ba dum tss', 'Grillons', 'Trombone', 'Boing', 'Pew pew', 'Scratch', 'Ka-ching', 'Gong', 'Sifflet', 'Sirène'];
+const HINT = 'Un appui, et toute la salle l’entend.';
+
+const soundButton = (page) => page.locator('#pop-sound');
+const menuButton = (page) => page.getByRole('button', { name: 'Options' });
+const panel = (page) => page.locator('#pane-sounds');
+// The pads, on screen or not: a soundboard put away is still there.
+const pads = (page) => page.locator('#pads > button');
+const pad = (page, sound) => page.locator(`#pads > button[data-sound="${sound}"]`);
+const hint = (page) => page.locator('#sound-wait');
+const label = (name) => `Jouer « ${name} » pour toute la salle`;
+
+/** Whether every pad of `page` is off (`off`), or on. */
+const allPads = (page, off) =>
+  until(page, (off) => {
+    const all = [...document.querySelectorAll('#pads > button')];
+    return all.length > 0 && all.every((one) => /** @type {HTMLButtonElement} */ (one).disabled === off);
+  }, off);
+
+/** Where a panel stands, and where it should: under its button, its right edge on the button's, inside the screen. */
+const placing = (page, button, panel) =>
+  page.evaluate(
+    ([button, panel]) => {
+      const at = /** @type {HTMLElement} */ (document.getElementById(button)).getBoundingClientRect();
+      const box = /** @type {HTMLElement} */ (document.getElementById(panel)).getBoundingClientRect();
+      const left = Math.round(Math.max(8, Math.min(at.right - box.width, innerWidth - box.width - 8)));
+      return { top: box.top, left: box.left, wantedTop: Math.round(at.bottom + 8), wantedLeft: left };
+    },
+    [button, panel],
+  );
+
+/** Opens Options › Admin: the window. */
+async function openAdmin(page) {
+  await menuButton(page).click();
+  await page.getByRole('button', { name: 'Admin' }).click();
+  const window = page.getByRole('dialog', { name: 'Admin' });
+  await window.waitFor();
+  return window;
+}
+
+/** Takes out of `problems` those `expected(problem)` says were the point of the test: `count` of them. */
+function expect(problems, count, expected) {
+  const met = problems.filter(expected);
+  assert.equal(met.length, count, problems.join('\n'));
+  problems.splice(0, problems.length, ...problems.filter((problem) => !met.includes(problem)));
+}
+
+test('the soundboard and the options open under their button, one at a time, and go on Escape, a click elsewhere, a scroll, a resize or a choice', () =>
+  inRoom(browser, [{ name: 'Alice' }], async ({ page }) => {
+    await pads(page).nth(15).waitFor({ state: 'attached' });
+    assert.equal(await soundButton(page).getAttribute('aria-expanded'), 'false');
+    assert.equal(await menuButton(page).getAttribute('aria-expanded'), 'false');
+    assert.equal(await panel(page).isVisible(), false);
+    assert.equal(await page.locator('#menu').isVisible(), false);
+
+    // The soundboard: sixteen pads in the server's order, each for the whole room.
+    await openSoundboard(page);
+    assert.equal(await soundButton(page).getAttribute('aria-expanded'), 'true');
+    assert.equal(await panel(page).getAttribute('class'), 'card pane open');
+    let at = await placing(page, 'pop-sound', 'pane-sounds');
+    assert.equal(at.top, at.wantedTop);
+    assert.equal(at.left, at.wantedLeft);
+    const board = page.getByRole('group', { name: 'Boîte à sons' });
+    assert.deepEqual(await board.getByRole('button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label'))), LABELS.map(label));
+    assert.deepEqual(await board.locator('.pad-label').allTextContents(), LABELS);
+    assert.equal(await board.locator('.pad-emoji').first().textContent(), '👏');
+    assert.equal(await pad(page, 'tada').getAttribute('class'), 'pad');
+    assert.equal(await pad(page, 'tada').getAttribute('type'), 'button');
+    assert.equal(await hint(page).textContent(), HINT);
+    await allPads(page, false);
+
+    // The keyboard goes from pad to pad, in their order.
+    await pad(page, 'applause').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).dataset.sound), 'tada');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).dataset.sound), 'applause');
+    // A click inside the panel leaves it open.
+    await page.getByRole('heading', { name: 'Boîte à sons' }).click();
+    assert.equal(await soundButton(page).getAttribute('aria-expanded'), 'true');
+
+    // The options: opening them puts the soundboard away.
+    await menuButton(page).click();
+    assert.equal(await menuButton(page).getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.locator('#menu').getAttribute('class'), 'menu open');
+    assert.equal(await soundButton(page).getAttribute('aria-expanded'), 'false');
+    assert.equal(await panel(page).getAttribute('class'), 'card pane');
+    await page.getByRole('button', { name: 'Mon avatar' }).waitFor();
+    at = await placing(page, 'menu-button', 'menu');
+    assert.equal(at.top, at.wantedTop);
+    assert.equal(at.left, at.wantedLeft);
+
+    // Escape puts it away, and gives the keyboard back to its button.
+    await page.keyboard.press('Escape');
+    assert.equal(await menuButton(page).getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#menu').isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'menu-button');
+    await soundButton(page).click();
+    await page.keyboard.press('Escape');
+    assert.equal(await panel(page).isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'pop-sound');
+
+    // Its button again puts it away; so does a click elsewhere.
+    await soundButton(page).click();
+    await soundButton(page).click();
+    assert.equal(await soundButton(page).getAttribute('aria-expanded'), 'false');
+    await soundButton(page).click();
+    await page.getByRole('heading', { name: 'Demande un titre' }).click();
+    assert.equal(await soundButton(page).getAttribute('aria-expanded'), 'false');
+    assert.equal(await panel(page).isVisible(), false);
+
+    // A scroll inside the panel leaves it; any other one puts it away.
+    await soundButton(page).click();
+    await panel(page).evaluate((node) => node.dispatchEvent(new Event('scroll')));
+    assert.equal(await panel(page).isVisible(), true);
+    await page.locator('#chat-list').evaluate((node) => node.dispatchEvent(new Event('scroll')));
+    assert.equal(await panel(page).isVisible(), false);
+    assert.equal(await soundButton(page).getAttribute('aria-expanded'), 'false');
+
+    // So does a resize.
+    await menuButton(page).click();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await until(page, () => document.getElementById('menu-button')?.getAttribute('aria-expanded') === 'false');
+    assert.equal(await page.locator('#menu').isVisible(), false);
+
+    // And a choice in the menu.
+    await menuButton(page).click();
+    await page.getByRole('button', { name: 'Mon avatar' }).click();
+    await page.getByRole('dialog', { name: 'Mon avatar' }).waitFor();
+    assert.equal(await menuButton(page).getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#menu').isVisible(), false);
+  }));
+
+test('a pad waits for the server; the others see it light up in the colour of who played it, twice when played twice, and the button of a shut soundboard flashes', () =>
+  inRoom(browser, [{ name: 'Chef', admin: true }, { name: 'Bob' }, { name: 'Cléo', viewport: PHONE }], async (boss, bob, cleo) => {
+    await walker(bob.page, 'Chef').waitFor({ state: 'attached' });
+    await walker(cleo.page, 'Chef').waitFor({ state: 'attached' });
+    // The admin holds a code: no wait of their own between two sounds.
+    await openSoundboard(boss.page);
+    await until(boss.page, (text) => document.getElementById('sound-wait')?.textContent === text, `${HINT} Avec ton code, pas d’attente entre deux sons.`);
+
+    // While the server answers, every pad waits; then they are on again.
+    /** @type {(value?: unknown) => void} */
+    let answer = () => {};
+    const held = new Promise((resolve) => (answer = resolve));
+    await boss.page.route('**/api/queue', async (route) => {
+      if (route.request().method() === 'POST') await held;
+      await route.continue();
+    });
+    // On a phone the pad lights up behind its tab, and there is no button to flash.
+    const onPhone = cleo.page.locator('#pads > button.lit[data-sound="tada"] > .pad-who').waitFor({ state: 'attached' });
+    // Bob's soundboard is shut: its button flashes a moment.
+    const flashed = bob.page.locator('#pop-sound.flash').waitFor();
+    await boss.page.getByRole('button', { name: label('Tada') }).click();
+    await allPads(boss.page, true);
+    await boss.page.waitForTimeout(300);
+    assert.equal(await pad(boss.page, 'applause').isDisabled(), true);
+    answer();
+    await allPads(boss.page, false);
+    await boss.page.unroute('**/api/queue');
+
+    // On Bob's: the pad in Chef's colour, with his picture.
+    const lit = pad(bob.page, 'tada');
+    await bob.page.locator('#pads > button.lit[data-sound="tada"] > .pad-who').waitFor({ state: 'attached' });
+    const colour = await lit.evaluate((node) => /** @type {HTMLElement} */ (node.querySelector('.pad-who')).style.color);
+    assert.ok(colour);
+    assert.equal(await lit.evaluate((node) => /** @type {HTMLElement} */ (node).style.getPropertyValue('--hit')), colour);
+    assert.equal(await lit.getAttribute('class'), 'pad lit');
+    // On his own page too; his soundboard is open: nothing to flash.
+    await boss.page.locator('#pads > button.lit[data-sound="tada"] .pad-who').waitFor();
+    assert.equal(await soundButton(boss.page).getAttribute('class'), 'expr-toggle');
+    await onPhone;
+    assert.equal(await soundButton(cleo.page).getAttribute('class'), 'expr-toggle');
+
+    await flashed;
+    assert.equal(await soundButton(bob.page).evaluate((node) => /** @type {HTMLElement} */ (node).style.getPropertyValue('--hit')), colour);
+    await bob.page.locator('#pop-sound.flash').waitFor({ state: 'detached' });
+    assert.equal(await soundButton(bob.page).getAttribute('class'), 'expr-toggle');
+    // Two seconds later it is out, and the picture gone.
+    await bob.page.locator('#pads > button.lit').waitFor({ state: 'detached' });
+    assert.equal(await bob.page.locator('#pads .pad-who').count(), 0);
+
+    // Bob opens his soundboard and plays one: he waits now, every pad resting, the shade and the count going down.
+    await openSoundboard(bob.page);
+    await bob.page.getByRole('button', { name: label('Corne') }).click();
+    await bob.page.locator('#pads > button.lit[data-sound="airhorn"] .pad-who').waitFor();
+    await hint(bob.page).getByText(/^Prochain son possible dans \d+ s\.$/).waitFor();
+    await allPads(bob.page, true);
+    assert.equal(await bob.page.locator('#pads').getAttribute('class'), 'pads resting');
+    const seconds = async () => Number(/(\d+) s/.exec((await hint(bob.page).textContent()) ?? '')?.[1]);
+    const rest = () => bob.page.locator('#pads').evaluate((node) => Number(/** @type {HTMLElement} */ (node).style.getPropertyValue('--rest')));
+    const first = await seconds();
+    const shade = await rest();
+    assert.ok(first > 15 && first <= 20, String(first));
+    assert.ok(shade > 0.8 && shade <= 1, String(shade));
+    await until(bob.page, (first) => Number(/(\d+) s/.exec(document.getElementById('sound-wait')?.textContent ?? '')?.[1]) < first, first);
+    assert.ok((await rest()) < shade);
+    // A pad that rests does nothing.
+    let posted = 0;
+    bob.page.on('request', (request) => {
+      if (request.method() === 'POST') posted += 1;
+    });
+    await pad(bob.page, 'gong').click({ force: true });
+    await bob.page.waitForTimeout(200);
+    assert.equal(posted, 0);
+
+    // A pad played twice in a row flashes twice, with one picture: the room's third and fourth sounds.
+    await bob.page.evaluate(() => {
+      const win = /** @type {any} */ (window);
+      win.glows = 0;
+      document.getElementById('pads')?.addEventListener('animationstart', (event) => {
+        if (event.animationName === 'pad-glow' && /** @type {HTMLElement} */ (event.target).dataset.sound === 'ding') win.glows += 1;
+      });
+    });
+    await boss.page.getByRole('button', { name: label('Ding') }).click();
+    await until(bob.page, () => /** @type {any} */ (window).glows === 1);
+    await allPads(boss.page, false);
+    await boss.page.getByRole('button', { name: label('Ding') }).click();
+    await until(bob.page, () => /** @type {any} */ (window).glows === 2);
+    assert.equal(await pad(bob.page, 'ding').locator('.pad-who').count(), 1);
+    assert.equal(await pad(bob.page, 'ding').getAttribute('class'), 'pad lit');
+    // His soundboard is open: nothing flashes.
+    assert.equal(await soundButton(bob.page).getAttribute('class'), 'expr-toggle');
+  }));
+
+test('four sounds in a row fill the room: everyone waits, the admin too, with the room’s reason', () =>
+  inRoom(browser, [{ name: 'Chef', admin: true }, { name: 'Bob' }], async (boss, bob) => {
+    await walker(bob.page, 'Chef').waitFor({ state: 'attached' });
+    await openSoundboard(boss.page);
+    // Four sounds in a row, and the room has heard its fill: everyone waits, the admin too.
+    for (const name of ['Bravo', 'Tada', 'Ding', 'Gong']) {
+      await allPads(boss.page, false);
+      await boss.page.getByRole('button', { name: label(name) }).click();
+    }
+    const busy = /^Assez de bruit pour l’instant : prochain son dans \d+ s\.$/;
+    await hint(boss.page).getByText(busy).waitFor();
+    await allPads(boss.page, true);
+    await hint(bob.page).getByText(busy).waitFor({ state: 'attached' });
+    await allPads(bob.page, true);
+    assert.equal(await bob.page.locator('#pads').getAttribute('class'), 'pads resting');
+  }));
+
+test('a sound refused says why, and the pads wait as long as the server says', () =>
+  inRoom(browser, [{ name: 'Bob' }], async ({ page, problems }) => {
+    await openSoundboard(page);
+    // The room filled up between two looks of this page.
+    await page.route('**/api/queue', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 429,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              error: 'room_busy',
+              message: 'Assez de bruit pour l’instant : prochain son possible dans 12 s.',
+              retryAfter: 12,
+              wait: { seconds: 12, why: 'room' },
+            }),
+          })
+        : route.continue(),
+    );
+    await page.getByRole('button', { name: label('Tada') }).click();
+    await page.locator('#toast.error').getByText('Assez de bruit pour l’instant : prochain son possible dans 12 s.').waitFor();
+    await hint(page).getByText(/^Assez de bruit pour l’instant : prochain son dans 1[12] s\.$/).waitFor();
+    await allPads(page, true);
+    // Nothing played: no pad lit.
+    assert.equal(await page.locator('#pads > button.lit').count(), 0);
+    expect(problems, 2, (problem) => /^HTTP 429: .*\/api\/queue$/.test(problem) || /status of 429/.test(problem));
+  }));
+
+test('in jail or as a guest, the pads are off and say why; out of it, on again', () =>
+  inRoom(browser, [{ name: 'Chef', admin: true }, { name: 'Bob' }], async (boss, bob) => {
+    await until(bob.page, (text) => document.getElementById('sound-wait')?.textContent === text, HINT);
+    await allPads(bob.page, false);
+
+    const window = await openAdmin(boss.page);
+    const people = window.getByRole('list', { name: 'Personnes en ligne' });
+    // A message of Bob's stirs the room: the admin's page sees him at once.
+    await bob.page.getByRole('textbox', { name: 'Message pour toute la salle' }).fill('Salut');
+    await bob.page.getByRole('textbox', { name: 'Message pour toute la salle' }).press('Enter');
+    await people.getByRole('button', { name: 'Envoyer Bob en prison' }).click();
+    await until(bob.page, () => document.getElementById('sound-wait')?.textContent === 'En prison, pas de son : la boîte attendra ta sortie.');
+    await allPads(bob.page, true);
+    // Not resting: there is no wait to show.
+    assert.equal(await bob.page.locator('#pads').getAttribute('class'), 'pads');
+    await people.getByRole('button', { name: 'Libérer Bob' }).click();
+    await until(bob.page, (text) => document.getElementById('sound-wait')?.textContent === text, HINT);
+    await allPads(bob.page, false);
+
+    const tabs = window.getByRole('group', { name: 'Rubriques de l’admin' });
+    await tabs.getByRole('button', { name: 'Accès' }).click();
+    await window.getByRole('button', { name: /^Passer la salle sur invitation/ }).click();
+    await boss.page.getByRole('dialog').getByRole('button', { name: 'Passer sur invitation' }).last().click();
+    await until(bob.page, () => document.getElementById('sound-wait')?.textContent === 'En invité, tu entends la boîte sans en jouer : il faut ton lien personnel.');
+    await allPads(bob.page, true);
+    await window.getByRole('button', { name: /^Rouvrir la salle à tous/ }).click();
+    await boss.page.getByRole('dialog').getByRole('button', { name: 'Rouvrir', exact: true }).last().click();
+    await until(bob.page, (text) => document.getElementById('sound-wait')?.textContent === text, HINT);
+    await allPads(bob.page, false);
+  }));
+
+test('a sound the admin adds joins everyone’s board with its mark, changes name there, and leaves it', () =>
+  inRoom(browser, [{ name: 'Chef', admin: true }, { name: 'Bob' }], async (boss, bob) => {
+    const fetched = bob.page.waitForRequest((request) => new URL(request.url()).pathname === '/api/board');
+    const window = await openAdmin(boss.page);
+    await window.getByRole('group', { name: 'Rubriques de l’admin' }).getByRole('button', { name: 'Sons' }).click();
+    await window.locator('input[type="file"]').setInputFiles({ name: 'pouet.wav', mimeType: 'audio/wav', buffer: wav() });
+    await window.getByRole('button', { name: '▶ Écouter', disabled: false }).waitFor();
+    await window.getByRole('textbox', { name: 'Emoji du son' }).fill('🎺');
+    await window.getByRole('textbox', { name: 'Nom du son' }).fill('Pouet');
+    await window.getByRole('button', { name: 'Ajouter' }).click();
+    const sounds = window.getByRole('list', { name: 'Sons ajoutés' });
+    await sounds.getByText('Pouet').waitFor();
+
+    // After the page's sixteen, with the dot of a sound added; its file asked for with the page's code.
+    await pads(bob.page).nth(16).waitFor({ state: 'attached' });
+    const added = pads(bob.page).nth(16);
+    assert.equal(await added.getAttribute('class'), 'pad board');
+    assert.equal(await added.getAttribute('aria-label'), label('Pouet'));
+    assert.equal(await added.locator('.pad-emoji').textContent(), '🎺');
+    assert.equal(await added.locator('.pad-label').textContent(), 'Pouet');
+    const id = await added.getAttribute('data-sound');
+    assert.ok(id && !LABELS.includes(id));
+    assert.ok('x-access-code' in (await fetched).headers());
+
+    // Renamed: the same pad says it.
+    await sounds.getByRole('button', { name: 'Renommer « Pouet »' }).click();
+    await sounds.getByRole('textbox', { name: 'Nom du son' }).fill('Pouic');
+    await sounds.getByRole('textbox', { name: 'Nom du son' }).press('Enter');
+    await sounds.getByText('Pouic').waitFor();
+    // Bob's page sees it at its next look: asked for now, as when it comes back on screen.
+    await bob.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await until(bob.page, () => document.querySelector('#pads > button:nth-child(17) .pad-label')?.textContent === 'Pouic');
+    assert.equal(await pads(bob.page).nth(16).getAttribute('aria-label'), label('Pouic'));
+    assert.equal(await pads(bob.page).nth(16).getAttribute('data-sound'), id);
+
+    // Taken off: gone from everyone's board.
+    await sounds.getByRole('button', { name: 'Retirer « Pouic »' }).click();
+    await boss.page.getByRole('dialog').filter({ has: boss.page.getByRole('button', { name: 'Annuler' }) }).getByRole('button', { name: 'Retirer' }).click();
+    await sounds.getByText('Pouic').waitFor({ state: 'detached' });
+    await bob.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await until(bob.page, () => document.querySelectorAll('#pads > button').length === 16);
+    assert.equal(await bob.page.locator('#pads > button.board').count(), 0);
+  }));
+
+test('on a phone the soundboard is a card behind its tab, without a button; the options still open under theirs', () =>
+  inRoom(browser, [{ name: 'Alice', viewport: PHONE }], async ({ page }) => {
+    await pads(page).nth(15).waitFor({ state: 'attached' });
+    assert.equal(await soundButton(page).isVisible(), false);
+    assert.equal(await panel(page).isVisible(), false);
+    await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Sons' }).click();
+    await panel(page).waitFor();
+    assert.equal(await panel(page).getAttribute('class'), 'card pane');
+    const board = page.getByRole('group', { name: 'Boîte à sons' });
+    assert.equal(await board.getByRole('button').count(), 16);
+    assert.equal(await hint(page).textContent(), HINT);
+
+    await board.getByRole('button', { name: label('Boing') }).click();
+    await hint(page).getByText(/^Prochain son possible dans \d+ s\.$/).waitFor();
+    await allPads(page, true);
+    await page.locator('#pads > button.lit[data-sound="boing"] .pad-who').waitFor();
+
+    await menuButton(page).click();
+    assert.equal(await menuButton(page).getAttribute('aria-expanded'), 'true');
+    const at = await placing(page, 'menu-button', 'menu');
+    assert.equal(at.top, at.wantedTop);
+    assert.equal(at.left, at.wantedLeft);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#menu').isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'menu-button');
+  }));
+
+test('a page that cannot reach the room loses its pads, and finds them again', () =>
+  inRoom(browser, [{ name: 'Alice' }], async ({ page, problems }) => {
+    await pads(page).nth(15).waitFor({ state: 'attached' });
+    await page.route('**/api/queue?*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"oops","message":"Le serveur a un souci."}' }));
+    // The page looks again as it comes back on screen.
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await until(page, () => document.querySelectorAll('#pads > button').length === 0);
+    await page.unroute('**/api/queue?*');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await pads(page).nth(15).waitFor({ state: 'attached' });
+    assert.equal(await hint(page).textContent(), HINT);
+    expect(problems, 2, (problem) => /^HTTP 500: .*\/api\/queue\?/.test(problem) || /status of 500/.test(problem));
+  }));

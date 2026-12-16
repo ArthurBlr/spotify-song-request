@@ -6,6 +6,8 @@
 import { flushSync, mount } from 'svelte';
 
 import Chat from './Chat.svelte';
+import Menus from './Menus.svelte';
+import Sounds from './Sounds.svelte';
 import Toast from './Toast.svelte';
 import { pictures } from '../shared/pictures.js';
 
@@ -36,4 +38,28 @@ export function openChat(place, page) {
   const chat = mount(Chat, { target: place, context });
   flushSync();
   return chat;
+}
+
+/**
+ * Draws the soundboard at the end of `place`, the cards of the page. `page` is
+ * what it uses of app.js: { api, handleGate, toast, actAsMe, stayLively,
+ * portrait, board }, `board` being the sounds this page knows (sounds.js).
+ * Returns { show(sounds, { jailed, guest, vip }), hold(wait), light(name, person) }.
+ */
+export function openSounds(place, page) {
+  const sounds = mount(Sounds, { target: place, context: new Map([['page', page]]) });
+  flushSync();
+  return sounds;
+}
+
+/**
+ * Opens and closes `pops`, [{ button, panel }] of the page, the soundboard's
+ * first, then the options': it draws nothing. `page` is what it uses of
+ * app.js: { portrait, narrow }, `narrow` being the query of the phone's
+ * layout. Returns { isOpen(), flash(person) }.
+ */
+export function openMenus(pops, page) {
+  const menus = mount(Menus, { target: document.body, props: { pops }, context: new Map([['page', page]]) });
+  flushSync();
+  return menus;
 }

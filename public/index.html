@@ -907,14 +907,8 @@
         <p id="stuck" class="error" hidden></p>
       </section>
 
-      <!-- The soundboard: a pad, and the whole room hears it. A pad lights up on every
-           screen when someone plays it. On a wide screen it stands next to "now playing",
-           or under the search when the screen is not tall enough for that. -->
-      <section id="pane-sounds" class="card pane" aria-labelledby="sounds-title">
-        <h2 id="sounds-title" class="eyebrow">Boîte à sons</h2>
-        <div id="pads" class="pads" role="group" aria-labelledby="sounds-title"></div>
-        <p id="sound-wait" class="pads-hint"></p>
-      </section>
+      <!-- The soundboard comes last here (ui/page/Sounds.svelte): a panel under its button on a
+           wide screen, a card behind its tab on a phone. -->
     </div>
   </div>
 </main>
