@@ -1,6 +1,7 @@
 <!-- Who did what, the latest first: [{ at, who, text, admin }], `who` being null for what
      nobody in particular did, and `admin` true for what the admin did. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   import Picture from '../shared/Picture.svelte';

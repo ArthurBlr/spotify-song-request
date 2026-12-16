@@ -1,3 +1,4 @@
+// @ts-check
 // The editor of one's character, « Mon avatar », written in Svelte: fetched the
 // first time someone opens it (ui/page/main.svelte.js). Nothing of it shows
 // before: the button that opens it, and its small picture, are the page's. The

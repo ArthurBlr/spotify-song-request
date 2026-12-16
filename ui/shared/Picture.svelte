@@ -1,5 +1,7 @@
 <!-- A small picture of someone, as avatars.js draws it: a node of the page, put here as it is. -->
 <script>
+  // @ts-check
+  /** @type {{ picture: Node }} */
   let { picture } = $props();
 </script>
 

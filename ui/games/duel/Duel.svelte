@@ -1,10 +1,13 @@
 <!-- « Duel »: the grid of 6 by 6, a button per square. The arrows move between the squares,
      Entrée or Espace puts a token; each square says where it is and whose it is. -->
 <script>
+  // @ts-check
+  /** @type {import('../boards.js').BoardProps<ReturnType<typeof import('../../../lib/games/duel.js').view>>} */
   let { board, you, turn, over, colors, names, busy, play } = $props();
 
   // Where the keyboard is in the grid: the one square that Tab reaches.
   let focused = $state(0);
+  /** @type {HTMLDivElement} */
   let grid;
 
   const columns = $derived([...Array(board.columns).keys()]);

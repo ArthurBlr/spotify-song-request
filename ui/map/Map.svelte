@@ -13,6 +13,7 @@
   and the place of the room is the way back.
 -->
 <script>
+  // @ts-check
   import { flushSync } from 'svelte';
 
   import { ART, clock, HIGH, ICONS, SPOTS, WIDE } from './drawing.js';
@@ -31,18 +32,21 @@
 
   let narrow = $state(narrowQuery.matches);
   // Where the room is, where this page is, and the time, as the map last looked: at each paint.
-  let room = $state(null);
-  let where = $state(null);
+  let room = $state(/** @type {string | null} */ (null));
+  let where = $state(/** @type {string | null} */ (null));
   let now = $state(Date.now());
   // The place the question asks about, and the last one it asked about (the panel keeps its words while it hides).
-  let chosen = $state(null);
-  let asked = $state(null);
+  let chosen = $state(/** @type {string | null} */ (null));
+  let asked = $state(/** @type {string | null} */ (null));
   // The place whose tip shows, and the last one it showed.
-  let tipped = $state(null);
-  let tipName = $state(null);
+  let tipped = $state(/** @type {string | null} */ (null));
+  let tipName = $state(/** @type {string | null} */ (null));
   // Whether the trip asked for is on its way.
   let departing = $state(false);
   let ticking = 0;
+  // The empty aria-hidden of the pins on a phone, as the map written by hand had it and its browser
+  // test reads it: Svelte's types only know true and false for that attribute.
+  const PIN_HIDDEN = /** @type {'true'} */ (/** @type {string} */ (''));
 
   const apart = $derived(view.apart);
   /** A place by its name: one of the room's, or the one apart. */
@@ -174,10 +178,10 @@
     look();
     flushSync();
     if (!focus) return;
-    const panel = document.getElementById('map-confirm');
-    const go = document.getElementById('map-go');
+    const panel = /** @type {HTMLElement} */ (document.getElementById('map-confirm'));
+    const go = /** @type {HTMLButtonElement} */ (document.getElementById('map-go'));
     if (narrow) panel.scrollIntoView({ block: 'nearest' });
-    (go.hidden || go.disabled ? document.getElementById('map-stay') : go).focus();
+    (go.hidden || go.disabled ? /** @type {HTMLButtonElement} */ (document.getElementById('map-stay')) : go).focus();
   }
 
   /** Puts the question away, and the focus back on the pin it was about. */
@@ -332,7 +336,7 @@
           data-spot={name}
           style="left:{(spot.x / WIDE) * 100}%;top:{(spot.y / HIGH) * 100}%;--tint:{spot.tint}"
           tabindex={narrow ? -1 : 0}
-          aria-hidden={narrow ? '' : undefined}
+          aria-hidden={narrow ? PIN_HIDDEN : undefined}
           aria-current={name === where ? 'location' : 'false'}
         ><span class="mark">{@render icon(name)}</span><span class="label">{spot.name}</span><span class="sr-only">, {spot.hour}. {spot.blurb}</span><span class="sr-only state">{stateOf(name)}</span></button>
       {/each}

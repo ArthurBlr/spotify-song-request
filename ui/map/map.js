@@ -1,3 +1,4 @@
+// @ts-check
 // The map of the megacity, written in Svelte: fetched the first time someone
 // opens it (ui/page/main.svelte.js), with its drawing. Nothing of it shows
 // before: the button that opens it is the page's. The look is map.css's,

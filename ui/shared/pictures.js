@@ -1,3 +1,4 @@
+// @ts-check
 // The small pictures of people a part of the page shows. avatars.js draws them as
 // nodes of the page; each one is kept, and drawn again only when the look of
 // its person changes, so that a poll that brings the same leaves them alone.

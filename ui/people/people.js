@@ -1,3 +1,4 @@
+// @ts-check
 // « Accès et activité », the admin's dialog, written in Svelte: the people with
 // a personal link, what each did today and over seven days, and what happened
 // in the room. The admin's window fetches it the first time it is opened, with
@@ -8,6 +9,7 @@ import { flushSync, mount } from 'svelte';
 
 import People from './People.svelte';
 
+/** @type {{ open(): void } | null} */
 let dialog = null;
 
 /**

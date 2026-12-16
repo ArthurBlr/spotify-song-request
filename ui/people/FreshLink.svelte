@@ -1,6 +1,8 @@
 <!-- The link of a person, shown this once, with a button to copy it: for someone just
      added, for one more link, or for a link that replaces all the others. -->
 <script>
+  // @ts-check
+  /** @type {{ name: string, link: string, kind: 'added' | 'more' | 'replaced', ondone: () => void }} */
   let { name, link, kind, ondone } = $props();
 
   // What the box says it is, and what came of the other links.
@@ -11,6 +13,7 @@
   };
   const [heading, others] = $derived(WORDS[kind]);
   let copied = $state(false);
+  /** @type {HTMLInputElement} */
   let field;
 
   async function copy() {

@@ -1,5 +1,6 @@
 <!-- The dialog: who may act and who is here, the people with a link, and the activity of the room. -->
 <script>
+  // @ts-check
   import { tick } from 'svelte';
 
   import Activity from './Activity.svelte';
@@ -11,18 +12,30 @@
 
   const REFRESH_MS = 15_000;
 
+  /**
+   * What GET /api/people answers (api/people.js, peopleView in lib/people.js).
+   * @typedef {{ asked: number, skips: number, messages: number, sounds: number, reactions: number, online: number }} Counts
+   * @typedef {{ id: string, name: string, created: number, revoked: number | null, lastSeen: number | null, links: number, online: boolean,
+   *   browsers: number, today: Counts, week: Counts, tracks: { at: number, title: string, artist: string }[] }} Person
+   * @typedef {{ mode: 'invite' | 'open', linksMax: number, backup: string, settled: boolean, secretFixed: boolean, now: number,
+   *   present: { total: number, linked: number, unlinked: number, vips?: number, guests: number }, people: Person[], activity: unknown[] }} Answer
+   */
+
   // What the server said last: read, never changed.
-  let data = $state.raw(null);
+  let data = $state.raw(/** @type {Answer | null} */ (null));
   // The person whose activity shows: '' for everyone, 'anon' for those without a link.
   let filter = $state('');
   // The id of the person whose name is being changed: their card is left alone meanwhile.
-  let renaming = $state(null);
+  let renaming = $state(/** @type {string | null} */ (null));
   // A link just made, shown this once: { name, link, kind }.
-  let fresh = $state.raw(null);
+  let fresh = $state.raw(/** @type {{ name: string, link: string, kind: 'added' | 'more' | 'replaced' } | null} */ (null));
   let firstName = $state('');
   let error = $state('');
+  /** @type {HTMLDialogElement} */
   let dialog;
+  /** @type {HTMLInputElement} */
   let nameField;
+  /** @type {HTMLElement} */
   let activity;
   let loading = null;
   let refreshTimer = 0;
@@ -236,7 +249,7 @@
       </section>
       <ul class="people-list" aria-labelledby="people-list-title">
         {#each data?.people ?? [] as person (person.id)}
-          <PersonCard {person} now={data.now} most={data.linksMax ?? 10} renaming={renaming === person.id} {deeds} />
+          <PersonCard {person} now={data?.now ?? 0} most={data?.linksMax ?? 10} renaming={renaming === person.id} {deeds} />
         {/each}
       </ul>
       <p class="empty" hidden={!data || data.people.length > 0}>Personne pour l’instant. Ajoute un prénom : la page te donne son lien, à lui envoyer.</p>

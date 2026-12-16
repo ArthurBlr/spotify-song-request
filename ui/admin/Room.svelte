@@ -1,5 +1,6 @@
 <!-- The room: what plays, what waits, whether it is kept, and who is online, with the way to jail or out. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   import Picture from '../shared/Picture.svelte';

@@ -1,13 +1,15 @@
 <!-- One person: where they stand, what they did today and over seven days, their last
      tracks, their links, and what the admin can do. -->
 <script>
+  // @ts-check
   import { untrack } from 'svelte';
 
   import { online, standing } from './words.js';
 
   let { person, now, most, renaming, deeds } = $props();
 
-  const [state, words] = $derived(standing(person, now));
+  // Not named `state`: the check would read $state below as that store.
+  const [status, words] = $derived(standing(person, now));
   // As many links as they may hold: one more needs the others replaced.
   const full = $derived(person.links >= most);
   let typed = $state('');
@@ -24,11 +26,11 @@
   }
 </script>
 
-{#snippet action(text, label, onclick, kind = '', disabled = false, title = null)}
+{#snippet action(text, label, onclick, kind = '', disabled = false, title = /** @type {string | null} */ (null))}
   <button class={['person-action', kind]} type="button" aria-label={label} {disabled} {title} {onclick}>{text}</button>
 {/snippet}
 
-<li class={['person-card', state]} data-id={person.id}>
+<li class={['person-card', status]} data-id={person.id}>
   <div class="person-card-head">
     <span class="person-dot"></span><strong class="person-card-name">{person.name}</strong><span class="person-card-state">{words}</span>
   </div>

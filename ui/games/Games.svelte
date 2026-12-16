@@ -1,6 +1,7 @@
 <!-- The games of the room: the list of them while the table is free, then the game on it:
      who plays, whose move it is and the time left for it, the board, the result, who watches. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   import Picture from '../shared/Picture.svelte';
@@ -15,15 +16,34 @@
   // The player whose move it is hears it once, when this many seconds are left.
   const HURRY_S = 10;
 
+  /**
+   * What GET /api/game answers (api/game.js, lib/games.js): the games there are, the table as
+   * this browser may see it (null while it is free), and what this browser may do there.
+   * @typedef {Pick<import('../../lib/games/base.js').Game, 'name' | 'title' | 'about' | 'launch' | 'seats' | 'moveMs'>} GameInfo
+   * @typedef {{ key: string, name: string, you: boolean, avatar: unknown }} Person
+   * @typedef {{ how: 'line', winner: number, loser: null, line: number[] }
+   *   | { how: 'draw', winner: null, loser: null, line: number[] }
+   *   | { how: 'time' | 'gave-up', winner: number | null, loser: number, line: number[] }} Result
+   * @typedef {{ v: number, game: string, title: string, players: (Person & { seat: number, gone: boolean })[], you: number | null,
+   *   moveMs: number, board: unknown, watchers: Person[] }
+   *   & ({ phase: 'waiting', turn: null, left: null, result: null, rematch: null }
+   *     | { phase: 'playing', turn: number, left: number, result: null, rematch: null }
+   *     | { phase: 'over', turn: null, left: null, result: Result, rematch: number })} Table
+   * @typedef {{ sit: boolean, open: boolean, clear: boolean, why?: 'guest' | 'jailed' }} May
+   * @typedef {{ games: GameInfo[], table: Table | null, may: May }} Answer
+   */
+
   // What the server said last: read, never changed.
-  let data = $state.raw(null);
+  let data = $state.raw(/** @type {Answer | null} */ (null));
   // While an action is on its way.
   let busy = $state(false);
   // The milliseconds left for the move, counted here from what the server said.
   let left = $state(0);
   // The component that draws the game on the table, once it is here.
+  /** @type {import('svelte').Component<import('./boards.js').BoardProps<any>> | null} */
   let Board = $state.raw(null);
   let boardOf = '';
+  /** @type {HTMLDialogElement} */
   let dialog;
   let refreshTimer = 0;
   let clockTimer = 0;
@@ -60,7 +80,10 @@
     return /^[aeiouyàâäéèêëîïôöûüù]/i.test(name) ? `d’${name}` : `de ${name}`;
   }
 
-  /** The result of a game, as this browser reads it. */
+  /**
+   * The result of a game, as this browser reads it.
+   * @param {Result} result
+   */
   function outcome({ winner, loser, how }) {
     if (winner === null && loser === null) return 'Match nul !';
     if (how === 'line') return winner === me ? 'Tu gagnes !' : `${names[winner]} gagne !`;
@@ -90,6 +113,7 @@
   /**
    * What the last poll of the page said of the table (/api/queue `game`), null when it is
    * free: the window asks again when the table moved on since it last asked.
+   * @param {{ v: number } | null} stamp
    */
   export function follow(stamp) {
     if (!dialog.open || !data) return;
@@ -106,7 +130,10 @@
     clearTimeout(rematchTimer);
   }
 
-  /** Takes what the server said: the table, and the clock of the move. */
+  /**
+   * Takes what the server said: the table, and the clock of the move.
+   * @param {Answer} next
+   */
   function take(next) {
     data = next;
     clearInterval(clockTimer);
@@ -171,11 +198,12 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
       });
-      take({ ...data, table: answer.table, may: answer.may });
+      // The buttons that act are drawn from what the server said: it has answered once by then.
+      take({ .../** @type {Answer} */ (data), table: answer.table, may: answer.may });
       return true;
     } catch (err) {
       if (!page.handleGate(err)) page.toast(err.message, 'error');
-      if (err.data?.may) take({ ...data, table: err.data.table, may: err.data.may });
+      if (err.data?.may) take({ .../** @type {Answer} */ (data), table: err.data.table, may: err.data.may });
       return false;
     } finally {
       busy = false;

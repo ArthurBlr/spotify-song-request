@@ -9,6 +9,7 @@
   poll, which goes at once.
 -->
 <script>
+  // @ts-check
   import { flushSync, untrack } from 'svelte';
 
   /**
