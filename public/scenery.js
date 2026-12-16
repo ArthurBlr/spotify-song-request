@@ -1,3 +1,4 @@
+// @ts-check
 // The place behind the page: the grid, a laundromat, a seafront, a pit where
 // robots box, a street at night, an arcade, a rooftop, a noodle bar, a moon, a
 // metro platform, a desert, a pirate radio, a garage, a ski slope, a
@@ -158,17 +159,22 @@ export function announce(lines) {
 function billboard(kind = '') {
   const board = document.createElement('div');
   board.className = `board ${kind}`.trim();
-  board.dataset.turn = signsShown++;
+  board.dataset.turn = String(signsShown++);
   const face = board.appendChild(document.createElement('div'));
   face.append(document.createElement('small'), document.createElement('b'));
   write(board);
   return board;
 }
 
+/**
+ * The element `markup` draws: always written here, a single element at its root.
+ * @param {string} markup
+ * @returns {HTMLElement}
+ */
 function drawn(markup) {
   const holder = document.createElement('template');
   holder.innerHTML = markup;
-  return holder.content.firstElementChild;
+  return /** @type {HTMLElement} */ (holder.content.firstElementChild);
 }
 
 /** Where the trip has got to, in px of sheet. */
@@ -196,11 +202,15 @@ function wait(ms, then) {
  * Puts `thing` on the road and brings it from `now` px up the sheet, where it
  * is, to `to`, `x` px across and `up` above the floor, `shape` making it a
  * side, a roof or a floor. It comes out of the haze, and leaves at the end.
+ * @param {HTMLElement} thing
+ * @param {{ x?: number, up?: number, shape?: string, now: number, to?: number, speed?: number, z?: number }} where
+ * @returns {HTMLElement}
  */
 function convey(thing, { x = 0, up = 0, shape = '', now, to = PASSED, speed = SPEED, z }) {
-  thing.style.zIndex = z ?? 1_000_000 - made++;
+  thing.style.zIndex = String(z ?? 1_000_000 - made++);
   road.append(thing);
   const clear = (d) => Math.min(1, Math.max(0, (FAR - d) / 350));
+  /** @type {Keyframe[]} */
   const frames = [{ transform: at(x, now, up) + shape, opacity: clear(now) }];
   // On the way, where the haze begins and where it ends.
   for (const d of now > to ? [FAR, FAR - 350] : [FAR - 350, FAR]) {
@@ -247,7 +257,7 @@ function slice(k, d) {
 
   // What stands on it, unless the slice was laid when that had already gone
   // by. It goes on until it is off the screen, over you or to the side.
-  const stand = (thing, ahead = 0, x = 0, up = 0, z = undefined) => d + ahead > GONE && convey(thing, { x, up, now: d + ahead, to: GONE, z });
+  const stand = (thing, ahead = 0, x = 0, up = 0, /** @type {number | undefined} */ z = undefined) => d + ahead > GONE && convey(thing, { x, up, now: d + ahead, to: GONE, z });
   if (name === 'span' && n % 5 === 0) {
     stand(drawn('<div class="tower"></div>'));
     glint(NEON[0], d + 40);
@@ -290,7 +300,7 @@ function slice(k, d) {
   if (name === 'downtown' && n % 5 === 4) {
     const side = n % 2 ? -1 : 1;
     const holo = drawn('<div class="mirage"></div>');
-    holo.style.setProperty('--side', side);
+    holo.style.setProperty('--side', String(side));
     holo.style.setProperty('--art', `var(--road-${side > 0 ? 'globe' : 'head'})`);
     stand(holo, 100, side * 430, 140);
   }
@@ -346,7 +356,7 @@ function pass() {
   }
   if (lane?.isConnected) return;
   const car = drawn('<div class="rival"><svg viewBox="0 0 160 88"></svg></div>');
-  car.firstElementChild.append(carLines());
+  /** @type {Element} */ (car.firstElementChild).append(carLines());
   car.style.setProperty('--rim', NEON[1 + Math.floor(Math.random() * 2)]);
   lane = pick < 0.85 ? convey(car, { x: LANES[1], now: FAR + 60, speed: 38 }) : convey(car, { x: LANES[1], now: -330, to: FAR + 60, speed: 32 });
 }
@@ -442,23 +452,25 @@ function crossStreet() {
   const SHEET = 1040;
   const TALL = 122 / scaleAt(FRONT);
   // One path per paint, in the order they are drawn: nothing of one side overlaps the other.
+  /** @type {Record<string, string>} */
   const paths = { road: '', dashes: '', walk: '', wall: '', lit: '', dark: '', pink: '', cyan: '', 'tube pink': '', 'tube cyan': '', 'pink mirror': '', 'cyan mirror': '', 'tube pink mirror': '', 'tube cyan mirror': '', wire: '' };
   const line = (list) => `M${list.map(([x, y]) => `${x.toFixed(1)},${(-y).toFixed(1)}`).join(' ')}`;
   const shape = (list) => `${line(list)}z`;
   const onWall = (side, d, height) => onFloor(side * WALL, d, TALL * height);
+  /** @type {(side: number, along: number[], up: number[]) => string} */
   const pane = (side, [d1, d2], [low, high]) => shape([onWall(side, d1, low), onWall(side, d1, high), onWall(side, d2, high), onWall(side, d2, low)]);
 
   // The sheet ends at SHEET: the road is drawn from a little before, so that no gap shows.
   const from = SHEET - 8;
   paths.road = shape([onFloor(-KERB, from), onFloor(KERB, from), onFloor(KERB, END), onFloor(-KERB, END)]);
   paths.dashes = line([onFloor(0, SHEET), onFloor(0, END)]);
-  for (const [side, glow] of [[-1, 'pink'], [1, 'cyan']]) {
+  for (const [side, glow] of /** @type {[number, string][]} */ ([[-1, 'pink'], [1, 'cyan']])) {
     paths.walk += shape([onFloor(side * WALL, from), onFloor(side * KERB, from), onFloor(side * KERB, END), onFloor(side * WALL, END)]);
     paths.wall += shape([onWall(side, FRONT, 0), onWall(side, FRONT, 1), onWall(side, END, 1), onWall(side, END, 0)]);
     // Two floors of windows, some lit, over a shop window and a door.
     [[455, 520], [575, 660], [730, 840], [930, 1080], [1210, 1420], [1600, 1900]].forEach((span, i) => {
       [[0.46, 0.62], [0.72, 0.88]].forEach((floor, row) => {
-        paths[(i + row + (side > 0)) % 3 ? 'lit' : 'dark'] += pane(side, span, floor);
+        paths[(i + row + Number(side > 0)) % 3 ? 'lit' : 'dark'] += pane(side, span, floor);
       });
     });
     paths[glow] += pane(side, [470, 760], [0.04, 0.28]);
@@ -484,9 +496,10 @@ function crossStreet() {
 /** Writes the first of [[label, words]] on each of them, with the second under it on the card of the film. */
 function bill(lines) {
   const [[label, words], [more, also] = []] = lines;
+  // Each of them has a <small> and a <b>, as the comment above says (index.html).
   for (const holder of document.querySelectorAll('#scenery :is(.billing, .take:nth-child(6), [data-bill])')) {
-    holder.querySelector('small').textContent = label;
-    holder.querySelector('b').textContent = words;
+    /** @type {HTMLElement} */ (holder.querySelector('small')).textContent = label;
+    /** @type {HTMLElement} */ (holder.querySelector('b')).textContent = words;
   }
   const under = document.querySelector('#scenery .take:nth-child(6) i');
   if (under) under.textContent = also ? `${more} ${also}` : '';
@@ -513,12 +526,17 @@ const LATE_MS = 4000;
 // clear of the change itself, and long before the track ends.
 const NEXT_AFTER_MS = 10_000;
 
+/** @type {Map<string, { link: HTMLLinkElement, ready: Promise<void> }>} */
 const sheets = new Map(); // name -> { link, ready: a promise, done once loaded or failed }
 const loaded = new Set(); // the names whose sheet is there
 let changes = 0; // counts the changes asked for: only the last one shows
 let nextSheet = 0;
 
-/** Loads the sheet of the place `name`, once: a promise of when it can be drawn. */
+/**
+ * Loads the sheet of the place `name`, once: a promise of when it can be drawn.
+ * @param {string} name
+ * @returns {Promise<void>}
+ */
 export function preparePlace(name) {
   if (!SHEETS.includes(name)) return Promise.resolve();
   const known = sheets.get(name);
@@ -526,6 +544,7 @@ export function preparePlace(name) {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.href = `/scenery/${name}.css`;
+  /** @type {Promise<void>} */
   const ready = new Promise((resolve) => {
     link.onload = () => {
       loaded.add(name);
@@ -541,7 +560,7 @@ export function preparePlace(name) {
   // After scenery.css and the sheets that come before it in SHEETS, before the others.
   const rank = SHEETS.indexOf(name);
   const before = [...sheets].filter(([other]) => SHEETS.indexOf(other) < rank).sort(([a], [b]) => SHEETS.indexOf(a) - SHEETS.indexOf(b));
-  (before.at(-1)?.[1].link ?? document.querySelector('link[href="/scenery.css"]')).after(link);
+  (before.at(-1)?.[1].link ?? /** @type {HTMLLinkElement} */ (document.querySelector('link[href="/scenery.css"]'))).after(link);
   sheets.set(name, { link, ready });
   return ready;
 }
@@ -666,6 +685,9 @@ function draw(index, sweep) {
  * the tracks and the trips together, and how many trips there were. A new
  * trip takes the page there at once, whatever plays; the tracks then count
  * from that place. Until someone uses the map, the page goes as it always did.
+ * @param {string | null | undefined} uri
+ * @param {number} [turn]
+ * @param {{ stop: number, trips: number } | null} [trip]
  */
 export function travel(uri, turn = 0, trip = null) {
   if (!scenery || pinned) return;
@@ -677,13 +699,14 @@ export function travel(uri, turn = 0, trip = null) {
   if (tripped && trips) {
     if (uri) trackShown = uri;
     arrived = true;
-    go(trip.stop, !opening);
+    // `trips` is not 0 only when `trip` is there, here and below.
+    go(/** @type {{ stop: number }} */ (trip).stop, !opening);
     return;
   }
   if (!uri || uri === trackShown) return;
   const first = trackShown === null && !arrived;
   trackShown = uri;
-  const stop = trips ? trip.stop : turn;
+  const stop = trips ? /** @type {{ stop: number }} */ (trip).stop : turn;
   let next = stop % PLACES.length;
   lap = Math.floor(stop / PLACES.length);
   // A server that started again counts from zero: the place changes all the same.
@@ -738,12 +761,13 @@ export function setUpScenery() {
   scenery = document.getElementById('scenery');
   if (!scenery) return;
   sets = PLACES.map((name) => scenery.querySelector(`[data-set="${name}"]`));
-  road = scenery.querySelector('.roadside');
+  // The road, its mirror and the crossroads are in index.html.
+  road = /** @type {HTMLElement} */ (scenery.querySelector('.roadside'));
   sheen = road.querySelector('.sheen');
-  road.querySelector('.mirror').append(carLines());
-  scenery.querySelector('.cross').innerHTML = crossStreet();
+  /** @type {Element} */ (road.querySelector('.mirror')).append(carLines());
+  /** @type {Element} */ (scenery.querySelector('.cross')).innerHTML = crossStreet();
   // For a good look at one place: …/?place=street stays there whatever plays.
-  const asked = PLACES.indexOf(new URLSearchParams(location.search).get('place'));
+  const asked = /** @type {(string | null)[]} */ (PLACES).indexOf(new URLSearchParams(location.search).get('place'));
   pinned = asked >= 0;
   // …/?place=sea&late shows it at its second hour.
   if (new URLSearchParams(location.search).has('late')) lap = 1;
