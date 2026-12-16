@@ -1,3 +1,4 @@
+// @ts-check
 // The avatar items that are won rather than chosen: a hat or a body that
 // someone unlocks by finding something hidden in the page or in its shop.
 // Both sides read this list: the server (lib/wardrobe.js) to know what may be
