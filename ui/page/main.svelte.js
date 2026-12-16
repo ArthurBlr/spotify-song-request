@@ -8,6 +8,8 @@ import { flushSync, mount } from 'svelte';
 import Chat from './Chat.svelte';
 import Confirm from './Confirm.svelte';
 import Link from './Link.svelte';
+import LyricLine from './LyricLine.svelte';
+import Lyrics from './Lyrics.svelte';
 import Menus from './Menus.svelte';
 import Name from './Name.svelte';
 import Sounds from './Sounds.svelte';
@@ -97,4 +99,22 @@ export function openConfirm(place) {
   const dialog = mount(Confirm, { target: place.parentNode, anchor: place });
   flushSync();
   return dialog;
+}
+
+/**
+ * Draws the lyrics: their dialog before `place`, their panel in it or in the
+ * card `page.pane` on three columns, and the line of the sky. `page` is
+ * { api, gridded, pane }. Returns { follow(uri, progress), moved(), line }:
+ * `line` is the node of the sky's line, for app.js to put under the progress
+ * bar in scenery mode, and moved() is how it says it did, or took it off.
+ */
+export function openLyrics(place, page) {
+  // What the sky's line says. The line is drawn off the page, where app.js finds it.
+  const sky = $state({ text: '', shown: false });
+  const holder = document.createElement('div');
+  mount(LyricLine, { target: holder, props: { sky } });
+  const line = holder.querySelector('.lyric');
+  const lyrics = mount(Lyrics, { target: place.parentNode, anchor: place, props: { page, sky, line } });
+  flushSync();
+  return { follow: lyrics.follow, moved: lyrics.moved, line };
 }
