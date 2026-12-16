@@ -52,7 +52,9 @@
       on(linkButton, 'click', () => page.pasteLink()),
       on(installButton, 'click', install),
     ];
-    return () => off.forEach((stop) => stop());
+    return () => {
+      for (const stop of off) stop();
+    };
   });
 
   async function install() {

@@ -3,7 +3,7 @@
 # written in Svelte (ui/) and drives the page in Chromium (e2e/), with
 # Playwright. The third checks the types of the server's JavaScript with
 # TypeScript, which builds nothing (tsconfig.json). The fourth lints the server
-# side with Biome (biome.jsonc). Dev dependencies only.
+# and the page with Biome (biome.jsonc). Dev dependencies only.
 name: Tests
 
 on:

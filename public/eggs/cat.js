@@ -125,9 +125,9 @@ function watch(ask) {
   new MutationObserver(() => {
     if (root.dataset.place === place) return;
     place = root.dataset.place;
-    if (place === 'roof') peek(ask);
+    if (place === 'roof') void peek(ask);
   }).observe(root, { attributeFilter: ['data-place'] });
-  if (place === 'roof') peek(ask);
+  if (place === 'roof') void peek(ask);
   const now = document.getElementById('now');
   if (now) new MutationObserver(() => away && peek(ask)).observe(now, { attributeFilter: ['data-shown'] });
 }

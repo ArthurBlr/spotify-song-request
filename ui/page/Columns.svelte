@@ -166,7 +166,9 @@
         if (!folded.right && sides.right === 'chat') readChat();
       }),
     ];
-    return () => off.forEach((stop) => stop());
+    return () => {
+      for (const stop of off) stop();
+    };
   });
 
   /**

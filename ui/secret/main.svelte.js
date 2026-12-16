@@ -45,7 +45,7 @@ export async function openGame(name, before, page) {
     page.closed?.();
   };
   // Where the panels of the room are: once, and they stay there until the page goes.
-  host ??= mount(Games, { target: before.parentNode, anchor: before, props: { open }, context: new Map([['pictureOf', pictures(room)]]) });
+  if (!host) host = mount(Games, { target: before.parentNode, anchor: before, props: { open }, context: new Map([['pictureOf', pictures(room)]]) });
   open[name] = { Game, page: { ...page, closed } };
   // It is open, and its nodes there, before this returns.
   flushSync();

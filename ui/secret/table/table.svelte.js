@@ -640,7 +640,9 @@ export function open(built) {
   showControls();
   panel.show();
   if (built) {
-    void during(join).finally(watch);
+    void during(join).finally(() => {
+      void watch();
+    });
   } else {
     say('back');
     void watch();

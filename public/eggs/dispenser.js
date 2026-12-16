@@ -83,7 +83,7 @@ function dress(thing, told) {
 /** Plays a coin in the machine of the scenery, then says what came of it. */
 async function play(told, say) {
   const machine = document.querySelector('[data-set="metro"] .dispenser');
-  if (!machine || !machine.getClientRects().length) {
+  if (!machine?.getClientRects().length) {
     say(told.said);
     return;
   }

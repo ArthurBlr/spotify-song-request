@@ -78,8 +78,6 @@ let personCode = storage.get('sr_key');
 let linkPasted = false;
 // In the mode « sur invitation », a browser without a link only watches and listens.
 let guestNow = false;
-// Why the link this browser came in with no longer counts, as last said: told once.
-let lostTold = '';
 // The sound of the first track is on its way: the music starts any moment.
 let loading = false;
 let livelyUntil = 0;
@@ -165,28 +163,6 @@ async function api(path, options = {}) {
   return data;
 }
 
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-// The page asks for the room every few seconds, and most answers say what it
-// already shows. What it shows is written again only where it changed: every
-// node made for nothing is memory that Safari gives back late, and a node
-// left in place keeps its focus, its hover and its animations.
-
-/** Writes `text` in `node` when it says something else, in the text node already there when there is one. */
-function setText(node, text) {
-  const only = node.firstChild;
-  if (text && only && only === node.lastChild && only.nodeType === Node.TEXT_NODE) {
-    if (only.data !== text) only.data = text;
-  } else if (node.textContent !== text) {
-    node.textContent = text;
-  }
-}
-
 /**
  * Shows the screen `name`, 'setup', 'code' or 'main', drawn by the frame of the
  * page (ui/page/): `detail` is what it says, as layout.show takes it.
@@ -216,7 +192,7 @@ function handleGate(err) {
   // The room went « sur invitation » meanwhile: the page says so, and puts its controls away.
   if (err.code === 'guest') {
     toast(err.message, 'error');
-    refreshQueue();
+    void refreshQueue();
     return true;
   }
   return false;
@@ -260,7 +236,7 @@ const nowPart = openNow(document.querySelector('.now'), $('ident'), {
   setVolume,
   // The track should have ended: the page learns which one follows. Off screen too when this browser plays the music.
   ended() {
-    if (layout.view() === 'main' && (document.visibilityState === 'visible' || listening().on)) refreshQueue();
+    if (layout.view() === 'main' && (document.visibilityState === 'visible' || listening().on)) void refreshQueue();
   },
 });
 
@@ -442,7 +418,8 @@ async function refreshQueue() {
     const provingAdmin = Boolean(adminCode) && !adminKnown;
     const provingLink = Boolean(personCode);
     // The chat: only what this page does not have yet.
-    const ask = (chatAsked += 1);
+    chatAsked += 1;
+    const ask = chatAsked;
     const data = await api(`/api/queue?since=${chatPart.latest()}`, {
       headers: {
         ...avatarHeader(),
@@ -546,7 +523,7 @@ async function refreshQueue() {
       nameChecked = true;
       if (!hasName()) askName(data.me?.name);
     }
-    listenToRoom();
+    void listenToRoom();
   } catch (err) {
     if (handleGate(err)) return;
     if (layout.view() && layout.view() !== 'main') {
@@ -608,7 +585,7 @@ async function voteJail(key, free = false) {
     actAsMe('did', 'jail');
     stayLively();
     if (!data.jailed) toast(`Vote enregistré : ${data.vote.votes} sur ${data.vote.needed}.`);
-    refreshQueue();
+    void refreshQueue();
   } catch (err) {
     if (handleGate(err)) return;
     toast(err.message, 'error');
@@ -662,7 +639,8 @@ const adminPage = {
 };
 
 function loadAdmin() {
-  adminLoading ??= import('./ui/admin.js').then(
+  if (adminLoading !== null) return;
+  adminLoading = import('./ui/admin.js').then(
     ({ openAdmin }) => {
       adminWindow = openAdmin($('admin-dialog'), adminPage);
       showAdmin();
@@ -715,11 +693,11 @@ async function adminAction(body, button, done) {
   } finally {
     if (button) button.disabled = false;
   }
-  refreshQueue();
+  void refreshQueue();
 }
 
 function jailOrFree(key, free, button) {
-  adminAction(free ? { release: key } : { arrest: key }, button, () => {
+  void adminAction(free ? { release: key } : { arrest: key }, button, () => {
     if (!free) actAsMe('did', 'jail');
   });
 }
@@ -745,7 +723,7 @@ async function travelTo(name) {
     if (handleGate(err)) return false;
     toast(err.message, 'error');
     // The wait, or the place, the server knows better: the map follows it.
-    refreshQueue();
+    void refreshQueue();
     return false;
   }
 }
@@ -777,7 +755,8 @@ function openGamesWindow() {
     gamesWindow.open();
     return;
   }
-  gamesLoading ??= import('./ui/games.js').then(
+  if (gamesLoading !== null) return;
+  gamesLoading = import('./ui/games.js').then(
     ({ openGames }) => {
       gamesWindow = openGames(gamesPage);
     },
@@ -896,7 +875,7 @@ const layout = openLayout(document.querySelector('.app'), {
   enter(code) {
     accessCode = code;
     storage.set('sr_code', accessCode);
-    refreshQueue();
+    void refreshQueue();
   },
   pasteLink: () => linkPart.ask(),
   openAdmin() {
@@ -943,7 +922,7 @@ function switchView() {
   classicView = !classicView;
   storage.set(VIEW_KEY, classicView ? 'classic' : '');
   showAdmin();
-  refreshQueue();
+  void refreshQueue();
 }
 // The other ways out: Escape, and a click or a tap anywhere on the scene. Both
 // listen first, to leave alone what is open over the scene: a first Escape or a
@@ -1007,7 +986,7 @@ function stayLively() {
 
 /** Asks for the room now, one ask at a time: what comes in meanwhile makes one more after it. */
 function refreshSoon() {
-  if (refreshing) {
+  if (refreshing !== null) {
     refreshAgain = true;
     return;
   }
@@ -1082,15 +1061,15 @@ planPoll();
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    if (layout.view() === 'main') refreshQueue();
-    listenToRoom();
+    if (layout.view() === 'main') void refreshQueue();
+    void listenToRoom();
   } else {
     stopListening();
   }
   planPoll();
 });
 
-refreshQueue();
+void refreshQueue();
 
 // The page installs as an app (manifest.webmanifest, sw.js). The service
 // worker only keeps the page for when the network is gone; the button that

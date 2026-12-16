@@ -1,4 +1,4 @@
-// Lint for the server side (`npm run lint`, where a warning fails as an error):
+// Lint for the server and the page (`npm run lint`, where a warning fails as an error):
 // Biome's recommended rules, plus a few that catch real mistakes. Lint only: the
 // code keeps its hand-written layout, so Biome's formatter and import sorting
 // stay off.
@@ -6,9 +6,13 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    // The page side (public/) is not linted yet: it is a later step.
-    "includes": ["lib/**/*.js", "api/**/*.js", "test/**/*.js", "e2e/**/*.js", "*.js", "!!public"]
+    // The page too: what is written by hand in public/, and the Svelte parts in ui/.
+    // public/ui/ is what Vite builds of them.
+    "includes": ["lib/**/*.js", "api/**/*.js", "test/**/*.js", "e2e/**/*.js", "*.js", "public/**/*.js", "ui/**/*.js", "ui/**/*.svelte", "!!public/ui"]
   },
+  // Reads the templates of the .svelte files with their scripts: without it, every
+  // import and every variable a template alone uses would be reported as unused.
+  "html": { "experimentalFullSupportEnabled": true },
   "formatter": { "enabled": false },
   "assist": { "enabled": false },
   "linter": {
@@ -32,6 +36,13 @@
       "includes": ["test/**"],
       // Tests write small stubs and seeded random generators that assign inside an expression on purpose.
       "linter": { "rules": { "suspicious": { "noAssignInExpressions": "off" }, "complexity": { "noCommaOperator": "off" } } }
+    },
+    {
+      "includes": ["ui/**/*.svelte"],
+      // Svelte's own compiler checks the accessibility of the templates at each build, and the
+      // places where the page departs from its advice say why (`svelte-ignore`). The markup is
+      // the one the hand-written page had: its roles are what the CSS and the tests hold on to.
+      "linter": { "rules": { "a11y": "off" } }
     }
   ]
 }

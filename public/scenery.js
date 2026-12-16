@@ -443,7 +443,7 @@ function crossStreet() {
   const TALL = 122 / scaleAt(FRONT);
   // One path per paint, in the order they are drawn: nothing of one side overlaps the other.
   const paths = { road: '', dashes: '', walk: '', wall: '', lit: '', dark: '', pink: '', cyan: '', 'tube pink': '', 'tube cyan': '', 'pink mirror': '', 'cyan mirror': '', 'tube pink mirror': '', 'tube cyan mirror': '', wire: '' };
-  const line = (list) => 'M' + list.map(([x, y]) => `${x.toFixed(1)},${(-y).toFixed(1)}`).join(' ');
+  const line = (list) => `M${list.map(([x, y]) => `${x.toFixed(1)},${(-y).toFixed(1)}`).join(' ')}`;
   const shape = (list) => `${line(list)}z`;
   const onWall = (side, d, height) => onFloor(side * WALL, d, TALL * height);
   const pane = (side, [d1, d2], [low, high]) => shape([onWall(side, d1, low), onWall(side, d1, high), onWall(side, d2, high), onWall(side, d2, low)]);
@@ -554,7 +554,8 @@ export function preparePlace(name) {
  * takes its turn.
  */
 function show(index, sweep) {
-  const mine = (changes += 1);
+  changes += 1;
+  const mine = changes;
   place = index;
   const name = PLACES[index];
   if (loaded.has(name)) {

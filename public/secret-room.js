@@ -156,7 +156,7 @@ export async function enter({ sweep = true, api: server, left } = {}) {
   arrive({ api, chips: showHeld, flick });
   // The chips on the button are the server's, from the first look.
   sitDown().then(() => showChips(), () => {});
-  sayBelow();
+  void sayBelow();
 }
 
 /** Back up to wherever the room is by now: « Remonter », or the map (secret.js). */

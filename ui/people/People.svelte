@@ -189,7 +189,9 @@
     remove,
     rename: (person) => (renaming = person.id),
     leaveName: () => (renaming = null),
-    saveName: (person, name) => act({ rename: person.id, name }, () => void (renaming = null)),
+    saveName: (person, name) => act({ rename: person.id, name }, () => {
+      renaming = null;
+    }),
     restore: (person) => act({ restore: person.id }),
     revoke: (person) => act({ revoke: person.id }, () => `${person.name} n’a plus accès : ses navigateurs le perdent à leur prochaine requête.`),
   };

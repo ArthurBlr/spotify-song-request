@@ -93,8 +93,8 @@ function build() {
   send.id = 'cook-send';
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (dialog.dataset.state === 'open') goDown();
-    else if (dialog.dataset.state === 'question') answer(input.value);
+    if (dialog.dataset.state === 'open') void goDown();
+    else if (dialog.dataset.state === 'question') void answer(input.value);
     else dialog.close();
   });
   dialog.addEventListener('close', () => clearInterval(countdown));
@@ -168,7 +168,7 @@ async function talk() {
   if (state.open) {
     placeApart(DOOR);
     toast(state.line);
-    goDown();
+    void goDown();
     return;
   }
   if (!dialog) build();
@@ -297,7 +297,8 @@ function crowded() {
 function watchCorner() {
   let frame = 0;
   const check = () => {
-    frame ||= requestAnimationFrame(() => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
       frame = 0;
       button.classList.toggle('aside', crowded());
     });
@@ -349,8 +350,8 @@ export function setUpSecret(page) {
 
   // Back downstairs after a reload, if the server still knows this browser.
   if (session.below) {
-    ask().then((state) => {
-      if (state?.open) goDown(false);
+    void ask().then((state) => {
+      if (state?.open) void goDown(false);
       else session.below = false;
     });
   }
