@@ -883,15 +883,7 @@
           <button type="button" data-right="chat" aria-pressed="true">Chat</button>
           <button type="button" data-right="lyrics" aria-pressed="false">Paroles</button>
         </div>
-        <div class="chat-box">
-          <ol id="chat-list" class="chat-list" aria-label="Messages" aria-live="off" tabindex="0"></ol>
-          <p id="chat-empty" class="empty chat-empty">Personne n’a encore rien écrit. À toi de lancer la conversation.</p>
-        </div>
-        <form id="chat-form" class="link-form chat-form">
-          <label class="sr-only" for="chat-input">Message pour toute la salle</label>
-          <input id="chat-input" type="text" maxlength="200" placeholder="Écris à la salle…" autocomplete="off" enterkeyhint="send">
-          <button id="chat-send" class="button" type="submit">Envoyer</button>
-        </form>
+        <!-- The messages and the field are drawn here (ui/page/Chat.svelte). -->
       </section>
 
       <!-- Wide screens only: the words of the track, line by line, in the right card, in place
