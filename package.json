@@ -9,7 +9,7 @@
     "build": "vite build",
     "test": "node --test",
     "test:e2e": "vite build && node --test --test-concurrency=3 e2e/*.e2e.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && vite build && svelte-check --tsconfig tsconfig.page.json --fail-on-warnings",
     "lint": "biome lint --error-on-warnings"
   },
   "devDependencies": {
@@ -18,7 +18,8 @@
     "@types/node": "22.20.8",
     "playwright-core": "1.63.0",
     "svelte": "5.61.0",
-    "typescript": "7.0.2",
+    "svelte-check": "4.8.0",
+    "typescript": "6.0.3",
     "vite": "8.4.3"
   }
 }

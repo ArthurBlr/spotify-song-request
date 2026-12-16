@@ -2,12 +2,32 @@
 // the server finds them like any other file of the page: `npm run build`.
 // Nothing of Svelte or Vite runs on the server.
 
+import { dirname, relative, resolve } from 'node:path';
+
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 
+/**
+ * For the type check (`npm run typecheck`): app.js imports the built files, which say
+ * nothing of their types. Beside each entry goes a declaration that sends to its source:
+ * page.d.ts beside page.js, for ui/page/main.svelte.js.
+ */
+function declarations() {
+  return {
+    name: 'declarations',
+    generateBundle(options, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk' || !chunk.isEntry || !chunk.facadeModuleId) continue;
+        const source = relative(resolve(options.dir, dirname(chunk.fileName)), chunk.facadeModuleId).replaceAll('\\', '/');
+        this.emitFile({ type: 'asset', fileName: chunk.fileName.replace(/\.js$/, '.d.ts'), source: `export * from '${source}';\n` });
+      }
+    },
+  };
+}
+
 export default defineConfig({
   // The styles of a component come with its code: one file to fetch.
-  plugins: [svelte({ compilerOptions: { css: 'injected' } })],
+  plugins: [svelte({ compilerOptions: { css: 'injected' } }), declarations()],
   // public/ is the page itself, not a folder of files to copy.
   publicDir: false,
   build: {

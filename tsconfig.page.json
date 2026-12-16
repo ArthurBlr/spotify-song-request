@@ -1,0 +1,30 @@
+// The type check of the page, the second half of `npm run typecheck`: what is
+// written by hand in public/ and the Svelte parts in ui/, read by svelte-check,
+// which is TypeScript with an understanding of .svelte files. Same rules as the
+// server's (tsconfig.json), with the browser's types in place of Node's.
+//
+// A file is checked when it starts with `// @ts-check`, a component when its
+// <script> does. The others are read for their types only.
+//
+// app.js imports the built files of public/ui/: the build writes beside each a
+// declaration that sends to its source (vite.config.js), which is why the check
+// builds first.
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "useUnknownInCatchVariables": false,
+    "target": "es2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": ["svelte"],
+    "skipLibCheck": true
+  },
+  "include": ["public/**/*.js", "ui/**/*.js", "ui/**/*.svelte"],
+  // The service worker is not a page: its globals are another world's.
+  "exclude": ["public/ui", "public/sw.js"]
+}
