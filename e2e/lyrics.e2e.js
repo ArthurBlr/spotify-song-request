@@ -108,9 +108,12 @@ test('the line being sung follows the music between two polls, in sight unless s
     assert.ok(state.scrollTop > 0, 'the list follows the song');
     await until(page, litInSight);
 
-    // Someone who scrolls back up reads on their own: the song goes on without them. A turn
-    // of the wheel that falls while the list glides to its new line may be lost, where the
-    // browser animates the wheel too: they keep turning it until they are at the top.
+    // Someone who scrolls back up reads on their own: the song goes on without them. Where
+    // the browser animates the wheel too (Linux), a turn that falls while the list glides to
+    // its new line is lost, and at a line every half second most do: from here the list jumps
+    // to its line as it does for who asked for less motion, and they keep turning the wheel
+    // until they are at the top.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await lyricsOf(page).hover();
     const atTop = () => /** @type {HTMLElement} */ (document.querySelector('.lyrics-lines')).scrollTop === 0;
     for (let turns = 0; turns < 20 && !(await page.evaluate(atTop)); turns += 1) {
