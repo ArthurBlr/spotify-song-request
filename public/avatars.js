@@ -457,14 +457,7 @@ export function hasName() {
  * the rest of the look kept: the one it already wears, chosen or drawn for it.
  */
 export function nameMe(name) {
-  mine = tidy({ ...(mine ?? defaultLook(myKey)), name: plainName(name) });
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(mine));
-  } catch {
-    // Storage is blocked: the name then only lasts for this page view.
-  }
-  renderCrowd(lastCrowd.people, lastCrowd);
-  on.changed();
+  wearLook({ ...(mine ?? defaultLook(myKey)), name: plainName(name) });
 }
 
 /** A picture of this browser's own character, as big as its container. */
@@ -587,10 +580,8 @@ export function renderCrowd(
   admin = runs;
   leading = leads;
   owned = new Set(owns);
-  if (vip) offerReserved();
-  offerCrown(hosts);
-  offerWon();
-  showPurse(chips);
+  host = hosts;
+  offerChoices(chips);
 
   let lively = false;
   const present = new Set();
@@ -1242,148 +1233,122 @@ document.addEventListener('keydown', (event) => {
 });
 
 // --- Choosing one's look ---------------------------------------------------------
+// The editor, « Mon avatar », is drawn in Svelte (ui/avatar/), fetched the first time
+// it opens. What it offers, how a look is drawn and how it is saved are this file's:
+// the editor reaches them through `avatarEditor`.
 
-const dialog = document.getElementById('avatar-dialog');
-const form = document.getElementById('avatar-form');
-const nameInput = document.getElementById('avatar-name');
-const preview = document.getElementById('avatar-preview');
-let draft = null;
-
-const foundLine = document.getElementById('avatar-found');
+// What the editor offers, as the server last had it: the choices of each field in
+// the order they came, [{ value, reserved, name }], `reserved` being as in
+// `addChoice` below; the line that counts the items found, and the one of the
+// chips held, { hidden, text }. Replaced, never changed, when something of it does.
+let offer = {
+  choices: Object.fromEntries(Object.keys(LISTS).map((field) => [field, []])),
+  found: { hidden: true, text: '' },
+  purse: { hidden: true, text: '' },
+};
 // What the editor offers of the items won, as the ids it shows: redone only when that changes.
 let offeredWon = null;
-
-const purseLine = document.getElementById('avatar-chips');
-
-/** Writes in the editor the chips this browser holds: nothing for one without a purse. */
-function showPurse(chips) {
-  const held = Number.isSafeInteger(chips) && chips >= 0;
-  purseLine.hidden = !held;
-  if (held) purseLine.textContent = `${chips.toLocaleString('fr-FR')} ${chips > 1 ? 'jetons' : 'jeton'}`;
-}
-
-/** What the editor says of a choice after its name, by `reserved`. */
-const MARKS = { vip: 'réservé', admin: 'admin', host: 'propriétaire', won: 'trouvé', rare: 'trouvé, rare' };
+// What the editor does when the offer changes: `lost` lists the fields whose choice may be out of reach now.
+let offerHeard = () => {};
 
 /**
- * One radio button for a choice, shown as a picture: `value` is its number in
- * `field`. `reserved` is '', 'vip' for the code holders', 'admin' for the
+ * Adds a choice to `choices`, the choices of each field: `value` is its number
+ * in `field`. `reserved` is '', 'vip' for the code holders', 'admin' for the
  * admin's, 'host' for the host's crown, 'won' or 'rare' for an item this
  * browser found.
  */
-function addChoice(field, value, reserved) {
-  const choice = entry(field, value);
-  const option = document.createElement('label');
-  const kind = reserved === 'won' || reserved === 'rare' ? `won${reserved === 'rare' ? ' rare' : ''}` : `reserved ${reserved}`;
-  option.className = reserved ? `choice ${kind}` : 'choice';
-  option.title = reserved ? `${choice.name} (${MARKS[reserved]})` : choice.name;
-  const input = document.createElement('input');
-  input.type = 'radio';
-  input.name = field;
-  input.value = String(value);
-  input.className = 'sr-only';
-  input.setAttribute('aria-label', option.title);
-  const picture = document.createElement('span');
-  picture.className = 'pick';
-  if (field === 'color') tint(picture, { color: value });
-  option.append(input, picture);
-  document.getElementById(`avatar-${field}`).append(option);
+function addChoice(choices, field, value, reserved) {
+  choices[field] = [...choices[field], { value, reserved, name: entry(field, value).name }];
 }
 
 /**
- * Adds the reserved choices to the editor, the first time the server says
- * this browser holds a code, and the admin's the first time it is the admin.
+ * Puts what the editor offers in step with what the server says of this
+ * browser, `vip`, `admin`, `host` and `owned` being set already. The reserved
+ * choices come the first time the server says this browser holds a code, the
+ * admin's the first time it is the admin; the accessory « Couronne » while it
+ * is the host. The items won it owns come with the other choices of their
+ * list, and go when it no longer owns them: the ones it has not found are not
+ * named, one line counts them, when there are some. `chips` is what its purse
+ * holds, null without one.
  */
-function offerReserved() {
-  if (!form.querySelector('.choice.vip')) {
-    for (const [field, list] of Object.entries(RESERVED_LISTS)) {
-      list.forEach((_, index) => addChoice(field, RESERVED + index, 'vip'));
-    }
+function offerChoices(chips) {
+  const choices = { ...offer.choices };
+  const has = (reserved) => Object.values(choices).some((list) => list.some((one) => one.reserved === reserved));
+  const lost = new Set();
+  let { found, purse } = offer;
+  let changed = false;
+  if (vip && !has('vip')) {
+    for (const [field, list] of Object.entries(RESERVED_LISTS)) list.forEach((_, index) => addChoice(choices, field, RESERVED + index, 'vip'));
+    changed = true;
   }
-  if (admin && !form.querySelector('.choice.admin')) {
-    for (const [field, list] of Object.entries(ADMIN_LISTS)) {
-      list.forEach((_, index) => addChoice(field, ADMIN_ONLY + index, 'admin'));
-    }
+  if (vip && admin && !has('admin')) {
+    for (const [field, list] of Object.entries(ADMIN_LISTS)) list.forEach((_, index) => addChoice(choices, field, ADMIN_ONLY + index, 'admin'));
+    changed = true;
   }
-}
-
-/**
- * Offers the accessory « Couronne » in the editor while the server knows this
- * browser as the host, and takes it back otherwise.
- */
-function offerCrown(hostNow) {
-  host = hostNow;
-  const offered = form.querySelector('.choice.host');
-  if (Boolean(offered) === host) return;
-  if (offered) offered.remove();
-  else addChoice('extra', HOST_EXTRA, 'host');
-  if (!dialog.open || !draft) return;
-  if (!mayWear('extra', draft.extra)) draft.extra = 0;
-  checkDraft();
-  paint();
-}
-
-/**
- * Offers in the editor the items won this browser owns, each with the other
- * choices of its list, and takes back those it no longer owns. The ones it
- * has not found are not named: one line counts them, when there are some.
- */
-function offerWon() {
+  if (has('host') !== host) {
+    if (host) addChoice(choices, 'extra', HOST_EXTRA, 'host');
+    else choices.extra = choices.extra.filter((one) => one.reserved !== 'host');
+    lost.add('extra');
+  }
   const mineNow = WON_ITEMS.filter((item) => owned.has(item.id));
   const shown = mineNow.map((item) => item.id).join(' ');
-  if (shown === offeredWon) return;
-  offeredWon = shown;
-  for (const option of form.querySelectorAll('.choice.won')) option.remove();
-  for (const item of mineNow) addChoice(item.list, item.n, item.rare ? 'rare' : 'won');
-  // Every item counts but the bonus ones (won.js), which come on top.
-  const counted = WON_ITEMS.filter((item) => !item.bonus);
-  const count = counted.filter((item) => owned.has(item.id)).length;
-  foundLine.hidden = !counted.length;
-  foundLine.textContent = `${count} ${count > 1 ? 'trouvés' : 'trouvé'} sur ${counted.length}`;
-  // Open meanwhile: the new pictures are drawn, and a choice lost gives way to the first one.
-  if (!dialog.open || !draft) return;
-  for (const field of Object.keys(LISTS)) if (!mayWear(field, draft[field])) draft[field] = 0;
-  checkDraft();
-  paint();
-}
-
-/** Checks, in the editor, the choices of the look being made. */
-function checkDraft() {
-  for (const input of form.querySelectorAll('input[type="radio"]')) {
-    input.checked = draft[input.name] === Number(input.value);
+  if (shown !== offeredWon) {
+    offeredWon = shown;
+    for (const field of Object.keys(choices)) choices[field] = choices[field].filter((one) => one.reserved !== 'won' && one.reserved !== 'rare');
+    for (const item of mineNow) addChoice(choices, item.list, item.n, item.rare ? 'rare' : 'won');
+    // Every item counts but the bonus ones (won.js), which come on top.
+    const counted = WON_ITEMS.filter((item) => !item.bonus);
+    const count = counted.filter((item) => owned.has(item.id)).length;
+    found = { hidden: !counted.length, text: `${count} ${count > 1 ? 'trouvés' : 'trouvé'} sur ${counted.length}` };
+    for (const field of Object.keys(LISTS)) lost.add(field);
   }
+  const held = Number.isSafeInteger(chips) && chips >= 0;
+  const text = held ? `${chips.toLocaleString('fr-FR')} ${chips > 1 ? 'jetons' : 'jeton'}` : purse.text;
+  if (purse.hidden !== !held || purse.text !== text) purse = { hidden: !held, text };
+  if (!changed && !lost.size && found === offer.found && purse === offer.purse) return;
+  offer = { choices, found, purse };
+  offerHeard([...lost]);
 }
 
-/** Redraws the preview and the pictures of the choices after a change. */
-function paint() {
-  dialog.style.setProperty('--avatar', entry('color', draft.color).value);
-  tint(preview, draft);
-  preview.innerHTML = drawing(draft);
-  for (const input of form.querySelectorAll('input[type="radio"]:not([name="color"])')) {
-    const value = Number(input.value);
-    // An accessory is shown on the body chosen; a body, without any accessory.
-    const shown = input.name === 'body' ? { ...draft, body: value, extra: 0 } : { ...draft, [input.name]: value };
-    const picture = input.nextElementSibling;
-    picture.innerHTML = drawing(shown);
-    // A body that has a colour of its own shows it, and its effect; the others take the colour chosen.
-    if (entry('body', shown.body).color) tint(picture, shown);
-    else if (picture.style.color) {
-      picture.style.color = '';
-      delete picture.dataset.effect;
-    }
+// The choices open to all; the crown and the items won come once the server says whose they are.
+for (const field of Object.keys(LISTS)) for (let n = 0; n < OPEN[field]; n += 1) addChoice(offer.choices, field, n, '');
+
+/** Wears `look` from now on: kept in this browser, drawn at once, and sent with the next poll, which goes now. */
+function wearLook(look) {
+  mine = tidy(look);
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(mine));
+  } catch {
+    // Storage is blocked: the look then only lasts for this page view.
   }
-}
-
-function openEditor() {
-  draft = { ...myLook() };
-  nameInput.value = draft.name;
-  checkDraft();
-  paint();
-  dialog.showModal();
+  renderCrowd(lastCrowd.people, lastCrowd);
+  on.changed();
 }
 
 /**
- * Wires the editor and the gifts. `handlers` is what the page does:
+ * What the editor needs of this file. `offers()` is what it offers (`offer`
+ * above), and `listen(heard)` has `heard(lost)` called whenever that changes;
+ * `look()` is the look this browser wears, to start from; `mayWear(field, n)`
+ * whether it may wear a choice; `entry(field, n)` what a number stands for;
+ * `colorOf(look)` the colour a look is drawn in, { value, effect };
+ * `drawing(look)` its drawing, as markup; and `save(look)` wears a look made
+ * there.
+ */
+export const avatarEditor = {
+  offers: () => offer,
+  listen(heard) {
+    offerHeard = heard;
+  },
+  look: () => ({ ...myLook() }),
+  mayWear,
+  entry,
+  colorOf,
+  drawing,
+  save: wearLook,
+};
+
+/**
+ * Wires the gifts and the page. `handlers` is what the page does:
  * changed() once a new look has been saved, give(key, emoji) when a gift has
  * been picked for someone, gifted(name, emoji) when one arrives for this
  * browser, jail(key, free) when this browser votes to send someone to jail,
@@ -1392,26 +1357,4 @@ function openEditor() {
  */
 export function setUpAvatars(handlers) {
   on = { ...on, ...handlers };
-  // The choices open to all; the crown and the items won come once the server says whose they are.
-  for (const field of Object.keys(LISTS)) for (let n = 0; n < OPEN[field]; n += 1) addChoice(field, n, '');
-
-  button.addEventListener('click', openEditor);
-  document.getElementById('avatar-cancel').addEventListener('click', () => dialog.close());
-  form.addEventListener('change', (event) => {
-    if (event.target.type !== 'radio') return;
-    draft[event.target.name] = Number(event.target.value);
-    paint();
-  });
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    mine = tidy({ ...draft, name: nameInput.value });
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(mine));
-    } catch {
-      // Storage is blocked: the look then only lasts for this page view.
-    }
-    dialog.close();
-    renderCrowd(lastCrowd.people, lastCrowd);
-    on.changed();
-  });
 }

@@ -320,7 +320,7 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | `compose.yaml` | Les trois conteneurs sur ton ordinateur, lancés par `npm start` |
 | `test/` | Tests, lancés par `npm test`. Ils simulent Lavalink et LRCLIB, et ne demandent ni Docker ni réseau |
 | `e2e/` | Tests dans Chromium, lancés par `npm run test:e2e` (voir « Tester la page dans un navigateur ») |
-| `ui/` | Les parties de la page écrites en Svelte : ce que tout le monde voit (`ui/page/`), la carte de la mégapole (`ui/map/`), la fenêtre de l'admin (`ui/admin/`), celle des liens personnels, « Accès et activité » (`ui/people/`), et ce qu'elles partagent (`ui/shared/`) |
+| `ui/` | Les parties de la page écrites en Svelte : ce que tout le monde voit (`ui/page/`), la carte de la mégapole (`ui/map/`), l'éditeur « Mon avatar » (`ui/avatar/`), la fenêtre de l'admin (`ui/admin/`), celle des liens personnels, « Accès et activité » (`ui/people/`), et ce qu'elles partagent (`ui/shared/`) |
 | `vite.config.js` | Ce que `npm run build` fait de `ui/` : les fichiers de `public/ui/` |
 | `tsconfig.json`, `globals.d.ts` | La vérification des types, lancée par `npm run typecheck` (voir « Vérifier les types ») |
 
