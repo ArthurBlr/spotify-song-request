@@ -973,44 +973,10 @@
   </form>
 </dialog>
 
-<!-- The first visit: a name before anything else, for the others to know who is who.
-     It cannot be closed without one (app.js). -->
-<dialog id="name-dialog" class="card dialog name-dialog" aria-labelledby="name-title" aria-describedby="name-lead">
-  <form id="name-form" novalidate>
-    <h2 id="name-title" class="eyebrow">Bienvenue dans la salle</h2>
-    <div class="name-top">
-      <span id="name-preview" class="preview" aria-hidden="true"></span>
-      <p id="name-lead" class="name-lead">Choisis un pseudo : il s’affiche au-dessus de ton personnage, dans la file et dans le chat.</p>
-    </div>
-    <label class="field" for="name-input">Ton pseudo</label>
-    <input id="name-input" type="text" maxlength="16" placeholder="Ex. : JojoLeBG" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go" required autofocus aria-describedby="name-error">
-    <p id="name-error" class="error" role="alert" hidden></p>
-    <!-- Ticked for whoever does not listen yet: «C’est parti» is the press that lets the browser play the sound. -->
-    <label id="name-listen-row" class="name-listen">
-      <input id="name-listen" type="checkbox" checked>
-      <span>Écouter la radio dans ce navigateur</span>
-    </label>
-    <div class="row">
-      <button class="button" type="submit">C’est parti</button>
-    </div>
-  </form>
-</dialog>
-
-<!-- Where a personal link is pasted. An installed app does not always share what the
-     browser knows (on an iPhone it starts with nothing), and a link does not open in it. -->
-<dialog id="link-dialog" class="card dialog name-dialog link-dialog" aria-labelledby="link-title" aria-describedby="link-lead">
-  <form id="link-form" novalidate>
-    <h2 id="link-title" class="eyebrow">Ton lien personnel</h2>
-    <p id="link-lead" class="name-lead">Colle ici le lien que l’admin t’a donné : cette app te reconnaîtra ensuite toute seule.</p>
-    <label class="field" for="link-input">Ton lien</label>
-    <input id="link-input" type="text" maxlength="300" placeholder="https://…/?k=…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required aria-describedby="link-error">
-    <p id="link-error" class="error" role="alert" hidden></p>
-    <div class="row">
-      <button id="link-cancel" class="ghost" type="button">Annuler</button>
-      <button class="button" type="submit">Valider</button>
-    </div>
-  </form>
-</dialog>
+<!-- The first visit: a name before anything else (ui/page/Name.svelte), then where a
+     personal link is pasted (ui/page/Link.svelte): drawn here. -->
+<template id="name-place"></template>
+<template id="link-place"></template>
 
 <!-- The map of the megacity: map.js draws it and puts a pin on each place. -->
 <dialog id="map-dialog" class="card dialog map" aria-labelledby="map-title">
@@ -1040,17 +1006,8 @@
   <ul id="map-list" class="map-list" aria-label="Les lieux de la carte"></ul>
 </dialog>
 
-<!-- The page's own way of asking before what cannot be undone (the admin's emptying of the queue). -->
-<dialog id="confirm-dialog" class="card dialog confirm" aria-labelledby="confirm-title">
-  <form method="dialog">
-    <h2 id="confirm-title" class="eyebrow"></h2>
-    <p id="confirm-text" class="confirm-text"></p>
-    <div class="row">
-      <button class="ghost" type="submit" value="no">Annuler</button>
-      <button id="confirm-yes" class="admin-button" type="submit" value="yes"></button>
-    </div>
-  </form>
-</dialog>
+<!-- The page's own way of asking before what cannot be undone is drawn here (ui/page/Confirm.svelte). -->
+<template id="confirm-place"></template>
 
 <!-- The same things, for the keyboard: after the page, so that Tab reaches them last. -->
 <div id="spot-keys" class="spot-keys"></div>
