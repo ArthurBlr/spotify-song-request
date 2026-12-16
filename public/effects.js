@@ -1,3 +1,4 @@
+// @ts-check
 // The scene's answers to what people do: holographic fireworks over the horizon
 // when the crowd is on fire (fountains of sparks on the floor where the place
 // has a roof), police lights across the scene when someone is taken to jail, a
@@ -8,7 +9,7 @@
 // layer is empty and nothing runs. One plays at a time. effects.css draws them
 // and moves them; here are what each is made of, and when it may play.
 
-const stage = document.getElementById('effects');
+const stage = /** @type {HTMLElement} */ (document.getElementById('effects'));
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // The floor and the city on the horizon take the bottom of the screen: the sky starts above them.

@@ -1,3 +1,4 @@
+// @ts-check
 import {
   actAsMe,
   avatarEditor,
@@ -22,7 +23,22 @@ import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
 import { openAvatar, openChat, openConfirm, openLayout, openLink, openLyrics, openMap, openMenus, openName, openNow, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
 
-const $ = (id) => document.getElementById(id);
+/**
+ * A node of the page by its id: each one asked for is in index.html, or drawn by a
+ * part of ui/page/ before it is asked for. The dialogs are told apart.
+ * @overload
+ * @param {'admin-dialog' | 'lyrics-dialog' | 'map-dialog' | 'name-dialog'} id
+ * @returns {HTMLDialogElement}
+ */
+/**
+ * @overload
+ * @param {string} id
+ * @returns {HTMLElement}
+ */
+/** @param {string} id */
+function $(id) {
+  return /** @type {HTMLElement} */ (document.getElementById(id));
+}
 
 const POLL_MS = 15_000;
 // While reactions fly, the page looks more often, so that they arrive in time.
@@ -337,12 +353,13 @@ function arrange(on) {
   $('ident').hidden = !on;
   // The page has one progress bar: it goes where the track is shown. On the sky, where the
   // cards are put away, the line of lyrics being sung comes under it (ui/page/Lyrics.svelte).
+  // Both are drawn by the time this runs: the line by openLyrics, the row by openNow.
   if (on) {
-    $('ident-body').append($('progress'), lyricsPart.line);
+    $('ident-body').append($('progress'), /** @type {Element} */ (lyricsPart.line));
     scrollTo(0, 0);
   } else {
-    document.querySelector('.now-row').after($('progress'));
-    lyricsPart.line.remove();
+    /** @type {Element} */ (document.querySelector('.now-row')).after($('progress'));
+    /** @type {Element} */ (lyricsPart.line).remove();
   }
   lyricsPart.moved();
 }
@@ -512,7 +529,8 @@ async function refreshQueue() {
     }
     layout.jail(data.jailed);
     layout.present(data.present, data.guests);
-    setBoard(data.board ?? [], boardFile);
+    // sounds.js reads its `fetcher` as null, from its default: the cast goes once that parameter is typed.
+    setBoard(data.board ?? [], /** @type {null} */ (/** @type {unknown} */ (boardFile)));
     soundsPart.show(data.can.sound, { jailed: data.jailed > 0, guest: guestNow, vip: vipKnown });
     soundsPart.hold(data.soundWait);
     renderAdmin(adminKnown ? data : null);
@@ -808,7 +826,7 @@ const roomy = matchMedia('(min-width: 1720px)');
 // A mouse or a trackpad: a computer, not a phone.
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 // The page opened as an installed app, where a link never opens on an iPhone.
-const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true;
+const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || /** @type {Navigator & { standalone?: boolean }} */ (navigator).standalone === true;
 
 // --- The soundboard and the options as menus ------------------------------------------
 // Opened and closed by ui/page/Menus.svelte: each button opens its panel under it, one at a time.
@@ -902,7 +920,8 @@ $('avatar-button').addEventListener('click', () => avatarPart.open());
 
 setUpSounds();
 setUpScenery();
-setUpSpots([...SPOTS, ...eggSpots({ api, toast })]);
+// spots.js reads its parameter from its default, SPOTS, whose spots all have a link: the cast goes once that parameter is typed.
+setUpSpots(/** @type {typeof SPOTS} */ ([...SPOTS, ...eggSpots({ api, toast })]));
 // The map, written in Svelte (ui/map/): fetched the first time it opens, drawn in its dialog.
 const mapPart = openMap($('map-dialog'), { go: travelTo, placeShown, toast });
 setUpSecret({ api, toast });
@@ -940,7 +959,7 @@ document.addEventListener(
   'click',
   (event) => {
     if (!sceneOn || !$('gift-picker').hidden) return;
-    if (!event.target.closest('button, a, .gift-picker, .walker, dialog')) chooseScene(false);
+    if (!/** @type {Element} */ (event.target).closest('button, a, .gift-picker, .walker, dialog')) chooseScene(false);
   },
   true,
 );
@@ -1032,7 +1051,8 @@ async function listenToRoom() {
       }
       text += decoder.decode(value, { stream: true });
       const events = text.split('\n\n');
-      text = events.pop();
+      // split gives at least one piece: the last, unfinished, waits for the rest.
+      text = /** @type {string} */ (events.pop());
       if (events.some((event) => /^data:/m.test(event))) refreshSoon();
     }
   } catch {
