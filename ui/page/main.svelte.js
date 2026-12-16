@@ -118,3 +118,77 @@ export function openLyrics(place, page) {
   flushSync();
   return { follow: lyrics.follow, moved: lyrics.moved, line };
 }
+
+// The place of this browser alone on the map, or null (placeApart): kept here,
+// for the map to find whenever it comes, and its own drawing once it is there.
+let apart = $state.raw(null);
+let drawnMap = null;
+
+/**
+ * Gives this browser a place of its own on the map, or takes it away (null).
+ * `spot` is drawn as the others are, { key, x, y, name, to, hour, tint, blurb,
+ * icon }, with an `icon` path of its own; `ask`, `action` and `alone` are the
+ * words of its question, its button and its tooltip. `go()` takes this browser
+ * there, a promise of whether it went; `here()` says whether it is there; and
+ * `back()` brings it back to the room.
+ */
+export function placeApart(spot) {
+  if (spot === apart) return;
+  const was = apart;
+  apart = spot;
+  drawnMap?.apartChanged(was);
+}
+
+/**
+ * The map of the megacity, in `dialog`, a dialog of the page. Its drawing is
+ * fetched the first time it opens (ui/map/). `page` is { go(name), a trip of
+ * the room, a promise of whether it left; placeShown(), the place the page
+ * shows; toast }. Returns { open(), show({ wait, jailed, admin, guest }) }:
+ * show() takes what each poll says, `wait` the seconds before the map may take
+ * the room somewhere again, `admin` whether this browser runs the page, which
+ * the wait does not bind, and `guest` whether it only watches, the room being
+ * « sur invitation ».
+ */
+export function openMap(dialog, page) {
+  // What the polls said last: read, never changed.
+  let poll = $state.raw({ waitUntil: 0, jailed: false, admin: false, guest: false });
+  const view = {
+    get waitUntil() {
+      return poll.waitUntil;
+    },
+    get jailed() {
+      return poll.jailed;
+    },
+    get admin() {
+      return poll.admin;
+    },
+    get guest() {
+      return poll.guest;
+    },
+    get apart() {
+      return apart;
+    },
+  };
+  let loading = null;
+  return {
+    /** Opens the map over the page, once it is there. */
+    open() {
+      loading ??= import('../map/map.js').then(
+        ({ drawMap }) => {
+          drawnMap = drawMap(dialog, view, page);
+        },
+        (err) => {
+          console.error(err);
+          // Asked again the next time.
+          loading = null;
+          page.toast('La carte n’a pas pu se charger. Réessaie dans un instant.', 'error');
+        },
+      );
+      loading?.then(() => drawnMap?.open());
+    },
+    show({ wait = 0, jailed = false, admin = false, guest = false } = {}) {
+      poll = { waitUntil: wait ? Date.now() + wait * 1000 : 0, jailed, admin, guest };
+      if (dialog.open) drawnMap?.paint();
+    },
+  };
+}

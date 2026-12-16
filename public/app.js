@@ -13,14 +13,13 @@ import {
   syncClock,
 } from './avatars.js';
 import { isPlaylistLink, personalCode } from './links.js';
-import { openMap, renderMap, setUpMap } from './map.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
-import { announce, preparePlace, setMusic, setUpScenery, travel } from './scenery.js';
+import { announce, placeShown, preparePlace, setMusic, setUpScenery, travel } from './scenery.js';
 import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openChat, openConfirm, openLink, openLyrics, openMenus, openName, openSounds, openToast } from './ui/page.js';
+import { openChat, openConfirm, openLink, openLyrics, openMap, openMenus, openName, openSounds, openToast } from './ui/page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1059,7 +1058,7 @@ async function refreshQueue() {
     playingUri = uri;
     // Each new track takes the room to another place, and so does a trip on the map.
     travel(uri, data.turn, data.trip);
-    renderMap({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: asAdmin(), guest: guestNow });
+    mapPart.show({ wait: data.trip?.wait, jailed: data.jailed > 0, admin: asAdmin(), guest: guestNow });
     followPass(data.backRoom ?? 0);
     announce(roadSigns(data.next));
     // They dance while the music plays and stop when it is paused. Whoever asked for the track is in the spotlight.
@@ -1699,12 +1698,13 @@ setUpAvatars({
 setUpSounds();
 setUpScenery();
 setUpSpots([...SPOTS, ...eggSpots({ api, toast })]);
-setUpMap(travelTo);
+// The map, written in Svelte (ui/map/): fetched the first time it opens, drawn in its dialog.
+const mapPart = openMap($('map-dialog'), { go: travelTo, placeShown, toast });
 setUpSecret({ api, toast });
 // The lyrics, drawn by ui/page/Lyrics.svelte: their dialog, and their panel in it or in
 // their card on three columns. Before scenery mode, which puts their line on the sky.
 const lyricsPart = openLyrics($('lyrics-place'), { api, gridded, pane: $('pane-lyrics') });
-$('map-button').addEventListener('click', openMap);
+$('map-button').addEventListener('click', () => mapPart.open());
 
 // A screen left in scenery mode comes back in it, without showing the page first.
 // Should the setup or the code screen come up instead, `show` brings the page back.
