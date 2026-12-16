@@ -2,7 +2,7 @@
 // GET  /api/secret-roulette                       -> { chips }: what this browser may put on the cloth.
 // POST /api/secret-roulette { bets: [{ on, amount }] } -> { spin: { number, color, pocket, staked, back, won, chips } }
 //   once the bets are taken, the ball stopped and what won paid (lib/secret-roulette.js). The bets
-//   are those of public/roulette.js.
+//   are those of lib/secret/roulette.js.
 // A spin that cannot be made gets 409 { error, message, chips }: `bad_bet`, `short`. Nothing
 // changed, and `message` is the croupier's line.
 // The wheel is for a browser the back room is open to (lib/secret.js), with the checks of the
