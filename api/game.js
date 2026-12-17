@@ -25,8 +25,8 @@ import { bind, DIRECTORY, GUEST_MESSAGE, inviteOnly } from '../lib/people.js';
 import { jailedFor, markPresent } from '../lib/room.js';
 
 const WINDOW_MS = 10 * 60_000;
-// What the table refuses, by its code: a 409 for the others.
-const STATUS = { bad_move: 400, unknown_game: 404 };
+// What the table refuses, by its code: a 400 for what is not a move, nor a fleet, a 409 for the others.
+const STATUS = { bad_move: 400, bad_fleet: 400, unknown_game: 404 };
 
 function minutes(seconds) {
   return `${Math.ceil(seconds / 60)} min`;

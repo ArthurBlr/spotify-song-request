@@ -13,6 +13,7 @@ import { resetEvents } from '../lib/events.js';
 import { clear, GAMES, gameList, join, leave, mayOpen, open, play, resetGames, seen, settle, stampOf, tableOf, watch } from '../lib/games.js';
 import { GameError } from '../lib/games/base.js';
 import * as duel from '../lib/games/duel.js';
+import * as naval from '../lib/games/naval.js';
 import { resetLineup } from '../lib/lineup.js';
 import { activityOf, addPerson, resetPeople, setMode } from '../lib/people.js';
 import { journalOf, keyOf, markPresent, resetRoom, sendToJail, wear } from '../lib/room.js';
@@ -289,7 +290,7 @@ test('a game for one person starts as soon as it is opened: the table does not n
   resetGames([solo, ...GAMES]);
   assert.deepEqual(
     gameList().map((game) => game.name),
-    ['solo', 'duel'],
+    ['solo', 'duel', 'naval'],
   );
   here('ana', 'Ana');
   open('ana', 'solo', 0);
@@ -298,6 +299,50 @@ test('a game for one person starts as soon as it is opened: the table does not n
   play('ana', 7, 1000);
   assert.deepEqual(tableOf('ana', 1000).result, { winner: 0, line: [], how: 'line', loser: null });
   assert.equal(journalOf('ana')[0].text, 'a gagné une partie de « Solo »');
+});
+
+// Ana's fleet along the rows, Bob's down the columns: see test/naval.test.js.
+const ANA_FLEET = [[0, 0, 4], [0, 2, 3], [0, 4, 3], [0, 6, 2], [6, 7, 2]].map(([col, row, length]) => ({ col, row, length, across: true }));
+const BOB_FLEET = [[1, 0, 4], [3, 0, 3], [5, 0, 3], [7, 0, 2], [6, 6, 2]].map(([col, row, length]) => ({ col, row, length, across: false }));
+
+test('a game that hides things: each seat and the public get their own view of it, and all is shown once it ends at the table', () => {
+  here('ana', 'Ana');
+  here('bob', 'Bob');
+  open('ana', 'naval', 0);
+  join('bob', 0);
+  // Ana places first, within the minute of the move; then Bob; then Ana shoots.
+  assert.equal(tableOf('ana', 0).left, 60_000);
+  refused(() => play('bob', { fleet: BOB_FLEET }, 0), 'not_your_turn');
+  play('ana', { fleet: ANA_FLEET }, 1000);
+  assert.equal(tableOf('bob', 1000).turn, 1);
+  play('bob', { fleet: BOB_FLEET }, 2000);
+  play('ana', { col: 1, row: 0 }, 3000);
+  // A hit: Ana again, with a whole minute.
+  const after = tableOf('cleo', 3000);
+  assert.equal(after.turn, 0);
+  assert.equal(after.left, 60_000);
+  assert.equal(tableOf('ana', 3000).board.waters[0].ships.length, 5);
+  assert.equal(tableOf('ana', 3000).board.waters[1].ships, null);
+  assert.equal(tableOf('bob', 3000).board.waters[0].ships, null);
+  assert.deepEqual(after.board.waters.map((waters) => waters.ships), [null, null]);
+  assert.equal(after.board.waters[1].shots[1], 'hit');
+
+  // Bob gives up: the game is over at the table, and every ship is shown, to the public too.
+  leave('bob', 4000);
+  const over = tableOf('cleo', 4000);
+  assert.deepEqual(over.result, { winner: 0, loser: 1, how: 'gave-up', line: [] });
+  assert.deepEqual(over.board.waters.map((waters) => waters.ships.length), [5, 5]);
+});
+
+test('a player who lets the time run out while placing their fleet loses', () => {
+  here('ana', 'Ana');
+  here('bob', 'Bob');
+  open('ana', 'naval', 0);
+  join('bob', 0);
+  play('ana', { fleet: ANA_FLEET }, 10_000);
+  settle(70_000);
+  assert.deepEqual(tableOf('ana', 70_000).result, { winner: 0, loser: 1, how: 'time', line: [] });
+  assert.equal(journalOf('ana')[0].text, 'a gagné une partie de « Bataille navale », contre Bob');
 });
 
 test('what happens at the table is written in the activity of the people, and worded for the admin', () => {
@@ -395,6 +440,7 @@ test('GET says which games there are, what is on the table, and what this browse
   const free = await look(ana);
   assert.deepEqual(free.games, [
     { name: 'duel', title: 'Duel', about: duel.about, launch: 'Lancer un duel', seats: 2, moveMs: 45_000 },
+    { name: 'naval', title: 'Bataille navale', about: naval.about, launch: 'Lancer une bataille', seats: 2, moveMs: 60_000 },
   ]);
   assert.equal(free.table, null);
   assert.deepEqual(free.may, { sit: true, open: true, clear: false });
@@ -439,6 +485,39 @@ test('a duel through the route: joined, played in turn, won, and the stamp follo
   assert.equal((await poll(cleo)).game.phase, 'over');
   // Asking for the table counts as watching it.
   assert.deepEqual((await look(ana)).table.watchers.map((one) => one.name), ['Cléo']);
+});
+
+test('a battle through the route: a fleet that breaks the rules is a 400, a square shot twice a 409, and the sunk fleet wins', async () => {
+  const ana = browser('Ana');
+  const bob = browser('Bob');
+  await poll(ana);
+  await poll(bob);
+  await doing(ana, { open: 'naval' });
+  await doing(bob, { join: true });
+  const overlapping = await doing(ana, { move: { fleet: [{ ...ANA_FLEET[0], row: 2 }, ...ANA_FLEET.slice(1)] } });
+  assert.deepEqual([overlapping.status, overlapping.error, overlapping.message], [400, 'bad_fleet', 'Deux navires se chevauchent.']);
+  const shotFirst = await doing(ana, { move: { col: 0, row: 0 } });
+  assert.deepEqual([shotFirst.status, shotFirst.error], [400, 'bad_move']);
+  assert.equal((await doing(ana, { move: { fleet: ANA_FLEET } })).status, 200);
+  const placed = await doing(bob, { move: { fleet: BOB_FLEET } });
+  assert.equal(placed.status, 200);
+  // What the route gives Bob holds his own fleet, not Ana's.
+  assert.equal(placed.table.board.waters[0].ships, null);
+  assert.equal(placed.table.board.waters[1].ships.length, 5);
+  assert.equal((await doing(ana, { move: { col: 0, row: 0 } })).status, 200);
+  const squares = ANA_FLEET.flatMap((ship) => naval.squaresOf(ship) ?? []);
+  for (const square of squares.slice(0, -1)) {
+    const answer = await doing(bob, { move: { col: square % 8, row: Math.floor(square / 8) } });
+    assert.equal(answer.status, 200, JSON.stringify(answer));
+  }
+  const twice = await doing(bob, { move: { col: 0, row: 0 } });
+  assert.deepEqual([twice.status, twice.error, twice.message], [409, 'already_shot', 'Tu as déjà tiré sur cette case.']);
+  const last = squares.at(-1) ?? 0;
+  const won = await doing(bob, { move: { col: last % 8, row: Math.floor(last / 8) } });
+  assert.deepEqual(won.table.result, { winner: 1, loser: null, how: 'line', line: [62, 63] });
+  const cleo = browser('Cléo');
+  await poll(cleo);
+  assert.deepEqual((await look(cleo)).table.board.waters.map((waters) => waters.ships.length), [5, 5]);
 });
 
 test('the time of a move runs out at the server, without anyone asking', async (t) => {
