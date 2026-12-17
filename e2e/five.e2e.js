@@ -35,9 +35,10 @@ const showsUp = (/** @type {import('playwright-core').Locator} */ locator, ms = 
 
 /**
  * Clicks the character of `name` on `page` where it stands at that moment: it
- * walks, and a button or the toast may be over it for a while. Again, until
- * `took()` says the click did what it was for, the pointer moved away in
- * between: a toast under it stays.
+ * walks, and a button, the toast or another character may be over it for a
+ * while. Again, until `took()` says the click did what it was for, the pointer
+ * moved away in between: a toast under it stays. `took` takes its time, about a
+ * second: whoever stands in the way has walked on by the next click.
  */
 async function tap(page, name, took) {
   const figure = walker(page, name).locator('.figure');
@@ -58,21 +59,55 @@ async function offer(page, name) {
   await offerButton(page, name).click();
 }
 
-/** Waits until the characters of `one` and `two` stand side by side on `page`, as for a clap. */
-const together = (page, one, two) =>
-  until(
-    page,
+/**
+ * Has `page` note, from now on, what a clap between `one` and `two` shows and
+ * does not keep: its burst, and how near the two characters are while it is
+ * there. The page notes it itself, as it happens: looked at from here only now
+ * and then, a second of it could go by unseen.
+ */
+const watchClap = (page, one, two) =>
+  page.evaluate(
     ([one, two]) => {
-      const box = (name) =>
-        [...document.querySelectorAll('#crowd .walker')].find((node) => node.querySelector('.tag')?.textContent === name)?.getBoundingClientRect();
-      const [a, b] = [box(one), box(two)];
-      return Boolean(a && b) && Math.abs(/** @type {DOMRect} */ (a).left - /** @type {DOMRect} */ (b).left) < 48;
+      const crowd = /** @type {HTMLElement} */ (document.getElementById('crowd'));
+      const left = (name) =>
+        [...crowd.querySelectorAll('.walker')].find((node) => node.querySelector('.tag')?.textContent === name)?.getBoundingClientRect().left;
+      const noted = document.body.dataset;
+      const look = () => {
+        // Only while the burst is there: two who walk past each other are near too.
+        if (!crowd.querySelector('.five-burst')) return;
+        noted.clapBurst = 'seen';
+        const [a, b] = [left(one), left(two)];
+        if (a === undefined || b === undefined) return;
+        const apart = Math.round(Math.abs(a - b));
+        if (!(Number(noted.clapNearest) <= apart)) noted.clapNearest = String(apart);
+      };
+      new MutationObserver(look).observe(crowd, { childList: true, subtree: true });
+      setInterval(look, 50);
     },
     [one, two],
   );
 
-/** Waits until `page` shows the burst of a clap. */
-const clapSeen = (page) => page.locator('#crowd .five-burst').first().waitFor({ state: 'attached' });
+/**
+ * Waits until `page`, the screen of `whose`, has seen `one` and `two` clap
+ * since watchClap: the burst, with the two as near as a clap brings them, 40
+ * pixels from one left side to the other. Says what it saw when that does not
+ * come.
+ */
+async function clapSeen(page, whose, one, two) {
+  const seen = () => page.evaluate(() => ({ burst: document.body.dataset.clapBurst === 'seen', nearest: Number(document.body.dataset.clapNearest ?? Infinity) }));
+  const sides = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#crowd .walker')].map((node) => `${node.querySelector('.tag')?.textContent} at ${Math.round(node.getBoundingClientRect().left)} (${node.className})`),
+    );
+  try {
+    await until(page, () => document.body.dataset.clapBurst === 'seen' && Number(document.body.dataset.clapNearest) < 48);
+  } catch {
+    const { burst, nearest } = await seen();
+    assert.fail(
+      `on the screen of ${whose}, ${one} and ${two} did not clap: ${burst ? `a burst, the two ${nearest} px apart at the nearest` : 'no burst'}. There: ${(await sides()).join(', ')}`,
+    );
+  }
+}
 
 /** Takes out of `problems` those `expected(problem)` says were the point of the test: `count` of them. */
 function expect(problems, count, expected) {
@@ -110,9 +145,9 @@ test('a high five offered, told to whom it is for, taken with a click on the cha
     assert.equal(await notice(alice.page).isHidden(), true);
 
     // A click on Alice takes it: the two come to each other and clap, on every screen.
-    const claps = [zoe, bob, alice].map(({ page }) => Promise.all([clapSeen(page), together(page, 'Alice', 'Bob')]));
-    await tap(bob.page, 'Alice', async () => notice(bob.page).isHidden());
-    await Promise.all(claps);
+    for (const { page } of [zoe, bob, alice]) await watchClap(page, 'Alice', 'Bob');
+    await tap(bob.page, 'Alice', () => notice(bob.page).waitFor({ state: 'hidden', timeout: 1200 }).then(() => true, () => false));
+    for (const [whose, { page }] of Object.entries({ Zoé: zoe, Bob: bob, Alice: alice })) await clapSeen(page, whose, 'Alice', 'Bob');
     assert.equal(await picker(bob.page).isHidden(), true);
 
     // Then the hand is down, nothing is offered, and the two walk on, apart again.
@@ -197,9 +232,9 @@ test('two who offer one to each other at the same moment clap', () =>
 
     await tap(alice.page, 'Bob', () => showsUp(pickerFor(alice.page, 'Bob')));
     await tap(bob.page, 'Alice', () => showsUp(pickerFor(bob.page, 'Alice')));
-    const claps = [bob, alice].map(({ page }) => clapSeen(page));
+    for (const { page } of [bob, alice]) await watchClap(page, 'Alice', 'Bob');
     await Promise.all([offerButton(alice.page, 'Bob').click(), offerButton(bob.page, 'Alice').click()]);
-    await Promise.all(claps);
+    for (const [whose, { page }] of Object.entries({ Bob: bob, Alice: alice })) await clapSeen(page, whose, 'Alice', 'Bob');
     // One offer, the other taking it: nothing is left open, and nobody is told to take one.
     for (const page of [bob.page, alice.page]) {
       for (const name of ['Alice', 'Bob']) await walker(page, name).locator('.five-hand').waitFor({ state: 'hidden' });
@@ -224,10 +259,10 @@ test('on a phone, the picker and the notice fit the screen, and « Tope ! » tak
     const crowd = await bob.page.locator('#crowd').boundingBox();
     assert.ok(box && crowd && box.y + box.height <= crowd.y + 8, `the notice above the crowd: ${JSON.stringify([box, crowd])}`);
 
-    const claps = [bob, alice].map(({ page }) => Promise.all([clapSeen(page), together(page, 'Alice', 'Bob')]));
+    for (const { page } of [bob, alice]) await watchClap(page, 'Alice', 'Bob');
     await told.getByRole('button', { name: 'Tope !' }).click();
     await told.waitFor({ state: 'hidden' });
-    await Promise.all(claps);
+    for (const [whose, { page }] of Object.entries({ Bob: bob, Alice: alice })) await clapSeen(page, whose, 'Alice', 'Bob');
   }));
 
 test('with less motion, nobody walks and nothing bursts: the two say it where they stand', () =>
