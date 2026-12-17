@@ -19,13 +19,13 @@
   /**
    * What GET /api/game answers (api/game.js, lib/games.js): the games there are, the table as
    * this browser may see it (null while it is free), and what this browser may do there.
-   * @typedef {Pick<import('../../lib/games/base.js').Game, 'name' | 'title' | 'about' | 'launch' | 'seats' | 'moveMs'>} GameInfo
+   * @typedef {Pick<import('../../lib/games/base.js').Game, 'name' | 'title' | 'about' | 'launch' | 'seats' | 'moveMs'> & { dare: string | null }} GameInfo
    * @typedef {{ key: string, name: string, you: boolean, avatar: unknown }} Person
    * @typedef {{ how: 'line', winner: number, loser: null, line: number[] }
    *   | { how: 'draw', winner: null, loser: null, line: number[] }
    *   | { how: 'time' | 'gave-up', winner: number | null, loser: number, line: number[] }} Result
    * @typedef {{ v: number, game: string, title: string, players: (Person & { seat: number, gone: boolean })[], you: number | null,
-   *   moveMs: number, board: unknown, watchers: Person[] }
+   *   moveMs: number, board: unknown, watchers: Person[], dared: (Person & { left: number, ms: number }) | null }
    *   & ({ phase: 'waiting', turn: null, left: null, result: null, rematch: null }
    *     | { phase: 'playing', turn: number, left: number, result: null, rematch: null }
    *     | { phase: 'over', turn: null, left: null, result: Result, rematch: number })} Table
@@ -63,10 +63,18 @@
   const empty = $derived(table && game ? Math.max(0, game.seats - table.players.length) : 0);
   const colors = $derived(table ? tokenColors(table.players.map((player) => pictureOf(`player-${player.seat}`, player).style.color)) : []);
   const seconds = $derived(Math.ceil(left / 1000));
+  // The one person a game offered from their character waits for, null when anyone may sit.
+  const dared = $derived(table?.phase === 'waiting' ? table.dared : null);
+  const dareWords = $derived(game?.dare ?? '');
 
   /** What is said of the table, on screen and to a screen reader: whose move it is, then the result. */
   const status = $derived.by(() => {
     if (!table) return '';
+    if (table.phase === 'waiting' && dared) {
+      const name = dared.name || 'Anonyme';
+      if (me !== null) return `En attente de ${name}…`;
+      return dared.you ? `${names[0]} te défie ${dareWords}.` : `${names[0]} défie ${name} ${dareWords}.`;
+    }
     if (table.phase === 'waiting') return me !== null ? 'En attente d’un adversaire…' : `${names[0]} attend un adversaire.`;
     if (table.phase === 'playing') {
       if (table.turn !== me) return `Au tour ${of(names[table.turn])}.`;
@@ -137,9 +145,11 @@
   function take(next) {
     data = next;
     clearInterval(clockTimer);
-    if (next.table?.phase === 'playing') {
-      deadline = performance.now() + next.table.left;
-      left = next.table.left;
+    // The time of the move, or the time a game offered to one person waits for them.
+    const runs = next.table?.phase === 'playing' ? next.table.left : (next.table?.dared?.left ?? null);
+    if (runs !== null) {
+      deadline = performance.now() + runs;
+      left = runs;
       clockTimer = setInterval(countDown, 250);
     } else {
       left = 0;
@@ -258,13 +268,26 @@
           </li>
         {/each}
         {#each Array(empty) as _, index (index)}
-          <li class="games-player free"><span class="games-player-name">Place libre</span></li>
+          <li class={['games-player', 'free', { kept: dared && index === 0 }]}>
+            <span class="games-player-name">{dared && index === 0 ? `Place de ${dared.name || 'Anonyme'}${dared.you ? ' (toi)' : ''}` : 'Place libre'}</span>
+          </li>
         {/each}
       </ul>
 
       <p class="games-status" role="status">{status}</p>
 
-      {#if table.phase === 'playing'}
+      {#if dared}
+        <div
+          class="games-clock dare"
+          role="timer"
+          aria-label={`Temps pour relever le défi : ${seconds} s`}
+          style:--left={left / dared.ms}
+          style:--token={colors[0]}
+        >
+          <span class="games-clock-bar"></span>
+          <span class="games-clock-time" aria-hidden="true">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>
+        </div>
+      {:else if table.phase === 'playing'}
         <div
           class={['games-clock', { hurry: seconds <= HURRY_S }]}
           role="timer"
@@ -294,6 +317,8 @@
         {#if table.phase === 'waiting'}
           {#if me !== null}
             <button class="ghost" type="button" disabled={busy} onclick={() => send({ leave: true })}>Annuler</button>
+          {:else if dared && !dared.you}
+            <p class="games-hint">Ce défi est pour {dared.name || 'quelqu’un d’autre'} : toi, tu regardes.</p>
           {:else}
             <button class="button" type="button" disabled={!may.sit || busy} onclick={() => send({ join: true })}>Relever le défi</button>
           {/if}

@@ -85,10 +85,11 @@
 
   /**
    * What a poll says of the table of games (`game` of /api/queue): `watching`
-   * for a guest or someone in jail, who cannot sit.
+   * for a guest or someone in jail, who cannot sit. A game offered to one
+   * person lights the dot of that person only.
    */
   export function table(stamp, watching) {
-    const challenge = stamp?.phase === 'waiting' && stamp.seat === undefined && !watching;
+    const challenge = stamp?.phase === 'waiting' && stamp.seat === undefined && !watching && (!stamp.dare || stamp.dare.you === true);
     const myMove = stamp?.phase === 'playing' && stamp.seat !== undefined && stamp.turn === stamp.seat;
     games = myMove ? 'move' : challenge ? 'challenge' : '';
   }

@@ -2042,6 +2042,54 @@ code {
   cursor: default;
 }
 
+/* A game to challenge them to, beside the high five: « Défier… » unfolds the games of
+   the room on a line of their own, under the rest. */
+.dare-offer {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  font: 700 0.74rem var(--mono);
+  color: var(--cyan);
+  background: var(--field);
+  border: 1px solid rgb(var(--cyan-rgb) / 0.6);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.dare-offer:hover:not(:disabled),
+.dare-offer[aria-expanded="true"] {
+  background: rgb(var(--cyan-rgb) / 0.14);
+  box-shadow: 0 0 12px rgb(var(--cyan-rgb) / 0.45);
+}
+
+.dare-offer:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dare-offer[hidden] {
+  display: none;
+}
+
+.gift-picker.unfolded {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dare-choices {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgb(var(--cyan-rgb) / 0.25);
+}
+
+.dare-choices[hidden] {
+  display: none;
+}
+
 /* On a phone the picker is too narrow for one line: whom it is for goes on its own. */
 @media (max-width: 520px) {
   .gift-picker {
@@ -2087,6 +2135,19 @@ code {
   border: 2px solid var(--pink);
   border-radius: 50%;
   box-shadow: 0 0 14px var(--pink), inset 0 0 10px rgb(var(--pink-rgb) / 0.5);
+  animation: five-ring 1.1s ease-in-out infinite;
+}
+
+/* The one who offers it a game: the same ring, in the cyan of the games. With both
+   at once, the high five's is drawn, and a click takes that first. */
+.walker.dares-you:not(.offers-you) .figure::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px -2px;
+  pointer-events: none;
+  border: 2px solid var(--cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 14px var(--cyan), inset 0 0 10px rgb(var(--cyan-rgb) / 0.5);
   animation: five-ring 1.1s ease-in-out infinite;
 }
 
@@ -2169,19 +2230,30 @@ code {
   100% { opacity: 0; transform: rotate(var(--turn)) translateY(-38px) scaleY(0.4); }
 }
 
-/* A high five offered to this browser: just above the heads of the crowd, out of
-   the way of the cards, until it is taken or lapses; the bar under it is the
-   time left. */
-.five-notice {
+/* What someone offers this browser, a high five or a game: just above the heads
+   of the crowd, out of the way of the cards, until it is taken or lapses; the bar
+   under each is the time left. Both at once stand one above the other. */
+.offers {
   position: fixed;
   z-index: 15;
   left: 50%;
   bottom: 112px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: max-content;
   max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.five-notice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
   padding: 8px 8px 10px 10px;
   overflow: hidden;
   font: 0.82rem var(--mono);
@@ -2190,7 +2262,7 @@ code {
   border: 1.5px solid var(--pink);
   border-radius: 14px;
   box-shadow: 0 0 26px rgb(var(--pink-rgb) / 0.5), inset 0 0 14px rgb(var(--pink-rgb) / 0.12);
-  transform: translateX(-50%);
+  pointer-events: auto;
   animation: five-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
@@ -2199,7 +2271,7 @@ code {
 }
 
 @keyframes five-in {
-  from { opacity: 0; transform: translate(-50%, 12px) scale(0.92); }
+  from { opacity: 0; transform: translateY(12px) scale(0.92); }
 }
 
 .five-who .mini {
@@ -2231,6 +2303,27 @@ code {
 .five-take:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+/* A game: in the cyan of the games, a little apart from the pink of a high five. */
+.dare-notice {
+  border-color: var(--cyan);
+  box-shadow: 0 0 26px rgb(var(--cyan-rgb) / 0.45), inset 0 0 14px rgb(var(--cyan-rgb) / 0.12);
+}
+
+.dare-notice .five-words strong {
+  color: var(--cyan);
+}
+
+.dare-notice .five-take {
+  color: var(--bg);
+  background: var(--cyan);
+  box-shadow: 0 0 14px rgb(var(--cyan-rgb) / 0.6);
+}
+
+.dare-notice .five-time {
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
 }
 
 .five-time {
