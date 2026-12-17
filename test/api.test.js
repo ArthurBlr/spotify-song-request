@@ -319,7 +319,7 @@ test('queue copes with nothing playing', async () => {
     turn: 0,
   });
   assert.equal(people.length, 1);
-  assert.deepEqual(Object.keys(can), ['react', 'move', 'say', 'give', 'sound']);
+  assert.deepEqual(Object.keys(can), ['react', 'move', 'say', 'give', 'sound', 'dare']);
   assert.equal(can.sound.length, 16);
   assert.equal(lavalink.calls.length, 0);
 });

@@ -89,9 +89,10 @@ export function deed({ kind, detail, admin, guest }) {
       return `vide la file (${plural(detail?.count ?? 0, 'titre', 'titres')})`;
     case 'erase':
       return `efface un message de ${detail?.target}`;
-    // The games of the room (lib/games.js): `title` is the game's, `against` who else played.
+    // The games of the room (lib/games.js): `title` is the game's, `against` who else played,
+    // `to` whom a game was offered from their character.
     case 'game-open':
-      return `ouvre une partie de « ${detail?.title} »`;
+      return `ouvre une partie de « ${detail?.title} »${detail?.to ? ` et y défie ${detail.to}` : ''}`;
     case 'game-won':
       return `gagne une partie de « ${detail?.title} »${versus(detail)}${detail?.how === 'time' ? ', au temps' : detail?.how === 'gave-up' ? ', par abandon' : ''}`;
     case 'game-draw':
