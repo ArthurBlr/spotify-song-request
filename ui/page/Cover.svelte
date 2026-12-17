@@ -1,6 +1,7 @@
 <!-- The cover of a track or of a playlist. One that does not come leaves its plain square, not a
      broken picture; so does a track that has none. -->
 <script>
+  // @ts-check
   let { image = '' } = $props();
 
   // The address of a cover that did not come.

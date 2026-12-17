@@ -1,3 +1,4 @@
+// @ts-check
 import {
   actAsMe,
   avatarEditor,
@@ -22,7 +23,22 @@ import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
 import { openAvatar, openChat, openConfirm, openLayout, openLink, openLyrics, openMap, openMenus, openName, openNow, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
 
-const $ = (id) => document.getElementById(id);
+/**
+ * A node of the page by its id: each one asked for is in index.html, or drawn by a
+ * part of ui/page/ before it is asked for. The dialogs are told apart.
+ * @overload
+ * @param {'admin-dialog' | 'avatar-dialog' | 'lyrics-dialog' | 'map-dialog' | 'name-dialog'} id
+ * @returns {HTMLDialogElement}
+ */
+/**
+ * @overload
+ * @param {string} id
+ * @returns {HTMLElement}
+ */
+/** @param {string} id */
+function $(id) {
+  return /** @type {HTMLElement} */ (document.getElementById(id));
+}
 
 const POLL_MS = 15_000;
 // While reactions fly, the page looks more often, so that they arrive in time.
@@ -220,7 +236,7 @@ function clock(at) {
 // mode in the ident: the track, the music in this browser, the buttons of the track, the
 // progress bar, the reactions. #pop-sound and #lyrics-button are among its nodes: drawn
 // before openMenus and the lyrics' button below take them.
-const nowPart = openNow(document.querySelector('.now'), $('ident'), {
+const nowPart = openNow(/** @type {Element} */ (document.querySelector('.now')), $('ident'), {
   api,
   handleGate,
   toast,
@@ -337,12 +353,13 @@ function arrange(on) {
   $('ident').hidden = !on;
   // The page has one progress bar: it goes where the track is shown. On the sky, where the
   // cards are put away, the line of lyrics being sung comes under it (ui/page/Lyrics.svelte).
+  // Both are drawn by the time this runs: the line by openLyrics, the row by openNow.
   if (on) {
-    $('ident-body').append($('progress'), lyricsPart.line);
+    $('ident-body').append($('progress'), /** @type {Element} */ (lyricsPart.line));
     scrollTo(0, 0);
   } else {
-    document.querySelector('.now-row').after($('progress'));
-    lyricsPart.line.remove();
+    /** @type {Element} */ (document.querySelector('.now-row')).after($('progress'));
+    /** @type {Element} */ (lyricsPart.line).remove();
   }
   lyricsPart.moved();
 }
@@ -808,7 +825,7 @@ const roomy = matchMedia('(min-width: 1720px)');
 // A mouse or a trackpad: a computer, not a phone.
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 // The page opened as an installed app, where a link never opens on an iPhone.
-const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true;
+const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || /** @type {Navigator & { standalone?: boolean }} */ (navigator).standalone === true;
 
 // --- The soundboard and the options as menus ------------------------------------------
 // Opened and closed by ui/page/Menus.svelte: each button opens its panel under it, one at a time.
@@ -866,7 +883,7 @@ const linkPart = openLink($('link-place'), {
 // the banners, the count of people and the buttons of the top bar that come and go:
 // ui/page/main.svelte.js, openLayout. Where a personal link is pasted is in it, from
 // the options and the line of the guests.
-const layout = openLayout(document.querySelector('.app'), {
+const layout = openLayout(/** @type {Element} */ (document.querySelector('.app')), {
   storage,
   media: { narrow, gridded, roomy, finePointer },
   installed,
@@ -940,7 +957,7 @@ document.addEventListener(
   'click',
   (event) => {
     if (!sceneOn || !$('gift-picker').hidden) return;
-    if (!event.target.closest('button, a, .gift-picker, .walker, dialog')) chooseScene(false);
+    if (!/** @type {Element} */ (event.target).closest('button, a, .gift-picker, .walker, dialog')) chooseScene(false);
   },
   true,
 );
@@ -1032,7 +1049,8 @@ async function listenToRoom() {
       }
       text += decoder.decode(value, { stream: true });
       const events = text.split('\n\n');
-      text = events.pop();
+      // split gives at least one piece: the last, unfinished, waits for the rest.
+      text = /** @type {string} */ (events.pop());
       if (events.some((event) => /^data:/m.test(event))) refreshSoon();
     }
   } catch {

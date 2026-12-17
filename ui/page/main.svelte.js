@@ -1,3 +1,4 @@
+// @ts-check
 // The parts of the page everyone sees, written in Svelte. app.js imports this
 // file as it starts, and hands each part what it needs of the page and what
 // the polls bring. One function per part: it draws the part where the page
@@ -28,9 +29,12 @@ import { pictures } from '../shared/pictures.js';
 /**
  * Draws the toast before `place`, a node of the page. Returns { say(text,
  * kind), unsay(text) }.
+ *
+ * @param {Element} place
  */
 export function openToast(place) {
-  const toast = mount(Toast, { target: place.parentNode, anchor: place });
+  // The places are nodes of the page: each has a parent.
+  const toast = mount(Toast, { target: /** @type {Element} */ (place.parentNode), anchor: place });
   // What a part returns is asked of it at once: its nodes are there before this returns.
   flushSync();
   return toast;
@@ -42,6 +46,8 @@ export function openToast(place) {
  * askName, handleGate, toast, refreshSoon, adminAction, portrait, lookKey,
  * clock, speakAs, news(count) }. Returns { show(chat, asAdmin), latest(),
  * toEnd(), focus(), watchOnly(on) }.
+ *
+ * @param {Element} place
  */
 export function openChat(place, page) {
   // What the chat uses: the page, and the pictures it keeps of people.
@@ -59,6 +65,8 @@ export function openChat(place, page) {
  * what it uses of app.js: { api, handleGate, toast, actAsMe, stayLively,
  * portrait, board }, `board` being the sounds this page knows (sounds.js).
  * Returns { show(sounds, { jailed, guest, vip }), hold(wait), light(name, person) }.
+ *
+ * @param {Element} place
  */
 export function openSounds(place, page) {
   const sounds = mount(Sounds, { target: place, context: new Map([['page', page]]) });
@@ -71,6 +79,8 @@ export function openSounds(place, page) {
  * first, then the options': it draws nothing. `page` is what it uses of
  * app.js: { portrait, narrow }, `narrow` being the query of the phone's
  * layout. Returns { isOpen(), flash(person) }.
+ *
+ * @param {{ button: HTMLElement, panel: HTMLElement }[]} pops
  */
 export function openMenus(pops, page) {
   const menus = mount(Menus, { target: document.body, props: { pops }, context: new Map([['page', page]]) });
@@ -83,9 +93,11 @@ export function openMenus(pops, page) {
  * of the page. `page` is what it uses of app.js: { myPortrait, plainName,
  * hasName, nameMe, listening(), toggleListening, named() }. Returns
  * { ask(proposed) }.
+ *
+ * @param {Element} place
  */
 export function openName(place, page) {
-  const dialog = mount(Name, { target: place.parentNode, anchor: place, props: { page } });
+  const dialog = mount(Name, { target: /** @type {Element} */ (place.parentNode), anchor: place, props: { page } });
   flushSync();
   return dialog;
 }
@@ -93,9 +105,11 @@ export function openName(place, page) {
 /**
  * Draws the dialog where a personal link is pasted before `place`. `page` is
  * what it uses of app.js: { personalCode, pasted(code) }. Returns { ask() }.
+ *
+ * @param {Element} place
  */
 export function openLink(place, page) {
-  const dialog = mount(Link, { target: place.parentNode, anchor: place, props: { page } });
+  const dialog = mount(Link, { target: /** @type {Element} */ (place.parentNode), anchor: place, props: { page } });
   flushSync();
   return dialog;
 }
@@ -103,9 +117,11 @@ export function openLink(place, page) {
 /**
  * Draws the dialog that asks before what cannot be undone, before `place`.
  * Returns { ask(title, question, yes) }, a promise of true or false.
+ *
+ * @param {Element} place
  */
 export function openConfirm(place) {
-  const dialog = mount(Confirm, { target: place.parentNode, anchor: place });
+  const dialog = mount(Confirm, { target: /** @type {Element} */ (place.parentNode), anchor: place });
   flushSync();
   return dialog;
 }
@@ -116,14 +132,16 @@ export function openConfirm(place) {
  * { api, gridded, pane }. Returns { follow(uri, progress), moved(), line }:
  * `line` is the node of the sky's line, for app.js to put under the progress
  * bar in scenery mode, and moved() is how it says it did, or took it off.
+ *
+ * @param {Element} place
  */
 export function openLyrics(place, page) {
   // What the sky's line says. The line is drawn off the page, where app.js finds it.
   const sky = $state({ text: '', shown: false });
   const holder = document.createElement('div');
   mount(LyricLine, { target: holder, props: { sky } });
-  const line = holder.querySelector('.lyric');
-  const lyrics = mount(Lyrics, { target: place.parentNode, anchor: place, props: { page, sky, line } });
+  const line = /** @type {HTMLParagraphElement} */ (holder.querySelector('.lyric'));
+  const lyrics = mount(Lyrics, { target: /** @type {Element} */ (place.parentNode), anchor: place, props: { page, sky, line } });
   flushSync();
   return { follow: lyrics.follow, moved: lyrics.moved, line };
 }
@@ -157,6 +175,8 @@ export function placeApart(spot) {
  * the room somewhere again, `admin` whether this browser runs the page, which
  * the wait does not bind, and `guest` whether it only watches, the room being
  * « sur invitation ».
+ *
+ * @param {HTMLDialogElement} dialog
  */
 export function openMap(dialog, page) {
   // What the polls said last: read, never changed.
@@ -206,6 +226,8 @@ export function openMap(dialog, page) {
  * The editor of this browser's character, « Mon avatar », in `dialog`, a
  * dialog of the page. It is fetched the first time it opens (ui/avatar/).
  * `page` is avatars.js's avatarEditor, with `toast`. Returns { open() }.
+ *
+ * @param {HTMLDialogElement} dialog
  */
 export function openAvatar(dialog, page) {
   let loading = null;
@@ -234,6 +256,8 @@ export function openAvatar(dialog, page) {
  * `page` is what it uses of app.js: { api, handleGate, toast, refreshQueue,
  * adminAction, actAsMe, portrait, lookKey }. Returns { show(tracks, stuck,
  * { removable, bumpable }) }.
+ *
+ * @param {Element} place
  */
 export function openQueue(place, page) {
   const context = new Map([
@@ -251,6 +275,8 @@ export function openQueue(place, page) {
  * what it uses of app.js: { api, handleGate, toast, refreshQueue, stayLively,
  * actAsMe, portrait, lookKey, isPlaylistLink, finePointer() }. Returns
  * { show(playlists, { vip, cooldown }), watchOnly(on) }.
+ *
+ * @param {Element} place
  */
 export function openSearch(place, page) {
   const context = new Map([
@@ -273,11 +299,14 @@ export function openSearch(place, page) {
  * openAdmin(), toast }. Returns { show(name, { missing, wrong }), view(), news(count),
  * showSide(side, name), queue(count), present(count, guests), jail(seconds),
  * guest(on, lost), linkEntry(known, guest, lost), games(stamp, watching), admin(on) }.
+ *
+ * @param {Element} place
  */
 export function openLayout(place, page) {
-  const main = place.querySelector('#view-main');
-  const top = place.querySelector('.top');
-  const rooms = ['scene-button', 'map-button', 'games-button'].map((id) => top.querySelector(`#${id}`));
+  // Nodes of index.html, in <main>.
+  const main = /** @type {HTMLElement} */ (place.querySelector('#view-main'));
+  const top = /** @type {HTMLElement} */ (place.querySelector('.top'));
+  const rooms = ['scene-button', 'map-button', 'games-button'].map((id) => /** @type {HTMLElement} */ (top.querySelector(`#${id}`)));
   const context = new Map([
     ['page', page],
     ['main', main],
@@ -285,8 +314,8 @@ export function openLayout(place, page) {
     ['rooms', rooms],
   ]);
   const views = mount(Views, { target: place, anchor: main, context });
-  const present = mount(Present, { target: top.querySelector('.title-row'), context });
-  const banners = mount(Banners, { target: main, anchor: main.querySelector('#fold-left'), context });
+  const present = mount(Present, { target: /** @type {HTMLElement} */ (top.querySelector('.title-row')), context });
+  const banners = mount(Banners, { target: main, anchor: /** @type {HTMLElement} */ (main.querySelector('#fold-left')), context });
   // These two draw nothing: they drive the nodes they are handed.
   const columns = mount(Columns, { target: document.body, context });
   const bar = mount(TopBar, { target: document.body, context });
@@ -323,6 +352,9 @@ export function openLayout(place, page) {
  * show() takes what each poll says of the card ({ playing, requester,
  * progress, loading, skip, pause, react, guest, admin }, or { error }), and
  * heard() says that the music in this browser changed (player.js).
+ *
+ * @param {Element} card
+ * @param {Element} ident
  */
 export function openNow(card, ident, page) {
   const context = new Map([

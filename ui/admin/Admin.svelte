@@ -2,6 +2,7 @@
      Four tabs: the room, the sounds of the board, who may act, and the journal. The server
      checks each action again. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   import Access from './Access.svelte';
@@ -40,7 +41,7 @@
         id="view-button"
         class="admin-view"
         type="button"
-        aria-pressed={String(view.classic)}
+        aria-pressed={view.classic ? 'true' : 'false'}
         title={view.classic ? 'Tu vois la page comme tout le monde : retrouver tes commandes d’admin' : 'Voir la page comme tout le monde'}
         onclick={page.switchView}
       >
@@ -50,7 +51,7 @@
     </header>
     <div class="admin-tabs" role="group" aria-label="Rubriques de l’admin">
       {#each TABS as [name, label] (name)}
-        <button type="button" data-admin={name} aria-pressed={String(tab === name)} onclick={() => select(name)}>
+        <button type="button" data-admin={name} aria-pressed={tab === name ? 'true' : 'false'} onclick={() => select(name)}>
           {label}{#if name === 'board'}<span id="board-tab-count" class="admin-tab-count">{added || ''}</span>{/if}
         </button>
       {/each}

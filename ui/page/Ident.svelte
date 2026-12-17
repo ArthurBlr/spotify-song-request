@@ -8,6 +8,7 @@
   end of #ident-body.
 -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   import Picture from '../shared/Picture.svelte';

@@ -1,3 +1,4 @@
+// @ts-check
 // The admin's window, written in Svelte. app.js fetches this file once the
 // server knows the browser as the admin, and hands it what each poll brings:
 // nobody else downloads it.

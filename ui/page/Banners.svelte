@@ -3,6 +3,7 @@
      a personal link, which watches and listens. A guest has the line of the guests: the two
      share a place. The body says which, for the CSS to put away what they may not use. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   // What this part uses of app.js: { pasteLink() }.

@@ -1,3 +1,4 @@
+// @ts-check
 // The music, in this browser. The server says which track is on and how far
 // into it the music is; this plays the sound of that track from that point,
 // and stays there. Everyone who listens hears the same thing at the same time.

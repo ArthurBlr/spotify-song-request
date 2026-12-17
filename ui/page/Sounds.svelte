@@ -2,6 +2,7 @@
      someone plays it. Each person waits between two sounds, code holders apart, and the room
      hears a few at most in a while: the pads rest meanwhile, and say how long. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   const page = getContext('page');

@@ -5,6 +5,7 @@
      is made of nodes of the page (avatars.js and scenery.js hold some of them): this part
      shows and hides them, and draws nothing. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
   import { on } from 'svelte/events';
 
@@ -12,7 +13,8 @@
   const top = getContext('top');
   const page = getContext('page');
 
-  const node = (id) => top.querySelector(`#${id}`);
+  /** The node `id` of the bar, which index.html holds. */
+  const node = (/** @type {string} */ id) => /** @type {HTMLElement} */ (top.querySelector(`#${id}`));
   const gamesDot = node('games-dot');
   const gamesDotText = node('games-dot-text');
   const adminButton = node('admin-button');
@@ -26,6 +28,7 @@
   // Whether a personal link is pasted from the options.
   let pastes = $state(false);
   // The browser's offer to install the page (beforeinstallprompt), until it is used.
+  /** @type {(Event & { prompt(): Promise<void>, userChoice: Promise<unknown> }) | null} */
   let offer = $state.raw(null);
 
   $effect(() => {
@@ -77,6 +80,9 @@
     page.toast('Song request est installée : elle s’ouvre depuis ton écran d’accueil.');
   }
 
+  // Svelte's types of <svelte:window> leave out appinstalled: it is listened to here instead.
+  $effect(() => on(window, 'appinstalled', installed));
+
   /**
    * What a poll says of the table of games (`game` of /api/queue): `watching`
    * for a guest or someone in jail, who cannot sit.
@@ -101,4 +107,4 @@
   }
 </script>
 
-<svelte:window onbeforeinstallprompt={offered} onappinstalled={installed} />
+<svelte:window onbeforeinstallprompt={offered} />

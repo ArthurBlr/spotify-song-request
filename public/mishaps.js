@@ -1,3 +1,4 @@
+// @ts-check
 // The mishaps an avatar can suffer for a while: a thing that happens to
 // someone's character, for everyone to see, and that ends by itself. Both
 // sides read this list: the server (lib/mishaps.js) to know what it may put on

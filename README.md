@@ -301,7 +301,13 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 
 ### Vérifier les types
 
-`npm run typecheck`, après `npm install`, vérifie les types du serveur avec TypeScript, sans rien construire : le JavaScript reste tel quel, et ses commentaires JSDoc disent les types. Un fichier est vérifié quand il commence par `// @ts-check` : `local-server.js`, `update.js`, `e2e/`, et les fichiers de `api/` et `lib/` qui portent cette ligne ; pas encore `test/`, ni la page. Les réglages sont dans `tsconfig.json`. Sur GitHub, c'est le job `typecheck`.
+`npm run typecheck`, après `npm install`, vérifie les types du serveur puis ceux de la page : le JavaScript reste tel quel, et ses commentaires JSDoc disent les types. Un fichier est vérifié quand il commence par `// @ts-check`, un composant Svelte quand son `<script>` commence ainsi.
+
+- Le serveur, avec TypeScript (`tsconfig.json`) : `local-server.js`, `update.js`, `e2e/`, et les fichiers de `api/` et `lib/` qui portent cette ligne ; pas encore `test/`.
+- La page, avec [svelte-check](https://svelte.dev/docs/cli/sv-check), qui est TypeScript sachant lire les `.svelte` (`tsconfig.page.json`) : ce qui est écrit à la main dans `public/`, et `ui/`. `app.js` importe les fichiers construits de `public/ui/` : la vérification construit donc d'abord (`npm run build`), et la construction écrit à côté de chaque entrée une déclaration qui renvoie à sa source (`page.d.ts` à côté de `page.js`).
+- TypeScript est en version 6 : svelte-check ne lit pas encore la 7.0, et suivra à la 7.1.
+
+Sur GitHub, c'est le job `typecheck`.
 
 ### Relire le code
 
@@ -322,7 +328,7 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 | `e2e/` | Tests dans Chromium, lancés par `npm run test:e2e` (voir « Tester la page dans un navigateur ») |
 | `ui/` | Les parties de la page écrites en Svelte : ce que tout le monde voit (`ui/page/`), la carte de la mégapole (`ui/map/`), l'éditeur « Mon avatar » (`ui/avatar/`), les jeux (`ui/games/`), la fenêtre de l'admin (`ui/admin/`), celle des liens personnels, « Accès et activité » (`ui/people/`), et ce qu'elles partagent (`ui/shared/`) |
 | `vite.config.js` | Ce que `npm run build` fait de `ui/` : les fichiers de `public/ui/` |
-| `tsconfig.json`, `globals.d.ts` | La vérification des types, lancée par `npm run typecheck` (voir « Vérifier les types ») |
+| `tsconfig.json`, `tsconfig.page.json`, `globals.d.ts` | La vérification des types du serveur et de la page, lancée par `npm run typecheck` (voir « Vérifier les types ») |
 
 - Le serveur n'a aucune dépendance à installer, et la page presque aucune : `public/` est écrit à la main, et `public/ui/` est ce que Svelte donne une fois construit, sans rien d'autre à télécharger. Les bruitages sont fabriqués par le navigateur (Web Audio) : aucun fichier son.
 - Presque tout ce qu'on lit et touche sur la page est écrit en [Svelte 5](https://svelte.dev), dans `ui/` : le cadre de la page (les écrans de l'installation et du code d'accès, les bandeaux de la prison et des invités, le compte des présents), la carte de ce qui joue et ce que le mode décor en écrit sur le ciel, la recherche et les playlists, la file, les paroles, le chat, la boîte à sons, les deux menus qui s'ouvrent sous leur bouton, les petites fenêtres (le prénom, le lien personnel, la question avant une action) et le mot dit en bas de l'écran (`ui/page/`) ; la carte de la mégapole (`ui/map/`), l'éditeur « Mon avatar » (`ui/avatar/`), les jeux (`ui/games/`), et les fenêtres de l'admin (`ui/admin/`, `ui/people/`). Restent écrits à la main, dans `public/` : `app.js`, qui mène le tout (le sondage, le flux d'évènements, qui est là) et passe à chaque partie ce qui la regarde, le décor (`scenery.js`), le dessin des personnages (`avatars.js`), la musique dans le navigateur (`player.js`) et les bruitages (`sounds.js`). Quelques nœuds restent dans `index.html`, que Svelte mène sans les redessiner parce que d'autres fichiers les tiennent par leur id : les onglets d'un téléphone, les deux côtés des trois colonnes et leurs replis, le dock du chat et ses pastilles de messages non lus, les boutons de la barre du haut. Les styles restent ceux des fichiers `.css` de `public/`.

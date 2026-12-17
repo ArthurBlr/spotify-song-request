@@ -2,6 +2,7 @@
      not. Anyone but a guest takes one away (the journal says who did); the admin, in their own
      view, also moves one to the head. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   import Asker from './Asker.svelte';

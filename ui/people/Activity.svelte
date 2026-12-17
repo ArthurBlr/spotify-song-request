@@ -1,6 +1,7 @@
 <!-- The history, the latest first, with the day written where it changes. Who did each
      thing: the first name for a person, and the pseudo they had then, beside it. -->
 <script>
+  // @ts-check
   import { dayOf, deed, time } from './words.js';
 
   let { entries, now, names } = $props();

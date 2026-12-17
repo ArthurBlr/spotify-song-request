@@ -2,6 +2,7 @@
      and the activity are in a dialog of their own (ui/people/); the switch between the two
      modes is here, behind a question that says who it would leave watching. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
   let { view } = $props();

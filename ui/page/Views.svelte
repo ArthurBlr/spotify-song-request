@@ -4,6 +4,7 @@
      The buttons of the top bar that only the room offers (« Décor », « Carte », « Jeux »)
      show with it. The setup and the code are drawn here, before #view-main. -->
 <script>
+  // @ts-check
   import { flushSync, getContext } from 'svelte';
 
   // #view-main, the buttons of the room in the top bar, and what this part uses of app.js: { enter(code) }.
@@ -12,11 +13,14 @@
   const page = getContext('page');
 
   // 'setup', 'code' or 'main'; null until the server has answered once.
+  /** @type {'setup' | 'code' | 'main' | null} */
   let view = $state(null);
   // The settings the installation misses, as the server lists them.
+  /** @type {string[] | null} */
   let missing = $state.raw(null);
   // Whether the code that was tried is wrong: not the first time it is asked.
   let wrong = $state(false);
+  /** @type {HTMLInputElement} */
   let input;
 
   $effect(() => {

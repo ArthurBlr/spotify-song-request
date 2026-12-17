@@ -3,6 +3,7 @@
      no name yet is asked for one, and the dialog does not close without it. The name
      goes into the avatar, as the editor saves it. -->
 <script>
+  // @ts-check
   import { flushSync } from 'svelte';
 
   import Picture from '../shared/Picture.svelte';
@@ -22,8 +23,11 @@
   let refusals = $state(0);
   // Whoever listens already is not offered to.
   let listens = $state(false);
+  /** @type {HTMLDialogElement} */
   let dialog;
+  /** @type {HTMLInputElement} */
   let input;
+  /** @type {HTMLInputElement} */
   let listen;
 
   /**

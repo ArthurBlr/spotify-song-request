@@ -1,3 +1,4 @@
+// @ts-check
 // Sound effects for what happens on the page: a
 // siren when someone is taken to jail, a sad trombone for a vote to skip, a
 // whoosh for a track moved to the head, an air horn when the crowd is on fire.
@@ -33,7 +34,8 @@ function readSaved() {
  */
 function wake() {
   if (!context) {
-    const Context = window.AudioContext ?? window.webkitAudioContext;
+    // Older Safari only knows it by its prefixed name.
+    const Context = window.AudioContext ?? /** @type {Window & { webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext;
     if (!Context) return;
     context = new Context();
     master = context.createGain();
@@ -44,7 +46,10 @@ function wake() {
   if (context.state === 'suspended') context.resume().catch(() => {});
 }
 
-/** Plays one of the sounds below, or of the board, when this browser has them on and the page is on screen. */
+/**
+ * Plays one of the sounds below, or of the board, when this browser has them on and the page is on screen.
+ * @param {string} name
+ */
 export function play(name) {
   const file = files.get(name);
   if ((!SOUNDS[name] && !file) || !enabled || context?.state !== 'running' || document.visibilityState !== 'visible') return;
@@ -59,7 +64,9 @@ export function play(name) {
 // Files the admin added (lib/board.js): each is fetched once, the first time the page
 // may play it, then kept decoded. Their loudness is evened out to that of the page's own.
 
+/** @typedef {{ id: string, buffer: AudioBuffer | null, gain: number, loading: Promise<void> | null }} BoardFile */
 // name -> { id, buffer, gain, loading }
+/** @type {Map<string, BoardFile>} */
 const files = new Map();
 let fetchFile = (id) => fetch(`/api/board?id=${encodeURIComponent(id)}`);
 // The loudest a file plays at, before the page's own volume (LOUDNESS).
@@ -69,6 +76,8 @@ const FILE_PEAK = 0.9;
  * The sounds the admin added, [{ id, label, emoji }] in the order of the board: they
  * join BOARD, and those no longer there leave it. `fetcher(id)` fetches a file, with
  * whatever the server asks of this page.
+ * @param {{ id: string, label: string, emoji: string }[]} [list]
+ * @param {((id: string) => Promise<Response>) | null} [fetcher]
  */
 export function setBoard(list = [], fetcher = null) {
   if (fetcher) fetchFile = fetcher;
@@ -85,7 +94,11 @@ export function setBoard(list = [], fetcher = null) {
   if (context) for (const file of files.values()) load(file);
 }
 
-/** Fetches and decodes `file` once; a failure is tried again at the next play. */
+/**
+ * Fetches and decodes `file` once; a failure is tried again at the next play.
+ * @param {BoardFile} file
+ * @returns {Promise<void> | null}
+ */
 function load(file) {
   if (file.buffer || file.loading || !context) return file.loading;
   file.loading = (async () => {
@@ -109,6 +122,7 @@ function load(file) {
   return file.loading;
 }
 
+/** @param {BoardFile} file */
 async function playFile(file) {
   if (!file.buffer) await load(file);
   if (!file.buffer || !files.has(file.id)) return;
@@ -122,7 +136,10 @@ async function playFile(file) {
 
 // --- Building blocks -----------------------------------------------------------------
 
-/** One second of white noise, made once. */
+/**
+ * One second of white noise, made once.
+ * @returns {AudioBuffer}
+ */
 function noiseBuffer() {
   if (!noise) {
     noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
@@ -132,7 +149,13 @@ function noiseBuffer() {
   return noise;
 }
 
-/** A volume that rises to `peak` in `attack` seconds from `at`, holds, and dies out by `end`. */
+/**
+ * A volume that rises to `peak` in `attack` seconds from `at`, holds, and dies out by `end`.
+ * @param {number} at
+ * @param {number} end
+ * @param {number} peak
+ * @returns {GainNode}
+ */
 function envelope(at, end, peak, attack = 0.01, release = 0.08) {
   const gain = context.createGain();
   gain.gain.setValueAtTime(0.0001, at);
@@ -143,6 +166,11 @@ function envelope(at, end, peak, attack = 0.01, release = 0.08) {
   return gain;
 }
 
+/**
+ * @param {BiquadFilterType} type
+ * @param {number} frequency
+ * @returns {BiquadFilterNode}
+ */
 function filter(type, frequency, q = 1) {
   const node = context.createBiquadFilter();
   node.type = type;
@@ -168,7 +196,13 @@ function ring(at, frequency, peak, decay, bloom = 0) {
   tone.stop(at + bloom + decay);
 }
 
-/** A burst of noise through `shape`, a filter: loud at once, gone `length` seconds later. */
+/**
+ * A burst of noise through `shape`, a filter: loud at once, gone `length` seconds later.
+ * @param {number} at
+ * @param {number} length
+ * @param {number} peak
+ * @param {BiquadFilterNode} shape
+ */
 function burst(at, length, peak, shape) {
   const source = context.createBufferSource();
   source.buffer = noiseBuffer();
@@ -422,7 +456,7 @@ function buzzer(at) {
   flutter.connect(depth).connect(rasp.gain);
   tone.connect(rasp).connect(envelope(at, end, 0.34, 0.008, 0.05));
   // Three voices a little out of tune with each other.
-  for (const [frequency, type] of [[147, 'sawtooth'], [150.5, 'sawtooth'], [145.5, 'square']]) {
+  for (const [frequency, type] of /** @type {[number, OscillatorType][]} */ ([[147, 'sawtooth'], [150.5, 'sawtooth'], [145.5, 'square']])) {
     const voice = context.createOscillator();
     voice.type = type;
     voice.frequency.value = frequency;
@@ -584,6 +618,7 @@ function whistle(at) {
   }
 }
 
+/** @type {Record<string, (at: number) => void>} */
 const SOUNDS = {
   siren, applause, airhorn, trombone, whoosh, rimshot, tada, laser, scratch,
   drumroll, buzzer, ding, crickets, boing, register, gong, whistle,
@@ -592,6 +627,8 @@ const SOUNDS = {
 /**
  * The pads of the soundboard: what each sound is called, and what floats up
  * from whoever played it. The page shows them in the order the server lists.
+ * Those the admin added (setBoard) are marked `file`.
+ * @type {Record<string, { emoji: string, label: string, file?: boolean }>}
  */
 export const BOARD = {
   applause: { emoji: '👏', label: 'Bravo' },
@@ -614,7 +651,10 @@ export const BOARD = {
 
 // --- Turning them on and off -------------------------------------------------------------
 
-/** Wakes the sounds on the first touch. With a `button`, it also turns them on and off in this browser. */
+/**
+ * Wakes the sounds on the first touch. With a `button`, it also turns them on and off in this browser.
+ * @param {HTMLElement | null} [button]
+ */
 export function setUpSounds(button = null) {
   const show = () => {
     if (!button) return;

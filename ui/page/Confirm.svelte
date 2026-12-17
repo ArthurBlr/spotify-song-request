@@ -1,5 +1,6 @@
 <!-- The page's own way of asking before what cannot be undone (the admin's emptying of the queue). -->
 <script>
+  // @ts-check
   import { flushSync } from 'svelte';
 
   let title = $state('');
@@ -8,6 +9,7 @@
   // Whoever waits for the answer: a question asked while another is open takes its
   // place in the dialog, and the one answer goes to both.
   const waiting = [];
+  /** @type {HTMLDialogElement} */
   let dialog;
 
   /** Asks `words`, with `button` on the button that goes ahead: a promise of true or false. */

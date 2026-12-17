@@ -17,6 +17,7 @@
   neither place is in sight.
 -->
 <script>
+  // @ts-check
   import { flushSync } from 'svelte';
 
   /**
@@ -24,6 +25,7 @@
    * query of three columns, and the card the panel goes to there. `sky`: what
    * the line of the sky says, { text, shown }, and `line` its node.
    */
+  /** @type {{ page: any, sky: { text: string, shown: boolean }, line: HTMLElement }} */
   let { page, sky, line } = $props();
 
   // On the sky a line stays this long at most: past it, the singing has paused without the lyrics saying so.
@@ -46,11 +48,14 @@
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   // The track that plays, as the page last saw it.
+  /** @type {string | null} */
   let trackId = $state(null);
   // Its lyrics: [[ms, words]], or null; and whether the server has still to say. Read, never changed.
+  /** @type {[number, string][] | null} */
   let lines = $state.raw(null);
   let asking = $state(false);
   // Where the track was when the server last said: { ms, paused, at }, `at` on performance.now().
+  /** @type {{ ms: number, paused: boolean, at: number } | null} */
   let clock = null;
   let timer = 0;
   // What the sky's line says, and which line of the panel is lit: -1 for none.
@@ -59,8 +64,11 @@
   // Whether the panel is on screen, and until when its reader is left alone.
   let inSight = false;
   let heldUntil = 0;
+  /** @type {HTMLDialogElement} */
   let dialog;
+  /** @type {HTMLDivElement} */
   let panel;
+  /** @type {HTMLOListElement} */
   let list;
 
   const said = $derived(!trackId ? EMPTY.idle : asking ? EMPTY.asking : EMPTY.none);
@@ -121,7 +129,7 @@
     const onSky = line.isConnected;
     const on = Boolean(lines && clock);
     sky.shown = on;
-    if (!on) {
+    if (!lines || !clock) {
       write('');
       return;
     }
@@ -135,7 +143,10 @@
     if (onSky) write(fresh ? current[1] : '');
     if (inSight) light(index);
     if (clock.paused) return;
-    const changes = [lines[index + 1]?.[0], onSky && fresh ? current[0] + LINE_MAX_MS : undefined].filter((ms) => ms > at);
+    // The filter leaves numbers only.
+    const changes = /** @type {number[]} */ (
+      [lines[index + 1]?.[0], onSky && fresh ? current[0] + LINE_MAX_MS : undefined].filter((ms) => ms !== undefined && ms > at)
+    );
     // A little after the moment, so that the line it finds is the new one.
     if (changes.length) timer = setTimeout(place, Math.min(...changes) - at + 15);
   }
@@ -157,7 +168,7 @@
     const step = lit >= 0 && index === lit + 1;
     lit = index;
     if (performance.now() < heldUntil) return;
-    const row = list.children[Math.max(index, 0)];
+    const row = /** @type {HTMLLIElement | undefined} */ (list.children[Math.max(index, 0)]);
     if (!row) return;
     const top = row.offsetTop + row.offsetHeight / 2 - list.clientHeight * SIGHT;
     // A jump to the place when the panel opens or the song moved far; a glide from one line to the next.
@@ -173,7 +184,8 @@
   /** Follows whether the panel is on screen: back in sight, the lines are put right at once. */
   function watchSight(node) {
     const observer = new IntersectionObserver((entries) => {
-      inSight = entries.at(-1).isIntersecting;
+      // The observer never calls without an entry.
+      inSight = /** @type {IntersectionObserverEntry} */ (entries.at(-1)).isIntersecting;
       if (!inSight) return;
       heldUntil = 0;
       lit = -1;

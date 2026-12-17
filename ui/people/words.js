@@ -1,3 +1,4 @@
+// @ts-check
 // Times, counts and deeds, as « Accès et activité » says them.
 
 export const time = (at) => new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });

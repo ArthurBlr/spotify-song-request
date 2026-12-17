@@ -2,24 +2,33 @@
      A file is heard here first, to know how long it lasts and that it plays; then each
      sound of the board is heard, renamed, moved or taken off in its row. -->
 <script>
+  // @ts-check
   import { getContext } from 'svelte';
 
+  /** @type {{ shown: boolean }} */
   let { shown } = $props();
   const page = getContext('page');
 
+  /**
+   * @typedef {{ id: string, label: string, emoji: string, size: number, durationMs: number }} Sound
+   * @typedef {{ id: string, label: string, emoji: string, sending: boolean }} Renaming
+   */
+
   // What the server says of the board: its limits, and the sounds, [{ id, label, emoji, size, durationMs }].
-  let board = $state.raw({ sounds: [], max: 24, maxBytes: 300_000, maxMs: 8000 });
+  let board = $state.raw(/** @type {{ sounds: Sound[], max: number, maxBytes: number, maxMs: number }} */ ({ sounds: [], max: 24, maxBytes: 300_000, maxMs: 8000 }));
   // The file chosen to add: { data, durationMs, url }, once the page could hear it.
-  let pick = $state.raw(null);
+  let pick = $state.raw(/** @type {{ data: string, durationMs: number, url: string } | null} */ (null));
   let fileName = $state('');
   let label = $state('');
   let emoji = $state('');
   let sending = $state(false);
   let error = $state('');
   // The sound whose name is being changed in its row, and what is typed there.
-  let renaming = $state(null);
+  let renaming = $state(/** @type {Renaming | null} */ (null));
   // A sound listened to here, in the admin's window only.
+  /** @type {HTMLAudioElement | null} */
   let hearing = null;
+  /** @type {HTMLFormElement} */
   let form;
 
   const full = $derived(board.sounds.length >= board.max);
@@ -89,7 +98,8 @@
     const bytes = await file.arrayBuffer();
     let durationMs = 0;
     try {
-      const Context = window.AudioContext ?? window.webkitAudioContext;
+      // Older Safari names it with its prefix.
+      const Context = window.AudioContext ?? /** @type {Window & { webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext;
       const context = new Context();
       try {
         durationMs = Math.round((await context.decodeAudioData(bytes.slice(0))).duration * 1000);
@@ -142,8 +152,9 @@
 
   async function saveName(event) {
     event.preventDefault();
-    renaming.sending = true;
-    const { id, label, emoji } = renaming;
+    // The form that sends this is only drawn while a row is renamed.
+    /** @type {Renaming} */ (renaming).sending = true;
+    const { id, label, emoji } = /** @type {Renaming} */ (renaming);
     if (!(await change({ rename: { id, label, emoji } })) && renaming) renaming.sending = false;
   }
 

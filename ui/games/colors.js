@@ -1,3 +1,4 @@
+// @ts-check
 // The colours of the players' tokens: the colour of each one's character, when
 // every one of them reads well on the dark of the page and none is too close to
 // another; otherwise the two tubes of the page, cyan and magenta, then yellow

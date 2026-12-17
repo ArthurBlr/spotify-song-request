@@ -1,3 +1,4 @@
+// @ts-check
 // The places of the map and its drawing, moved as they were from the map
 // written by hand: the sixteen places of the scenery, the bay and its port, the
 // expressway, the towers inside the wall, the desert and the mountains outside,
@@ -60,6 +61,10 @@ function seeded(seed) {
   };
 }
 
+/**
+ * @param {number[]} point
+ * @param {number[][]} polygon
+ */
 function inside([x, y], polygon) {
   let within = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {

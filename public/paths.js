@@ -1,3 +1,4 @@
+// @ts-check
 // Where each character stands, the same on every screen.
 //
 // A character's walk is worked out from its key and the time, the same way
@@ -18,7 +19,8 @@ const SHORTEST_MS = 500;
 /** A number in [0, 1) drawn from its arguments: the same on every screen. */
 export function draw(...parts) {
   let h = 2166136261;
-  for (const char of parts.join('|')) h = Math.imul(h ^ char.codePointAt(0), 16777619);
+  // A string is walked one code point at a time: each `char` has one.
+  for (const char of parts.join('|')) h = Math.imul(h ^ /** @type {number} */ (char.codePointAt(0)), 16777619);
   // FNV leaves the last bits weak: these few steps mix them in.
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);

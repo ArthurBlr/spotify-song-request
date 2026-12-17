@@ -1,3 +1,4 @@
+// @ts-check
 // The games of the room, in a dialog written in Svelte: the list of the games,
 // and the one on the table of the room. app.js fetches it (public/ui/games.js)
 // the first time the button « Jeux » is pressed, with its own sheet
@@ -10,6 +11,7 @@ import { flushSync, mount } from 'svelte';
 import { pictures } from '../shared/pictures.js';
 import Games from './Games.svelte';
 
+/** @type {{ open(): void, close(): void, isOpen(): boolean, follow(stamp: { v: number } | null): void } | null} */
 let dialog = null;
 
 /**

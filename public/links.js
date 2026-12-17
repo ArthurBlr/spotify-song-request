@@ -1,3 +1,4 @@
+// @ts-check
 // Which playlist or album a link is about, as the page and the server both read it.
 // Pure, with no network: a link only chooses one of the known places and an id there.
 

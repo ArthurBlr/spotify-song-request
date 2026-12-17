@@ -1,3 +1,4 @@
+// @ts-check
 // Everyone who has the page open gets a small character that strolls along the
 // bottom of the screen. It shows what its owner does: emojis float up from
 // it, it dances, says a few words, sends gifts to the others, and announces
@@ -400,7 +401,8 @@ function defaultLook(key) {
 
 function readSaved() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    // Nothing saved is null, which JSON.parse reads as null: no look yet.
+    const saved = JSON.parse(/** @type {string} */ (localStorage.getItem(STORE_KEY)));
     return saved && typeof saved === 'object' ? tidy(saved) : null;
   } catch {
     return null;
@@ -422,10 +424,39 @@ let owned = new Set();
 let leading = false;
 // Set once this browser has been dressed as the robot, the first time it was the admin.
 const BOSS_KEY = 'sr_boss';
+/** @typedef {{ at: number, kind: string, value: string, to?: string }} Act What someone's avatar did. */
+/**
+ * Someone present, as the server describes them: see `renderCrowd`.
+ * @typedef {object} Person
+ * @property {string} key
+ * @property {boolean} [you]
+ * @property {object | null} avatar
+ * @property {boolean} [vip]
+ * @property {boolean} [admin]
+ * @property {boolean} [host]
+ * @property {Act[]} acts
+ * @property {number} jailed
+ * @property {{ votes: number, needed: number, voted?: boolean } | null} [jail]
+ * @property {{ kind: string, left: number, at: number } | null} [mishap]
+ */
+/**
+ * What `renderCrowd` is told besides the people: see there.
+ * @typedef {{ dancing?: boolean, star?: string, gifts?: string[], holdsCode?: boolean, runs?: boolean, leads?: boolean, hosts?: boolean, owns?: string[], chips?: number | null }} CrowdOptions
+ */
+/** @type {{ people: Person[] } & CrowdOptions} */
 let lastCrowd = { people: [], dancing: false };
 // What the page does when a look is saved, when a gift is picked for
 // someone, when one arrives for this browser, when someone votes to send
 // someone else to jail, and when someone's sound plays.
+/**
+ * @type {{
+ *   changed: () => void,
+ *   give: (key: string, emoji: string) => void,
+ *   gifted: (name: string, emoji: string) => void,
+ *   jail: (key: string, free: boolean) => void,
+ *   sounded: (name: string, person: { key: string, you: boolean, avatar: object | null }) => void,
+ * }}
+ */
 let on = { changed() {}, give() {}, gifted() {}, jail() {}, sounded() {} };
 
 /** The header that carries this browser's look with a poll. */
@@ -492,8 +523,8 @@ function myLook() {
 
 // --- The crowd -----------------------------------------------------------------
 
-const crowd = document.getElementById('crowd');
-const button = document.getElementById('avatar-button');
+const crowd = /** @type {HTMLDivElement} */ (document.getElementById('crowd'));
+const button = /** @type {HTMLButtonElement} */ (document.getElementById('avatar-button'));
 const walkers = new Map(); // person key -> { key, node, tag, figure, look, shown, heard, x, y, timer, jailed }
 // The jail, at the left end of the floor: those the others voted out stand in it, behind bars.
 const cell = document.createElement('div');
@@ -569,6 +600,9 @@ const SOUND_GAP_MS = 1500;
  * `owns` lists the ids of the items won this browser owns, and `chips` is the
  * count of its purse, null without one.
  * Returns true when someone else's avatar did something lately.
+ * @param {Person[]} people
+ * @param {CrowdOptions} [options]
+ * @returns {boolean}
  */
 export function renderCrowd(
   people,
@@ -609,7 +643,8 @@ export function renderCrowd(
 
     const fresh = person.acts.filter((done) => done.at > walker.heard);
     if (!fresh.length) continue;
-    walker.heard = fresh.at(-1).at;
+    // Not empty: see the line above.
+    walker.heard = /** @type {Act} */ (fresh.at(-1)).at;
     // One's own are shown on the spot, without waiting for the server; but
     // being taken to jail is the others' doing.
     if (person.you) {
@@ -636,7 +671,7 @@ export function renderCrowd(
 
   button.hidden = !people.some((person) => person.you);
   // Drawn again only when this browser's look changes, not at each poll.
-  const mini = document.getElementById('avatar-mini');
+  const mini = /** @type {HTMLSpanElement} */ (document.getElementById('avatar-mini'));
   const look = myLook();
   const shown = JSON.stringify(look);
   if (mini.dataset.shown !== shown) {
@@ -835,6 +870,8 @@ function suffer(walker, mishap) {
  * - gift: an emoji thrown to the avatar whose key is `to`;
  * - sound: a sound of the soundboard, heard here; its emoji floats up and its
  *   name shows in a bubble, and the page lights its pad.
+ * @param walker
+ * @param {{ kind: string, value: string, to?: string }} act
  */
 function perform(walker, { kind, value, to }) {
   if (!walker.node.isConnected) return;
@@ -1068,7 +1105,7 @@ addEventListener('resize', () => {
 
 // --- A gift for someone: a click on their character, then on what to send -------------
 
-const picker = document.getElementById('gift-picker');
+const picker = /** @type {HTMLDivElement} */ (document.getElementById('gift-picker'));
 let pickerTimer = 0;
 
 function closePicker() {
@@ -1076,7 +1113,7 @@ function closePicker() {
   picker.hidden = true;
 }
 
-const jailButton = document.getElementById('jail-vote');
+const jailButton = /** @type {HTMLButtonElement} */ (document.getElementById('jail-vote'));
 
 /**
  * Opens the choice of gifts by the pointer, with the vote to send them to
@@ -1111,8 +1148,8 @@ function openPicker(walker, gifts, x, y) {
     closePicker();
     on.jail(walker.key, freeing);
   };
-  document.getElementById('gift-for').textContent = name ? `Pour ${name}` : 'Pour cet avatar';
-  document.getElementById('gift-choices').replaceChildren(
+  /** @type {HTMLSpanElement} */ (document.getElementById('gift-for')).textContent = name ? `Pour ${name}` : 'Pour cet avatar';
+  /** @type {HTMLDivElement} */ (document.getElementById('gift-choices')).replaceChildren(
     ...gifts.map((emoji) => {
       const choice = document.createElement('button');
       choice.type = 'button';
@@ -1227,7 +1264,7 @@ addEventListener(
 document.documentElement.addEventListener('mouseleave', () => (document.documentElement.style.cursor = ''));
 
 document.addEventListener('click', (event) => {
-  if (!picker.hidden && !picker.contains(event.target)) closePicker();
+  if (!picker.hidden && !picker.contains(/** @type {Node} */ (event.target))) closePicker();
 });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closePicker();
@@ -1242,6 +1279,8 @@ document.addEventListener('keydown', (event) => {
 // the order they came, [{ value, reserved, name }], `reserved` being as in
 // `addChoice` below; the line that counts the items found, and the one of the
 // chips held, { hidden, text }. Replaced, never changed, when something of it does.
+/** @typedef {{ value: number, reserved: string, name: string }} Choice */
+/** @type {{ choices: Record<string, Choice[]>, found: { hidden: boolean, text: string }, purse: { hidden: boolean, text: string } }} */
 let offer = {
   choices: Object.fromEntries(Object.keys(LISTS).map((field) => [field, []])),
   found: { hidden: true, text: '' },
@@ -1250,6 +1289,7 @@ let offer = {
 // What the editor offers of the items won, as the ids it shows: redone only when that changes.
 let offeredWon = null;
 // What the editor does when the offer changes: `lost` lists the fields whose choice may be out of reach now.
+/** @type {(lost: string[]) => void} */
 let offerHeard = () => {};
 
 /**
@@ -1298,7 +1338,8 @@ function offerChoices(chips) {
     for (const field of Object.keys(choices)) choices[field] = choices[field].filter((one) => one.reserved !== 'won' && one.reserved !== 'rare');
     for (const item of mineNow) addChoice(choices, item.list, item.n, item.rare ? 'rare' : 'won');
     // Every item counts but the bonus ones (won.js), which come on top.
-    const counted = WON_ITEMS.filter((item) => !item.bonus);
+    // Only a few items carry `bonus`: the type read from the list knows nothing of it.
+    const counted = WON_ITEMS.filter((item) => !(/** @type {{ bonus?: boolean }} */ (item).bonus));
     const count = counted.filter((item) => owned.has(item.id)).length;
     found = { hidden: !counted.length, text: `${count} ${count > 1 ? 'trouvés' : 'trouvé'} sur ${counted.length}` };
     for (const field of Object.keys(LISTS)) lost.add(field);
