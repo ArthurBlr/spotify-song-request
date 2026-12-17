@@ -158,9 +158,9 @@ function watch(ask, say) {
     place = root.dataset.place;
     music = root.dataset.music;
     align();
-    if (betting || arrived) peek(ask, say);
+    if (betting || arrived) void peek(ask, say);
   }).observe(root, { attributeFilter: ['data-music', 'data-place'] });
-  if (place === 'pit') peek(ask, say);
+  if (place === 'pit') void peek(ask, say);
   const now = document.getElementById('now');
   if (now) new MutationObserver(() => betting && peek(ask, say)).observe(now, { attributeFilter: ['data-shown'] });
 }

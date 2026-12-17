@@ -33,7 +33,9 @@
         if (event.target.closest('button')) close();
       }),
     );
-    return () => off.forEach((stop) => stop());
+    return () => {
+      for (const stop of off) stop();
+    };
   });
 
   function close() {

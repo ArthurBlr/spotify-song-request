@@ -613,7 +613,7 @@ export function renderCrowd(
     // One's own are shown on the spot, without waiting for the server; but
     // being taken to jail is the others' doing.
     if (person.you) {
-      if (known) fresh.filter((done) => done.value === 'jailed').forEach((done) => perform(walker, done));
+      if (known) for (const done of fresh) if (done.value === 'jailed') perform(walker, done);
       continue;
     }
     lively = true;
@@ -1212,7 +1212,8 @@ addEventListener(
   (event) => {
     if (event.pointerType !== 'mouse') return;
     hover = event;
-    hoverFrame ||= requestAnimationFrame(() => {
+    if (hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => {
       hoverFrame = 0;
       const { target, clientX: x, clientY: y } = hover;
       // The figures stay near the floor: no need to look for them higher up.
@@ -1278,11 +1279,11 @@ function offerChoices(chips) {
   let { found, purse } = offer;
   let changed = false;
   if (vip && !has('vip')) {
-    for (const [field, list] of Object.entries(RESERVED_LISTS)) list.forEach((_, index) => addChoice(choices, field, RESERVED + index, 'vip'));
+    for (const [field, list] of Object.entries(RESERVED_LISTS)) for (const index of list.keys()) addChoice(choices, field, RESERVED + index, 'vip');
     changed = true;
   }
   if (vip && admin && !has('admin')) {
-    for (const [field, list] of Object.entries(ADMIN_LISTS)) list.forEach((_, index) => addChoice(choices, field, ADMIN_ONLY + index, 'admin'));
+    for (const [field, list] of Object.entries(ADMIN_LISTS)) for (const index of list.keys()) addChoice(choices, field, ADMIN_ONLY + index, 'admin');
     changed = true;
   }
   if (has('host') !== host) {

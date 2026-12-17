@@ -37,5 +37,5 @@ export function tokenColors(colors) {
     parsed.length > 0 &&
     parsed.every((rgb) => rgb && readable(rgb)) &&
     parsed.every((rgb, i) => parsed.slice(i + 1).every((other) => apart(/** @type {number[]} */ (rgb), /** @type {number[]} */ (other))));
-  return fine ? colors.map((color, i) => `rgb(${parsed[i].join(' ')})`) : colors.map((_, i) => TUBES[i % TUBES.length]);
+  return fine ? colors.map((_, i) => `rgb(${parsed[i].join(' ')})`) : colors.map((_, i) => TUBES[i % TUBES.length]);
 }

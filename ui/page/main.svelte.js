@@ -193,7 +193,7 @@ export function openMap(dialog, page) {
           page.toast('La carte n’a pas pu se charger. Réessaie dans un instant.', 'error');
         },
       );
-      loading?.then(() => drawnMap?.open());
+      void loading?.then(() => drawnMap?.open());
     },
     show({ wait = 0, jailed = false, admin = false, guest = false } = {}) {
       poll = { waitUntil: wait ? Date.now() + wait * 1000 : 0, jailed, admin, guest };
@@ -224,7 +224,7 @@ export function openAvatar(dialog, page) {
           page.toast('L’éditeur d’avatar n’a pas pu se charger. Réessaie dans un instant.', 'error');
         },
       );
-      loading?.then(() => editor?.open());
+      void loading?.then(() => editor?.open());
     },
   };
 }

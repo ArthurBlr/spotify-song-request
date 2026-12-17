@@ -5,7 +5,7 @@
 
 import { flushSync, mount } from 'svelte';
 
-import Map from './Map.svelte';
+import MapView from './Map.svelte';
 
 /**
  * Draws the map in `dialog`, the dialog of the page. `view` is what the polls
@@ -13,7 +13,7 @@ import Map from './Map.svelte';
  * apartChanged }.
  */
 export function drawMap(dialog, view, page) {
-  const map = mount(Map, { target: dialog, props: { dialog, view, page } });
+  const map = mount(MapView, { target: dialog, props: { dialog, view, page } });
   // Its nodes are there before it opens.
   flushSync();
   return map;

@@ -305,7 +305,7 @@ Sur ton ordinateur, ils se trouvent dans le fichier `.env` ; relance `npm start`
 
 ### Relire le code
 
-`npm run lint`, après `npm install`, relit le code du serveur et des tests avec [Biome](https://biomejs.dev), autre dépendance de développement (réglages dans `biome.jsonc`). Sur GitHub, c'est le job `lint`.
+`npm run lint`, après `npm install`, relit le code du serveur, de la page (`public/` et `ui/`, composants Svelte compris) et des tests avec [Biome](https://biomejs.dev), autre dépendance de développement (réglages dans `biome.jsonc`). Une promesse laissée sans `await` exprès s'y écrit `void`. Sur GitHub, c'est le job `lint`.
 
 ## Comment c'est fait
 

@@ -51,7 +51,7 @@ export function play(name) {
   const now = Date.now();
   if (now - (lastPlayed.get(name) ?? 0) < REST_MS) return;
   lastPlayed.set(name, now);
-  if (file) playFile(file);
+  if (file) void playFile(file);
   else SOUNDS[name](context.currentTime + 0.02);
 }
 
@@ -336,7 +336,7 @@ function scratch(at) {
   const needle = filter('bandpass', 400, 5);
   const moves = [400, 2600, 500, 2200, 300];
   needle.frequency.setValueAtTime(400, at);
-  moves.forEach((frequency, i) => needle.frequency.exponentialRampToValueAtTime(frequency, at + 0.03 + i * 0.13));
+  for (const [i, frequency] of moves.entries()) needle.frequency.exponentialRampToValueAtTime(frequency, at + 0.03 + i * 0.13);
   const hand = envelope(at, end, 0.9, 0.01, 0.08);
   for (let i = 1; i < moves.length; i += 1) {
     // The record stops for an instant each time it changes way.
