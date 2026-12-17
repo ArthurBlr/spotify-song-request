@@ -1,7 +1,8 @@
 // @ts-check
 // Sound effects for what happens on the page: a
 // siren when someone is taken to jail, a sad trombone for a vote to skip, a
-// whoosh for a track moved to the head, an air horn when the crowd is on fire.
+// whoosh for a track moved to the head, an air horn when the crowd is on fire,
+// a slap for a high five.
 // Most of them, and a few more, are also on the soundboard, where anyone
 // plays one for the whole room to hear.
 //
@@ -243,6 +244,12 @@ function applause(at) {
     clap.connect(filter('bandpass', 900 + Math.random() * 1800, 0.8 + Math.random())).connect(gain).connect(master);
     clap.start(t, Math.random() * 0.8, 0.12);
   }
+}
+
+/** Two hands that meet once, hard: a high five. */
+function slap(at) {
+  burst(at, 0.09, 0.9, filter('bandpass', 1600, 0.9));
+  burst(at + 0.004, 0.05, 0.5, filter('highpass', 3200));
 }
 
 /** Short, short, long. */
@@ -621,7 +628,7 @@ function whistle(at) {
 /** @type {Record<string, (at: number) => void>} */
 const SOUNDS = {
   siren, applause, airhorn, trombone, whoosh, rimshot, tada, laser, scratch,
-  drumroll, buzzer, ding, crickets, boing, register, gong, whistle,
+  drumroll, buzzer, ding, crickets, boing, register, gong, whistle, slap,
 };
 
 /**
