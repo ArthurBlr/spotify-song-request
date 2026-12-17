@@ -2019,6 +2019,237 @@ code {
   cursor: default;
 }
 
+/* A high five to offer them, between the gifts and the vote. */
+.five-offer {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  font: 700 0.74rem var(--mono);
+  color: var(--pink-text);
+  background: var(--field);
+  border: 1px solid rgb(var(--pink-rgb) / 0.6);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.five-offer:hover:not(:disabled) {
+  background: rgb(var(--pink-rgb) / 0.14);
+  box-shadow: 0 0 12px rgb(var(--pink-rgb) / 0.45);
+}
+
+.five-offer:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* On a phone the picker is too narrow for one line: whom it is for goes on its own. */
+@media (max-width: 520px) {
+  .gift-picker {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100vw - 16px);
+    padding: 8px 10px;
+  }
+
+  #gift-for {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+
+/* A hand raised over the head of whoever offers a high five, for everyone to
+   see; it waves, and comes down when the offer is taken or lapses. */
+.five-hand {
+  margin-bottom: 1px;
+  font-size: 1.05rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 6px currentColor);
+  transform-origin: 50% 90%;
+  animation: five-wave 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes five-wave {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(14deg) translateY(-2px); }
+}
+
+/* The one who offers it to this browser: a ring that pulses round the
+   character, to click on, and a bigger hand. */
+.walker.offers-you .five-hand {
+  font-size: 1.35rem;
+}
+
+.walker.offers-you .figure::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px -2px;
+  pointer-events: none;
+  border: 2px solid var(--pink);
+  border-radius: 50%;
+  box-shadow: 0 0 14px var(--pink), inset 0 0 10px rgb(var(--pink-rgb) / 0.5);
+  animation: five-ring 1.1s ease-in-out infinite;
+}
+
+@keyframes five-ring {
+  0%, 100% { opacity: 0.45; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+/* The clap itself: each leans into the other, hand first. */
+.figure.five-l {
+  transform-origin: 50% 100%;
+  animation: five-lean-l 0.5s ease-out;
+}
+
+.figure.five-r {
+  transform-origin: 50% 100%;
+  animation: five-lean-r 0.5s ease-out;
+}
+
+@keyframes five-lean-l {
+  0% { transform: rotate(0); }
+  35% { transform: translate(6px, -10px) rotate(14deg); }
+  55% { transform: translate(2px, -6px) rotate(6deg); }
+  100% { transform: rotate(0); }
+}
+
+@keyframes five-lean-r {
+  0% { transform: rotate(0); }
+  35% { transform: translate(-6px, -10px) rotate(-14deg); }
+  55% { transform: translate(-2px, -6px) rotate(-6deg); }
+  100% { transform: rotate(0); }
+}
+
+/* Where the hands meet: a flash and eight sparks, in the colours of the two. */
+.five-burst {
+  position: absolute;
+  z-index: 25;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.five-burst::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: -20px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 12%, var(--one) 28%, var(--two) 46%, transparent 68%);
+  mix-blend-mode: screen;
+  animation: five-flash 0.7s ease-out forwards;
+}
+
+.five-burst i {
+  position: absolute;
+  left: -1.5px;
+  top: -16px;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(var(--one), var(--two));
+  box-shadow: 0 0 6px var(--one);
+  transform-origin: 50% 100%;
+  transform: rotate(var(--turn)) translateY(-6px) scaleY(0.3);
+  opacity: 0;
+  animation: five-spark 0.8s ease-out forwards;
+}
+
+@keyframes five-flash {
+  0% { opacity: 0; transform: scale(0.3); }
+  25% { opacity: 0.9; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+@keyframes five-spark {
+  0% { opacity: 1; transform: rotate(var(--turn)) translateY(-6px) scaleY(0.3); }
+  35% { opacity: 1; transform: rotate(var(--turn)) translateY(-20px) scaleY(1); }
+  100% { opacity: 0; transform: rotate(var(--turn)) translateY(-38px) scaleY(0.4); }
+}
+
+/* A high five offered to this browser: just above the heads of the crowd, out of
+   the way of the cards, until it is taken or lapses; the bar under it is the
+   time left. */
+.five-notice {
+  position: fixed;
+  z-index: 15;
+  left: 50%;
+  bottom: 112px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 10px 10px;
+  overflow: hidden;
+  font: 0.82rem var(--mono);
+  color: var(--text);
+  background: var(--panel);
+  border: 1.5px solid var(--pink);
+  border-radius: 14px;
+  box-shadow: 0 0 26px rgb(var(--pink-rgb) / 0.5), inset 0 0 14px rgb(var(--pink-rgb) / 0.12);
+  transform: translateX(-50%);
+  animation: five-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.five-notice[hidden] {
+  display: none;
+}
+
+@keyframes five-in {
+  from { opacity: 0; transform: translate(-50%, 12px) scale(0.92); }
+}
+
+.five-who .mini {
+  flex: none;
+  width: 30px;
+}
+
+.five-words strong {
+  color: var(--pink-text);
+}
+
+.five-take {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  font: 700 0.82rem var(--mono);
+  color: var(--on-pink);
+  background: var(--pink);
+  border: 0;
+  border-radius: 11px;
+  box-shadow: 0 0 14px rgb(var(--pink-rgb) / 0.6);
+  cursor: pointer;
+}
+
+.five-take:hover {
+  filter: brightness(1.12);
+}
+
+.five-take:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.five-time {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--pink);
+  box-shadow: 0 0 8px var(--pink);
+  transform-origin: 0 50%;
+  animation: five-time linear forwards;
+}
+
+@keyframes five-time {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
 /* Over the head of someone the others vote to send to jail. */
 .wanted {
   margin-bottom: 2px;
