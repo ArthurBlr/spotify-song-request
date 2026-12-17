@@ -8,7 +8,8 @@
 //   `stream` once its sound is here, for the browsers to get it ahead. `loading` says that the
 //   sound of the first track is on its way while nothing plays, and `stuck` why it does not
 //   come. `requester` is who asked for the track that is playing. `can` lists what an avatar may
-//   be made to do, and the sounds of the soundboard. `soundWait` is how long this browser has to
+//   be made to do, the sounds of the soundboard, and the games one may offer someone from their
+//   character, `dare`: [{ name, dare }], `dare` being the words that follow « défier ». `soundWait` is how long this browser has to
 //   wait before playing one, { seconds, why }, or null. `journal` is who did what, the latest
 //   first. `chat` is what people wrote for the room, { messages, ids }: the messages written after
 //   the one whose id the page gives as ?since=<id> (all of them without it), oldest first, and the
@@ -31,8 +32,11 @@
 //   through (the page shows place `stop` modulo their number), how many trips the map made, and
 //   the seconds before the next one may leave. The `image` of a track is the address of its cover on this server (/api/cover).
 //   `game` is there while a game is on the table of the room (lib/games.js stampOf):
-//   { v, game, phase, turn, seat? }, `v` going up at each change of the table, `seat` there for
-//   a browser that sits at it. The game itself is at /api/game.
+//   { v, game, phase, turn, seat?, dare?, free?, lapsed? }, `v` going up at each change of the
+//   table, `seat` there for a browser that sits at it, `dare` while the game waits for one person,
+//   { by, to, at, left, you? }, `free` once it is over and this browser may open the next one,
+//   `lapsed` for a while for the two of a challenge that was not taken, { at, words }, and then
+//   it may come alone. The game itself is at /api/game.
 //   `playlists` are the playlists people brought, the latest first: { id, name, source, count,
 //   image, by, on }, `on` for the one that plays in the background. The tracks it lined up, six
 //   at most, wait behind the requests: they have no requester, and the name of the playlist in
@@ -75,6 +79,11 @@
 //                                        { gift: "👏", to: <key> } for someone else present. A move is
 //                                        refused, 409 `stuck`, while a mishap keeps the avatar where it
 //                                        stands (lib/mishaps.js)
+// POST /api/queue { five: <key> }     -> offers a high five to someone else present, for 20 s: one at a
+//                                        time, and a rest between two to the same person. To someone who
+//                                        offers one to this browser, it is taken at once
+// POST /api/queue { clap: <key> }     -> takes the high five someone offers this browser: the two clap,
+//                                        on every page. 409 `five_lapsed` once it is no longer open
 // In the mode « sur invitation », every POST of a guest is answered 403 `guest`.
 
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
@@ -83,7 +92,7 @@ import { getConfig, missingSettings } from '../lib/config.js';
 import { copyStatus } from '../lib/copies.js';
 import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
 import { countGift } from '../lib/generous.js';
-import { seen as seenAtTable, settle as settleTable, stampOf } from '../lib/games.js';
+import { dareList, seen as seenAtTable, settle as settleTable, stampOf } from '../lib/games.js';
 import {
   adminOf,
   checkAccess,
@@ -138,6 +147,7 @@ import {
   closeVote,
   crown,
   eraseMessage,
+  FIVE_MS,
   GIFTS,
   JAIL_MS,
   jailedFor,
@@ -146,6 +156,7 @@ import {
   markPresent,
   MOVES,
   note,
+  offerFive,
   personOf,
   playSound,
   postMessage,
@@ -159,6 +170,7 @@ import {
   isSound,
   SOUNDBOARD,
   soundWait,
+  takeFive,
   voteToJail,
   voteToSkip,
   wear,
@@ -441,7 +453,7 @@ export function GET(request) {
       cooldown: cooldownRemaining(request, cfg),
       present: presentCount(),
       people: names ? presentPeople(visitor.id).map(named) : presentPeople(visitor.id),
-      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: [...SOUNDBOARD, ...boardIds()] },
+      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: [...SOUNDBOARD, ...boardIds()], dare: dareList() },
       // The sounds the admin added, in the order of the board: their files are at /api/board?id=….
       ...(boardIds().length && { board: boardSounds() }),
       soundWait: visitor.id ? soundWait(visitor.id, vip) : null,
@@ -536,6 +548,8 @@ export async function POST(request) {
   if (body?.travel !== undefined) return send(travel(request, visitor, body.travel));
   if (body?.chat !== undefined) return send(writeMessage(request, cfg, visitor, body.chat));
   if (body?.erase !== undefined) return send(unwrite(visitor, body.erase));
+  if (body?.five !== undefined) return send(highFive(visitor, body.five, false));
+  if (body?.clap !== undefined) return send(highFive(visitor, body.clap, true));
   // Taken for the admin only: anyone else goes on as if these were not there.
   for (const [field, run] of Object.entries(visitor.admin ? ADMIN_ACTIONS : {})) {
     if (body?.[field] === undefined) continue;
@@ -855,6 +869,35 @@ function showOff(visitor, kind, value, to) {
   if (kind === 'gift') countGift({ visitorId: visitor.id, personId: visitor.person, admin: visitor.admin });
   countFor(visitor.person, 'reactions');
   return json({ ok: true });
+}
+
+/**
+ * A high five: offered to someone present, or, when `taking`, taken from
+ * someone who offers one to this browser. The answer says whether the two
+ * clapped, and the name of the other.
+ */
+function highFive(visitor, key, taking) {
+  if (typeof key !== 'string' || !key) return fail(400, 'bad_request', 'Tope-là invalide.');
+  if (!visitor.id || rateLimit(`five:${visitor.id}`, 12, 60_000)) {
+    return fail(429, 'rate_limited', 'Doucement sur les tope-là : réessaie dans une minute.');
+  }
+  markPresent(visitor.id);
+
+  const done = taking ? takeFive(visitor.id, key) : offerFive(visitor.id, key);
+  if (done.outcome === 'unknown') return fail(404, 'unknown_person', "Cette personne n'est plus sur la page.");
+  const name = nameOf(done.id);
+  if (done.outcome === 'self') return fail(400, 'bad_request', 'Pas de tope-là avec toi-même.');
+  if (done.outcome === 'jailed') return fail(409, 'jailed_person', 'En prison, pas de tope-là.');
+  if (done.outcome === 'lapsed') return fail(409, 'five_lapsed', 'Trop tard : ce tope-là est retombé.');
+  if (done.outcome === 'busy') {
+    const words = done.to === done.id ? `Ton tope-là attend encore ${name}.` : `Un tope-là à la fois : le tien pour ${nameOf(done.to)} attend encore.`;
+    return fail(409, 'five_open', words);
+  }
+  if (done.outcome === 'wait') {
+    return fail(429, 'five_rest', `Laisse souffler ${name} : prochain tope-là possible dans ${done.wait} s.`, { retryAfter: done.wait });
+  }
+  countFor(visitor.person, 'reactions');
+  return json({ ok: true, clapped: done.outcome === 'clapped', name, seconds: FIVE_MS / 1000 });
 }
 
 function voteSkip(request, visitor, /** @type {string} */ uri) {

@@ -1,10 +1,11 @@
 // @ts-check
 // Everyone who has the page open gets a small character that strolls along the
 // bottom of the screen. It shows what its owner does: emojis float up from
-// it, it dances, says a few words, sends gifts to the others, and announces
-// the sounds its owner plays for the room. Each browser chooses its own: the
-// choice is kept in this browser and sent with every poll, so the server only
-// passes it on.
+// it, it dances, says a few words, sends gifts to the others, high-fives
+// them, challenges them to a game, and announces the sounds its owner plays
+// for the room. Each browser
+// chooses its own: the choice is kept in this browser and sent with every
+// poll, so the server only passes it on.
 //
 // A look is { name, style, color, body, extra }: a typed name and four numbers
 // that point into the lists below. Each body and each accessory is drawn
@@ -438,16 +439,28 @@ const BOSS_KEY = 'sr_boss';
  * @property {number} jailed
  * @property {{ votes: number, needed: number, voted?: boolean } | null} [jail]
  * @property {{ kind: string, left: number, at: number } | null} [mishap]
+ * @property {{ to: string, at: number, left: number }} [five]
+ */
+/**
+ * What a poll says of the table of games (`game` of /api/queue): see api/queue.js.
+ * @typedef {{ game?: string, phase?: string, free?: boolean, dare?: { by: string, to: string, at: number, left: number, you?: boolean } }} TableStamp
  */
 /**
  * What `renderCrowd` is told besides the people: see there.
- * @typedef {{ dancing?: boolean, star?: string, gifts?: string[], holdsCode?: boolean, runs?: boolean, leads?: boolean, hosts?: boolean, owns?: string[], chips?: number | null }} CrowdOptions
+ * @typedef {{ dancing?: boolean, star?: string, gifts?: string[], dares?: { name: string, dare: string }[], table?: TableStamp | null,
+ *   holdsCode?: boolean, runs?: boolean, leads?: boolean, hosts?: boolean, owns?: string[], chips?: number | null }} CrowdOptions
  */
 /** @type {{ people: Person[] } & CrowdOptions} */
 let lastCrowd = { people: [], dancing: false };
 // What the page does when a look is saved, when a gift is picked for
 // someone, when one arrives for this browser, when someone votes to send
-// someone else to jail, and when someone's sound plays.
+// someone else to jail, when someone's sound plays, when this browser offers
+// someone a high five or takes the one they offer, when the high five
+// offered to this browser changes, when this browser challenges someone to a
+// game or takes up the challenge of someone, and when the game offered to
+// this browser changes.
+/** @typedef {{ key: string, name: string, at: number, left: number, picture: HTMLElement }} Offer A high five offered to this browser. */
+/** @typedef {Offer & { words: string }} Dare A game offered to this browser: `words` follow « te défie », as in « en duel ». */
 /**
  * @type {{
  *   changed: () => void,
@@ -455,9 +468,15 @@ let lastCrowd = { people: [], dancing: false };
  *   gifted: (name: string, emoji: string) => void,
  *   jail: (key: string, free: boolean) => void,
  *   sounded: (name: string, person: { key: string, you: boolean, avatar: object | null }) => void,
+ *   five: (key: string) => void,
+ *   clap: (key: string) => void,
+ *   offered: (offer: Offer | null) => void,
+ *   dare: (key: string, game: string) => void,
+ *   accept: (key: string) => void,
+ *   dared: (dare: Dare | null) => void,
  * }}
  */
-let on = { changed() {}, give() {}, gifted() {}, jail() {}, sounded() {} };
+let on = { changed() {}, give() {}, gifted() {}, jail() {}, sounded() {}, five() {}, clap() {}, offered() {}, dare() {}, accept() {}, dared() {} };
 
 /** The header that carries this browser's look with a poll. */
 export function avatarHeader() {
@@ -580,6 +599,18 @@ const CELL_PAD = 8;
 // As many people sending a 🔥 within these few seconds make the whole crowd jump.
 const HYPE = { people: 3, withinMs: 8000, restMs: 12_000 };
 let hypedAt = 0;
+// Two characters who high-five meet this far apart, from the left of one to the left of
+// the other, in pixels: their hands touch. They walk to each other at this many pixels a
+// second, for this long at least and at most, then stand together this long.
+const FIVE = { gap: 40, speed: 520, least: 350, most: 850, hold: 800 };
+// The high five offered to this browser that the page shows: '<key> <at>', '' for none.
+let offerShown = '';
+// The high fives this browser took, as '<key> <at>': no longer offered here, whatever a poll says.
+const taken = new Set();
+// The game offered to this browser that the page shows: '<key> <at>', '' for none.
+let dareShown = '';
+// The games this browser took up, as '<key> <at>': no longer offered here, whatever a poll says.
+const takenDares = new Set();
 // Sounds that arrive with the same poll keep the gaps they were played with,
 // cut down to this: a page that polls seldom does not drag them out.
 const SOUND_GAP_MS = 1500;
@@ -592,7 +623,9 @@ const SOUND_GAP_MS = 1500;
  * are under, if any: { kind, left, at }.
  * They dance on the spot while `dancing` is true, and the one whose key is
  * `star` is in the spotlight: the track that is playing is theirs. `gifts`
- * are the emojis that can be sent to someone with a click on their character.
+ * are the emojis that can be sent to someone with a click on their character,
+ * and `dares` the games they can be challenged to there, [{ name, dare }];
+ * `table` is what the poll says of the table of games, null while it is free.
  * `holdsCode` is whether the server lets this browser wear the reserved choices,
  * `runs` whether it knows this browser as the admin, and `leads` whether the
  * admin's ways with the others are offered (not in the admin's classic view).
@@ -606,9 +639,9 @@ const SOUND_GAP_MS = 1500;
  */
 export function renderCrowd(
   people,
-  { dancing = false, star = '', gifts = [], holdsCode = false, runs = false, leads = runs, hosts = false, owns = [], chips = null } = {},
+  { dancing = false, star = '', gifts = [], dares = [], table = null, holdsCode = false, runs = false, leads = runs, hosts = false, owns = [], chips = null } = {},
 ) {
-  lastCrowd = { people, dancing, star, gifts, holdsCode, runs, leads, hosts, owns, chips };
+  lastCrowd = { people, dancing, star, gifts, dares, table, holdsCode, runs, leads, hosts, owns, chips };
   crowd.classList.toggle('dancing', dancing);
   vip = holdsCode || runs;
   admin = runs;
@@ -628,9 +661,10 @@ export function renderCrowd(
   cell.style.width = `${width}px`;
   const widthChanged = width !== cellWidth;
   cellWidth = width;
+  // Known before anyone is drawn: who offers a high five to this browser is marked.
+  myKey = people.find((person) => person.you)?.key ?? myKey;
   for (const person of people) {
     present.add(person.key);
-    if (person.you) myKey = person.key;
     const known = walkers.get(person.key);
     const walker = known ?? arrive(person.key);
     dress(walker, lookOf(person), person.you);
@@ -640,15 +674,16 @@ export function renderCrowd(
     wanted(walker, person.jailed > 0 ? null : person.jail);
     jail(walker, prisoners.indexOf(person));
     suffer(walker, person.mishap);
+    raise(walker, person.five);
 
     const fresh = person.acts.filter((done) => done.at > walker.heard);
     if (!fresh.length) continue;
     // Not empty: see the line above.
     walker.heard = /** @type {Act} */ (fresh.at(-1)).at;
     // One's own are shown on the spot, without waiting for the server; but
-    // being taken to jail is the others' doing.
+    // being taken to jail is the others' doing, and so is a high five taken.
     if (person.you) {
-      if (known) for (const done of fresh) if (done.value === 'jailed') perform(walker, done);
+      if (known) for (const done of fresh) if (done.value === 'jailed' || done.kind === 'five') perform(walker, done);
       continue;
     }
     lively = true;
@@ -668,6 +703,8 @@ export function renderCrowd(
   if (widthChanged) for (const walker of walkers.values()) if (!walker.jailed) follow(walker);
   if (lively) cheerTogether(people);
   if (admin && myKey) dressAsBoss();
+  offerToMe(people);
+  dareToMe(people, table);
 
   button.hidden = !people.some((person) => person.you);
   // Drawn again only when this browser's look changes, not at each poll.
@@ -751,6 +788,11 @@ function arrive(key) {
   const wanted = document.createElement('span');
   wanted.className = 'wanted';
   wanted.hidden = true;
+  // Raised over the head while they offer someone a high five.
+  const hand = document.createElement('span');
+  hand.className = 'five-hand';
+  hand.textContent = '✋';
+  hand.hidden = true;
   const tag = document.createElement('span');
   tag.className = 'tag';
   const figure = document.createElement('span');
@@ -762,12 +804,14 @@ function arrive(key) {
   overlay.className = 'mishap';
   overlay.hidden = true;
   overlay.setAttribute('aria-hidden', 'true');
-  node.append(crown, wanted, tag, figure);
+  node.append(crown, wanted, hand, tag, figure);
 
   const walker = {
     key, node, tag, figure, wanted, overlay, look: null, shown: '', heard: 0, x: 0, y: 0, timer: 0, jailed: false,
     // The mishap shown, as '<kind> <when it began>', and when a stuck one began: null while free to walk.
     mishap: '', stuckAt: null, mishapTimer: 0,
+    // The high five it offers, as '<to> <at>', '' for none; and the one it is clapping, null when none.
+    hand, five: '', offer: null, fiveTimer: 0, clapping: null,
   };
   crowd.append(node);
   walkers.set(key, walker);
@@ -843,12 +887,22 @@ function suffer(walker, mishap) {
   walker.stuckAt = stuckAt;
   walker.node.classList.toggle('stuck', stuckAt !== null);
   if (walker.jailed) return;
-  if (stuckAt !== null || !wasStuck || lessMotion.matches) {
+  if (stuckAt !== null || !wasStuck) follow(walker);
+  else rejoin(walker);
+}
+
+/**
+ * Takes a character back to its walk after something held it in place: it
+ * hurries to where it would be by now, then goes on its way. With reduced
+ * motion, or held by a mishap still, it is simply put where it belongs.
+ */
+function rejoin(walker) {
+  clearTimeout(walker.timer);
+  if (walker.jailed || walker.clapping) return;
+  if (walker.stuckAt !== null || lessMotion.matches) {
     follow(walker);
     return;
   }
-  // Free again: it hurries back to where it would be by now, then goes on its way.
-  clearTimeout(walker.timer);
   const from = walker.x;
   const ahead = spotAt(walker.key, Date.now() + clockOffset + UNSTICK_MS.most);
   const pixels = Math.abs(ahead.x - from) * crowd.clientWidth;
@@ -861,6 +915,113 @@ function suffer(walker, mishap) {
 }
 
 /**
+ * Shows the high five someone offers, { to, at, left }, or none: a hand raised
+ * over their head for everyone, which comes down by itself after `left`
+ * seconds; the character it is offered to on this screen is marked, for a
+ * click on it to take it.
+ */
+function raise(walker, five) {
+  const shown = five && !taken.has(`${walker.key} ${five.at}`) ? `${five.to} ${five.at}` : '';
+  if (shown === walker.five) return;
+  walker.five = shown;
+  walker.offer = shown ? five : null;
+  clearTimeout(walker.fiveTimer);
+  walker.hand.hidden = !walker.offer;
+  walker.node.classList.toggle('offers-you', walker.offer?.to === myKey);
+  if (walker.offer) walker.fiveTimer = setTimeout(() => raise(walker, null), Math.max(1, walker.offer.left) * 1000);
+}
+
+/**
+ * Tells the page of the high five offered to this browser, the latest when
+ * several are, once each, and that there is none any more.
+ */
+function offerToMe(people) {
+  // As this page shows them: a hand that came down here, or a high five taken, is off.
+  const offers = people.filter((person) => !person.you && walkers.get(person.key)?.offer?.to === myKey);
+  const latest = offers.sort((a, b) => (a.five?.at ?? 0) - (b.five?.at ?? 0)).at(-1);
+  const offer = latest && walkers.get(latest.key)?.offer;
+  const shown = offer ? `${latest.key} ${offer.at}` : '';
+  if (shown === offerShown) return;
+  offerShown = shown;
+  if (!offer) {
+    on.offered(null);
+    return;
+  }
+  play('ding');
+  on.offered({
+    key: latest.key,
+    name: walkers.get(latest.key)?.look?.name ?? '',
+    at: offer.at,
+    left: offer.left,
+    picture: portrait(latest),
+  });
+}
+
+/**
+ * Tells the page of the game someone offers this browser, `table` being what
+ * the poll says of the table, once each, and that there is none any more. Their
+ * character is marked, for a click on it to take it up.
+ */
+function dareToMe(people, table) {
+  const dare = table?.phase === 'waiting' && table.dare?.you && !takenDares.has(`${table.dare.by} ${table.dare.at}`) ? table.dare : null;
+  const from = dare ? people.find((person) => person.key === dare.by) : undefined;
+  for (const walker of walkers.values()) walker.node.classList.toggle('dares-you', walker.key === from?.key);
+  const shown = dare && from ? `${dare.by} ${dare.at}` : '';
+  if (shown === dareShown) return;
+  dareShown = shown;
+  if (!dare || !from) {
+    on.dared(null);
+    return;
+  }
+  play('ding');
+  on.dared({
+    key: from.key,
+    name: walkers.get(from.key)?.look?.name ?? '',
+    at: dare.at,
+    left: dare.left,
+    words: lastCrowd.dares?.find((game) => game.name === table?.game)?.dare ?? '',
+    picture: portrait(from),
+  });
+}
+
+/**
+ * Takes up the game that the person whose key is `key` offers this browser,
+ * from a click on their character or on the notice: it is no longer offered
+ * here, and the page sends it.
+ */
+export function takeDare(key) {
+  const dare = lastCrowd.table?.dare;
+  if (dare && dare.by === key) takenDares.add(`${key} ${dare.at}`);
+  closePicker();
+  dareToMe(lastCrowd.people, lastCrowd.table);
+  on.accept(key);
+}
+
+/** Whether `walker` offers this browser a game at the table that waits for it. */
+function daresMe(walker) {
+  return walker.node.classList.contains('dares-you');
+}
+
+/** Whether `walker` offers this browser a high five that is still open here. */
+function offersMe(walker) {
+  return walker.node.classList.contains('offers-you');
+}
+
+/**
+ * Takes the high five that the person whose key is `key` offers this browser,
+ * from a click on their character or on the notice: it is no longer offered
+ * here, and the page sends it.
+ */
+export function takeFive(key) {
+  const walker = walkers.get(key);
+  if (walker?.offer) taken.add(`${key} ${walker.offer.at}`);
+  if (walker) raise(walker, null);
+  closePicker();
+  offerToMe(lastCrowd.people);
+  on.clap(key);
+}
+
+/**
  * Plays what an avatar did, { kind, value, to }:
  * - emoji: the emoji floats up, with two smaller ones in its wake;
  * - did: the same for what the server reports by itself (a vote, a track added, a pause),
@@ -868,6 +1029,7 @@ function suffer(walker, mishap) {
  * - move: a dance move;
  * - say: a few words in a bubble;
  * - gift: an emoji thrown to the avatar whose key is `to`;
+ * - five: a high five with the avatar whose key is `to`;
  * - sound: a sound of the soundboard, heard here; its emoji floats up and its
  *   name shows in a bubble, and the page lights its pad.
  * @param walker
@@ -893,6 +1055,7 @@ function perform(walker, { kind, value, to }) {
     on.sounded(value, { key: walker.key, you: walker.key === myKey, avatar: walker.look });
   }
   else if (kind === 'gift') give(walker, value, to);
+  else if (kind === 'five' && value === 'clap' && to) highFive(walker, to);
 }
 
 /** Where a character is on the screen right now: the middle of its head, measured from the bottom. */
@@ -913,7 +1076,7 @@ function cheer(walker, emojis) {
 /** Plays one animation of the figure, from its start even when another was running. */
 function animate(walker, name, ms) {
   const { figure } = walker;
-  figure.classList.remove('hop', ...Object.keys(MOVES).map((move) => `move-${move}`));
+  figure.classList.remove('hop', 'five-l', 'five-r', ...Object.keys(MOVES).map((move) => `move-${move}`));
   // Reading the layout lets the same animation start over.
   void figure.offsetWidth;
   figure.classList.add(name);
@@ -990,6 +1153,114 @@ function give(walker, emoji, toKey) {
   };
 }
 
+/**
+ * A high five between two characters: they leave their walk, come to each
+ * other, clap once with a small burst, and go back to their walk. One that may
+ * not move (in jail, or stuck by a mishap) waits for the other to come; with
+ * reduced motion, neither moves, and both say it in a bubble.
+ */
+function highFive(walker, toKey) {
+  const other = walkers.get(toKey);
+  if (!other?.node.isConnected || other === walker) {
+    cheer(walker, ['🙌']);
+    return;
+  }
+  const pair = [walker, other];
+  if (lessMotion.matches) {
+    for (const one of pair) speak(one, '🙌 Tope !');
+    play('slap');
+    return;
+  }
+  const free = pair.filter((one) => !one.jailed && one.stuckAt === null);
+  if (!free.length) {
+    for (const one of pair) speak(one, '🙌 Tope !');
+    play('slap');
+    return;
+  }
+
+  // Where each one stands at this moment, mid-walk included: as fractions of
+  // the floor, as `place` takes them, and in pixels from its left.
+  const floor = crowd.getBoundingClientRect();
+  const start = EDGE + cellWidth;
+  const span = Math.max(1, crowd.clientWidth - ROOM - start - EDGE);
+  const now = new Map(
+    pair.map((one) => {
+      const box = one.node.getBoundingClientRect();
+      const left = box.left - floor.left;
+      const up = Math.max(0, floor.bottom - 4 - box.bottom);
+      return [one, { left, x: Math.min(1, Math.max(0, (left - start) / span)), y: Math.min(1, up / DEPTH) }];
+    }),
+  );
+  const at = (one) => /** @type {{ left: number, x: number, y: number }} */ (now.get(one));
+  const [a, b] = at(walker).left <= at(other).left ? [walker, other] : [other, walker];
+  let meet;
+  if (free.length === 2) meet = (at(a).left + at(b).left) / 2;
+  else if (free[0] === a) meet = at(b).left - FIVE.gap / 2;
+  else meet = at(a).left + FIVE.gap / 2;
+  meet = Math.min(start + span - FIVE.gap / 2, Math.max(start + FIVE.gap / 2, meet));
+  const targets = new Map([[a, meet - FIVE.gap / 2], [b, meet + FIVE.gap / 2]]);
+  const settled = pair.find((one) => !free.includes(one));
+  const y = settled ? at(settled).y : (at(a).y + at(b).y) / 2;
+  const target = (one) => /** @type {number} */ (targets.get(one));
+  const far = Math.max(...free.map((one) => Math.abs(target(one) - at(one).left)));
+  const ms = Math.min(FIVE.most, Math.max(FIVE.least, (far / FIVE.speed) * 1000));
+
+  // Out of their walk: a token tells this high five from one that would take over.
+  const token = {};
+  for (const one of free) {
+    clearTimeout(one.timer);
+    one.clapping = token;
+    one.node.classList.add('walking');
+    one.node.classList.toggle('left', target(one) < at(one).left);
+    // Where it stands now, without a jump: then the walk to the other one.
+    Object.assign(one, { x: at(one).x, y: at(one).y });
+    place(one, 0);
+    void one.node.offsetWidth;
+    Object.assign(one, { x: Math.min(1, Math.max(0, (target(one) - start) / span)), y });
+    place(one, ms / 1000);
+  }
+
+  setTimeout(() => {
+    for (const one of free) if (one.clapping === token) one.node.classList.remove('walking');
+    // One of them left the page on the way: no hand to meet.
+    if (!a.node.isConnected || !b.node.isConnected) return;
+    animate(a, 'five-l', 500);
+    animate(b, 'five-r', 500);
+    burst(a, b);
+    play('slap');
+  }, ms);
+  setTimeout(() => {
+    for (const one of free) {
+      if (one.clapping !== token) continue;
+      one.clapping = null;
+      if (one.node.isConnected) rejoin(one);
+    }
+  }, ms + FIVE.hold);
+}
+
+/** The small burst where two hands meet, in the colours of both, with a pair of hands rising from it. */
+function burst(a, b) {
+  // Between the two figures, at the height of their hands.
+  const one = a.figure.getBoundingClientRect();
+  const two = b.figure.getBoundingClientRect();
+  const x = (one.right + two.left) / 2;
+  const y = innerHeight - (one.top + one.height * 0.4 + two.top + two.height * 0.4) / 2;
+  const flash = document.createElement('span');
+  flash.className = 'five-burst';
+  flash.style.left = `${x}px`;
+  flash.style.bottom = `${y}px`;
+  flash.style.setProperty('--one', a.node.style.color);
+  flash.style.setProperty('--two', b.node.style.color);
+  for (let i = 0; i < 8; i += 1) {
+    const ray = document.createElement('i');
+    ray.style.setProperty('--turn', `${i * 45 + 22.5}deg`);
+    flash.append(ray);
+  }
+  crowd.append(flash);
+  float('🙌', x, y, '#fff', false);
+  setTimeout(() => flash.remove(), 1000);
+}
+
 /** When several people send a 🔥 within a few seconds, the whole crowd jumps. */
 function cheerTogether(people) {
   const latest = Math.max(0, ...people.flatMap((person) => person.acts.map((done) => done.at)));
@@ -1033,6 +1304,8 @@ function leave(key, walker) {
   walkers.delete(key);
   clearTimeout(walker.timer);
   clearTimeout(walker.mishapTimer);
+  clearTimeout(walker.fiveTimer);
+  walker.clapping = null;
   walker.node.classList.add('leaving');
   setTimeout(() => walker.node.remove(), 400);
 }
@@ -1057,7 +1330,8 @@ function place(walker, seconds) {
  */
 function follow(walker) {
   clearTimeout(walker.timer);
-  if (walker.jailed) return;
+  // In jail, or on its way to a high five: what holds it there gives it back.
+  if (walker.jailed || walker.clapping) return;
   if (walker.stuckAt !== null) {
     // Stuck by a mishap: where it was when it began, until it ends.
     walker.node.classList.remove('walking');
@@ -1108,17 +1382,86 @@ addEventListener('resize', () => {
 const picker = /** @type {HTMLDivElement} */ (document.getElementById('gift-picker'));
 let pickerTimer = 0;
 
+// Where the pointer opened it: the picker stays above that point when it grows.
+let pickerAt = { x: 0, y: 0 };
+
 function closePicker() {
   clearTimeout(pickerTimer);
   picker.hidden = true;
 }
 
+/** Puts the picker above where the pointer opened it, inside the screen; it closes by itself a while after. */
+function placePicker() {
+  const box = picker.getBoundingClientRect();
+  picker.style.left = `${Math.min(innerWidth - box.width - 8, Math.max(8, pickerAt.x - box.width / 2))}px`;
+  picker.style.top = `${Math.max(8, pickerAt.y - box.height - 18)}px`;
+  clearTimeout(pickerTimer);
+  pickerTimer = setTimeout(closePicker, 6000);
+}
+
 const jailButton = /** @type {HTMLButtonElement} */ (document.getElementById('jail-vote'));
+const fiveButton = /** @type {HTMLButtonElement} */ (document.getElementById('five-offer'));
+const dareButton = /** @type {HTMLButtonElement} */ (document.getElementById('dare-offer'));
+const dareChoices = /** @type {HTMLDivElement} */ (document.getElementById('dare-choices'));
 
 /**
- * Opens the choice of gifts by the pointer, with the vote to send them to
- * jail. The admin sends them there, or lets them out, without a vote; and
- * nobody sends the admin there. The character walks on: the gift will find it.
+ * Offers to challenge `walker` to a game: « Défier… » unfolds one choice per
+ * game of the room, which opens it at the table for them alone. Off, with a
+ * word, while the table is taken, while this browser's own challenge waits
+ * for them, and for someone in jail: the server would refuse.
+ */
+function offerDare(walker, person, who) {
+  const games = lastCrowd.dares ?? [];
+  const table = lastCrowd.table;
+  // A poll that only tells of a challenge that lapsed has no phase: the table is free.
+  const mine = table?.dare?.by === myKey && table.dare.to === walker.key;
+  const busy = Boolean(table?.phase) && !table?.free;
+  dareButton.hidden = !games.length;
+  dareButton.disabled = busy || Boolean(person?.jailed);
+  dareButton.textContent = mine ? '⚔️ Ça attend…' : busy ? '⚔️ Table prise' : '⚔️ Défier…';
+  dareButton.title = mine
+    ? 'Ton défi attend sa réponse.'
+    : busy
+      ? 'Une partie est déjà sur la table : attends qu’elle finisse.'
+      : person?.jailed
+        ? 'En prison, pas de défi.'
+        : 'Lui proposer une partie, rien qu’à vous deux.';
+  dareButton.setAttribute('aria-label', `Défier ${who}`);
+  dareButton.setAttribute('aria-expanded', 'false');
+  picker.classList.remove('unfolded');
+  picker.style.width = '';
+  dareChoices.hidden = true;
+  dareChoices.replaceChildren(
+    ...games.map((game) => {
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.className = 'dare-offer';
+      choice.textContent = `Défier ${game.dare}`;
+      choice.setAttribute('aria-label', `Défier ${who} ${game.dare}`);
+      choice.addEventListener('click', () => {
+        closePicker();
+        on.dare(walker.key, game.name);
+      });
+      return choice;
+    }),
+  );
+  dareButton.onclick = () => {
+    const unfold = dareChoices.hidden === true;
+    // As wide as it was: the games go on a line of their own under the rest.
+    picker.style.width = unfold ? `${picker.getBoundingClientRect().width}px` : '';
+    picker.classList.toggle('unfolded', unfold);
+    dareChoices.hidden = !unfold;
+    dareButton.setAttribute('aria-expanded', String(unfold));
+    placePicker();
+    if (unfold) /** @type {HTMLButtonElement | null} */ (dareChoices.querySelector('button'))?.focus({ preventScroll: true });
+  };
+}
+
+/**
+ * Opens the choice of gifts by the pointer, with a high five to offer them, a
+ * game to challenge them to, and the vote to send them to jail. The admin
+ * sends them there, or lets them out, without a vote; and nobody sends the
+ * admin there. The character walks on: the gift will find it.
  */
 function openPicker(walker, gifts, x, y) {
   const name = walker.look.name;
@@ -1148,6 +1491,17 @@ function openPicker(walker, gifts, x, y) {
     closePicker();
     on.jail(walker.key, freeing);
   };
+  // A high five: off while this browser's own waits for them, and for someone in jail.
+  const waiting = walkers.get(myKey)?.offer?.to === walker.key;
+  fiveButton.disabled = waiting || Boolean(person?.jailed);
+  fiveButton.textContent = waiting ? '✋ Ça attend…' : '✋ Tope-là';
+  fiveButton.title = waiting ? 'Ton tope-là attend sa réponse.' : person?.jailed ? 'En prison, pas de tope-là.' : 'Lui proposer de taper dans ta main.';
+  fiveButton.setAttribute('aria-label', `Proposer un tope-là à ${who}`);
+  fiveButton.onclick = () => {
+    closePicker();
+    on.five(walker.key);
+  };
+  offerDare(walker, person, who);
   /** @type {HTMLSpanElement} */ (document.getElementById('gift-for')).textContent = name ? `Pour ${name}` : 'Pour cet avatar';
   /** @type {HTMLDivElement} */ (document.getElementById('gift-choices')).replaceChildren(
     ...gifts.map((emoji) => {
@@ -1164,11 +1518,8 @@ function openPicker(walker, gifts, x, y) {
     }),
   );
   picker.hidden = false;
-  const box = picker.getBoundingClientRect();
-  picker.style.left = `${Math.min(innerWidth - box.width - 8, Math.max(8, x - box.width / 2))}px`;
-  picker.style.top = `${Math.max(8, y - box.height - 18)}px`;
-  clearTimeout(pickerTimer);
-  pickerTimer = setTimeout(closePicker, 6000);
+  pickerAt = { x, y };
+  placePicker();
 }
 
 // The characters walk over the page, its buttons included: a press always goes
@@ -1224,7 +1575,18 @@ addEventListener(
     // As a click on the character itself did: it does not reach the page under it.
     keepClickUntil = performance.now() + 700;
     const gifts = lastCrowd.gifts ?? [];
-    if (gifts.length) openPicker(walker, gifts, event.clientX, event.clientY);
+    if (!gifts.length) return;
+    // Someone who offers a high five to this browser: a click on them takes it.
+    if (offersMe(walker)) {
+      takeFive(walker.key);
+      return;
+    }
+    // Then a game they offer it.
+    if (daresMe(walker)) {
+      takeDare(walker.key);
+      return;
+    }
+    openPicker(walker, gifts, event.clientX, event.clientY);
   },
   true,
 );
@@ -1395,7 +1757,14 @@ export const avatarEditor = {
  * been picked for someone, gifted(name, emoji) when one arrives for this
  * browser, jail(key, free) when this browser votes to send someone to jail,
  * or, as the admin, sends them there or lets them out (`free`),
- * sounded(name, person) when the sound `name` that `person` played is heard.
+ * sounded(name, person) when the sound `name` that `person` played is heard,
+ * five(key) when this browser offers someone a high five, clap(key) when it
+ * takes the one they offer, offered(offer) when the high five offered to
+ * this browser changes: { key, name, at, left, picture }, or null for none;
+ * dare(key, game) when this browser challenges someone to the game `game`,
+ * accept(key) when it takes up the challenge of someone, and dared(dare)
+ * when the game offered to this browser changes: the same as an offer, with
+ * the `words` of the game, or null for none.
  */
 export function setUpAvatars(handlers) {
   on = { ...on, ...handlers };

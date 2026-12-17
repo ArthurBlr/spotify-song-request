@@ -844,8 +844,14 @@
 <div id="gift-picker" class="gift-picker" role="group" aria-labelledby="gift-for" hidden>
   <span id="gift-for"></span>
   <div id="gift-choices" class="gift-choices"></div>
+  <button id="five-offer" class="five-offer" type="button"></button>
+  <button id="dare-offer" class="dare-offer" type="button" aria-expanded="false" aria-controls="dare-choices"></button>
   <button id="jail-vote" class="jail-vote" type="button"></button>
+  <div id="dare-choices" class="dare-choices" hidden></div>
 </div>
+
+<!-- What someone offers this browser, a high five or a game, and the buttons to take them (ui/page/Offers.svelte). -->
+<template id="offers-place"></template>
 
 <!-- The admin's controls, opened from the menu at the top. The window is drawn here by
      ui/admin/ (Svelte), which only the admin's browser fetches. -->

@@ -1,6 +1,7 @@
 // @ts-check
 // GET  /api/game                -> { games, table, may, now }
-//   `games` are the games there are: { name, title, about, launch, seats, moveMs }. `table` is
+//   `games` are the games there are: { name, title, about, launch, seats, moveMs, dare }, `dare`
+//   the words that follow « défier » for a game one may offer someone, null for the others. `table` is
 //   the game on the table of the room as this browser may see it, null while the table is free
 //   (lib/games.js tableOf): who plays, whose move it is and the milliseconds it has left, the
 //   board, the result, and who watches. Asking counts as watching. `may` says what this browser
@@ -8,6 +9,9 @@
 //   and for someone in jail, who watch, and `why` then says which: 'guest' or 'jailed'; `open`
 //   is whether it may open a game now; `clear` is the admin's.
 // POST /api/game { open: 'duel' }       -> opens a game of that name and sits down: it waits for an opponent
+// POST /api/game { dare: <key>, game: 'duel' } -> opens a game of that name for the one person present
+//                                        whose key that is, and sits down: it waits for them alone, a
+//                                        minute at most. A rest between two to the same person
 // POST /api/game { join: true }         -> takes the seat of the opponent
 // POST /api/game { move: { col, row } } -> plays a move, the game's own (lib/games/<name>.js)
 // POST /api/game { leave: true }        -> takes a challenge back, gives a game up, or leaves the table once it is over
@@ -17,7 +21,7 @@
 // for a move that is not one.
 
 import { getConfig } from '../lib/config.js';
-import { clear, gameList, join, leave, mayOpen, open, play, seen, tableOf, watch } from '../lib/games.js';
+import { clear, dare, gameList, join, leave, mayOpen, open, play, seen, tableOf, watch } from '../lib/games.js';
 import { GameError } from '../lib/games/base.js';
 import { adminOf, checkAccess, identify, linkOf, rateLimit, vipOf } from '../lib/guard.js';
 import { clientIp, fail, json } from '../lib/http.js';
@@ -26,7 +30,7 @@ import { jailedFor, markPresent } from '../lib/room.js';
 
 const WINDOW_MS = 10 * 60_000;
 // What the table refuses, by its code: a 400 for what is not a move, nor a fleet, a 409 for the others.
-const STATUS = { bad_move: 400, bad_fleet: 400, unknown_game: 404 };
+const STATUS = { bad_move: 400, bad_fleet: 400, self_dare: 400, unknown_game: 404, unknown_person: 404, dare_rest: 429 };
 
 function minutes(seconds) {
   return `${Math.ceil(seconds / 60)} min`;
@@ -103,6 +107,11 @@ export async function POST(request) {
     if (body?.open !== undefined) {
       if (typeof body.open !== 'string') return send(fail(400, 'bad_request', 'Requête invalide.'));
       open(id, body.open);
+    } else if (body?.dare !== undefined) {
+      if (typeof body.dare !== 'string' || typeof body.game !== 'string') return send(fail(400, 'bad_request', 'Requête invalide.'));
+      // A challenge reaches someone at once: fewer of them than of moves.
+      if (rateLimit(`dare:${id}`, 10, 60_000)) return send(fail(429, 'rate_limited', 'Doucement sur les défis : réessaie dans une minute.'));
+      dare(id, body.dare, body.game);
     } else if (body?.join === true) {
       join(id);
     } else if (body?.move !== undefined) {

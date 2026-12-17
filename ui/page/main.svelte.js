@@ -17,6 +17,7 @@ import Lyrics from './Lyrics.svelte';
 import Menus from './Menus.svelte';
 import Name from './Name.svelte';
 import Now from './Now.svelte';
+import Offers from './Offers.svelte';
 import Present from './Present.svelte';
 import Queue from './Queue.svelte';
 import Search from './Search.svelte';
@@ -38,6 +39,22 @@ export function openToast(place) {
   // What a part returns is asked of it at once: its nodes are there before this returns.
   flushSync();
   return toast;
+}
+
+/**
+ * Draws the notices of what someone offers this browser before `place`, a
+ * node of the page: a high five, a game. `page` is what they use of app.js:
+ * { take(key), accept(key) }, which take the high five, or the game, of the
+ * person whose key is `key`. Returns { show(offer), dare(offer) }, `offer`
+ * being { key, name, at, left, picture }, with `words` for a game (« en
+ * duel »), or null for none.
+ *
+ * @param {Element} place
+ */
+export function openOffers(place, page) {
+  const notices = mount(Offers, { target: /** @type {Element} */ (place.parentNode), anchor: place, props: { page } });
+  flushSync();
+  return notices;
 }
 
 /**
