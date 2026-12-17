@@ -273,7 +273,7 @@
           style:--token={colors[table.turn]}
         >
           <span class="games-clock-bar"></span>
-          <span class="games-clock-time" aria-hidden="true">0:{String(seconds).padStart(2, '0')}</span>
+          <span class="games-clock-time" aria-hidden="true">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>
         </div>
       {/if}
 

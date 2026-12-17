@@ -438,6 +438,283 @@
   opacity: 0.35;
 }
 
+/* --- « Bataille navale »: two grids of 8 by 8 in the port of the megapolis, in the cyan
+   of a radar screen. Each grid's ships take its owner's colour (--hull), the shots it
+   received the colour of who fired them (--shot); each mark has its own shape too: a ring
+   in the water, a cross on a hull, stripes over a ship sunk, brackets round the last shot. */
+
+.games-dialog:has(.naval) {
+  width: min(880px, calc(100% - 24px));
+}
+
+.naval {
+  display: grid;
+  gap: 12px;
+}
+
+/* What the last shot did, in words: a hit and a ship sunk light up. */
+.naval-news {
+  min-height: 1.4em;
+  margin: 0;
+  font: 0.82rem/1.4 var(--mono);
+  color: var(--muted);
+  text-align: center;
+}
+
+.naval-news.hit,
+.naval-news.sunk {
+  color: #ffe066;
+  text-shadow: 0 0 10px rgb(255 224 102 / 0.45);
+}
+
+.naval-news.sunk {
+  font-weight: 700;
+}
+
+.naval-seas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 28px;
+}
+
+.naval-sea {
+  display: grid;
+  flex: 1 1 300px;
+  gap: 6px;
+  min-width: 0;
+  max-width: 370px;
+}
+
+.naval-sea-title {
+  margin: 0;
+  font: 700 0.78rem var(--display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hull);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--hull) 60%, transparent);
+}
+
+/* The radar: a letter over each column and a number by each row, lines of light, and a
+   beam that sweeps the grid to shoot at while it is this browser's move. */
+.naval-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  padding: 6px 8px 8px 4px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 55%, rgb(var(--cyan-rgb) / 0.1), transparent 70%),
+    linear-gradient(rgb(var(--cyan-rgb) / 0.05), rgb(6 3 16 / 0.92));
+  border: 1.5px solid rgb(var(--cyan-rgb) / 0.55);
+  border-radius: 14px;
+  box-shadow: 0 0 22px rgb(var(--cyan-rgb) / 0.18), inset 0 0 22px rgb(var(--cyan-rgb) / 0.08);
+}
+
+.naval-grid:focus {
+  outline: none;
+}
+
+.naval.aiming .naval-sea.target .naval-grid {
+  border-color: var(--mine);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--mine) 35%, transparent), inset 0 0 22px color-mix(in srgb, var(--mine) 10%, transparent);
+}
+
+.naval.aiming .naval-sea.target .naval-grid::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(from 0deg, transparent 0 300deg, color-mix(in srgb, var(--mine) 16%, transparent) 360deg);
+  pointer-events: none;
+  animation: naval-sweep 4s linear infinite;
+}
+
+@keyframes naval-sweep {
+  to { rotate: 1turn; }
+}
+
+/* The rows and the cells are for screen readers: the squares sit in the grid itself. */
+.naval-axis,
+.naval-row,
+.naval-cell {
+  display: contents;
+}
+
+.naval-axis span,
+.naval-axis-row {
+  display: grid;
+  place-items: center;
+  font: 0.62rem var(--mono);
+  color: rgb(var(--cyan-rgb) / 0.6);
+}
+
+.naval-square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  font: inherit;
+  background: rgb(6 3 16 / 0.7);
+  border: 1px solid rgb(var(--cyan-rgb) / 0.18);
+  border-radius: 4px;
+  cursor: default;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.naval-square:focus-visible {
+  z-index: 1;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* A hull: the owner's colour, rounded at bow and stern. */
+.naval-square.ship {
+  background: color-mix(in srgb, var(--hull) 26%, rgb(6 3 16));
+  border-color: color-mix(in srgb, var(--hull) 75%, transparent);
+  box-shadow: inset 0 0 8px color-mix(in srgb, var(--hull) 35%, transparent);
+}
+
+.naval-square.ship.across.bow { border-radius: 40% 4px 4px 40%; }
+.naval-square.ship.across.stern { border-radius: 4px 40% 40% 4px; }
+.naval-square.ship:not(.across).bow { border-radius: 40% 40% 4px 4px; }
+.naval-square.ship:not(.across).stern { border-radius: 4px 4px 40% 40%; }
+
+/* A ship sunk: its hull striped in the colour of who sank it, its glow out. */
+.naval-square.sunk {
+  background:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--shot) 30%, transparent) 0 3px, transparent 3px 7px),
+    color-mix(in srgb, var(--hull) 14%, rgb(6 3 16));
+  border-color: var(--shot);
+  box-shadow: none;
+}
+
+.naval-mark {
+  position: relative;
+  display: block;
+  width: 56%;
+  aspect-ratio: 1;
+}
+
+/* In the water: a small ring, the ripple of the shot. */
+.naval-square.miss .naval-mark {
+  width: 34%;
+  border: 2px solid color-mix(in srgb, var(--shot) 70%, transparent);
+  border-radius: 50%;
+  animation: naval-ripple 0.4s ease-out;
+}
+
+/* On a hull: a cross, lit. */
+.naval-square.hit .naval-mark::before,
+.naval-square.hit .naval-mark::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -6%;
+  width: 112%;
+  height: 3px;
+  background: var(--shot);
+  border-radius: 2px;
+  box-shadow: 0 0 8px var(--shot);
+  rotate: 45deg;
+  animation: naval-ripple 0.4s ease-out;
+}
+
+.naval-square.hit .naval-mark::after {
+  rotate: -45deg;
+}
+
+.naval-square.hit {
+  background-color: color-mix(in srgb, var(--shot) 18%, rgb(6 3 16));
+}
+
+@keyframes naval-ripple {
+  from { opacity: 0; scale: 1.8; }
+}
+
+/* The last shot: four brackets round its square, like a lock on a radar. */
+.naval-square.last::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  -webkit-mask: conic-gradient(at 7px 7px, transparent 75%, #000 0) 0 0 / calc(100% - 7px) calc(100% - 7px);
+  mask: conic-gradient(at 7px 7px, transparent 75%, #000 0) 0 0 / calc(100% - 7px) calc(100% - 7px);
+  filter: drop-shadow(0 0 4px #fff);
+  pointer-events: none;
+}
+
+/* This browser's shot: a square not yet aimed at lights up under the pointer, a sight in it. */
+.naval.aiming .naval-sea.target .naval-square:not(.hit, .miss) {
+  cursor: crosshair;
+}
+
+.naval.aiming .naval-sea.target .naval-square:not(.hit, .miss):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--mine) 14%, rgb(6 3 16));
+  border-color: var(--mine);
+}
+
+.naval.aiming .naval-sea.target .naval-square:not(.hit, .miss):is(:hover, :focus-visible) .naval-mark {
+  border: 2px solid var(--mine);
+  border-radius: 50%;
+  opacity: 0.8;
+}
+
+/* The ship whose sinking won: lit, and pulsing, as the duel's line. */
+.naval-square.win {
+  border-color: #fff;
+  box-shadow: 0 0 14px rgb(255 255 255 / 0.45), inset 0 0 10px rgb(255 255 255 / 0.25);
+  animation: duel-win 1.4s ease-in-out infinite;
+}
+
+/* The fleet of a grid, the longest ship first: a bar per ship, struck out once sunk. */
+.naval-tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.naval-tally-ship {
+  position: relative;
+  width: calc(var(--length) * 11px);
+  height: 7px;
+  background: color-mix(in srgb, var(--hull) 55%, transparent);
+  border-radius: 4px;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--hull) 45%, transparent);
+}
+
+.naval-tally-ship.sunk {
+  background: color-mix(in srgb, var(--hull) 18%, transparent);
+  box-shadow: none;
+}
+
+.naval-tally-ship.sunk::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -3px;
+  right: -3px;
+  height: 2px;
+  background: var(--shot);
+  translate: 0 -50%;
+}
+
+.naval-place {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.naval-place .ghost {
+  margin-left: 0;
+}
+
 /* --- A phone ---------------------------------------------------------------------------- */
 
 @media (max-width: 480px) {
@@ -473,5 +750,25 @@
   .duel-grid {
     gap: 5px;
     padding: 8px;
+  }
+
+  /* The grid to shoot at takes the width, first; one's own fleet, under it, only needs reading. */
+  .naval-seas {
+    gap: 12px;
+  }
+
+  .naval-sea.small {
+    max-width: 230px;
+  }
+
+  .naval-grid {
+    grid-template-columns: 12px repeat(8, minmax(0, 1fr));
+    gap: 2px;
+    padding: 4px 5px 5px 2px;
+  }
+
+  .naval-sea.small .naval-axis span,
+  .naval-sea.small .naval-axis-row {
+    font-size: 0.5rem;
   }
 }

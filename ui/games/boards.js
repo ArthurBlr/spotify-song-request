@@ -17,4 +17,5 @@
 /** @type {Record<string, () => Promise<{ default: import('svelte').Component<BoardProps<any>> }>>} */
 export const BOARDS = {
   duel: () => import('./duel/Duel.svelte'),
+  naval: () => import('./naval/Naval.svelte'),
 };
