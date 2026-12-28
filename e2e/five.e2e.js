@@ -64,22 +64,31 @@ async function offer(page, name) {
  * does not keep: its burst, and how near the two characters are while it is
  * there. The page notes it itself, as it happens: looked at from here only now
  * and then, a second of it could go by unseen.
+ *
+ * How near, twice: where the page sends them, which is what it answers for,
+ * and where they are drawn. A walk begins with the next picture the browser
+ * draws, and a page that is not the one in front may wait more than a second
+ * for it: there, the two are sent side by side and still drawn apart.
  */
 const watchClap = (page, one, two) =>
   page.evaluate(
     ([one, two]) => {
       const crowd = /** @type {HTMLElement} */ (document.getElementById('crowd'));
-      const left = (name) =>
-        [...crowd.querySelectorAll('.walker')].find((node) => node.querySelector('.tag')?.textContent === name)?.getBoundingClientRect().left;
       const noted = document.body.dataset;
+      const node = (name) =>
+        /** @type {HTMLElement | undefined} */ ([...crowd.querySelectorAll('.walker')].find((node) => node.querySelector('.tag')?.textContent === name));
+      // Where the page sends a character: the first number of the `translate` it sets.
+      const sent = (name) => Number(/translate\((-?[\d.]+)px/.exec(node(name)?.style.transform ?? '')?.[1]);
+      const drawn = (name) => Number(node(name)?.getBoundingClientRect().left);
+      const nearest = (key, apart) => {
+        if (Number.isFinite(apart) && !(Number(noted[key]) <= apart)) noted[key] = String(Math.round(apart));
+      };
       const look = () => {
         // Only while the burst is there: two who walk past each other are near too.
         if (!crowd.querySelector('.five-burst')) return;
         noted.clapBurst = 'seen';
-        const [a, b] = [left(one), left(two)];
-        if (a === undefined || b === undefined) return;
-        const apart = Math.round(Math.abs(a - b));
-        if (!(Number(noted.clapNearest) <= apart)) noted.clapNearest = String(apart);
+        nearest('clapSent', Math.abs(sent(one) - sent(two)));
+        nearest('clapDrawn', Math.abs(drawn(one) - drawn(two)));
       };
       new MutationObserver(look).observe(crowd, { childList: true, subtree: true });
       setInterval(look, 50);
@@ -89,22 +98,22 @@ const watchClap = (page, one, two) =>
 
 /**
  * Waits until `page`, the screen of `whose`, has seen `one` and `two` clap
- * since watchClap: the burst, with the two as near as a clap brings them, 40
- * pixels from one left side to the other. Says what it saw when that does not
- * come.
+ * since watchClap: the burst, with the two sent as near as a clap brings them,
+ * 40 pixels from one left side to the other. Says what it saw when that does
+ * not come.
  */
 async function clapSeen(page, whose, one, two) {
-  const seen = () => page.evaluate(() => ({ burst: document.body.dataset.clapBurst === 'seen', nearest: Number(document.body.dataset.clapNearest ?? Infinity) }));
-  const sides = () =>
-    page.evaluate(() =>
+  try {
+    await until(page, () => document.body.dataset.clapBurst === 'seen' && Number(document.body.dataset.clapSent) < 48);
+  } catch {
+    const { clapBurst, clapSent, clapDrawn } = await page.evaluate(() => ({ ...document.body.dataset }));
+    const there = await page.evaluate(() =>
       [...document.querySelectorAll('#crowd .walker')].map((node) => `${node.querySelector('.tag')?.textContent} at ${Math.round(node.getBoundingClientRect().left)} (${node.className})`),
     );
-  try {
-    await until(page, () => document.body.dataset.clapBurst === 'seen' && Number(document.body.dataset.clapNearest) < 48);
-  } catch {
-    const { burst, nearest } = await seen();
     assert.fail(
-      `on the screen of ${whose}, ${one} and ${two} did not clap: ${burst ? `a burst, the two ${nearest} px apart at the nearest` : 'no burst'}. There: ${(await sides()).join(', ')}`,
+      `on the screen of ${whose}, ${one} and ${two} did not clap: ${
+        clapBurst ? `a burst, the two sent ${clapSent} px apart at the nearest and drawn ${clapDrawn} px apart` : 'no burst'
+      }. There: ${there.join(', ')}`,
     );
   }
 }
