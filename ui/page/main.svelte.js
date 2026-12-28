@@ -10,6 +10,7 @@ import Banners from './Banners.svelte';
 import Chat from './Chat.svelte';
 import Columns from './Columns.svelte';
 import Confirm from './Confirm.svelte';
+import Five from './Five.svelte';
 import Ident from './Ident.svelte';
 import Link from './Link.svelte';
 import LyricLine from './LyricLine.svelte';
@@ -38,6 +39,20 @@ export function openToast(place) {
   // What a part returns is asked of it at once: its nodes are there before this returns.
   flushSync();
   return toast;
+}
+
+/**
+ * Draws the notice of a high five offered to this browser before `place`, a
+ * node of the page. `page` is what it uses of app.js: { take(key) }, which
+ * takes the high five of the person whose key is `key`. Returns { show(offer) },
+ * `offer` being { key, name, at, left, picture }, or null for none.
+ *
+ * @param {Element} place
+ */
+export function openFive(place, page) {
+  const notice = mount(Five, { target: /** @type {Element} */ (place.parentNode), anchor: place, props: { page } });
+  flushSync();
+  return notice;
 }
 
 /**

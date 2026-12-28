@@ -13,6 +13,7 @@ import {
   setUpAvatars,
   speakAs,
   syncClock,
+  takeFive,
 } from './avatars.js';
 import { isPlaylistLink, personalCode } from './links.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
@@ -21,7 +22,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openAvatar, openChat, openConfirm, openLayout, openLink, openLyrics, openMap, openMenus, openName, openNow, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
+import { openAvatar, openChat, openConfirm, openFive, openLayout, openLink, openLyrics, openMap, openMenus, openName, openNow, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
 
 /**
  * A node of the page by its id: each one asked for is in index.html, or drawn by a
@@ -221,6 +222,9 @@ const toastPart = openToast($('toast-place'));
 function toast(message, kind = 'ok') {
   toastPart.say(message, kind);
 }
+
+// The high five offered to this browser, drawn by ui/page/Five.svelte: « Tope ! » takes it.
+const fivePart = openFive($('five-place'), { take: takeFive });
 
 // One formatter for every time shown: toLocaleTimeString would make one each time.
 const CLOCK = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -609,6 +613,28 @@ async function voteJail(key, free = false) {
   }
 }
 
+/**
+ * A high five with the person whose key is `key`: offered to them, or taken
+ * when they offer one to this browser (`taking`). The server pairs the two,
+ * and every page plays the clap from the next poll.
+ */
+async function highFive(key, taking = false) {
+  try {
+    const data = await api('/api/queue', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taking ? { clap: key } : { five: key }),
+    });
+    // Said over this browser's character rather than in the toast, which would hide the crowd.
+    if (!data.clapped) actAsMe('say', `✋ Tope-là, ${data.name} ?`);
+    stayLively();
+    void refreshQueue();
+  } catch (err) {
+    if (handleGate(err)) return;
+    toast(err.message, 'error');
+  }
+}
+
 // The field, the results and the playlists, drawn by ui/page/Search.svelte in the left card.
 const searchPart = openSearch($('pane-search'), {
   api,
@@ -910,6 +936,9 @@ setUpAvatars({
   give: (key, emoji) => express('gift', emoji, key),
   jail: voteJail,
   gifted: (name, emoji) => toast(`${name || 'Quelqu’un'} t’envoie ${emoji}`),
+  five: (key) => highFive(key),
+  clap: (key) => highFive(key, true),
+  offered: (offer) => fivePart.show(offer),
   // Its pad lights up; with the soundboard shut, its button flashes.
   sounded: (name, person) => soundsPart.light(name, person) && menusPart.flash(person),
 });
