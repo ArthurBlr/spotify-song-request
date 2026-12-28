@@ -136,6 +136,8 @@ function follow() {
 
 // A sound that could not be read, a connection cut: the same track is asked for again.
 deck.addEventListener('error', () => {
+  // From the address the server gives now: the one the spare used may be too old.
+  if (spare.dataset.uri === deck.dataset.uri) delete spare.dataset.uri;
   delete deck.dataset.uri;
 });
 // Some browsers only take a place in the track once they know how long it is.
@@ -155,7 +157,9 @@ setInterval(follow, CHECK_MS);
  * follows, when its sound is ready.
  */
 export function tune(playing, progress, next) {
-  said = playing?.stream && progress ? { uri: playing.uri, stream: playing.stream, ...progress, at: performance.now() } : null;
+  // The address of a sound changes with the hour: at the one the spare fetched it from, it is in the cache.
+  const fetched = playing && spare.dataset.uri === playing.uri ? spare.getAttribute('src') : null;
+  said = playing?.stream && progress ? { uri: playing.uri, stream: fetched ?? playing.stream, ...progress, at: performance.now() } : null;
   if (wanted && heard && next?.stream && spare.dataset.uri !== next.uri) {
     spare.dataset.uri = next.uri;
     spare.src = next.stream;
