@@ -125,7 +125,7 @@ import {
 } from '../lib/lineup.js';
 import { stuckFor } from '../lib/mishaps.js';
 import { placeIndex, PLACES, TRIP_WAIT_MS } from '../lib/places.js';
-import { drawNext, forget, inBackground, isDrawing, keep, launch, missed, played, playlists, stop } from '../lib/playlists.js';
+import { drawNext, forget, heard, inBackground, isDrawing, isResting, isSilent, keep, launch, played, playlists, stop, unheard } from '../lib/playlists.js';
 import {
   bind,
   count as countFor,
@@ -205,13 +205,14 @@ function step(now = Date.now()) {
     withdraw(next.uri);
     console.error(`Dropped ${next.uri}: ${failure.error.message}`);
     // What a playlist lined up goes without a word: another of its tracks follows.
-    if (next.playlist) missed();
+    if (next.playlist) unheard(now);
     else note(null, `« ${next.track.name} » n’a pas pu être lu : YouTube le refuse`);
   }
 
   if (!onAir(now) && upNext()) {
     const sound = soundOf(upNext().uri);
     const on = sound ? putOn(sound.durationMs, now) : null;
+    if (on) heard();
     if (on?.playlist) played();
   }
   feed(now);
@@ -221,6 +222,8 @@ function step(now = Date.now()) {
   if (!next || soundOf(next.uri) || isFetching(next.uri)) return;
   const failure = failureOf(next.uri);
   if (failure && now - failure.at < RETRY_MS) return;
+  // A request is tried at once, whatever became of the tracks of the playlist.
+  if (next.playlist && isResting(now)) return;
   fetchAhead(next.uri).then((here) => {
     const failed = here ? null : failureOf(next.uri);
     if (failed?.count === 1) console.error(`No sound for ${next.uri} (${failed.error.code}): ${failed.error.message}`);
@@ -257,7 +260,9 @@ export function tick() {
 
 /** Why the sound of the next track does not come, as the page says it; null when it does, or none waits. */
 function stuckMessage() {
-  const failure = upNext() ? failureOf(upNext().uri) : null;
+  const next = upNext();
+  if (next?.playlist && isSilent()) return 'Le lecteur de musique ne donne aucun son pour l’instant : la playlist réessaie toutes les deux minutes.';
+  const failure = next ? failureOf(next.uri) : null;
   return failure ? describeFailure(failure.error).message : null;
 }
 
