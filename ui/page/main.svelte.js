@@ -10,7 +10,6 @@ import Banners from './Banners.svelte';
 import Chat from './Chat.svelte';
 import Columns from './Columns.svelte';
 import Confirm from './Confirm.svelte';
-import Five from './Five.svelte';
 import Ident from './Ident.svelte';
 import Link from './Link.svelte';
 import LyricLine from './LyricLine.svelte';
@@ -18,6 +17,7 @@ import Lyrics from './Lyrics.svelte';
 import Menus from './Menus.svelte';
 import Name from './Name.svelte';
 import Now from './Now.svelte';
+import Offers from './Offers.svelte';
 import Present from './Present.svelte';
 import Queue from './Queue.svelte';
 import Search from './Search.svelte';
@@ -42,17 +42,19 @@ export function openToast(place) {
 }
 
 /**
- * Draws the notice of a high five offered to this browser before `place`, a
- * node of the page. `page` is what it uses of app.js: { take(key) }, which
- * takes the high five of the person whose key is `key`. Returns { show(offer) },
- * `offer` being { key, name, at, left, picture }, or null for none.
+ * Draws the notices of what someone offers this browser before `place`, a
+ * node of the page: a high five, a game. `page` is what they use of app.js:
+ * { take(key), accept(key) }, which take the high five, or the game, of the
+ * person whose key is `key`. Returns { show(offer), dare(offer) }, `offer`
+ * being { key, name, at, left, picture }, with `words` for a game (« en
+ * duel »), or null for none.
  *
  * @param {Element} place
  */
-export function openFive(place, page) {
-  const notice = mount(Five, { target: /** @type {Element} */ (place.parentNode), anchor: place, props: { page } });
+export function openOffers(place, page) {
+  const notices = mount(Offers, { target: /** @type {Element} */ (place.parentNode), anchor: place, props: { page } });
   flushSync();
-  return notice;
+  return notices;
 }
 
 /**

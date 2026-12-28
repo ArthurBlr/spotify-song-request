@@ -8,7 +8,8 @@
 //   `stream` once its sound is here, for the browsers to get it ahead. `loading` says that the
 //   sound of the first track is on its way while nothing plays, and `stuck` why it does not
 //   come. `requester` is who asked for the track that is playing. `can` lists what an avatar may
-//   be made to do, and the sounds of the soundboard. `soundWait` is how long this browser has to
+//   be made to do, the sounds of the soundboard, and the games one may offer someone from their
+//   character, `dare`: [{ name, dare }], `dare` being the words that follow « défier ». `soundWait` is how long this browser has to
 //   wait before playing one, { seconds, why }, or null. `journal` is who did what, the latest
 //   first. `chat` is what people wrote for the room, { messages, ids }: the messages written after
 //   the one whose id the page gives as ?since=<id> (all of them without it), oldest first, and the
@@ -31,8 +32,11 @@
 //   through (the page shows place `stop` modulo their number), how many trips the map made, and
 //   the seconds before the next one may leave. The `image` of a track is the address of its cover on this server (/api/cover).
 //   `game` is there while a game is on the table of the room (lib/games.js stampOf):
-//   { v, game, phase, turn, seat? }, `v` going up at each change of the table, `seat` there for
-//   a browser that sits at it. The game itself is at /api/game.
+//   { v, game, phase, turn, seat?, dare?, free?, lapsed? }, `v` going up at each change of the
+//   table, `seat` there for a browser that sits at it, `dare` while the game waits for one person,
+//   { by, to, at, left, you? }, `free` once it is over and this browser may open the next one,
+//   `lapsed` for a while for the two of a challenge that was not taken, { at, words }, and then
+//   it may come alone. The game itself is at /api/game.
 //   `playlists` are the playlists people brought, the latest first: { id, name, source, count,
 //   image, by, on }, `on` for the one that plays in the background. The tracks it lined up, six
 //   at most, wait behind the requests: they have no requester, and the name of the playlist in
@@ -88,7 +92,7 @@ import { getConfig, missingSettings } from '../lib/config.js';
 import { copyStatus } from '../lib/copies.js';
 import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
 import { countGift } from '../lib/generous.js';
-import { seen as seenAtTable, settle as settleTable, stampOf } from '../lib/games.js';
+import { dareList, seen as seenAtTable, settle as settleTable, stampOf } from '../lib/games.js';
 import {
   adminOf,
   checkAccess,
@@ -449,7 +453,7 @@ export function GET(request) {
       cooldown: cooldownRemaining(request, cfg),
       present: presentCount(),
       people: names ? presentPeople(visitor.id).map(named) : presentPeople(visitor.id),
-      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: [...SOUNDBOARD, ...boardIds()] },
+      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: [...SOUNDBOARD, ...boardIds()], dare: dareList() },
       // The sounds the admin added, in the order of the board: their files are at /api/board?id=….
       ...(boardIds().length && { board: boardSounds() }),
       soundWait: visitor.id ? soundWait(visitor.id, vip) : null,

@@ -13,6 +13,7 @@ import {
   setUpAvatars,
   speakAs,
   syncClock,
+  takeDare,
   takeFive,
 } from './avatars.js';
 import { isPlaylistLink, personalCode } from './links.js';
@@ -22,7 +23,7 @@ import { followPass, setUpSecret } from './secret.js';
 import { BOARD, setBoard, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
-import { openAvatar, openChat, openConfirm, openFive, openLayout, openLink, openLyrics, openMap, openMenus, openName, openNow, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
+import { openAvatar, openChat, openConfirm, openLayout, openLink, openLyrics, openMap, openMenus, openName, openNow, openOffers, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
 
 /**
  * A node of the page by its id: each one asked for is in index.html, or drawn by a
@@ -223,8 +224,9 @@ function toast(message, kind = 'ok') {
   toastPart.say(message, kind);
 }
 
-// The high five offered to this browser, drawn by ui/page/Five.svelte: « Tope ! » takes it.
-const fivePart = openFive($('five-place'), { take: takeFive });
+// What someone offers this browser, drawn by ui/page/Offers.svelte: « Tope ! » takes a high
+// five, « Relever » a game.
+const offersPart = openOffers($('offers-place'), { take: takeFive, accept: takeDare });
 
 // One formatter for every time shown: toLocaleTimeString would make one each time.
 const CLOCK = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -501,6 +503,8 @@ async function refreshQueue() {
       dancing,
       star: data.requester?.key,
       gifts: guestNow ? [] : data.can.give,
+      dares: guestNow ? [] : (data.can.dare ?? []),
+      table: data.game ?? null,
       holdsCode: data.vip,
       runs: adminKnown,
       leads: asAdmin(),
@@ -780,6 +784,9 @@ let gamesLoading = null;
 // What the last poll said of the table: null while it is free.
 let gameStamp = null;
 
+// The challenge that lapsed which this browser was last told of: when, on the server's clock.
+let lapsedSeen = 0;
+
 /** What the dialog uses of this page. */
 const gamesPage = { api, toast, handleGate, confirm: confirmAction, portrait, lookKey };
 
@@ -788,9 +795,56 @@ const gamesPage = { api, toast, handleGate, confirm: confirmAction, portrait, lo
  * someone in jail, who cannot sit. The dot of « Jeux » is the frame's (ui/page/).
  */
 function renderGames(stamp, watching) {
+  // A challenge this browser was in ended without being taken: a word says why, once.
+  if (stamp?.lapsed && stamp.lapsed.at > lapsedSeen) {
+    lapsedSeen = stamp.lapsed.at;
+    toast(stamp.lapsed.words);
+  }
   gameStamp = stamp ?? null;
   layout.games(stamp, watching);
   gamesWindow?.follow(gameStamp);
+}
+
+/**
+ * Challenges the person whose key is `key` to the game `game`, from their
+ * character: the table waits for them alone, and its window opens here as
+ * after « Lancer un duel ».
+ */
+async function dareTo(key, game) {
+  try {
+    await api('/api/game', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ dare: key, game }),
+    });
+    openGamesWindow();
+    stayLively();
+    void refreshQueue();
+  } catch (err) {
+    if (handleGate(err)) return;
+    toast(err.message, 'error');
+  }
+}
+
+/**
+ * Takes up the game someone offers this browser: it sits down, and the window
+ * opens on the game. The table knows whom it waits for: no need to say whose.
+ */
+async function acceptDare() {
+  try {
+    await api('/api/game', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ join: true }),
+    });
+    openGamesWindow();
+    stayLively();
+    void refreshQueue();
+  } catch (err) {
+    if (handleGate(err)) return;
+    toast(err.message, 'error');
+    void refreshQueue();
+  }
 }
 
 function openGamesWindow() {
@@ -938,7 +992,10 @@ setUpAvatars({
   gifted: (name, emoji) => toast(`${name || 'Quelqu’un'} t’envoie ${emoji}`),
   five: (key) => highFive(key),
   clap: (key) => highFive(key, true),
-  offered: (offer) => fivePart.show(offer),
+  offered: (offer) => offersPart.show(offer),
+  dare: dareTo,
+  accept: () => acceptDare(),
+  dared: (dare) => offersPart.dare(dare),
   // Its pad lights up; with the soundboard shut, its button flashes.
   sounded: (name, person) => soundsPart.light(name, person) && menusPart.flash(person),
 });

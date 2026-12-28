@@ -194,6 +194,11 @@
   50% { border-color: rgb(var(--pink-rgb) / 0.7); }
 }
 
+/* The seat a game offered from a character keeps for that one person: their name on it. */
+.games-players .games-player.free.kept {
+  color: var(--cyan);
+}
+
 /* A token: a disc for the first seat, a diamond for the second, so that the two tell
    apart without their colours. Lit from inside, like the tubes of the page. */
 .games-token,

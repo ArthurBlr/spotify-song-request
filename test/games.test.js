@@ -439,8 +439,8 @@ test('GET says which games there are, what is on the table, and what this browse
   await poll(ana);
   const free = await look(ana);
   assert.deepEqual(free.games, [
-    { name: 'duel', title: 'Duel', about: duel.about, launch: 'Lancer un duel', seats: 2, moveMs: 45_000 },
-    { name: 'naval', title: 'Bataille navale', about: naval.about, launch: 'Lancer une bataille', seats: 2, moveMs: 60_000 },
+    { name: 'duel', title: 'Duel', about: duel.about, launch: 'Lancer un duel', seats: 2, moveMs: 45_000, dare: 'en duel' },
+    { name: 'naval', title: 'Bataille navale', about: naval.about, launch: 'Lancer une bataille', seats: 2, moveMs: 60_000, dare: 'à la bataille navale' },
   ]);
   assert.equal(free.table, null);
   assert.deepEqual(free.may, { sit: true, open: true, clear: false });
