@@ -14,10 +14,11 @@ import { keepOnly, resetAudio, soundOf } from '../lib/audio.js';
 import { coverOf, resetCovers } from '../lib/covers.js';
 import { openStreams, resetEvents } from '../lib/events.js';
 import { rateLimit } from '../lib/guard.js';
+import { health } from '../lib/health.js';
 import { RAW } from '../lib/http.js';
 import { resetSeen } from '../lib/lavalink.js';
 import { LEAD_IN_MS, resetLineup } from '../lib/lineup.js';
-import { resetPlaylists } from '../lib/playlists.js';
+import { REST_MS, resetPlaylists } from '../lib/playlists.js';
 import { resetRoom } from '../lib/room.js';
 
 const ORIGIN = 'https://songs.example';
@@ -1762,6 +1763,79 @@ test('a playlist whose tracks are not found stops by itself', async (t) => {
   await arrived();
   assert.equal(lavalink.count('/v4/loadtracks'), 12);
   assert.deepEqual((await seen()).playlists.map((one) => one.on), [true]);
+});
+
+test('a playlist whose sounds do not come waits for the player instead of stopping, and goes on by itself', async (t) => {
+  process.env.COOLDOWN_SECONDS = '0';
+  const clock = stopClock(t);
+  lavalink.playlist = youtubeList('Soirée', Array.from({ length: 20 }, (_, i) => 21 + i));
+  const well = lavalink.sound;
+  // Lavalink out of memory: it answers, and the sound is cut.
+  lavalink.sound = () => new Response(mp4().subarray(0, 40), { headers: { 'content-type': 'video/mp4' } });
+  const tries = () => lavalink.count('/youtube/stream/');
+  const pass = async (ms) => {
+    clock.tick(ms);
+    await seen();
+    await arrived();
+  };
+  const id = await brought(YT_LIST);
+  await post(call('/api/queue', launch(id)));
+  await arrived();
+  // Five tracks, two tries each, ten seconds apart.
+  for (let i = 0; i < 5; i += 1) await pass(10_000);
+  assert.equal(tries(), 10);
+
+  const state = await seen();
+  assert.deepEqual(state.playlists.map((one) => one.on), [true]);
+  assert.equal(state.loading, false);
+  assert.equal(state.stuck, 'Le lecteur de musique ne donne aucun son pour l’instant : la playlist réessaie toutes les deux minutes.');
+  assert.equal(state.journal[0].text, 'La playlist « Soirée » attend : aucun son n’arrive pour l’instant. Nouvel essai toutes les deux minutes');
+  assert.ok(state.next.length > 0);
+  assert.equal(health().music, 'down');
+
+  // It rests, then one track is tried, and it rests again without another word in the journal.
+  await pass(REST_MS - 1000);
+  assert.equal(tries(), 10);
+  await pass(1000);
+  assert.equal(tries(), 11);
+  await pass(10_000);
+  await pass(10_000);
+  assert.equal(tries(), 12);
+  assert.equal((await seen()).journal.filter((line) => line.text.includes('attend')).length, 1);
+
+  // The player is well again: the next try plays.
+  lavalink.sound = well;
+  await pass(REST_MS);
+  const back = await seen();
+  assert.equal(back.playing.playlist, 'Soirée');
+  assert.equal(back.stuck, null);
+  assert.equal(health().music, 'playing');
+});
+
+test('a request is tried at once while the playlist waits for the player, and wakes it', async (t) => {
+  process.env.COOLDOWN_SECONDS = '0';
+  const clock = stopClock(t);
+  lavalink.playlist = youtubeList('Soirée', Array.from({ length: 20 }, (_, i) => 21 + i));
+  const well = lavalink.sound;
+  lavalink.sound = () => reply(500, { status: 500, message: 'Async processing failed' });
+  const id = await brought(YT_LIST);
+  await post(call('/api/queue', launch(id)));
+  await arrived();
+  for (let i = 0; i < 5; i += 1) {
+    clock.tick(10_000);
+    await seen();
+    await arrived();
+  }
+  assert.equal(health().music, 'down');
+
+  lavalink.sound = well;
+  await post(call('/api/queue', add(uri(7))));
+  await arrived();
+  assert.equal((await seen()).playing.uri, uri(7));
+  await arrived();
+  // The sound of the playlist's next track is fetched without waiting for the end of the rest.
+  assert.ok((await seen()).next[0].stream);
+  assert.equal(health().music, 'playing');
 });
 
 test('someone in jail neither brings nor launches a playlist', async () => {
