@@ -120,8 +120,8 @@ test('the admin adds a sound: everyone gets it on the board, its file, and plays
   const bob = browser();
   const state = await poll(bob);
   assert.deepEqual(state.board, [{ id: sound.id, label: 'Chèvre', emoji: '🐐' }]);
-  assert.equal(state.can.sound.at(-1), sound.id);
-  assert.ok(state.can.sound.includes('airhorn'));
+  // It is the only one: the page has none of its own on the board.
+  assert.deepEqual(state.can.sound, [sound.id]);
 
   const file = await bob(boardGet, `/api/board?id=${sound.id}`);
   assert.equal(file.status, 200);

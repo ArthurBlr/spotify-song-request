@@ -20,6 +20,8 @@ import { resetSeen } from '../lib/lavalink.js';
 import { LEAD_IN_MS, resetLineup } from '../lib/lineup.js';
 import { REST_MS, resetPlaylists } from '../lib/playlists.js';
 import { resetRoom } from '../lib/room.js';
+import { resetBoard } from '../lib/board.js';
+import { fillBoard } from './pads.js';
 
 const ORIGIN = 'https://songs.example';
 const LAVALINK = 'http://lavalink.test:2333';
@@ -144,7 +146,10 @@ function browser() {
 const skip = (track) => ({ method: 'POST', body: { skip: track } });
 const add = (track) => ({ method: 'POST', body: { add: track } });
 const remove = (track) => ({ method: 'POST', body: { remove: track } });
-const sound = (name) => ({ method: 'POST', body: { sound: name } });
+// The sounds on the board, by name, in the tests that fill it.
+/** @type {Record<string, string>} */
+let pads = {};
+const sound = (name) => ({ method: 'POST', body: { sound: typeof name === 'string' && Object.hasOwn(pads, name) ? pads[name] : name } });
 /** A poll that carries an avatar, the way the page sends it. */
 const wearing = (value) => ({
   headers: { 'x-avatar': typeof value === 'string' ? value : encodeURIComponent(JSON.stringify(value)) },
@@ -164,6 +169,8 @@ beforeEach(() => {
   delete process.env.COOLDOWN_SECONDS;
   delete process.env.VIP_CODE_HASHES;
   resetRoom();
+  resetBoard();
+  pads = {};
   resetLineup();
   resetAudio();
   resetCovers();
@@ -321,7 +328,8 @@ test('queue copes with nothing playing', async () => {
   });
   assert.equal(people.length, 1);
   assert.deepEqual(Object.keys(can), ['react', 'move', 'say', 'give', 'sound', 'dare']);
-  assert.equal(can.sound.length, 16);
+  // No sound on the soundboard but the admin's.
+  assert.deepEqual(can.sound, []);
   assert.equal(lavalink.calls.length, 0);
 });
 
@@ -854,16 +862,17 @@ test('the reserved avatar choices are for whoever holds a code', async () => {
   // crown over their head: that is the host's alone.
   assert.deepEqual(seen.people.map((person) => person.vip), [true, false]);
   assert.deepEqual(seen.people.map((person) => 'host' in person), [false, false]);
+  pads = fillBoard();
   for (const name of ['airhorn', 'gong']) {
-    const played = await alice(post, '/api/queue', { method: 'POST', body: { sound: name } });
+    const played = await alice(post, '/api/queue', sound(name));
     assert.deepEqual(await played.json(), { ok: true, wait: null }, name);
   }
   // Not the others, even with the cookie copied.
-  assert.equal((await bob(post, '/api/queue', { method: 'POST', body: { sound: 'airhorn' } })).status, 200);
-  assert.equal((await bob(post, '/api/queue', { method: 'POST', body: { sound: 'gong' } })).status, 429);
-  const borrowed = call('/api/queue', { method: 'POST', body: { sound: 'airhorn' }, headers: { cookie } });
+  assert.equal((await bob(post, '/api/queue', sound('airhorn'))).status, 200);
+  assert.equal((await bob(post, '/api/queue', sound('gong'))).status, 429);
+  const borrowed = call('/api/queue', { ...sound('airhorn'), headers: { cookie } });
   assert.equal((await post(borrowed)).status, 200);
-  assert.equal((await post(call('/api/queue', { method: 'POST', body: { sound: 'gong' }, headers: { cookie } }))).status, 429);
+  assert.equal((await post(call('/api/queue', { ...sound('gong'), headers: { cookie } }))).status, 429);
 
   // Taking the code off the list takes the cookie's worth with it.
   delete process.env.VIP_CODE_HASHES;
@@ -938,6 +947,7 @@ test('an avatar reacts, dances, speaks and gives, for the others to see', async 
 });
 
 test('anyone present plays a sound for the whole room, then waits before the next one', async (t) => {
+  pads = fillBoard();
   const clock = stopClock(t);
   const alice = browser();
   const bob = browser();
@@ -950,14 +960,9 @@ test('anyone present plays a sound for the whole room, then waits before the nex
 
   // The others get it with their next poll: their page plays it, over the avatar of whoever played it.
   const state = await seen(bob);
-  assert.deepEqual(state.can.sound, [
-    'applause', 'tada', 'airhorn', 'drumroll',
-    'ding', 'buzzer', 'rimshot', 'crickets',
-    'trombone', 'boing', 'laser', 'scratch',
-    'register', 'gong', 'whistle', 'siren',
-  ]);
+  assert.deepEqual(state.can.sound, Object.values(pads));
   const her = state.people.find((person) => !person.you);
-  assert.deepEqual(her.acts.map(({ kind, value }) => `${kind}:${value}`), ['sound:gong']);
+  assert.deepEqual(her.acts.map(({ kind, value }) => `${kind}:${value}`), [`sound:${pads.gong}`]);
   assert.equal(state.soundWait, null);
 
   // Twenty seconds before the next one, whichever it is; the page says how long is left.
@@ -974,14 +979,15 @@ test('anyone present plays a sound for the whole room, then waits before the nex
   clock.tick(8_000);
   assert.equal((await alice(post, '/api/queue', sound('buzzer'))).status, 200);
 
-  // Only the sounds of the board, and only with the access code.
-  for (const name of ['fart', 'constructor', '__proto__', 7, null, ['gong']]) {
+  // Only the sounds of the board, and only with the access code: not those the page once had.
+  for (const name of ['fart', 'applause', 'constructor', '__proto__', 7, null, ['gong']]) {
     assert.equal((await bob(post, '/api/queue', sound(name))).status, 400, JSON.stringify(name));
   }
   assert.equal((await post(call('/api/queue', { ...sound('gong'), code: null }))).status, 401);
 });
 
 test('the room hears four sounds at most in thirty seconds, even from whoever holds a code', async (t) => {
+  pads = fillBoard();
   const clock = stopClock(t);
   const code = 'un code que seul son propriétaire connaît';
   process.env.VIP_CODE_HASHES = createHash('sha256').update(code).digest('hex');
@@ -1049,7 +1055,8 @@ test('the room has a stream that says at once that something happened, and nothi
   assert.match(await stream.next(), /^retry: \d+\n: open\n\n$/);
 
   // A sound, then a reaction, a few words, a request: each one is news, and only that.
-  for (const body of [{ sound: 'gong' }, { react: '🔥' }, { say: 'Encore !' }]) {
+  pads = fillBoard();
+  for (const body of [{ sound: pads.gong }, { react: '🔥' }, { say: 'Encore !' }]) {
     assert.equal((await alice(post, '/api/queue', { method: 'POST', body })).status, 200);
     assert.equal(await stream.next(), 'data: change\n\n', JSON.stringify(body));
     await new Promise((done) => setTimeout(done, 220));
@@ -1074,6 +1081,7 @@ test('the room has a stream that says at once that something happened, and nothi
 });
 
 test('the soundboard stops a browser that keeps trying, and one with no id', async () => {
+  pads = fillBoard();
   const alice = browser();
   assert.equal((await alice(post, '/api/queue', sound('gong'))).status, 200);
   // A try that has to wait counts as well: ten in ten seconds at most.
@@ -1909,7 +1917,6 @@ test('the admin code is shown once, a wrong one counts for nothing, and taking i
   // crown: this code is not the first of the list, the host's.
   assert.equal(granted.vip, true);
   assert.equal(granted.host, undefined);
-  assert.ok(granted.can.sound.includes('airhorn'));
   assert.deepEqual(granted.people.map(({ vip, admin, host }) => ({ vip, admin, host })), [{ vip: true, admin: true, host: undefined }]);
   // The others see who runs the page; they themselves read as they always did.
   const bob = browser();

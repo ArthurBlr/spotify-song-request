@@ -28,8 +28,8 @@ for (const viewport of SIZES) {
       await page.getByRole('searchbox').waitFor();
       await page.getByRole('button', { name: 'Carte' }).waitFor();
       await page.getByRole('button', { name: 'Options' }).waitFor();
-      // The soundboard has its sixteen pads, and the page counts this browser as present.
-      await page.locator('#pads button').nth(15).waitFor({ state: 'attached' });
+      // Nobody added a sound: the soundboard says so. The page counts this browser as present.
+      await page.locator('#sound-wait').getByText('La boîte est vide pour l’instant').waitFor({ state: 'attached' });
       await page.getByText('1 personne en ligne').waitFor({ state: 'attached' });
       // The name chosen is the one over this browser's character.
       assert.equal(await page.locator('#crowd .walker.you .tag').textContent(), 'Alice');

@@ -10,8 +10,10 @@
   // How long a pad stays lit once someone played it: about as long as most sounds.
   const LIT_MS = 2000;
 
-  // One pad per sound the server offers that this page can play, in its order: { name, emoji, label, board }.
+  // One pad per sound of the board, in the server's order: { name, emoji, label }.
   let pads = $state.raw([]);
+  // Whether the server said there is none: not the same as a room out of reach.
+  let empty = $state(false);
   // What the pads stand for, to leave them alone when a poll brings the same.
   let shown = '';
   // The soundboard rests from `from` until `until` (ms), because of this
@@ -35,6 +37,7 @@
   const left = $derived(Math.max(0, until - now));
   const off = $derived(left > 0 || sending || jailed || guest);
   const hint = $derived.by(() => {
+    if (empty) return 'La boîte est vide pour l’instant : c’est l’admin qui y ajoute les sons.';
     const seconds = Math.ceil(left / 1000);
     if (guest) return 'En invité, tu entends la boîte sans en jouer : il faut ton lien personnel.';
     if (jailed) return 'En prison, pas de son : la boîte attendra ta sortie.';
@@ -50,14 +53,16 @@
   }
 
   /**
-   * The sounds the server offers, in its order: those this page knows, in
-   * `page.board`, get a pad. `who` is { jailed, guest, vip }, this browser.
+   * The sounds the server offers, in its order, or null when it is out of
+   * reach: those this page knows, in `page.board`, get a pad. `who` is
+   * { jailed, guest, vip }, this browser.
    */
-  export function show(sounds = [], who) {
+  export function show(sounds, who) {
     ({ jailed, guest, vip } = who);
-    const names = sounds.filter((name) => page.board[name]);
+    empty = sounds?.length === 0;
+    const names = (sounds ?? []).filter((name) => page.board[name]);
     // A sound of the board renamed, or with a new emoji, is drawn again.
-    const list = names.map((name) => ({ name, emoji: page.board[name].emoji, label: page.board[name].label, board: Boolean(page.board[name].file) }));
+    const list = names.map((name) => ({ name, emoji: page.board[name].emoji, label: page.board[name].label }));
     const said = JSON.stringify(list);
     if (said !== shown) {
       shown = said;
@@ -156,11 +161,10 @@
     aria-labelledby="sounds-title"
     style:--rest={left ? (left / (until - from)).toFixed(3) : '0'}
   >
-    {#each pads as { name, emoji, label, board } (name)}
+    {#each pads as { name, emoji, label } (name)}
       <!-- The class is written as it is, and `lit` and the picture added by hand: see `light`. -->
       <button
         class="pad"
-        class:board
         type="button"
         data-sound={name}
         aria-label={`Jouer « ${label} » pour toute la salle`}

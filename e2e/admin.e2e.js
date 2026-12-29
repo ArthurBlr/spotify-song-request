@@ -68,11 +68,11 @@ test('the admin window has four tabs, and a sound added there reaches everyone�
     await window.getByRole('button', { name: 'Fermer l’admin' }).click();
     await window.waitFor({ state: 'hidden' });
 
-    // Bob finds it after the page's sixteen, and plays it: the admin sees it said by his character.
+    // Bob finds it, the only one there, and plays it: the admin sees it said by his character.
     await openSoundboard(bob.page);
     const pad = bob.page.getByRole('button', { name: 'Jouer « Pouet » pour toute la salle' });
     await pad.waitFor();
-    assert.equal(await bob.page.getByRole('group', { name: 'Boîte à sons' }).getByRole('button').count(), 17);
+    assert.equal(await bob.page.getByRole('group', { name: 'Boîte à sons' }).getByRole('button').count(), 1);
     await file;
     await pad.click();
     await walker(boss.page, 'Bob').locator('.speech', { hasText: 'Pouet' }).waitFor({ state: 'attached' });

@@ -18,11 +18,11 @@ before(async () => {
 after(() => browser?.close());
 
 /** A room with Alice, then Bob, who sees her character, for `run(alice, bob)`. */
-const withTwo = (run) =>
+const withTwo = (run, options = {}) =>
   inRoom(browser, [{ name: 'Alice' }, { name: 'Bob' }], async (alice, bob) => {
     await walker(bob.page, 'Alice').waitFor({ state: 'attached' });
     await run(alice, bob);
-  });
+  }, options);
 
 test('a message in the chat shows for the other visitor, with its author', () =>
   withTwo(async (alice, bob) => {
@@ -47,7 +47,7 @@ test('a sound of the soundboard shows on the character of who played it, for the
     await bob.page.locator('#pads button.lit .pad-who').first().waitFor({ state: 'attached' });
     // Alice now waits before the next one.
     await alice.page.getByText(/Prochain son possible dans \d+ s\./).waitFor();
-  }));
+  }, { sounds: ['Tada'] }));
 
 test('a trip on the map takes everyone to the new place', () =>
   withTwo(async (alice, bob) => {

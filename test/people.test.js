@@ -34,6 +34,8 @@ import {
 } from '../lib/people.js';
 import { resetPlaylists } from '../lib/playlists.js';
 import { resetRoom } from '../lib/room.js';
+import { resetBoard } from '../lib/board.js';
+import { fillBoard } from './pads.js';
 import { resetSecret } from '../lib/secret.js';
 import { SNAPSHOTS } from '../lib/snapshots.js';
 import { flushStore, startStore, status, stopStore } from '../lib/store.js';
@@ -198,6 +200,7 @@ beforeEach(() => {
   delete process.env.SECRET;
   for (const name of ['REDIS_URL', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_USER', 'REDIS_PASSWORD', 'REDIS_DB']) delete process.env[name];
   resetRoom();
+  resetBoard();
   resetLineup();
   resetPlaylists();
   resetAudio();
@@ -468,9 +471,11 @@ test('the mode open answers someone without a link as it always did, whoever has
   assert.ok(state.chat.messages.every((message) => !('real' in message.who)));
   assert.equal(state.present, 3);
   // And does everything.
-  for (const body of [{ add: uri(7) }, { react: '🔥' }, { chat: 'Coucou' }, { sound: 'ding' }, { travel: 'temple' }]) {
+  const { ding } = fillBoard();
+  for (const body of [{ add: uri(7) }, { react: '🔥' }, { chat: 'Coucou' }, { sound: ding }, { travel: 'temple' }]) {
     assert.equal((await doing(anonymous, body)).status, 200, JSON.stringify(body));
   }
+  resetBoard();
   assert.equal((await anonymous(cook, '/api/secret')).status, 200);
   assert.equal((await anonymous(search, '/api/search?q=abc')).status, 200);
   // The one with a link is told who they are; nothing else changes for them (the trip is anyone's, since the map was used).
@@ -547,6 +552,7 @@ test('« sur invitation », a person with a link and the admin do everything, th
   const bob = browser('Bob');
   assert.equal((await poll(bob)).people.length, 2);
 
+  const { ding } = fillBoard();
   for (const open of [linked, boss]) {
     const state = await poll(open);
     assert.equal(state.guest, undefined);
@@ -554,7 +560,7 @@ test('« sur invitation », a person with a link and the admin do everything, th
     await arrived();
     assert.equal((await doing(open, { react: '🔥' })).status, 200);
     assert.equal((await doing(open, { chat: 'Salut' })).status, 200);
-    assert.equal((await doing(open, { sound: 'ding' })).status, 200);
+    assert.equal((await doing(open, { sound: ding })).status, 200);
     assert.equal((await open(cook, '/api/secret')).status, 200);
     assert.equal((await open(search, '/api/search?q=abc')).status, 200);
   }
@@ -619,7 +625,7 @@ test('« sur invitation », a VIP code counts as an invitation: its holder does 
   assert.equal(state.vip, true);
   assert.equal(state.me, undefined);
   assert.equal(state.people.find((one) => one.you).vip, true);
-  for (const body of [{ add: uri(7) }, { react: '🔥' }, { chat: 'Salut' }, { sound: 'ding' }, { travel: 'temple' }]) {
+  for (const body of [{ add: uri(7) }, { react: '🔥' }, { chat: 'Salut' }, { sound: fillBoard().ding }, { travel: 'temple' }]) {
     assert.equal((await doing(vip, body)).status, 200, JSON.stringify(body));
   }
   assert.equal((await vip(cook, '/api/secret')).status, 200);
@@ -694,7 +700,8 @@ test('the history says who came in, asked, skipped, paused, travelled, brought a
   assert.equal((await doing(linked, { chat: 'Un secret bien gardé' })).status, 200);
   assert.equal((await doing(linked, { react: '🔥' })).status, 200);
   assert.equal((await doing(linked, { move: 'spin' })).status, 200);
-  assert.equal((await doing(linked, { sound: 'ding' })).status, 200);
+  const { ding } = fillBoard();
+  assert.equal((await doing(linked, { sound: ding })).status, 200);
   const anneKey = (await poll(anne)).people.find((one) => one.you).key;
   assert.equal((await doing(linked, { jail: anneKey })).status, 200);
   assert.equal((await doing(boss, { arrest: anneKey })).status, 200);
@@ -721,7 +728,7 @@ test('the history says who came in, asked, skipped, paused, travelled, brought a
     ['Jordan', 'JojoLeBG', 'backroom', undefined],
   ].map(([who, name, kind, detail]) => [who, name, kind, detail]));
   // The chat, the reactions and the sounds are counted, never kept.
-  assert.doesNotMatch(JSON.stringify(seen), /Un secret bien gardé|🔥|ding/);
+  assert.doesNotMatch(JSON.stringify(seen), new RegExp(`Un secret bien gardé|🔥|${ding}`));
   const [mine] = seen.people;
   assert.deepEqual({ ...mine.today, online: undefined }, { asked: 2, skips: 1, messages: 1, sounds: 1, reactions: 2, online: undefined });
   assert.deepEqual(mine.week.asked, 2);
@@ -810,6 +817,7 @@ test('the people, the mode, the links and the history come back after a restart,
   stopStore();
   resetPeople();
   resetRoom();
+  resetBoard();
   assert.equal((await poll(browser())).guest, undefined);
   assert.equal(await startStore(SNAPSHOTS, { settings: redis.settings, log: (line) => lines.push(line) }), true);
   assert.match(lines.at(-1), /sr:people/);
