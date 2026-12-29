@@ -4,33 +4,117 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { drawNext, dumpPlaylists, keep, launch, resetPlaylists, restorePlaylists } from '../lib/playlists.js';
+import { drawNext, dumpPlaylists, giveBack, keep, launch, remember, resetPlaylists, restorePlaylists, stop } from '../lib/playlists.js';
 
 const uri = (n) => `youtube:${String(n).padStart(11, '0')}`;
 const tracks = (count) => Array.from({ length: count }, (_, n) => ({ uri: uri(n), name: `Titre ${n}`, artists: 'Alpha', durationMs: 200_000 }));
 
 beforeEach(() => resetPlaylists());
 
-test('the snapshot of a playlist of ten thousand tracks says which are still to come, and puts them back', async () => {
-  const { playlist } = keep({ key: 'youtube:playlist:long', source: 'youtube', name: 'Longue', image: null, tracks: tracks(10_000) });
-  launch(playlist.id);
+const bring = (key, listed) =>
+  keep({ key: `youtube:playlist:${key}`, source: 'youtube', name: key, image: null, tracks: listed }).playlist;
+const draw = async (count) => {
   const drawn = [];
-  for (let n = 0; n < 3; n += 1) drawn.push((await drawNext()).uri);
+  for (let n = 0; n < count; n += 1) drawn.push((await drawNext()).uri);
+  return drawn;
+};
+/** The fewest tracks that came between two times the same. */
+const nearest = (drawn) => {
+  const last = new Map();
+  let least = Number.POSITIVE_INFINITY;
+  drawn.forEach((one, n) => {
+    if (last.has(one)) least = Math.min(least, n - last.get(one) - 1);
+    last.set(one, n);
+  });
+  return least;
+};
 
-  const dump = dumpPlaylists();
-  const { left, last } = dump.background;
-  // Every track but the three that were drawn, each one once.
-  assert.equal(left.length, 9_997);
-  assert.equal(new Set(left).size, 9_997);
-  assert.equal(uri(last), drawn[2]);
-  for (const one of drawn) assert.ok(!left.includes(Number(one.slice(-11))), one);
+test('the snapshot of a playlist of ten thousand tracks says which were heard, and puts them back', async () => {
+  launch(bring('long', tracks(10_000)).id);
+  const drawn = await draw(3);
+  const heard = (dump) => dump.library[0].tracks.filter((track) => track.heard).sort((a, b) => a.heard - b.heard);
+  assert.deepEqual(heard(dumpPlaylists()).map((track) => track.uri), drawn);
 
-  const saved = JSON.parse(JSON.stringify(dump));
+  const saved = JSON.parse(JSON.stringify(dumpPlaylists()));
   resetPlaylists();
   assert.equal(restorePlaylists(saved), true);
   assert.deepEqual(dumpPlaylists(), saved);
-  // The next one is the one that was next.
-  assert.equal((await drawNext()).uri, uri(left.at(-1)));
+  // The three that were heard have had their turn.
+  assert.equal(new Set([...drawn, ...(await draw(200))]).size, 203);
+});
+
+test('a snapshot from before what was heard was kept: the tracks still to come are the ones that come', async () => {
+  const { id } = bring('old', tracks(6));
+  const { library } = JSON.parse(JSON.stringify(dumpPlaylists()));
+  resetPlaylists();
+  assert.equal(restorePlaylists({ v: 1, library, background: { id, left: [4, 1], last: 0, missed: 0 } }), true);
+  assert.deepEqual((await draw(2)).sort(), [uri(1), uri(4)]);
+});
+
+test('every track plays once before any plays again, and half the playlist comes between two times the same', async () => {
+  for (const count of [2, 3, 7, 10, 100]) {
+    resetPlaylists();
+    launch(bring('one', tracks(count)).id);
+    const drawn = await draw(count * 12);
+    for (let turn = 0; turn < 12; turn += 1) {
+      assert.equal(new Set(drawn.slice(turn * count, (turn + 1) * count)).size, count, `${count} tracks, turn ${turn}`);
+    }
+    assert.ok(nearest(drawn) >= Math.floor(count / 2), `${count} tracks: ${nearest(drawn)} between two times the same`);
+  }
+});
+
+test('any track may come first, and none more than another', async () => {
+  const first = new Map();
+  for (let n = 0; n < 4000; n += 1) {
+    resetPlaylists();
+    launch(bring('one', tracks(8)).id);
+    const [one] = await draw(1);
+    first.set(one, (first.get(one) ?? 0) + 1);
+  }
+  // 500 each, give or take: six times the usual gap is 126.
+  assert.equal(first.size, 8);
+  for (const [one, times] of first) assert.ok(Math.abs(times - 500) < 126, `${one}: ${times}`);
+});
+
+test('a playlist that is stopped, launched or read again goes on: what was heard is not heard again', async () => {
+  const { id } = bring('one', tracks(20));
+  launch(id);
+  const drawn = await draw(5);
+  stop();
+  launch(id);
+  drawn.push(...(await draw(5)));
+  bring('one', tracks(20));
+  drawn.push(...(await draw(10)));
+  assert.equal(new Set(drawn).size, 20);
+});
+
+test('what was lined up and never played keeps its turn', async () => {
+  const { id } = bring('one', tracks(20));
+  launch(id);
+  const drawn = await draw(8);
+  stop();
+  giveBack(drawn.slice(2).map((one) => ({ uri: one, name: '', artists: '' })));
+  launch(id);
+  const after = await draw(18);
+  assert.equal(new Set([...drawn.slice(0, 2), ...after]).size, 20);
+});
+
+test('a track someone asked for, or another playlist played, has had its turn', async () => {
+  const { id } = bring('one', tracks(10));
+  // Elsewhere the same titles come without their video, and written another way.
+  const elsewhere = tracks(10).map(({ name }) => ({ name: name.toUpperCase(), artists: 'Álpha', durationMs: 1 }));
+  remember({ uri: uri(3), name: 'Titre 3 (clip officiel)', artists: 'Alpha' });
+  remember({ uri: 'youtube:another-one', name: 'titre 4', artists: 'alpha' });
+  launch(id);
+  const drawn = await draw(8);
+  assert.equal(new Set([...drawn, uri(3), uri(4)]).size, 10);
+  // A playlist brought later knows what was heard: the titles go on as far apart as in one playlist.
+  const other = bring('other', elsewhere);
+  other.tracks.forEach((track, n) => {
+    track.found = { uri: uri(n), name: track.name, artists: 'Alpha' };
+  });
+  launch(other.id);
+  assert.ok(nearest([uri(3), uri(4), ...drawn, ...(await draw(10))]) >= 5);
 });
 
 test('a track drawn is handed over before anything else can draw the next one', async () => {
