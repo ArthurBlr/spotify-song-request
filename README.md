@@ -32,7 +32,7 @@ La première fois, Docker construit les trois images : compte quelques minutes. 
 Song request est prêt.
   Sur cet ordinateur : http://localhost:3000/?code=4821
   Pour tes collègues : la même adresse, avec le nom ou l'adresse IP de cet ordinateur à la place de localhost.
-Le lecteur de musique répond (Lavalink 4.2.2).
+Le lecteur de musique répond (Lavalink 4.3.0).
 ```
 
 À savoir :
