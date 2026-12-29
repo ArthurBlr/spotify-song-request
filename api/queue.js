@@ -125,7 +125,7 @@ import {
 } from '../lib/lineup.js';
 import { stuckFor } from '../lib/mishaps.js';
 import { placeIndex, PLACES, TRIP_WAIT_MS } from '../lib/places.js';
-import { drawNext, forget, heard, inBackground, isDrawing, isResting, isSilent, keep, launch, played, playlists, stop, unheard } from '../lib/playlists.js';
+import { drawNext, forget, giveBack, heard, inBackground, isDrawing, isResting, isSilent, keep, launch, played, playlists, remember, stop, unheard } from '../lib/playlists.js';
 import {
   bind,
   count as countFor,
@@ -214,6 +214,8 @@ function step(now = Date.now()) {
     const on = sound ? putOn(sound.durationMs, now) : null;
     if (on) heard();
     if (on?.playlist) played();
+    // Someone's request counts as well: the playlists do not play it again right after.
+    else if (on) remember({ ...on.track, uri: on.uri });
   }
   feed(now);
 
@@ -703,7 +705,7 @@ function launchOrStop(request, visitor, id) {
       : fail(404, 'unknown_playlist', "Cette playlist n'est plus là.");
   }
   // The track that plays goes on to its end; what the playlist before had lined up does not.
-  withdrawBackground();
+  giveBack(withdrawBackground().map((one) => ({ ...one.track, uri: one.uri })));
   act(visitor.id, 'did', id === null ? 'pause' : 'play');
   log(visitor, id === null ? `a arrêté la playlist « ${playlist.name} »` : `a lancé la playlist « ${playlist.name} » en fond`);
   trace(visitor, id === null ? 'stop' : 'launch', { name: playlist.name });
@@ -722,7 +724,7 @@ function dropPlaylist(request, cfg, visitor, id) {
   const wasOn = inBackground()?.id === id;
   const playlist = forget(id);
   if (!playlist) return fail(404, 'unknown_playlist', "Cette playlist n'est plus là.");
-  if (wasOn) withdrawBackground();
+  if (wasOn) giveBack(withdrawBackground().map((one) => ({ ...one.track, uri: one.uri })));
   act(visitor.id, 'did', 'remove');
   log(visitor, `a supprimé la playlist « ${playlist.name} »`);
   trace(visitor, 'drop', { name: playlist.name });
