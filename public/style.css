@@ -4587,7 +4587,7 @@ code {
     font-size: 2.3rem;
   }
 
-  /* The soundboard in two rows of seven, so that the bottom row stays low. */
+  /* The soundboard in rows of seven, so that the bottom row stays low. */
   .pads {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
@@ -4752,7 +4752,7 @@ code {
     box-shadow: 0 14px 36px rgb(0 0 0 / 0.65), 0 0 24px rgb(var(--violet-rgb) / 0.28);
   }
 
-  /* Two rows of seven pads in the panel. */
+  /* Rows of seven pads in the panel. */
   #pane-sounds .pads {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
@@ -5599,19 +5599,6 @@ code {
 .board-act:disabled {
   opacity: 0.3;
   cursor: default;
-}
-
-/* On the soundboard, a sound the admin added: a small dot in its corner. */
-.pad.board::after {
-  content: "";
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--cyan);
-  box-shadow: 0 0 6px var(--cyan);
 }
 
 @media (max-width: 559.98px) {

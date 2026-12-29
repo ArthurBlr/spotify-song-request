@@ -27,9 +27,13 @@ import {
   voteToSkip,
   wear,
 } from '../lib/room.js';
+import { fillBoard } from './pads.js';
 import { OPEN } from '../public/won.js';
 
 beforeEach(resetRoom);
+
+// The sounds of the board, by name.
+const pads = fillBoard();
 
 test('a browser that stopped polling is no longer present', () => {
   markPresent('a', 0);
@@ -246,28 +250,28 @@ test('a gift goes to someone else who is here', () => {
 test('a sound is for someone on the page, who then waits twenty seconds before the next one', () => {
   markPresent('a', 0);
   markPresent('b', 0);
-  assert.deepEqual(playSound('a', 'gong', { now: 1_000 }), { outcome: 'played', wait: { seconds: 20, why: 'mine' } });
+  assert.deepEqual(playSound('a', pads.gong, { now: 1_000 }), { outcome: 'played', wait: { seconds: 20, why: 'mine' } });
   // Everyone gets it, as anything else an avatar does.
-  assert.deepEqual(presentPeople('b', 2_000)[0].acts, [{ at: 1_000, kind: 'sound', value: 'gong' }]);
-  assert.deepEqual(playSound('a', 'tada', { now: 20_999 }), { outcome: 'wait', wait: { seconds: 1, why: 'mine' } });
-  assert.equal(playSound('a', 'tada', { now: 21_000 }).outcome, 'played');
+  assert.deepEqual(presentPeople('b', 2_000)[0].acts, [{ at: 1_000, kind: 'sound', value: pads.gong }]);
+  assert.deepEqual(playSound('a', pads.tada, { now: 20_999 }), { outcome: 'wait', wait: { seconds: 1, why: 'mine' } });
+  assert.equal(playSound('a', pads.tada, { now: 21_000 }).outcome, 'played');
   // The others have their own wait, not this one.
   assert.equal(soundWait('b', false, 21_000), null);
 
   for (const name of ['fart', 'constructor', 'toString', '']) assert.equal(playSound('b', name, { now: 22_000 }).outcome, 'unknown');
-  assert.equal(playSound('nobody', 'gong', { now: 22_000 }).outcome, 'unknown');
+  assert.equal(playSound('nobody', pads.gong, { now: 22_000 }).outcome, 'unknown');
   // Neither counts, nor shows: the first sound is too old to be handed out.
-  assert.deepEqual(presentPeople('b', 22_000)[0].acts.map(({ value }) => value), ['tada']);
+  assert.deepEqual(presentPeople('b', 22_000)[0].acts.map(({ value }) => value), [pads.tada]);
 
   // Who holds a code does not wait.
-  assert.deepEqual(playSound('b', 'gong', { vip: true, now: 23_000 }), { outcome: 'played', wait: null });
-  assert.equal(playSound('b', 'boing', { vip: true, now: 23_000 }).outcome, 'played');
+  assert.deepEqual(playSound('b', pads.gong, { vip: true, now: 23_000 }), { outcome: 'played', wait: null });
+  assert.equal(playSound('b', pads.boing, { vip: true, now: 23_000 }).outcome, 'played');
 });
 
 test('the room hears four sounds at most in thirty seconds', () => {
   for (const id of ['a', 'b', 'c', 'd', 'e']) markPresent(id, 0);
   ['a', 'b', 'c', 'd'].forEach((id, i) => {
-    playSound(id, 'tada', { now: i * 1_000 });
+    playSound(id, pads.tada, { now: i * 1_000 });
   });
   assert.deepEqual(soundWait('e', false, 3_000), { seconds: 27, why: 'room' });
   assert.deepEqual(soundWait('e', true, 3_000), { seconds: 27, why: 'room' });
@@ -275,9 +279,9 @@ test('the room hears four sounds at most in thirty seconds', () => {
   assert.deepEqual(soundWait('d', false, 3_000), { seconds: 27, why: 'room' });
   assert.deepEqual(soundWait('d', false, 25_000), { seconds: 5, why: 'room' });
 
-  assert.equal(playSound('e', 'gong', { now: 29_999 }).outcome, 'wait');
+  assert.equal(playSound('e', pads.gong, { now: 29_999 }).outcome, 'wait');
   // The first one is thirty seconds old: its place is free.
-  assert.deepEqual(playSound('e', 'gong', { now: 30_000 }), { outcome: 'played', wait: { seconds: 20, why: 'mine' } });
+  assert.deepEqual(playSound('e', pads.gong, { now: 30_000 }), { outcome: 'played', wait: { seconds: 20, why: 'mine' } });
   assert.deepEqual(soundWait('a', false, 30_000), { seconds: 1, why: 'room' });
   assert.equal(soundWait('a', false, 31_000), null);
 });

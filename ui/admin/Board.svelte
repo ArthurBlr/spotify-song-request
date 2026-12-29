@@ -187,7 +187,7 @@
   {#if full}
     La boîte est pleine : {board.max} sons au plus. Retires-en un pour en ajouter un autre.
   {:else}
-    MP3, M4A, OGG ou WAV, {board.maxMs / 1000} secondes et {kilobytes(board.maxBytes)} au plus. Tout le monde pourra le jouer, avec les mêmes attentes que les autres sons. {board.sounds.length}/{board.max}.
+    MP3, M4A, OGG ou WAV, {board.maxMs / 1000} secondes et {kilobytes(board.maxBytes)} au plus. Tout le monde pourra le jouer, avec une attente entre deux sons. {board.sounds.length}/{board.max}.
   {/if}
 </p>
 <p id="board-error" class="error" role="status" hidden={!error}>{error}</p>
@@ -222,4 +222,4 @@
     </li>
   {/each}
 </ol>
-<p id="board-empty" class="empty" hidden={board.sounds.length > 0}>Aucun son ajouté pour l’instant : les tiens apparaîtront après ceux de la page, dans la boîte de chacun.</p>
+<p id="board-empty" class="empty" hidden={board.sounds.length > 0}>La boîte est vide pour l’instant : les sons que tu ajoutes apparaissent dans celle de tout le monde.</p>

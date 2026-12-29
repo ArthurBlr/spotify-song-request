@@ -60,7 +60,7 @@
 //                                        whenever no request waits. null stops it
 // POST /api/queue { drop: <id> }      -> takes a playlist away: code holders only
 // POST /api/queue { jail: <key> }     -> this browser's vote to send someone present to jail
-// POST /api/queue { sound: "airhorn" } -> a sound of the soundboard, for everyone to hear. Each person
+// POST /api/queue { sound: "b-…" }    -> a sound of the soundboard, for everyone to hear. Each person
 //                                        waits between two, code holders apart, and the room hears
 //                                        a few at most in a short while: see lib/room.js
 // POST /api/queue { travel: "temple" } -> takes the whole room to a place of the scenery, from the map.
@@ -87,7 +87,7 @@
 // In the mode « sur invitation », every POST of a guest is answered 403 `guest`.
 
 import { failureOf, fetchAhead, isFetching, keepOnly, soundOf } from '../lib/audio.js';
-import { boardIds, boardSounds } from '../lib/board.js';
+import { boardIds, boardSounds, isBoardSound } from '../lib/board.js';
 import { getConfig, missingSettings } from '../lib/config.js';
 import { copyStatus } from '../lib/copies.js';
 import { coverUrl, playlistCoverUrl } from '../lib/covers.js';
@@ -167,8 +167,6 @@ import {
   sendToJail,
   setFree,
   skipTally,
-  isSound,
-  SOUNDBOARD,
   soundWait,
   takeFive,
   voteToJail,
@@ -460,7 +458,7 @@ export function GET(request) {
       cooldown: cooldownRemaining(request, cfg),
       present: presentCount(),
       people: names ? presentPeople(visitor.id).map(named) : presentPeople(visitor.id),
-      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: [...SOUNDBOARD, ...boardIds()], dare: dareList() },
+      can: { react: REACTIONS, move: MOVES, say: SAYINGS, give: GIFTS, sound: boardIds(), dare: dareList() },
       // The sounds the admin added, in the order of the board: their files are at /api/board?id=….
       ...(boardIds().length && { board: boardSounds() }),
       soundWait: visitor.id ? soundWait(visitor.id, vip) : null,
@@ -764,7 +762,7 @@ function jailVote(visitor, key) {
  * before the next one.
  */
 function soundOff(request, cfg, visitor, sound) {
-  if (typeof sound !== 'string' || !isSound(sound)) return fail(400, 'bad_request', 'Son inconnu.');
+  if (typeof sound !== 'string' || !isBoardSound(sound)) return fail(400, 'bad_request', 'Son inconnu.');
   if (!visitor.id || rateLimit(`sound:${visitor.id}`, 10, 10_000)) {
     return fail(429, 'rate_limited', 'Doucement sur la boîte à sons.');
   }

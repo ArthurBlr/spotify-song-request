@@ -310,7 +310,7 @@ function renderGuest(guest, lost = '') {
 
 // --- The soundboard -------------------------------------------------------------
 // The pads and their waits are drawn by ui/page/Sounds.svelte, at the end of the
-// cards. The sounds the admin added join them through sounds.js (setBoard).
+// cards: the sounds the admin added, through sounds.js (setBoard).
 
 /** The file of a sound the admin added (sounds.js fetches it), with the access code of the page. */
 function boardFile(id) {
@@ -566,7 +566,7 @@ async function refreshQueue() {
     layout.jail(0);
     layout.present(0);
     renderCrowd([]);
-    soundsPart.show([], { jailed: false, guest: guestNow, vip: vipKnown });
+    soundsPart.show(null, { jailed: false, guest: guestNow, vip: vipKnown });
     renderAdmin(null);
   }
 }

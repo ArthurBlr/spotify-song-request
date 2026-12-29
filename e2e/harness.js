@@ -383,16 +383,35 @@ export function until(page, check, arg) {
   return page.waitForFunction(check, arg, { timeout: WAIT_MS });
 }
 
+/** Puts sounds on the soundboard of `room`, named `labels`, as the admin would before anyone comes. */
+export async function addSounds(room, labels) {
+  const headers = { origin: room.origin, 'content-type': 'application/json', 'x-admin': encodeURIComponent(ADMIN_CODE) };
+  const seen = await fetch(`${room.origin}/api/queue`, { headers });
+  await seen.body?.cancel();
+  const cookie = seen.headers.getSetCookie().map((line) => line.split(';')[0]).join('; ');
+  for (const [i, label] of labels.entries()) {
+    // Another pitch for each: two sounds with the same bytes are the same one.
+    const add = { label, emoji: '🔔', data: wav(300, 300 + 40 * i).toString('base64'), durationMs: 300 };
+    const res = await fetch(`${room.origin}/api/board`, { method: 'POST', headers: { ...headers, cookie }, body: JSON.stringify({ add }) });
+    assert.equal(res.status, 200, await res.text());
+  }
+}
+
 /**
  * Runs `run(...visitors)` in a room of its own: `people` are the visitors to
- * open, in that order, as `visit` takes them. Once it is done, none of their
- * pages may have met a problem. The visitors are closed, then the room,
- * whatever happened.
+ * open, in that order, as `visit` takes them, and `sounds` the names of those
+ * on the soundboard when they come. Once it is done, none of their pages may
+ * have met a problem. The visitors are closed, then the room, whatever happened.
+ * @param {import('playwright-core').Browser} browser
+ * @param {any[]} people
+ * @param {(...visitors: any[]) => Promise<any>} run
+ * @param {{ sounds?: string[] }} [options]
  */
-export async function inRoom(browser, people, run) {
+export async function inRoom(browser, people, run, { sounds = [] } = {}) {
   const room = await startRoom();
   const visitors = [];
   try {
+    if (sounds.length) await addSounds(room, sounds);
     for (const person of people) visitors.push(await visit(browser, room, person));
     await run(...visitors);
     for (const [i, visitor] of visitors.entries()) assert.deepEqual(visitor.problems, [], `the page of ${people[i].name}`);
