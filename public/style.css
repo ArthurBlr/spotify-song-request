@@ -413,7 +413,7 @@ body {
   box-shadow: 0 0 22px rgb(255 224 102 / 0.35);
 }
 
-body.in-jail :is(.add, .remove, .step, .react, .pad, .actions .ghost:not(#react-toggle, #lyrics-button), .jail-vote, .launch, .link-form),
+body.in-jail :is(.add, .remove, .step, .react, .pad, .actions .ghost:not(#react-toggle, #lyrics-button), .jail-vote, .launch, .mix, .link-form),
 body.in-jail .walker .figure {
   pointer-events: none;
   opacity: 0.4;
@@ -478,7 +478,7 @@ body.in-jail .walker .figure {
   background: radial-gradient(circle, currentColor 0 2.2px, transparent 2.6px);
 }
 
-body.guest :is(.remove, .launch, .jail-vote),
+body.guest :is(.remove, .launch, .mix, .jail-vote),
 body.guest #pane-search .hints {
   display: none;
 }
@@ -1531,7 +1531,24 @@ a:focus-visible {
   padding: 6px 14px;
 }
 
-/* The one that plays in the background: lit in yellow, like the tracks it lines up. */
+.playlist .mix,
+.playlist .mix + .launch {
+  flex: none;
+  width: 34px;
+  padding: 6px 0;
+  text-align: center;
+}
+
+/* With two buttons to a row, the names of the playlists take the room of those of the people. */
+#playlists:has(.mix) .track {
+  gap: 9px;
+}
+
+#playlists:has(.mix) .asker-name {
+  display: none;
+}
+
+/* Those that play in the background: lit in yellow, like the tracks they line up. */
 .playlist.on {
   background: linear-gradient(90deg, rgb(255 224 102 / 0.14), transparent 85%);
 }

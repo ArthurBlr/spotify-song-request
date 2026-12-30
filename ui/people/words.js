@@ -70,7 +70,11 @@ export function deed({ kind, detail, admin, guest }) {
     case 'launch':
       return `lance la playlist « ${detail?.name} »`;
     case 'stop':
-      return `arrête la playlist « ${detail?.name} »`;
+      return detail?.count > 1 ? `arrête les ${detail.count} playlists en fond` : `arrête la playlist « ${detail?.name} »`;
+    case 'mix':
+      return `mélange la playlist « ${detail?.name} » à celles en fond`;
+    case 'unmix':
+      return `retire la playlist « ${detail?.name} » du mélange`;
     case 'drop':
       return `supprime la playlist « ${detail?.name} »`;
     case 'jail':

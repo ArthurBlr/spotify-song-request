@@ -1,6 +1,6 @@
-<!-- The playlists people brought, the latest first. One of them at a time plays in the background:
-     its tracks follow each other whenever no request waits. Anyone but a guest launches or stops
-     one; whoever holds a code can also take one away. -->
+<!-- The playlists people brought, the latest first. One of them plays in the background, or several
+     mixed: their tracks follow each other whenever no request waits. Anyone but a guest launches,
+     mixes or stops one; whoever holds a code can also take one away. -->
 <script>
   // @ts-check
   import { getContext } from 'svelte';
@@ -16,10 +16,12 @@
   /** @typedef {{ id: string, name: string, source: string, count: number, image?: string, by?: object, on?: boolean }} Playlist */
 
   // What the list shows: { lists, vip, guest }, as the polls brought it. A new one only when
-  // something changed: [{ id, name, source, count, image, by, on }], `on` for the one that plays.
+  // something changed: [{ id, name, source, count, image, by, on }], `on` for those that play.
   /** @type {{ lists: Playlist[], vip: boolean, guest: boolean }} */
   let drawn = $state.raw({ lists: [], vip: false, guest: false });
   let shown = '';
+  // How many play in the background: from the first on, another one can be mixed with it.
+  const playing = $derived(drawn.lists.filter((list) => list.on).length);
   // The buttons whose request is on its way, or went: each rests until the list changes.
   /** @type {Map<string, object>} */
   let busy = $state.raw(new Map());
@@ -51,13 +53,19 @@
     });
   }
 
-  /** Makes a playlist the music in the background, or stops it when it is. */
-  async function launch(list) {
-    const key = `launch ${list.id}`;
+  /** Makes a playlist the only music in the background, or takes it out of there when it plays. */
+  const launch = (list) => change(`launch ${list.id}`, list.on ? { unmix: list.id } : { launch: list.id }, list.on ? 'pause' : 'play');
+
+  /** Mixes a playlist with those that play in the background. */
+  const mix = (list) => change(`mix ${list.id}`, { mix: list.id }, 'play', `« ${list.name} » se mélange à ce qui joue en fond.`);
+
+  /** Asks for `body`, the button `key` resting meanwhile; done, the character of the page shows it `did`, and the page says `words`. */
+  async function change(key, body, did, words = '') {
     rest(key, true);
     try {
-      await send({ launch: list.on ? null : list.id });
-      page.actAsMe('did', list.on ? 'pause' : 'play');
+      await send(body);
+      page.actAsMe('did', did);
+      if (words) page.toast(words);
     } catch (err) {
       rest(key, false);
       if (page.handleGate(err)) return;
@@ -99,14 +107,26 @@
         {#if list.by}
           <Asker who={list.by} picture={pictureOf(`list ${list.id}`, list.by)} />
         {/if}
-        <!-- A guest sees the playlists, and does not launch them. -->
+        <!-- A guest sees the playlists, and does not launch them. With two buttons to a row, each
+             is a sign: the names need the room. -->
         {#if !drawn.guest}
+          {#if playing && !list.on}
+            <button
+              class="ghost mix"
+              type="button"
+              title="Mélanger à ce qui joue en fond"
+              aria-label={`Mélanger la playlist ${list.name} à ce qui joue en fond`}
+              disabled={resting(`mix ${list.id}`)}
+              onclick={() => mix(list)}>＋</button
+            >
+          {/if}
           <button
             class={list.on ? 'ghost launch' : 'button launch'}
             type="button"
+            title={list.on || !playing ? null : 'Lancer seule, à la place de ce qui joue en fond'}
             aria-label={list.on ? `Arrêter la playlist ${list.name}` : `Lancer la playlist ${list.name} en fond`}
             disabled={resting(`launch ${list.id}`)}
-            onclick={() => launch(list)}>{list.on ? 'Arrêter' : 'Lancer'}</button
+            onclick={() => launch(list)}>{list.on ? 'Arrêter' : playing ? '▶' : 'Lancer'}</button
           >
           {#if drawn.vip}
             <button

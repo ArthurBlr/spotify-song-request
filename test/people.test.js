@@ -486,7 +486,7 @@ test('the mode open answers someone without a link as it always did, whoever has
 // Every action of the page, as the page sends it.
 const ACTIONS = [
   { add: uri(7) }, { remove: uri(7) }, { skip: uri(7) }, { pause: true }, { pause: false },
-  { playlist: 'https://www.youtube.com/playlist?list=PL0123456789abcdef' }, { launch: 'x' }, { launch: null }, { drop: 'x' },
+  { playlist: 'https://www.youtube.com/playlist?list=PL0123456789abcdef' }, { launch: 'x' }, { launch: null }, { mix: 'x' }, { unmix: 'x' }, { drop: 'x' },
   { jail: 'k' }, { sound: 'airhorn' }, { travel: 'temple' }, { chat: 'Salut' }, { erase: 1 },
   { react: '🔥' }, { move: 'spin' }, { say: 'Encore !' }, { gift: '👏', to: 'k' },
   { pass: uri(7) }, { bump: uri(7) }, { clear: true }, { arrest: 'k' }, { release: 'k' }, {}, null,

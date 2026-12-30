@@ -11,7 +11,7 @@
 
   const data = $derived(view.data);
   const requests = $derived(data.next.filter((track) => !track.playlist).length);
-  const background = $derived(data.playlists.find((list) => list.on));
+  const background = $derived(data.playlists.filter((list) => list.on));
   const titles = $derived(`${requests} ${requests > 1 ? 'titres demandés' : 'titre demandé'}`);
   // The action on its way: its button waits meanwhile.
   let sending = $state(null);
@@ -56,12 +56,12 @@
     <div class="admin-actions">
       <button id="admin-pass" class="admin-button" type="button" disabled={!data.playing || sending === 'pass'} onclick={() => act('pass', { pass: data.playing.uri }, 'pass')}>⏭ Passer maintenant</button>
       <button id="admin-clear" class="admin-button" type="button" disabled={requests === 0 || sending === 'clear'} onclick={clear}>🧹 Vider la file</button>
-      <button id="admin-stop" class="admin-button" type="button" disabled={!background || sending === 'stop'} onclick={() => act('stop', { launch: null }, 'pause')}>■ Arrêter la playlist</button>
+      <button id="admin-stop" class="admin-button" type="button" disabled={!background.length || sending === 'stop'} onclick={() => act('stop', { launch: null }, 'pause')}>■ Arrêter {background.length > 1 ? 'les playlists' : 'la playlist'}</button>
     </div>
     <dl class="admin-state">
       <div><dt>En cours</dt><dd id="admin-now">{data.playing ? `« ${data.playing.name} »` : 'rien'}</dd></div>
       <div><dt>File</dt><dd id="admin-queue">{requests ? titles : 'file vide'}</dd></div>
-      <div><dt>Fond</dt><dd id="admin-list">{background ? `« ${background.name} » en fond` : 'aucune playlist'}</dd></div>
+      <div><dt>Fond</dt><dd id="admin-list">{background.length ? `${background.map((list) => `« ${list.name} »`).join(', ')} en fond` : 'aucune playlist'}</dd></div>
       <!-- Whether the room comes back after a restart of the server: kept in Redis, or in memory only. -->
       <div><dt>Sauvegarde</dt><dd id="admin-backup">{BACKUP[data.backup] ?? 'désactivée'}</dd></div>
       <!-- The copy of the room kept away from Redis, one a day (lib/copies.js). -->
