@@ -1667,6 +1667,55 @@ test('anyone stops the playlist: the track that plays goes on, and silence follo
   assert.equal((await seen(bob)).playing, null);
 });
 
+test('playlists are mixed one after the other, and taken out one by one', async () => {
+  process.env.COOLDOWN_SECONDS = '0';
+  lavalink.playlist = youtubeList('Soirée', [21, 22, 23]);
+  const bob = browser();
+  await bob(queue, '/api/queue', wearing({ name: 'Bob' }));
+  const first = await brought(YT_LIST, bob);
+  lavalink.playlist = youtubeList('Matinée', [31, 32]);
+  const second = await brought(`${YT_LIST}2`, bob);
+  const mix = (id) => bob(post, '/api/queue', { method: 'POST', body: { mix: id } });
+  const unmix = (id) => bob(post, '/api/queue', { method: 'POST', body: { unmix: id } });
+
+  // With nothing in the background, the first one is launched.
+  assert.equal((await unmix(first)).status, 409);
+  assert.deepEqual(await (await mix(first)).json(), { ok: true, name: 'Soirée' });
+  assert.equal((await seen(bob)).journal[0].text, 'a lancé la playlist « Soirée » en fond');
+  await arrived();
+  assert.deepEqual(await (await mix(second)).json(), { ok: true, name: 'Matinée' });
+  assert.equal((await mix(second)).status, 409);
+  assert.equal((await mix('nope')).status, 404);
+  assert.equal((await mix(5)).status, 400);
+  await arrived();
+
+  // Both on, and the five tracks between them: one plays, the others wait, each with the name of its own.
+  const mixed = await seen(bob);
+  assert.deepEqual(mixed.playlists.map((one) => one.on), [true, true]);
+  assert.equal(mixed.journal[0].text, 'a mélangé la playlist « Matinée » à ce qui joue en fond');
+  const from = new Map([mixed.playing, ...mixed.next].map((track) => [track.uri, track.playlist]));
+  assert.deepEqual([...from.keys()].sort(), [21, 22, 23, 31, 32].map(uri));
+  for (const [at, name] of from) assert.equal(name, [uri(31), uri(32)].includes(at) ? 'Matinée' : 'Soirée');
+
+  // One taken out: only what it had lined up leaves the queue.
+  assert.equal((await unmix(second)).status, 200);
+  const left = await seen(bob);
+  assert.deepEqual(left.playlists.map((one) => one.on), [false, true]);
+  assert.equal(left.journal[0].text, 'a retiré la playlist « Matinée » du mélange');
+  assert.deepEqual(left.next.map((track) => track.uri), mixed.next.filter((track) => track.playlist === 'Soirée').map((track) => track.uri));
+
+  // Launched, one plays alone again; stopped, all of them do.
+  await mix(second);
+  assert.equal((await bob(post, '/api/queue', launch(first))).status, 200);
+  assert.deepEqual((await seen(bob)).playlists.map((one) => one.on), [false, true]);
+  await mix(second);
+  assert.equal((await bob(post, '/api/queue', launch(null))).status, 200);
+  const silent = await seen(bob);
+  assert.deepEqual(silent.playlists.map((one) => one.on), [false, false]);
+  assert.deepEqual(silent.next, []);
+  assert.equal(silent.journal[0].text, 'a arrêté les playlists « Soirée », « Matinée »');
+});
+
 test('taking a playlist away is for whoever holds a code', async () => {
   const code = 'un code que seul son propriétaire connaît';
   process.env.VIP_CODE_HASHES = createHash('sha256').update(code).digest('hex');
@@ -1856,7 +1905,7 @@ test('someone in jail neither brings nor launches a playlist', async () => {
   const id = await brought(YT_LIST, alice);
   for (const voter of [alice, chloe]) await voter(post, '/api/queue', { method: 'POST', body: { jail: bobKey } });
 
-  for (const body of [{ playlist: YT_LIST }, { launch: id }, { launch: null }, { drop: id }]) {
+  for (const body of [{ playlist: YT_LIST }, { launch: id }, { launch: null }, { mix: id }, { unmix: id }, { drop: id }]) {
     const res = await bob(post, '/api/queue', { method: 'POST', body });
     assert.equal(res.status, 403, JSON.stringify(body));
     assert.equal((await res.json()).error, 'jailed');

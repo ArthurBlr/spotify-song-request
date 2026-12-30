@@ -39,20 +39,27 @@ export const TRACKS = [
   { id: 'sansParole1', title: 'Sans parole', author: 'Duo Polaire' },
 ];
 
-/** The one YouTube playlist there is. */
+/** The YouTube playlists there are. */
 export const PLAYLIST = {
   id: 'PLe2eSoireeTest',
   name: 'Soirée test',
   tracks: [1, 2, 3, 4].map((n) => ({ id: `soiree0000${n}`, title: `Soirée ${n}`, author: 'Mix Test' })),
 };
-export const PLAYLIST_LINK = `https://www.youtube.com/playlist?list=${PLAYLIST.id}`;
+export const OTHER_PLAYLIST = {
+  id: 'PLe2eMatineeTest',
+  name: 'Matinée test',
+  tracks: [1, 2].map((n) => ({ id: `matinee000${n}`, title: `Matinée ${n}`, author: 'Mix Test' })),
+};
+const linkOf = ({ id }) => `https://www.youtube.com/playlist?list=${id}`;
+export const PLAYLIST_LINK = linkOf(PLAYLIST);
+export const OTHER_PLAYLIST_LINK = linkOf(OTHER_PLAYLIST);
 
 /** The lyrics LRCLIB has: every track but « Sans parole », the same lines for each. */
 export const LYRICS = ['Première ligne de la chanson', 'Deuxième ligne, plus loin', 'Et la dernière'];
 
 // Looked up with whatever an address holds, nothing included.
 /** @type {Map<string | null | undefined, any>} */
-const known = new Map([...TRACKS, ...PLAYLIST.tracks].map((track) => [track.id, track]));
+const known = new Map([...TRACKS, ...PLAYLIST.tracks, ...OTHER_PLAYLIST.tracks].map((track) => [track.id, track]));
 
 /** A track as Lavalink describes it. */
 function lavalinkTrack({ id, title, author }) {
@@ -111,10 +118,11 @@ function lavalinkAnswer(url, authorization) {
   }
   const link = URL.canParse(identifier) ? new URL(identifier) : null;
   if (link?.pathname === '/playlist') {
-    if (link.searchParams.get('list') !== PLAYLIST.id) return json({ loadType: 'empty', data: {} });
+    const list = [PLAYLIST, OTHER_PLAYLIST].find((one) => one.id === link.searchParams.get('list'));
+    if (!list) return json({ loadType: 'empty', data: {} });
     return json({
       loadType: 'playlist',
-      data: { info: { name: PLAYLIST.name, selectedTrack: -1 }, pluginInfo: {}, tracks: PLAYLIST.tracks.map(lavalinkTrack) },
+      data: { info: { name: list.name, selectedTrack: -1 }, pluginInfo: {}, tracks: list.tracks.map(lavalinkTrack) },
     });
   }
   const track = known.get(link?.searchParams.get('v'));

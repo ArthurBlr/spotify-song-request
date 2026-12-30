@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { drawNext, dumpPlaylists, giveBack, keep, launch, remember, resetPlaylists, restorePlaylists, stop } from '../lib/playlists.js';
+import { drawNext, dumpPlaylists, giveBack, inBackground, keep, launch, mix, remember, resetPlaylists, restorePlaylists, stop, unmix, variety } from '../lib/playlists.js';
 
 const uri = (n) => `youtube:${String(n).padStart(11, '0')}`;
 const tracks = (count) => Array.from({ length: count }, (_, n) => ({ uri: uri(n), name: `Titre ${n}`, artists: 'Alpha', durationMs: 200_000 }));
@@ -115,6 +115,67 @@ test('a track someone asked for, or another playlist played, has had its turn', 
   });
   launch(other.id);
   assert.ok(nearest([uri(3), uri(4), ...drawn, ...(await draw(10))]) >= 5);
+});
+
+/** `count` tracks of their own, from number `from` on. */
+const others = (from, count) => tracks(from + count).slice(from);
+
+test('playlists mixed play as one: every track of them all once, a big one more often than a small one', async () => {
+  const [small, big] = [bring('small', tracks(5)), bring('big', others(100, 45))];
+  launch(small.id);
+  mix(big.id);
+  assert.deepEqual(inBackground().map((one) => one.key), [small.key, big.key]);
+  const drawn = await draw(150);
+  for (let turn = 0; turn < 3; turn += 1) assert.equal(new Set(drawn.slice(turn * 50, (turn + 1) * 50)).size, 50, `turn ${turn}`);
+  assert.ok(nearest(drawn) >= 25, `${nearest(drawn)} between two times the same`);
+});
+
+test('each track says which playlist it comes from, and one that is in two of them comes once', async () => {
+  const [one, two] = [bring('one', tracks(6)), bring('two', tracks(9).slice(3))];
+  mix(one.id);
+  mix(two.id);
+  // Launched twice over, a playlist does not count twice.
+  mix(two.id);
+  assert.equal(variety(100), 9);
+  assert.equal(variety(4), 4);
+  const requests = [];
+  for (let n = 0; n < 9; n += 1) requests.push(await drawNext());
+  assert.equal(new Set(requests.map((request) => request.uri)).size, 9);
+  for (const { uri: drawn, playlist } of requests) {
+    assert.ok([one, two].find((list) => list.id === playlist.id)?.tracks.some((track) => track.uri === drawn), `${drawn} from ${playlist.name}`);
+  }
+});
+
+test('a playlist taken out of the mix leaves the others on, and comes back where it was', async () => {
+  const [one, two] = [bring('one', tracks(10)), bring('two', others(100, 10))];
+  launch(one.id);
+  const before = await draw(4);
+  mix(two.id);
+  assert.equal(unmix(one.id), one);
+  assert.equal(unmix(one.id), null);
+  assert.ok((await draw(10)).every((drawn) => two.tracks.some((track) => track.uri === drawn)));
+  // The last one out, nothing plays any more.
+  unmix(two.id);
+  assert.deepEqual(inBackground(), []);
+  assert.equal(drawNext(), null);
+  launch(one.id);
+  assert.equal(new Set([...before, ...(await draw(6))]).size, 10);
+});
+
+test('the snapshot keeps the mix, one that an older server reads as its first playlist', () => {
+  const [one, two] = [bring('one', tracks(3)), bring('two', others(100, 3))];
+  mix(two.id);
+  mix(one.id);
+  const saved = JSON.parse(JSON.stringify(dumpPlaylists()));
+  assert.equal(saved.background.id, two.id);
+  resetPlaylists();
+  assert.equal(restorePlaylists(saved), true);
+  assert.deepEqual(inBackground().map((list) => list.id), [two.id, one.id]);
+
+  // One that names a playlist which is not there, or none, is no snapshot.
+  for (const ids of [[two.id, 'gone'], [], [two.id, two.id], 'x']) {
+    assert.equal(restorePlaylists({ ...saved, background: { ...saved.background, ids } }), false);
+  }
 });
 
 test('a track drawn is handed over before anything else can draw the next one', async () => {

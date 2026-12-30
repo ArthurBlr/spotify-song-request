@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { inRoom, launchBrowser, nowPlaying, PLAYLIST, PLAYLIST_LINK, queueList, showQueue, showSearch, until } from './harness.js';
+import { inRoom, launchBrowser, nowPlaying, OTHER_PLAYLIST, OTHER_PLAYLIST_LINK, PLAYLIST, PLAYLIST_LINK, queueList, showQueue, showSearch, until } from './harness.js';
 
 let browser;
 before(async () => {
@@ -120,6 +120,53 @@ test('who may launch, stop and drop a playlist: the one in the background is lit
     await drop.click();
     for (const page of [boss.page, bob.page]) await row(page).waitFor({ state: 'detached' });
     await help.waitFor();
+  }));
+
+test('playlists are mixed one after the other: all lit, their tracks together in the queue, taken out one by one', () =>
+  inRoom(browser, [{ name: 'Chef', admin: true }, { name: 'Bob' }], async (boss, { page }) => {
+    const row = (name) => page.getByRole('list', { name: 'Playlists' }).getByRole('listitem').filter({ hasText: name });
+    const field = page.getByRole('searchbox');
+    for (const [link, { name }] of /** @type {[string, { name: string }][]} */ ([[PLAYLIST_LINK, PLAYLIST], [OTHER_PLAYLIST_LINK, OTHER_PLAYLIST]])) {
+      await field.fill(link);
+      await field.press('Enter');
+      await row(name).waitFor();
+    }
+    // Nothing plays: there is nothing to mix with.
+    const mix = row(OTHER_PLAYLIST.name).getByRole('button', { name: `Mélanger la playlist ${OTHER_PLAYLIST.name} à ce qui joue en fond` });
+    assert.equal(await mix.count(), 0);
+    await row(PLAYLIST.name).getByRole('button', { name: /^Lancer/ }).click();
+    await row(PLAYLIST.name).getByRole('button', { name: /^Arrêter/ }).waitFor();
+
+    await mix.click();
+    await page.getByText(`« ${OTHER_PLAYLIST.name} » se mélange à ce qui joue en fond.`).waitFor();
+    for (const { name } of [PLAYLIST, OTHER_PLAYLIST]) {
+      await row(name).getByRole('button', { name: `Arrêter la playlist ${name}` }).waitFor();
+      assert.equal(await row(name).getAttribute('class'), 'track playlist on');
+    }
+    assert.equal(await mix.count(), 0);
+
+    // One of the six tracks plays, the five others wait, each with the name of its playlist.
+    await showQueue(page);
+    const lined = queueList(page).getByRole('listitem');
+    await lined.nth(4).waitFor();
+    const playing = await nowPlaying(page).locator('.title').first().textContent();
+    const waiting = await lined.locator('.title').allTextContents();
+    assert.deepEqual([playing, ...waiting].sort(), [...PLAYLIST.tracks, ...OTHER_PLAYLIST.tracks].map((track) => track.title).sort());
+
+    // The admin reads both names, and one button stops them all.
+    await boss.page.getByRole('button', { name: 'Options' }).click();
+    await boss.page.getByRole('button', { name: 'Admin' }).click();
+    const window = boss.page.getByRole('dialog', { name: 'Admin' });
+    await window.getByText(`« ${PLAYLIST.name} », « ${OTHER_PLAYLIST.name} » en fond`).or(window.getByText(`« ${OTHER_PLAYLIST.name} », « ${PLAYLIST.name} » en fond`)).waitFor();
+    assert.match((await window.locator('#admin-stop').textContent()) ?? '', /Arrêter les playlists/);
+
+    // Taken out, one leaves the other on.
+    await showSearch(page);
+    await row(PLAYLIST.name).getByRole('button', { name: /^Arrêter/ }).click();
+    await row(PLAYLIST.name).getByRole('button', { name: /^Lancer/ }).waitFor();
+    assert.equal(await row(OTHER_PLAYLIST.name).getAttribute('class'), 'track playlist on');
+    await window.locator('#admin-stop').click();
+    await row(OTHER_PLAYLIST.name).getByRole('button', { name: /^Lancer/ }).waitFor();
   }));
 
 test('a link that is no playlist says so under the field and stays there to correct; the field waits while one is read', () =>
