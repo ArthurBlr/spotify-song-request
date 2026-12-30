@@ -20,7 +20,7 @@ import { isPlaylistLink, personalCode } from './links.js';
 import { listening, setUpPlayer, toggleListening, tune, setVolume } from './player.js';
 import { announce, placeShown, preparePlace, setMusic, setUpScenery, travel } from './scenery.js';
 import { followPass, setUpSecret } from './secret.js';
-import { BOARD, setBoard, setUpSounds } from './sounds.js';
+import { BOARD, setBoard, setBoardVolume, setUpSounds } from './sounds.js';
 import { eggSpots } from './eggs.js';
 import { setUpSpots, SPOTS } from './spots.js';
 import { openAvatar, openChat, openConfirm, openLayout, openLink, openLyrics, openMap, openMenus, openName, openNow, openOffers, openQueue, openSearch, openSounds, openToast } from './ui/page.js';
@@ -1049,7 +1049,12 @@ document.addEventListener(
 );
 document.addEventListener('pointermove', () => idle(sceneOn), { passive: true });
 
-setUpPlayer(nowPart.heard);
+setUpPlayer(() => {
+  nowPart.heard();
+  // The sounds of the board follow the volume of the music, unless only the device sets it.
+  const { volume, adjustable } = listening();
+  setBoardVolume(adjustable ? volume / 100 : 1);
+});
 
 // The admin's window opens in a dialog, from the menu at the top (layout, openAdmin), on the tab last opened.
 const adminDialog = $('admin-dialog');
