@@ -411,3 +411,47 @@ test('a page that cannot reach the room loses its pads, and finds them again', (
     assert.equal(await hint(page).textContent(), HINT);
     expect(problems, 2, (problem) => /^HTTP 500: .*\/api\/queue\?/.test(problem) || /status of 500/.test(problem));
   }, { sounds }));
+
+test('a sound of the board comes out at the volume of the music in this browser', () =>
+  inRoom(browser, [{ name: 'Alice', admin: true }], async ({ page }) => {
+    // The strongest sample among all that the page sends to the speakers.
+    await page.addInitScript(() => {
+      const all = /** @type {any} */ (window);
+      all.strongest = 0;
+      const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = /** @type {any} */ (function (/** @type {any[]} */ ...to) {
+        if (to[0] instanceof AudioDestinationNode) {
+          const meter = this.context.createAnalyser();
+          const samples = new Float32Array(meter.fftSize);
+          Reflect.apply(connect, this, [meter]);
+          setInterval(() => {
+            meter.getFloatTimeDomainData(samples);
+            for (const one of samples) all.strongest = Math.max(all.strongest, Math.abs(one));
+          }, 10);
+        }
+        return Reflect.apply(connect, this, to);
+      });
+    });
+    await page.reload();
+    await page.locator('#listen').click();
+    await page.getByRole('group', { name: 'Volume' }).waitFor();
+
+    /** Plays the sound named `name` with the music at `percent`: the strongest sample that came out. */
+    const heardAt = async (percent, name) => {
+      await page.locator('#volume-slider').fill(String(percent));
+      if ((await soundButton(page).getAttribute('aria-expanded')) !== 'true') await openSoundboard(page);
+      // The volume has slid to where it goes.
+      await page.waitForTimeout(300);
+      await page.evaluate(() => {
+        /** @type {any} */ (window).strongest = 0;
+      });
+      await pad(page, name).click();
+      await page.waitForTimeout(900);
+      return page.evaluate(() => /** @type {any} */ (window).strongest);
+    };
+    const loud = await heardAt(100, 'Bravo');
+    assert.ok(loud > 0.5 && loud <= 0.8, `at 100 %: ${loud}`);
+    const low = await heardAt(20, 'Tada');
+    assert.ok(Math.abs(low / loud - 0.2) < 0.04, `at 20 %: ${low}, for ${loud} at 100 %`);
+    assert.ok((await heardAt(0, 'Corne')) < 0.001);
+  }, { sounds }));

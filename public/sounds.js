@@ -10,13 +10,19 @@
 // play in the browsers that have the page on screen, whether or not the music
 // plays there too. Each browser can turn them off; the choice is kept in it.
 
+import { evenOut } from './loudness.js';
+
 const STORE_KEY = 'sr_sounds';
+// The volume of the page's own sounds. Those of the board have theirs (setBoardVolume).
 const LOUDNESS = 0.35;
 // The same sound does not start again within this time: a burst of the same deed makes one sound.
 const REST_MS = 1500;
 
 let context = null;
 let master = null;
+// Where the sounds of the board come out, and their volume from 0 to 1.
+let board = null;
+let boardVolume = 1;
 let noise = null;
 let enabled = readSaved();
 const lastPlayed = new Map();
@@ -42,6 +48,7 @@ function wake() {
     master = context.createGain();
     master.gain.value = LOUDNESS;
     master.connect(context.destination);
+    board = boardOutput();
     for (const file of files.values()) load(file);
   }
   if (context.state === 'suspended') context.resume().catch(() => {});
@@ -63,15 +70,48 @@ export function play(name) {
 
 // --- The sounds of the board -------------------------------------------------------------
 // Files the admin added (lib/board.js): each is fetched once, the first time the page
-// may play it, then kept decoded. Their loudness is evened out to that of the page's own.
+// may play it, then kept decoded, all as loud to the ear as each other (loudness.js). They
+// are for the whole room to hear over the music: just above it, at the volume it has here.
 
-/** @typedef {{ id: string, buffer: AudioBuffer | null, gain: number, loading: Promise<void> | null }} BoardFile */
-// name -> { id, buffer, gain, loading }
+/** @typedef {{ id: string, buffer: AudioBuffer | null, loading: Promise<void> | null }} BoardFile */
+// name -> { id, buffer, loading }
 /** @type {Map<string, BoardFile>} */
 const files = new Map();
 let fetchFile = (id) => fetch(`/api/board?id=${encodeURIComponent(id)}`);
-// The loudest a file plays at, before the page's own volume (LOUDNESS).
-const FILE_PEAK = 0.9;
+// The level of a sound of the board. The songs of today are between -12 and -8 LUFS: it is as loud as the loudest.
+const BOARD_LUFS = -8;
+// No sample of a sound goes over this. Several at once would: past it, their sum is held down.
+const CEILING_DB = -2;
+const HOLD_RATIO = 20;
+
+/**
+ * What the sounds of the board go through: held under the ceiling together, then at their volume.
+ * @returns {{ input: AudioNode, volume: GainNode }}
+ */
+function boardOutput() {
+  const input = context.createDynamicsCompressor();
+  input.threshold.value = CEILING_DB;
+  input.knee.value = 0;
+  input.ratio.value = HOLD_RATIO;
+  input.attack.value = 0.002;
+  input.release.value = 0.15;
+  const volume = context.createGain();
+  volume.gain.value = boardVolume * holdGain();
+  input.connect(volume).connect(context.destination);
+  return { input, volume };
+}
+
+/** The browser raises all that goes through such a node, by this rule of the standard (Web Audio): this undoes it. */
+const holdGain = () => 10 ** ((CEILING_DB * (1 - 1 / HOLD_RATIO) * 0.6) / 20);
+
+/**
+ * The volume of the sounds of the board in this browser, from 0 to 1: that of the music.
+ * @param {number} level
+ */
+export function setBoardVolume(level) {
+  boardVolume = level;
+  board?.volume.gain.setTargetAtTime(level * holdGain(), context.currentTime, 0.02);
+}
 
 /**
  * The sounds the admin added, [{ id, label, emoji }] in the order of the board: they
@@ -90,7 +130,7 @@ export function setBoard(list = [], fetcher = null) {
   }
   for (const { id, label, emoji } of list) {
     BOARD[id] = { emoji, label };
-    if (!files.has(id)) files.set(id, { id, buffer: null, gain: 1, loading: null });
+    if (!files.has(id)) files.set(id, { id, buffer: null, loading: null });
   }
   if (context) for (const file of files.values()) load(file);
 }
@@ -107,12 +147,8 @@ function load(file) {
       const res = await fetchFile(file.id);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buffer = await context.decodeAudioData(await res.arrayBuffer());
-      let peak = 0;
-      for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
-        const data = buffer.getChannelData(channel);
-        for (let i = 0; i < data.length; i += 1) peak = Math.max(peak, Math.abs(data[i]));
-      }
-      file.gain = peak > 0.001 ? Math.min(4, FILE_PEAK / peak) : 1;
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+      evenOut(channels, buffer.sampleRate, BOARD_LUFS, 10 ** (CEILING_DB / 20));
       file.buffer = buffer;
     } catch {
       // Played again later, it is fetched again.
@@ -128,10 +164,8 @@ async function playFile(file) {
   if (!file.buffer) await load(file);
   if (!file.buffer || !files.has(file.id)) return;
   const source = context.createBufferSource();
-  const level = context.createGain();
   source.buffer = file.buffer;
-  level.gain.value = file.gain;
-  source.connect(level).connect(master);
+  source.connect(board.input);
   source.start(context.currentTime + 0.02);
 }
 
